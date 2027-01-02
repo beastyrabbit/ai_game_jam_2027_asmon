@@ -15,6 +15,16 @@ class UPointLightComponent;
 class USkeletalMesh;
 class USkeletalMeshComponent;
 
+/** Server-authoritative lifecycle state for BroodEgg02 clusters (replicated to all clients & late joiners). */
+UENUM()
+enum class EOutpostEggState : uint8
+{
+	Whole = 0,
+	Pulsing = 1,
+	Open = 2,
+	Broken = 3
+};
+
 USTRUCT()
 struct FOutpostEnemyState
 {
@@ -25,11 +35,23 @@ struct FOutpostEnemyState
 	/** Goes up whenever a returning enemy completes its reset/heal so clients restore parts and predicted health. */
 	UPROPERTY() uint8 HealRevision = 0;
 	UPROPERTY() uint8 DefIndex = 0;
+	/** Replicated visual morph/dye variant index (e.g. Runner02: 0=Chalk, 1=Reed, 2=Flint) — identical on all clients! */
+	UPROPERTY() uint8 VisualVariantIndex = 0;
+	/** Server-authoritative brood egg state (Whole -> Pulsing -> Open / Broken). */
+	UPROPERTY() EOutpostEggState EggState = EOutpostEggState::Whole;
+	/** Shared server clock timestamp when a brood egg will hatch (drives pulsing speed across server & clients). */
+	UPROPERTY() double EggHatchServerTime = -1.0;
+	/** Shared server clock timestamp when a brood egg entered Open or Broken (drives synchronized fade-out). */
+	UPROPERTY() double EggTerminalServerTime = -1.0;
 	UPROPERTY() bool bDead = true;
 	/** True once a fallen body has been dismembered (cannot be revived by a Shepherd). */
 	UPROPERTY() bool bDismembered = false;
 	UPROPERTY() bool bInvulnerable = false;
 	UPROPERTY() bool bAwake = false;
+	/** True while a cover-using Shooter is crouched/waiting in cover (replicated so clients play AS_Shooter02_Cover). */
+	UPROPERTY() bool bInCover = false;
+	/** True during the initial 32-frame Hatch stand-up clip (vulnerable to shots, does not move or attack yet). */
+	UPROPERTY() bool bHatching = false;
 	UPROPERTY() float Health = 0.f;
 	/** Replicated max-health override so clients (HUD boss bars, prediction) always match server scaling (Finding 8). */
 	UPROPERTY() float MaxHealthOverride = 0.f;
@@ -83,7 +105,8 @@ public:
 	bool IsReusable() const;
 
 	// Everywhere
-	bool IsAlive() const { return !State.bDead; }
+	bool IsAlive() const;
+	bool IsStateDead() const { return State.bDead; }
 	bool IsDismembered() const { return State.bDismembered; }
 	bool CanBeDismembered() const { return State.bDead && !State.bDismembered; }
 	bool IsReviveCapsuleIntact() const;
@@ -92,7 +115,32 @@ public:
 	bool IsChannelingRevive() const { return !State.bDead && State.ReviveTarget != nullptr; }
 	AOutpostEnemy* GetReviveTarget() const { return State.ReviveTarget.Get(); }
 	int32 GetReviveCount() const { return ReviveCount; }
-	bool IsInCover() const { return ShooterPhase == EShooterPhase::InCoverWait; }
+	bool IsInCover() const { return State.bInCover || ShooterPhase == EShooterPhase::InCoverWait; }
+	bool IsHatching() const { return State.bHatching && !State.bDead; }
+	double GetHatchEndServerTime() const { return HatchEndServerTime; }
+	void TickHatchStateForTest(double SimulatedNow);
+	bool IsBroodEgg() const { return Def().Role.Equals(TEXT("boss_egg"), ESearchCase::IgnoreCase); }
+	EOutpostEggState GetEggState() const { return State.EggState; }
+	double GetEggHatchServerTime() const { return State.EggHatchServerTime; }
+	double GetEggTerminalServerTime() const { return State.EggTerminalServerTime; }
+	UCapsuleComponent* GetEggWeakspotZone() const { return EggWeakspotZone.Get(); }
+	UStaticMeshComponent* GetEggStaticMesh() const { return EggStaticMesh.Get(); }
+	float GetEggCurrentFadeScale() const { return LastEggFadeScale; }
+	float GetEggCurrentPulseEmission() const { return LastEggEmission; }
+	const FOutpostEnemyState& GetEnemyState() const { return State; }
+	/** Server: initializes brood egg Whole state and replicated hatch timestamp. */
+	void ConfigureEggLifecycleOnServer(double InHatchServerTime);
+	/** Server: transitions an intact egg into Pulsing during its pre-hatch danger window. */
+	void SetEggPulsingOnServer();
+	/** Server: transitions a hatched egg into collision-free Open remains (fades out instead of instant deletion). */
+	void TransitionEggToOpenOnServer(double ServerNow);
+	/** Updates static egg mesh, pulse scale/emission, pulsing weakspot collider and terminal fade-out. */
+	void UpdateEggVisuals(double ServerNowOverride = -1.0);
+	/** Test helper: simulates a late-joining client receiving a replicated brood egg state snapshot. */
+	void ApplyReplicatedEggStateForLateJoinerForTest(const FOutpostEnemyState& ServerSnapshot, double SimulatedServerNow);
+	FVector ComputeMuzzleWorldLocation() const;
+	void PlayShooterMuzzleEffects();
+	void PlaySpitterMuzzleEffects();
 	int32 GetShotsFromCurrentCover() const { return ShotsFromCurrentCover; }
 	int32 GetRepositionCount() const { return RepositionCount; }
 	FVector GetCurrentCoverSpot() const { return CurrentCoverSpot; }
@@ -147,6 +195,10 @@ public:
 	uint8 GetGeneration() const { return State.Generation; }
 	uint16 GetBrokenPartsMask() const { return State.BrokenParts; }
 	bool IsUsingRealModel() const { return bUsingRealModel; }
+	uint8 GetVisualVariantIndex() const { return State.VisualVariantIndex; }
+	const FOutpostEnemyMorphVariantDef* GetActiveMorphVariant() const { return Def().Model.FindMorphVariant(State.VisualVariantIndex); }
+	/** Test helper: forces a specific replicated visual variant (0=Chalk, 1=Reed, 2=Flint) without changing stats or hit zones. */
+	void SetVisualVariantForTest(uint8 InVariantIndex);
 	USkeletalMeshComponent* GetRealMesh() const { return RealMesh.Get(); }
 	UOutpostEnemyAnimInstance* GetEnemyAnimInstance() const;
 	/** C9: Resolves the data-driven attack clip (Spit whenever Model.AnimSpit is set, else AttackLunge). */
@@ -206,11 +258,13 @@ private:
 	void ResetParts();
 	void ConfigureVisualSilhouette();
 	void ConfigureRealModelOrFallback();
+	void ApplyVisualMorphVariant();
 	void SetPlaceholderVisualVisible(bool bVisible);
 	void BindBoneHitZones(bool bAttachToRealMesh);
 	void SyncBrokenPartsOnRealModel(uint16 NewlyBrokenMask, const FVector& Direction);
 	void ThrowPart(int32 Part, const FVector& Direction, float Speed);
 	void ThrowRealPart(int32 Part, const FVector& Direction, float Speed);
+	void BurstAllRemainingDebrisOnDeath(const FVector& Direction);
 	bool IsLegPart(int32 Part) const;
 	bool IsBreakablePart(int32 Part) const;
 	void InitPartHealthFromDef();
@@ -225,6 +279,7 @@ private:
 	bool IsActivelyBeingRevived() const;
 	void UpdateShepherdBeamVisual(double Now);
 	void UpdateCapsulePointLight();
+	void UpdateDistanceBasedSkeletalLod(double Now);
 	void SetShooterPhase(EShooterPhase NewPhase, double Now);
 	void GetAttackRangeBounds(float& OutMinRange, float& OutMaxRange) const;
 	void ThinkShooter(AOutpostCharacter* Target, float Distance, const FVector& Forward, bool bHasLos, bool bHasAttackSlot, double Now, float DeltaSeconds);
@@ -267,9 +322,24 @@ private:
 	TObjectPtr<USkeletalMeshComponent> RealMesh;
 
 	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> EggStaticMesh;
+
+	UPROPERTY()
+	TObjectPtr<UCapsuleComponent> EggWeakspotZone;
+
+	UPROPERTY()
 	TArray<TObjectPtr<UCapsuleComponent>> BoneHitZones;
 
+	EOutpostEggState LastAppliedEggVisualState = EOutpostEggState::Whole;
+	bool bEggVisualInitialized = false;
+	bool bEggUsingRealStaticMesh = false;
+	float LastEggFadeScale = 1.f;
+	float LastEggEmission = 1.6f;
+
 	bool bUsingRealModel = false;
+	bool bUsedFallbackRealMesh = false;
+	bool bHasCachedMuzzleBoneOffset = false;
+	FVector CachedMuzzleBoneLocalOffset = FVector::ZeroVector;
 	bool bSyntheticBoneZonesActive = false;
 	FString LoadedRealMeshPath;
 	uint16 RealHiddenPartsMask = 0;
@@ -284,6 +354,7 @@ private:
 	float WindupLength = 0.f;
 	float RunPhase = 0.f;
 	double DeadSince = -100.0;
+	double HatchEndServerTime = -1.0;
 	double NextAttack = 0.0;
 	double StaggeredUntil = 0.0;
 	uint32 LastTriggeredAttackId = 0;
@@ -294,6 +365,9 @@ private:
 	double NextReviveTime = 0.0;
 	EShooterPhase ShooterPhase = EShooterPhase::SeekingCover;
 	double ShooterPhaseEnteredTime = 0.0;
+	double PendingMuzzleShotTime = -1.0;
+	double NextLodCheckTime = 0.0;
+	int32 LastForcedLodArg = -1;
 	double NextCoverSearchTime = 0.0;
 	FVector CurrentCoverSpot = FVector::ZeroVector;
 	FVector CurrentPeekSpot = FVector::ZeroVector;

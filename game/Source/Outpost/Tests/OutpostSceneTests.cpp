@@ -1335,6 +1335,87 @@ bool FOutpostSceneKernwaldVergeLodTest::RunTest(const FString&)
 	OutpostSceneRules::EvaluateKernVergeSpatial(Verge, EmptyGrid, Cam, 2, EOutpostKernDegradeStage::None, EvalBrute, nullptr);
 	TestEqual(TEXT("Spatial grid and brute-force verge evaluation emit identical count"), EvalT2.Num(), EvalBrute.Num());
 
+	// 5. Verify jam/pflanzen@4f88ccb "shrubs" + "shrubLodM" (pfadsaum & hang):
+	//    - Missing "shrubs" keeps old behavior cleanly (0 shrubs)
+	//    - Horizontal 3-threshold LOD (0 -> 1 -> 2 -> culled beyond 3rd threshold)
+	//    - Single-LOD models (MaxAvailableLod == 0) ALWAYS stay at LOD0 until culled beyond 3rd threshold!
+	{
+		FOutpostKernVergeData LegacyShrubs;
+		TestTrue(TEXT("Legacy Wege.json without shrubs parses cleanly"),
+			FFileHelper::SaveStringToFile(NoVergeJson, *NoVergePath)
+			&& OutpostSceneRules::ParseKernPathsFile(NoVergePath, LegacyPaths, &Err, &LegacyVerge, &LegacyShrubs));
+		IFileManager::Get().Delete(*NoVergePath, false, true);
+		TestFalse(TEXT("Legacy Wege.json marks shrubs bHasVergeArray = false"), LegacyShrubs.bHasVergeArray);
+		TestEqual(TEXT("Legacy Wege.json yields 0 shrubs"), LegacyShrubs.Tufts.Num(), 0);
+
+		const FString ShrubsPath = TempDir / TEXT("Wege_WithShrubs.json");
+		const FString ShrubsJson = TEXT(R"JSON({
+			"instances": [
+				{ "mesh": "SM_Weg_Wild_0", "cm": [0, 0, 0], "yaw": 0, "scale": [1, 1, 1], "zone": "pfad", "useUCX": false }
+			],
+			"shrubs": [
+				{ "mesh": "SM_Fleck_Farn",  "cm": [500, 0, 6000],  "yaw": 10, "pitch": 0, "roll": 0, "scale": [1, 1, 1], "zone": "pfadsaum", "useUCX": false },
+				{ "mesh": "SM_Fleck_Farn",  "cm": [1500, 0, 0],    "yaw": 20, "pitch": 0, "roll": 0, "scale": [1, 1, 1], "zone": "pfadsaum", "useUCX": false },
+				{ "mesh": "SM_Fleck_Farn",  "cm": [5000, 0, 0],    "yaw": 30, "pitch": 0, "roll": 0, "scale": [1, 1, 1], "zone": "hang",     "useUCX": false },
+				{ "mesh": "SM_Fleck_Moos",  "cm": [5000, 100, 0],  "yaw": 40, "pitch": 0, "roll": 0, "scale": [1, 1, 1], "zone": "hang",     "useUCX": false },
+				{ "mesh": "SM_Fleck_Farn",  "cm": [9000, 0, 0],    "yaw": 50, "pitch": 0, "roll": 0, "scale": [1, 1, 1], "zone": "hang",     "useUCX": false },
+				{ "mesh": "SM_Fleck_Farn",  "cm": [17000, 0, 0],   "yaw": 60, "pitch": 0, "roll": 0, "scale": [1, 1, 1], "zone": "hang",     "useUCX": false }
+			],
+			"shrubLodM": [[7, 21, 75], [10, 32, 118], [14, 45, 165]]
+		})JSON");
+		TestTrue(TEXT("Write Wege.json with shrubs + shrubLodM"), FFileHelper::SaveStringToFile(ShrubsJson, *ShrubsPath));
+
+		FOutpostSceneFile ShrubPaths;
+		FOutpostKernVergeData ParsedVerge;
+		FOutpostKernVergeData ParsedShrubs;
+		TestTrue(TEXT("Wege.json with shrubs parses cleanly"),
+			OutpostSceneRules::ParseKernPathsFile(ShrubsPath, ShrubPaths, &Err, &ParsedVerge, &ParsedShrubs));
+		IFileManager::Get().Delete(*ShrubsPath, false, true);
+
+		TestTrue(TEXT("ParsedShrubs bHasVergeArray == true"), ParsedShrubs.bHasVergeArray);
+		TestEqual(TEXT("6 shrubs parsed"), ParsedShrubs.Tufts.Num(), 6);
+		TestTrue(TEXT("Shrub Tier 0 thresholds are (7, 21, 75) m"), ParsedShrubs.GetThresholdsM(0).Equals(FVector(7.0, 21.0, 75.0), 0.01));
+		TestTrue(TEXT("Shrub Tier 1 thresholds are (10, 32, 118) m"), ParsedShrubs.GetThresholdsM(1).Equals(FVector(10.0, 32.0, 118.0), 0.01));
+		TestTrue(TEXT("Shrub Tier 2 thresholds are (14, 45, 165) m"), ParsedShrubs.GetThresholdsM(2).Equals(FVector(14.0, 45.0, 165.0), 0.01));
+
+		FOutpostKernVergeSpatialGrid ShrubGrid;
+		ShrubGrid.BuildFrom(ParsedShrubs, 2000.f);
+		// SM_Fleck_Farn has 3 LODs (MaxLod=2), SM_Fleck_Moos has only 1 LOD (MaxLod=0 -> must stay LOD0 at 50 m!).
+		TMap<FName, int32> MeshMaxLod;
+		MeshMaxLod.Add(FName(TEXT("SM_Fleck_Farn")), 2);
+		MeshMaxLod.Add(FName(TEXT("SM_Fleck_Moos")), 0);
+
+		TArray<FOutpostKernEvaluatedInstance> ShrubEvalT0;
+		FOutpostKernEvalStats ShrubStatsT0;
+		OutpostSceneRules::EvaluateKernShrubsSpatial(ParsedShrubs, ShrubGrid, Cam, 0, EOutpostKernDegradeStage::None, ShrubEvalT0, &ShrubStatsT0, &MeshMaxLod);
+		TestEqual(TEXT("Shrub Tier 0 shows 4 shrubs <= 75 m, culls 90 m & 170 m"), ShrubEvalT0.Num(), 4);
+		TestEqual(TEXT("Shrub Tier 0 stats VisibleShrubs matches"), ShrubStatsT0.VisibleShrubs, 4);
+
+		auto FindShrubLod = [](const TArray<FOutpostKernEvaluatedInstance>& Arr, FName Mesh, double TargetX) -> int32
+		{
+			for (const FOutpostKernEvaluatedInstance& E : Arr)
+			{
+				if (E.Mesh == Mesh && FMath::Abs(E.Transform.GetLocation().X - TargetX) < 10.0)
+				{
+					return E.MinLOD;
+				}
+			}
+			return -1;
+		};
+		TestEqual(TEXT("Shrub Tier 0: 5 m horizontal (even with +60 m Z) is LOD 0"), FindShrubLod(ShrubEvalT0, FName(TEXT("SM_Fleck_Farn")), 500.0), 0);
+		TestEqual(TEXT("Shrub Tier 0: 15 m (7..21 m) is LOD 1"), FindShrubLod(ShrubEvalT0, FName(TEXT("SM_Fleck_Farn")), 1500.0), 1);
+		TestEqual(TEXT("Shrub Tier 0: 50 m (21..75 m) multi-LOD is LOD 2"), FindShrubLod(ShrubEvalT0, FName(TEXT("SM_Fleck_Farn")), 5000.0), 2);
+		TestEqual(TEXT("Shrub Tier 0: 50 m single-LOD model stays at LOD 0"), FindShrubLod(ShrubEvalT0, FName(TEXT("SM_Fleck_Moos")), 5000.0), 0);
+		TestEqual(TEXT("Shrub Tier 0: 90 m (> 75 m) is culled"), FindShrubLod(ShrubEvalT0, FName(TEXT("SM_Fleck_Farn")), 9000.0), -1);
+
+		// Tier 2 ([14, 45, 165] m): 90 m is LOD 2, 170 m is culled!
+		TArray<FOutpostKernEvaluatedInstance> ShrubEvalT2;
+		OutpostSceneRules::EvaluateKernShrubsSpatial(ParsedShrubs, ShrubGrid, Cam, 2, EOutpostKernDegradeStage::None, ShrubEvalT2, nullptr, &MeshMaxLod);
+		TestEqual(TEXT("Shrub Tier 2 shows 5 shrubs <= 165 m, culls 170 m"), ShrubEvalT2.Num(), 5);
+		TestEqual(TEXT("Shrub Tier 2: 90 m is LOD 2"), FindShrubLod(ShrubEvalT2, FName(TEXT("SM_Fleck_Farn")), 9000.0), 2);
+		TestEqual(TEXT("Shrub Tier 2: 170 m (> 165 m) is culled"), FindShrubLod(ShrubEvalT2, FName(TEXT("SM_Fleck_Farn")), 17000.0), -1);
+	}
+
 	return true;
 }
 

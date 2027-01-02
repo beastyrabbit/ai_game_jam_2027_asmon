@@ -6,6 +6,61 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "OutpostData.generated.h"
 
+/** Data-driven 3D weapon model, socket, clip timing and indicator config (weapons.json -> model). */
+USTRUCT()
+struct FOutpostWeaponModelDef
+{
+	GENERATED_BODY()
+
+	/** Optional imported skeletal mesh asset path (e.g. /Game/Weapons/Patience/SK_Patience.SK_Patience); empty/missing keeps placeholder. */
+	UPROPERTY() FString MeshAssetPath;
+	UPROPERTY() FString FireAnimPath;
+	UPROPERTY() FString ReloadAnimPath;
+	/** Optional relative path to exported weapon metadata JSON (e.g. Rifle.json / Patience.json). */
+	UPROPERTY() FString MetadataJsonPath;
+
+	/** Model-local reference sockets in UE cm (+X fwd, +Y right, +Z up) and xyzw quaternions. */
+	UPROPERTY() TArray<float> MuzzleCm;
+	/** Optional dual visual muzzle sockets (e.g. Door Opener / Schleuse Muzzle_L & Muzzle_R); ballistics stay on MuzzleCm. */
+	UPROPERTY() TArray<float> MuzzleLeftCm;
+	UPROPERTY() TArray<float> MuzzleRightCm;
+	UPROPERTY() TArray<float> ForegripPosCm;
+	UPROPERTY() TArray<float> ForegripRotXyzw;
+	/** Optional bone driving Foregrip_L (e.g. "bolt" on Door Opener / Schleuse for pump-action travel). */
+	UPROPERTY() FString ForegripBone;
+	/** Maximum rearward pump travel along -X in cm (e.g. 3.35 cm on Door Opener / Schleuse). */
+	UPROPERTY() float PumpTravelCm = 0.f;
+	UPROPERTY() TArray<float> StockPosCm;
+	UPROPERTY() TArray<float> StockRotXyzw;
+	/** Fixed receiver-side magazine insertion target on root bone (MagTarget). */
+	UPROPERTY() TArray<float> MagTargetPosCm;
+	/** Moving magazine attachment socket on magazine bone (Magazine). */
+	UPROPERTY() TArray<float> MagazinePosCm;
+	UPROPERTY() FString MagazineBone;
+	UPROPERTY() TArray<float> EjectPosCm;
+
+	/** Authored clip durations (seconds) used to scale PlayRate proportionally with reload/fire bonuses. */
+	UPROPERTY() float FireClipSeconds = 0.f;
+	/** Shell ejection event timestamp in seconds inside the Fire clip (e.g. 0.30 s on Door Opener / Schleuse). */
+	UPROPERTY() float FireEjectSeconds = 0.f;
+	UPROPERTY() float ReloadClipSeconds = 0.f;
+
+	/** Dynamic material scalar parameter driven by saturate(rounds / capacity) on ammo indicator materials. */
+	UPROPERTY() FString AmmoMaterialParam = TEXT("Fill");
+	/** Story notch marks on stock: e.g. Patience starts at 7 on handover and reaches 8 after H7 wave story beat. */
+	UPROPERTY() int32 StoryMarksStart = 0;
+	UPROPERTY() int32 StoryMarksAfterStory = 0;
+	/** Optional explicit material slot for the 8th story notch (or fallback mask parameter names). */
+	UPROPERTY() FString StoryMarksMaterialSlot;
+	UPROPERTY() FString StoryMarksHiddenMaterialSlot;
+	UPROPERTY() FString StoryMarksParam = TEXT("StoryMarks");
+	UPROPERTY() FString StoryMark8Param = TEXT("StoryMark8");
+
+	/** Optional world-drop pickup query box (center & half-extents in cm from weapon export JSON). */
+	UPROPERTY() TArray<float> PickupCenterCm;
+	UPROPERTY() TArray<float> PickupHalfExtentsCm;
+};
+
 /** One weapon from Content/Data/weapons.json. Field names match the JSON keys. */
 USTRUCT()
 struct FOutpostWeaponDef
@@ -33,6 +88,14 @@ struct FOutpostWeaponDef
 	UPROPERTY() TArray<float> RecoilYaw;
 	UPROPERTY() float RecoilRecovery = 0.5f;
 	UPROPERTY() FString Sound;
+	/** Movement speed scale while this weapon is active (1.0 for normal weapons; < 1.0 for heavy weapons like Patience). */
+	UPROPERTY() float MoveSpeedScale = 1.f;
+	/** Turn/look speed scale while this weapon is active (1.0 for normal weapons; < 1.0 for heavy weapons like Patience). */
+	UPROPERTY() float TurnSpeedScale = 1.f;
+	/** True for heavy weapons (e.g. Patience) with slow spin-up, own weapon set slot and heavier handling. */
+	UPROPERTY() bool HeavyWeapon = false;
+	/** Optional data-driven 3D model, socket & animation timings so new weapons require only a data entry. */
+	UPROPERTY() FOutpostWeaponModelDef Model;
 
 	float ShotInterval() const { return 60.f / FMath::Max(1.f, RoundsPerMinute); }
 
@@ -100,6 +163,8 @@ struct FOutpostEnemyBoneHitZoneDef
 	UPROPERTY() bool Breakable = false;
 	UPROPERTY() float PartHealth = 0.f;
 	UPROPERTY() FString DetachedMeshPath;
+	/** Optional fallback detached mesh (e.g. SM_Beetle_Runner_* while SM_Runner02_* is pending import). */
+	UPROPERTY() FString FallbackDetachedMeshPath;
 	UPROPERTY() bool SlowsOnBreak = false;
 };
 
@@ -137,6 +202,69 @@ struct FOutpostEnemyNamedClipDef
 	float GetCueSeconds() const { return CueFrame >= 0 && Fps > 0.f ? static_cast<float>(CueFrame) / Fps : -1.f; }
 };
 
+/** Data-only material scalar parameter override for a model variant (e.g. Roughness, EmissiveScale). */
+USTRUCT()
+struct FOutpostMaterialScalarParam
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Name;
+	UPROPERTY() float Value = 0.f;
+};
+
+/** Data-only material vector/color parameter override for a model variant. */
+USTRUCT()
+struct FOutpostMaterialVectorParam
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Name;
+	UPROPERTY() TArray<float> Value;
+};
+
+/** Data-only morph target name + weight pair so variants can combine multiple morph targets purely from JSON. */
+USTRUCT()
+struct FOutpostMorphWeightDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Name;
+	UPROPERTY() float Weight = 1.f;
+};
+
+/** Single pulse keyframe from BroodEgg02.json (30 Hz, 24 frames = 0.8 s): XY scale, Z scale and Germ emission. */
+USTRUCT()
+struct FOutpostEggPulseKeyDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY() int32 Frame = 0;
+	UPROPERTY() float ScaleXY = 1.f;
+	UPROPERTY() float ScaleZ = 1.f;
+	UPROPERTY() float Emission = 1.6f;
+};
+
+/** Visual morph-target, scale and material-parameter variant inside a shared skeletal mesh (e.g. Runner02 Chalk/Reed/Flint, OldRunner, CausticSpitter, Hatchling). */
+USTRUCT()
+struct FOutpostEnemyMorphVariantDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString VariantId;
+	UPROPERTY() FString MorphTargetName;
+	UPROPERTY() float MorphWeight = 1.f;
+	/** Additional morph targets to activate together with MorphTargetName (purely data-driven). */
+	UPROPERTY() TArray<FOutpostMorphWeightDef> ExtraMorphs;
+	/** Visual mesh scale multiplier ONLY; collision capsule, bone hit zones and combat stats stay identical across variants. */
+	UPROPERTY() float VisualScale = 1.f;
+	/** Linear RGB multiplier applied to DyeMaterialSlots (e.g. Carapace, Ivory, Lining). */
+	UPROPERTY() TArray<float> DyeColor;
+	/** Optional arbitrary material scalar overrides applied on DyeMaterialSlots (zero C++ needed for new variants). */
+	UPROPERTY() TArray<FOutpostMaterialScalarParam> ScalarParams;
+	/** Optional arbitrary material vector overrides applied on DyeMaterialSlots (zero C++ needed for new variants). */
+	UPROPERTY() TArray<FOutpostMaterialVectorParam> VectorParams;
+};
+
 /** Data-driven real skeletal model, animations, bone hit zones and Foot IK config (falls back to placeholders if absent). */
 USTRUCT()
 struct FOutpostEnemyModelDef
@@ -144,7 +272,10 @@ struct FOutpostEnemyModelDef
 	GENERATED_BODY()
 
 	UPROPERTY() FString SkeletalMeshPath;
+	/** Optional fallback skeletal mesh (e.g. SK_Beetle_Runner while SK_Runner02 is pending import, or SK_Mater vs SK_Mater_LOD0). */
+	UPROPERTY() FString FallbackSkeletalMeshPath;
 	UPROPERTY() FString MaterialPath;
+	UPROPERTY() FString FallbackMaterialPath;
 	/** When true, RealMesh stays at Identity relative to the Actor so authored world matrices (Mater.json) apply strictly ONCE. */
 	UPROPERTY() bool UseWorldMatrixPlacement = false;
 	UPROPERTY() float MeshScale = 1.f;
@@ -184,8 +315,37 @@ struct FOutpostEnemyModelDef
 	UPROPERTY() FString CapsuleLightBone;
 	UPROPERTY() TArray<float> CapsuleLightOffset;
 	UPROPERTY() TArray<float> CapsuleLightColor;
-	UPROPERTY() float CapsuleLightIntensity = 1800.f;
-	UPROPERTY() float CapsuleLightRadiusCm = 280.f;
+	UPROPERTY() float CapsuleLightIntensity = 375.f;
+	UPROPERTY() float CapsuleLightRadiusCm = 115.f;
+	UPROPERTY() float CapsuleLightSourceRadiusCm = 4.f;
+	UPROPERTY() bool CapsuleLightInverseSquared = true;
+	/** Optional distance-driven skeletal LOD switches in cm (e.g. Shepherd02/Shooter02: 12/40 m; Runner02: 25/40/80 m). */
+	UPROPERTY() float Lod1DistanceCm = 0.f;
+	UPROPERTY() float Lod2DistanceCm = 0.f;
+	UPROPERTY() float Lod3DistanceCm = 0.f;
+	/** Optional linear-RGB dye material parameter & slot names for morph variants (Runner02: "Dye" on M_Husk_Carapace/Ivory/Lining). */
+	UPROPERTY() FString DyeParameterName = TEXT("Dye");
+	UPROPERTY() TArray<FString> DyeMaterialSlots;
+	UPROPERTY() TArray<FOutpostEnemyMorphVariantDef> MorphVariants;
+	/** Optional firearm muzzle & single-shot sequence metadata (Shooter02.json: gear bone, muzzle [164.3, -24, 96], shot frame 32, reload 1.8 s). */
+	UPROPERTY() FString MuzzleBone;
+	UPROPERTY() TArray<float> MuzzleBoneOffset;
+	UPROPERTY() TArray<float> MuzzleLocalPos;
+	UPROPERTY() int32 ShotFrame = 0;
+	UPROPERTY() float ReloadSeconds = 0.f;
+	/** Optional static egg-cluster state meshes, weakspot & pulse curve (BroodEgg02.json: Whole/Open/Broken, weak (0,0,73) r=13 before 1.5x). */
+	UPROPERTY() FString EggMeshWholePath;
+	UPROPERTY() FString EggMeshOpenPath;
+	UPROPERTY() FString EggMeshBrokenPath;
+	UPROPERTY() TArray<float> EggWeakspotLocalPos;
+	UPROPERTY() float EggWeakspotRadiusCm = 0.f;
+	UPROPERTY() float EggPulseFps = 30.f;
+	UPROPERTY() float EggPulseWindowSeconds = 2.4f;
+	UPROPERTY() float EggRemainsLifetimeSeconds = 3.2f;
+	UPROPERTY() float EggRemainsFadeSeconds = 1.5f;
+	UPROPERTY() FString EggGermMaterialSlot = TEXT("M_Brood_Germ");
+	UPROPERTY() FString EggEmissionParamName = TEXT("Emission");
+	UPROPERTY() TArray<FOutpostEggPulseKeyDef> EggPulseKeys;
 	/** C11: Expected number of authored bone hit zones for this model (0 when placeholder-only). */
 	UPROPERTY() int32 ExpectedPartCount = 0;
 	UPROPERTY() TArray<FOutpostEnemyNamedClipDef> NamedClips;
@@ -203,6 +363,15 @@ struct FOutpostEnemyModelDef
 		{
 			return Entry.ClipId.Equals(Wanted, ESearchCase::IgnoreCase);
 		});
+	}
+
+	const FOutpostEnemyMorphVariantDef* FindMorphVariant(uint8 Index) const
+	{
+		if (MorphVariants.IsEmpty())
+		{
+			return nullptr;
+		}
+		return &MorphVariants[static_cast<int32>(Index) % MorphVariants.Num()];
 	}
 };
 

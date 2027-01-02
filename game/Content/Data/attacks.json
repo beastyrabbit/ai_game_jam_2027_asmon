@@ -18,14 +18,18 @@
 			"maxRange": 1850.0,
 			"requireLineOfSight": false,
 			"targetAtPlayer": true,
-			"color": [0.35, 0.95, 0.15]
+			"color": [
+				0.35,
+				0.95,
+				0.15
+			]
 		},
 		{
 			"id": "shooter_rifle_shot",
 			"name": "Gewehrschuss",
 			"shape": "line",
 			"groundTelegraph": false,
-			"warningSeconds": 1.05,
+			"warningSeconds": 1.07,
 			"radius": 0.0,
 			"innerRadius": 0.0,
 			"halfAngleDegrees": 0.0,
@@ -38,7 +42,11 @@
 			"maxRange": 2500.0,
 			"requireLineOfSight": true,
 			"targetAtPlayer": false,
-			"color": [1.0, 0.42, 0.12]
+			"color": [
+				1.0,
+				0.42,
+				0.12
+			]
 		},
 		{
 			"id": "shepherd_staff_wave",
@@ -58,7 +66,11 @@
 			"maxRange": 620.0,
 			"requireLineOfSight": true,
 			"targetAtPlayer": false,
-			"color": [0.98, 0.72, 0.14]
+			"color": [
+				0.98,
+				0.72,
+				0.14
+			]
 		},
 		{
 			"id": "caustic_ring_burst",
@@ -78,7 +90,11 @@
 			"maxRange": 1650.0,
 			"requireLineOfSight": false,
 			"targetAtPlayer": true,
-			"color": [0.12, 0.90, 0.72]
+			"color": [
+				0.12,
+				0.9,
+				0.72
+			]
 		},
 		{
 			"id": "caustic_cone_spray",
@@ -98,7 +114,11 @@
 			"maxRange": 700.0,
 			"requireLineOfSight": true,
 			"targetAtPlayer": false,
-			"color": [0.18, 0.95, 0.55]
+			"color": [
+				0.18,
+				0.95,
+				0.55
+			]
 		},
 		{
 			"id": "porter_charge_line",
@@ -118,14 +138,18 @@
 			"maxRange": 2400.0,
 			"requireLineOfSight": true,
 			"targetAtPlayer": false,
-			"color": [1.0, 0.36, 0.08]
+			"color": [
+				1.0,
+				0.36,
+				0.08
+			]
 		},
 		{
 			"id": "porter_slam_cone",
 			"name": "Torschlag",
 			"shape": "cone",
 			"groundTelegraph": true,
-			"warningSeconds": 1.10,
+			"warningSeconds": 1.1,
 			"radius": 440.0,
 			"innerRadius": 0.0,
 			"halfAngleDegrees": 42.0,
@@ -138,7 +162,11 @@
 			"maxRange": 420.0,
 			"requireLineOfSight": true,
 			"targetAtPlayer": false,
-			"color": [0.95, 0.50, 0.12]
+			"color": [
+				0.95,
+				0.5,
+				0.12
+			]
 		},
 		{
 			"id": "brood_claw_swipe",
@@ -158,7 +186,11 @@
 			"maxRange": 2400.0,
 			"requireLineOfSight": false,
 			"targetAtPlayer": false,
-			"color": [0.96, 0.28, 0.16]
+			"color": [
+				0.96,
+				0.28,
+				0.16
+			]
 		},
 		{
 			"id": "brood_acid_arc",
@@ -178,7 +210,11 @@
 			"maxRange": 2400.0,
 			"requireLineOfSight": false,
 			"targetAtPlayer": false,
-			"color": [0.42, 0.96, 0.18]
+			"color": [
+				0.42,
+				0.96,
+				0.18
+			]
 		},
 		{
 			"id": "brood_roots_inner",
@@ -198,7 +234,11 @@
 			"maxRange": 2400.0,
 			"requireLineOfSight": false,
 			"targetAtPlayer": false,
-			"color": [0.85, 0.56, 0.16]
+			"color": [
+				0.85,
+				0.56,
+				0.16
+			]
 		},
 		{
 			"id": "brood_roots_outer",
@@ -218,14 +258,18 @@
 			"maxRange": 2400.0,
 			"requireLineOfSight": false,
 			"targetAtPlayer": false,
-			"color": [0.85, 0.56, 0.16]
+			"color": [
+				0.85,
+				0.56,
+				0.16
+			]
 		},
 		{
 			"id": "brood_scream",
 			"name": "Schrei der Brutmutter",
 			"shape": "circle",
 			"groundTelegraph": true,
-			"warningSeconds": 2.40,
+			"warningSeconds": 2.4,
 			"radius": 2250.0,
 			"innerRadius": 0.0,
 			"halfAngleDegrees": 0.0,
@@ -238,7 +282,11 @@
 			"maxRange": 2600.0,
 			"requireLineOfSight": true,
 			"targetAtPlayer": false,
-			"color": [1.0, 0.72, 0.14]
+			"color": [
+				1.0,
+				0.72,
+				0.14
+			]
 		}
 	]
 }

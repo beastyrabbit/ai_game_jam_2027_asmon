@@ -227,10 +227,15 @@ float UOutpostMovement::GetMaxSpeed() const
 	{
 		return SlideSpeed;
 	}
-	const float Base = Super::GetMaxSpeed();
+	float WeaponMoveScale = 1.f;
+	if (const AOutpostCharacter* OutpostChar = Cast<AOutpostCharacter>(CharacterOwner))
+	{
+		WeaponMoveScale = OutpostChar->GetActiveWeaponMoveSpeedScale();
+	}
+	const float Base = Super::GetMaxSpeed() * WeaponMoveScale;
 	if (IsCrouching())
 	{
-		return (IsProne() ? 110.f : Base) * (bWantsAim ? 0.8f : 1.f);
+		return (IsProne() ? (110.f * WeaponMoveScale) : Base) * (bWantsAim ? 0.8f : 1.f);
 	}
 	return bWantsAim ? Base * 0.62f : bWantsSprint ? Base * 1.45f : Base;
 }

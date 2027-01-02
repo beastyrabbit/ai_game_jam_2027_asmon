@@ -36,6 +36,16 @@ static TAutoConsoleVariable<int32> CVarAudioMaxVoices(
 	0,
 	TEXT("Overrides max concurrent audio voices from sounds.json when > 0."));
 
+static TAutoConsoleVariable<int32> CVarAudioMaxShots(
+	TEXT("outpost.AudioMaxShots"),
+	0,
+	TEXT("Overrides max concurrent weapon-shot voices from sounds.json when > 0 (own shots are never cut)."));
+
+static TAutoConsoleVariable<int32> CVarAudioShotRoomTail(
+	TEXT("outpost.AudioShotRoomTail"),
+	1,
+	TEXT("1 (default): layer subtle existing room-tail WAVs on indoor/cave own shots; 0: dry own shots only."));
+
 namespace
 {
 	constexpr int32 MaxSimultaneousVisualCues = 5;
@@ -240,6 +250,180 @@ namespace OutpostAudioRules
 			return FName(TEXT("swamp"));
 		}
 		return FName(TEXT("courtyard"));
+	}
+
+	EOutpostAcousticSpace ResolveAcousticSpaceForLocation(EOutpostMapLayer MapLayer, const FVector2f& /*XYCm*/, float ZCm)
+	{
+		if (MapLayer == EOutpostMapLayer::Nest || ZCm < -200.f)
+		{
+			return EOutpostAcousticSpace::Cave;
+		}
+		if (MapLayer == EOutpostMapLayer::Hall)
+		{
+			return EOutpostAcousticSpace::Indoor;
+		}
+		return EOutpostAcousticSpace::Outdoor;
+	}
+
+	FOutpostShotAcousticProfile ComputeShotAcousticProfile(
+		EOutpostShotSourceKind SourceKind,
+		EOutpostAcousticSpace Space,
+		float DistanceCm,
+		float BaseFalloffCm,
+		FName WeaponId)
+	{
+		FOutpostShotAcousticProfile P;
+		const float SafeFalloff = BaseFalloffCm > 0.f ? BaseFalloffCm : 7000.f;
+
+		// Preserve accepted 7f5a804 pitch 1.0 for assault_rifle and service_pistol; give other weapon classes distinct pitch character.
+		float WeaponPitch = 1.f;
+		const FString WepLower = WeaponId.ToString().ToLower();
+		if (WepLower == TEXT("patience"))
+		{
+			WeaponPitch = 0.82f;
+		}
+		else if (WepLower == TEXT("schrotflinte"))
+		{
+			WeaponPitch = 0.88f;
+		}
+		else if (WepLower == TEXT("scharfschuetze"))
+		{
+			WeaponPitch = 0.78f;
+		}
+		else if (WepLower == TEXT("maschinenpistole"))
+		{
+			WeaponPitch = 1.12f;
+		}
+
+		if (SourceKind == EOutpostShotSourceKind::OwnPlayer)
+		{
+			P.bSpatialize3D = false;
+			P.bNeverCut = true;
+			P.Priority = 100;
+			P.VolumeMultiplier = 1.f;
+			P.PitchMultiplier = WeaponPitch;
+			P.FalloffCm = SafeFalloff;
+			P.DistanceLowPassHz = 20000.f;
+			P.bUseRoomTailVariant = false; // Own shot keeps direct punch; indoor/cave reflection is added as a separate low-priority tail.
+			if (Space == EOutpostAcousticSpace::Indoor)
+			{
+				P.bPlayIndoorTailLayer = true;
+				P.RoomTailVolumeMultiplier = 0.24f;
+				P.RoomTailPitchMultiplier = WeaponPitch * 0.98f;
+			}
+			else if (Space == EOutpostAcousticSpace::Cave)
+			{
+				P.bPlayIndoorTailLayer = true;
+				P.RoomTailVolumeMultiplier = 0.34f;
+				P.RoomTailPitchMultiplier = WeaponPitch * 0.92f;
+			}
+			return P;
+		}
+
+		P.bSpatialize3D = true;
+		P.bNeverCut = false;
+		switch (SourceKind)
+		{
+		case EOutpostShotSourceKind::OtherPlayer:
+			P.Priority = 78;
+			P.VolumeMultiplier = 0.85f;
+			break;
+		case EOutpostShotSourceKind::Enemy:
+			P.Priority = 74;
+			P.VolumeMultiplier = 0.92f;
+			break;
+		case EOutpostShotSourceKind::Companion:
+		default:
+			P.Priority = 64;
+			P.VolumeMultiplier = 0.65f;
+			break;
+		}
+
+		float SpaceLowPassCap = 20000.f;
+		if (Space == EOutpostAcousticSpace::Indoor)
+		{
+			P.bUseRoomTailVariant = true;
+			P.FalloffCm = SafeFalloff * 0.85f;
+			P.VolumeMultiplier *= 1.08f;
+			P.PitchMultiplier = WeaponPitch * 0.98f;
+			SpaceLowPassCap = 7500.f;
+		}
+		else if (Space == EOutpostAcousticSpace::Cave)
+		{
+			P.bUseRoomTailVariant = true;
+			P.FalloffCm = SafeFalloff * 0.90f;
+			P.VolumeMultiplier *= 1.12f;
+			P.PitchMultiplier = WeaponPitch * 0.93f;
+			SpaceLowPassCap = 5800.f;
+		}
+		else
+		{
+			P.bUseRoomTailVariant = false;
+			P.FalloffCm = SafeFalloff * 1.15f;
+			P.PitchMultiplier = WeaponPitch;
+		}
+
+		// Distant shots lose crisp high frequencies naturally (from 1500 cm to FalloffCm -> down to 2200 Hz).
+		const float SafeDist = FMath::Max(0.f, DistanceCm);
+		const float DistAlpha = FMath::Clamp((SafeDist - 1500.f) / FMath::Max(1000.f, P.FalloffCm - 1500.f), 0.f, 1.f);
+		const float DistLowPass = FMath::Lerp(20000.f, 2200.f, DistAlpha);
+		P.DistanceLowPassHz = FMath::Min(SpaceLowPassCap, DistLowPass);
+		return P;
+	}
+
+	int32 SelectShotVoiceToSteal(
+		const TArray<FOutpostVoiceDescriptor>& ActiveVoices,
+		int32 IncomingPriority,
+		float IncomingDistanceCm,
+		bool bIncomingNeverCut,
+		int32 MaxSimultaneousShots)
+	{
+		if (MaxSimultaneousShots <= 0)
+		{
+			return INDEX_NONE;
+		}
+		int32 ActiveShotCount = 0;
+		for (const FOutpostVoiceDescriptor& V : ActiveVoices)
+		{
+			if (V.bIsShotVoice)
+			{
+				++ActiveShotCount;
+			}
+		}
+		if (ActiveShotCount < MaxSimultaneousShots)
+		{
+			return INDEX_NONE;
+		}
+
+		int32 BestVictimIdx = INDEX_NONE;
+		for (int32 i = 0; i < ActiveVoices.Num(); ++i)
+		{
+			const FOutpostVoiceDescriptor& V = ActiveVoices[i];
+			if (!V.bIsShotVoice || V.bNeverCut)
+			{
+				continue;
+			}
+			const bool bCanBeat = bIncomingNeverCut
+				|| V.Priority < IncomingPriority
+				|| (V.Priority == IncomingPriority && V.DistanceCm > IncomingDistanceCm + 50.f);
+			if (!bCanBeat)
+			{
+				continue;
+			}
+			if (BestVictimIdx == INDEX_NONE)
+			{
+				BestVictimIdx = i;
+				continue;
+			}
+			const FOutpostVoiceDescriptor& Cur = ActiveVoices[BestVictimIdx];
+			if (V.Priority < Cur.Priority
+				|| (V.Priority == Cur.Priority && V.DistanceCm > Cur.DistanceCm + 1.f)
+				|| (V.Priority == Cur.Priority && FMath::IsNearlyEqual(V.DistanceCm, Cur.DistanceCm, 1.f) && V.StartTimeSeconds < Cur.StartTimeSeconds))
+			{
+				BestVictimIdx = i;
+			}
+		}
+		return BestVictimIdx;
 	}
 
 	FName AmbientCueForZone(FName ZoneId)
@@ -576,7 +760,13 @@ void UOutpostAudio::PlayInternal(
 	float VolumeScale,
 	float PitchJitterOverride,
 	bool bUseOverrideJitter,
-	bool bForceOwnShot)
+	bool bForceOwnShot,
+	bool bIsShotVoice,
+	bool bForceRoomTailVariant,
+	float PitchScaleMultiplier,
+	float OverrideFalloffCm,
+	float ExtraLowPassHz,
+	int32 OverridePriority)
 {
 	if (!World || World->GetNetMode() == NM_DedicatedServer || NameOrCue.IsEmpty())
 	{
@@ -587,23 +777,23 @@ void UOutpostAudio::PlayInternal(
 	const FOutpostSoundCueConfig* CueCfg = FindCueConfig(CueId);
 
 	EOutpostAudioBus Bus = EOutpostAudioBus::Sfx;
-	int32 Priority = 55;
+	int32 Priority = OverridePriority >= 0 ? OverridePriority : 55;
 	bool bNeverCut = bForceOwnShot;
 	float CueBaseVol = 1.f;
 	float VolJitter = 0.03f;
 	float PitchJitter = bUseOverrideJitter ? PitchJitterOverride : 0.04f;
 	int32 MaxPerCue = 4;
-	float FalloffCm = 5500.f;
+	float FalloffCm = OverrideFalloffCm > 0.f ? OverrideFalloffCm : 5500.f;
 	bool bAllowOcclusion = (Location != nullptr);
 	FString SelectedWavPath = NameOrCue;
 
 	if (CueCfg)
 	{
 		Bus = OutpostAudioRules::ParseBus(CueCfg->Bus);
-		Priority = CueCfg->Priority;
+		Priority = OverridePriority >= 0 ? OverridePriority : CueCfg->Priority;
 		const bool bIsOwnWeaponShot = bForceOwnShot || (CueCfg->NeverCut && Location == nullptr);
 		bNeverCut = bIsOwnWeaponShot;
-		if (CueCfg->NeverCut && Location != nullptr && !bForceOwnShot)
+		if (OverridePriority < 0 && CueCfg->NeverCut && Location != nullptr && !bForceOwnShot)
 		{
 			Priority = FMath::Min(Priority, 75);
 		}
@@ -611,10 +801,17 @@ void UOutpostAudio::PlayInternal(
 		VolJitter = CueCfg->VolumeJitter;
 		PitchJitter = bUseOverrideJitter ? PitchJitterOverride : CueCfg->PitchJitter;
 		MaxPerCue = FMath::Max(1, CueCfg->MaxInstances);
-		FalloffCm = CueCfg->FalloffCm > 0.f ? CueCfg->FalloffCm : 5500.f;
+		if (OverrideFalloffCm > 0.f)
+		{
+			FalloffCm = OverrideFalloffCm;
+		}
+		else
+		{
+			FalloffCm = CueCfg->FalloffCm > 0.f ? CueCfg->FalloffCm : 5500.f;
+		}
 		bAllowOcclusion = CueCfg->AllowOcclusion && (Location != nullptr);
 
-		const bool bUseSpatialCompare = (CVarAudioSpatialCompare.GetValueOnGameThread() != 0)
+		const bool bUseSpatialCompare = (bForceRoomTailVariant || CVarAudioSpatialCompare.GetValueOnGameThread() != 0)
 			&& !CueCfg->SpatialCompareFiles.IsEmpty();
 		const TArray<FString>& FilePool = bUseSpatialCompare ? CueCfg->SpatialCompareFiles : CueCfg->Files;
 		if (!FilePool.IsEmpty())
@@ -693,6 +890,40 @@ void UOutpostAudio::PlayInternal(
 		}
 	}
 
+	// Dedicated U9 concurrent weapon-shot cap (never cuts protected own shots).
+	if (bIsShotVoice)
+	{
+		const int32 OverrideShots = CVarAudioMaxShots.GetValueOnGameThread();
+		const int32 MaxShots = OverrideShots > 0 ? OverrideShots : FMath::Max(2, Config.MaxSimultaneousShots);
+		int32 ActiveShotCount = 0;
+		for (const FActiveVoice& V : ActiveVoices)
+		{
+			if (V.Desc.bIsShotVoice)
+			{
+				++ActiveShotCount;
+			}
+		}
+		if (ActiveShotCount >= MaxShots)
+		{
+			TArray<FOutpostVoiceDescriptor> Descs;
+			Descs.Reserve(ActiveVoices.Num());
+			for (const FActiveVoice& V : ActiveVoices) { Descs.Add(V.Desc); }
+			const int32 ShotVictimIdx = OutpostAudioRules::SelectShotVoiceToSteal(Descs, Priority, DistCm, bNeverCut, MaxShots);
+			if (ShotVictimIdx != INDEX_NONE)
+			{
+				if (UAudioComponent* VictimComp = ActiveVoices[ShotVictimIdx].Component.Get())
+				{
+					VictimComp->Stop();
+				}
+				ActiveVoices.RemoveAtSwap(ShotVictimIdx);
+			}
+			else if (!bNeverCut)
+			{
+				return;
+			}
+		}
+	}
+
 	const int32 OverrideMax = CVarAudioMaxVoices.GetValueOnGameThread();
 	const int32 MaxVoices = OverrideMax > 0 ? OverrideMax : FMath::Max(4, Config.MaxTotalVoices);
 	if (ActiveVoices.Num() >= MaxVoices)
@@ -725,7 +956,7 @@ void UOutpostAudio::PlayInternal(
 	const float RandVol = VolJitter > 0.f ? FMath::FRandRange(1.f - VolJitter, 1.f + VolJitter) : 1.f;
 	const float BaseVolume = FMath::Max(0.001f, VolumeScale * CueBaseVol * RandVol);
 	const float FinalVolume = BaseVolume * BusGain * Occ.VolumeMultiplier;
-	const float Pitch = FMath::Clamp(1.f + FMath::FRandRange(-PitchJitter, PitchJitter), 0.5f, 2.0f);
+	const float Pitch = FMath::Clamp(PitchScaleMultiplier * (1.f + FMath::FRandRange(-PitchJitter, PitchJitter)), 0.5f, 2.0f);
 
 	USoundWaveProcedural* Wave = NewObject<USoundWaveProcedural>();
 	Wave->SetSampleRate(Clip->SampleRate);
@@ -750,10 +981,11 @@ void UOutpostAudio::PlayInternal(
 
 	if (Audio)
 	{
-		if (Occ.bEnableLowPass)
+		const float EffectiveLowPassHz = FMath::Min(Occ.bEnableLowPass ? Occ.LowPassHz : 20000.f, ExtraLowPassHz);
+		if (EffectiveLowPassHz < 19500.f)
 		{
 			Audio->SetLowPassFilterEnabled(true);
-			Audio->SetLowPassFilterFrequency(Occ.LowPassHz);
+			Audio->SetLowPassFilterFrequency(FMath::Clamp(EffectiveLowPassHz, 300.f, 19500.f));
 		}
 		const float Seconds = (static_cast<float>(Clip->Pcm.Num()) / (2.f * static_cast<float>(FMath::Max(1, Clip->SampleRate)))) / Pitch + 0.1f;
 
@@ -761,6 +993,7 @@ void UOutpostAudio::PlayInternal(
 		Voice.Desc.CueId = CueId;
 		Voice.Desc.Priority = Priority;
 		Voice.Desc.bNeverCut = bNeverCut;
+		Voice.Desc.bIsShotVoice = bIsShotVoice;
 		Voice.Desc.DistanceCm = DistCm;
 		Voice.Desc.StartTimeSeconds = Now;
 		Voice.Bus = Bus;
@@ -772,6 +1005,140 @@ void UOutpostAudio::PlayInternal(
 
 		FTimerHandle Handle;
 		World->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(Audio, [Audio] { Audio->Stop(); }), Seconds, false);
+	}
+}
+
+EOutpostAcousticSpace UOutpostAudio::ResolveWorldAcousticSpace(UWorld* World, const FVector& Location) const
+{
+	if (!World)
+	{
+		return EOutpostAcousticSpace::Outdoor;
+	}
+	EOutpostMapLayer Layer = EOutpostMapLayer::Outside;
+	FName FloorZone = NAME_None;
+	FHitResult Hit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(OutpostAudioSpaceTrace), false);
+	if (World->LineTraceSingleByChannel(Hit, Location + FVector(0.f, 0.f, 60.f), Location - FVector(0.f, 0.f, 600.f), ECC_WorldStatic, Params)
+		&& Hit.Component.IsValid())
+	{
+		FloorZone = OutpostGraybox::FindComponentZone(Hit.Component.Get());
+		if (!FloorZone.IsNone())
+		{
+			const FString ZoneStr = FloorZone.ToString();
+			if (ZoneStr.StartsWith(TEXT("nest"), ESearchCase::IgnoreCase)
+				|| ZoneStr.Contains(TEXT("schacht"), ESearchCase::IgnoreCase)
+				|| ZoneStr.Contains(TEXT("schleuse"), ESearchCase::IgnoreCase)
+				|| ZoneStr.Contains(TEXT("hoehle"), ESearchCase::IgnoreCase)
+				|| Location.Z < -200.f)
+			{
+				Layer = EOutpostMapLayer::Nest;
+			}
+			else if (ZoneStr.StartsWith(TEXT("raum"), ESearchCase::IgnoreCase)
+				|| ZoneStr.Contains(TEXT("halle"), ESearchCase::IgnoreCase)
+				|| ZoneStr.Contains(TEXT("galerie"), ESearchCase::IgnoreCase)
+				|| ZoneStr.Contains(TEXT("porter"), ESearchCase::IgnoreCase)
+				|| ZoneStr.Contains(TEXT("rueckweg"), ESearchCase::IgnoreCase)
+				|| ZoneStr.Contains(TEXT("aufgang"), ESearchCase::IgnoreCase))
+			{
+				Layer = EOutpostMapLayer::Hall;
+			}
+			else
+			{
+				Layer = EOutpostMapLayer::Outside;
+			}
+		}
+	}
+	if (FloorZone.IsNone())
+	{
+		if (Location.Z < -200.f)
+		{
+			Layer = EOutpostMapLayer::Nest;
+		}
+		else if (CurrentAmbientZone == FName(TEXT("hall")) || CurrentAmbientZone == FName(TEXT("lower")))
+		{
+			Layer = EOutpostMapLayer::Hall;
+		}
+		else if (CurrentAmbientZone == FName(TEXT("nest")))
+		{
+			Layer = EOutpostMapLayer::Nest;
+		}
+	}
+	return OutpostAudioRules::ResolveAcousticSpaceForLocation(
+		Layer,
+		FVector2f(static_cast<float>(Location.X), static_cast<float>(Location.Y)),
+		static_cast<float>(Location.Z));
+}
+
+void UOutpostAudio::PlayWeaponShot(
+	const UObject* WorldContext,
+	const FString& SoundCueName,
+	FName WeaponId,
+	EOutpostShotSourceKind SourceKind,
+	const FVector* Location,
+	float VolumeScale)
+{
+	if (!WorldContext || SoundCueName.IsEmpty())
+	{
+		return;
+	}
+	UWorld* World = WorldContext->GetWorld();
+	if (!World || World->GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	UOutpostAudio* Sub = Get(WorldContext);
+	if (!Sub)
+	{
+		return;
+	}
+
+	FVector ListenerLoc = FVector::ZeroVector;
+	float ListenerYaw = 0.f;
+	const bool bHasListener = Sub->GetListenerTransform(World, ListenerLoc, ListenerYaw);
+	const FVector RefLocation = Location ? *Location : ListenerLoc;
+	const float DistCm = (Location && bHasListener) ? static_cast<float>(FVector::Dist(ListenerLoc, *Location)) : 0.f;
+
+	const FOutpostSoundCueConfig* CueCfg = Sub->FindCueConfig(FName(*SoundCueName));
+	const float BaseFalloffCm = (CueCfg && CueCfg->FalloffCm > 0.f) ? CueCfg->FalloffCm : 7000.f;
+	const EOutpostAcousticSpace Space = Sub->ResolveWorldAcousticSpace(World, RefLocation);
+	const FOutpostShotAcousticProfile Profile = OutpostAudioRules::ComputeShotAcousticProfile(
+		SourceKind, Space, DistCm, BaseFalloffCm, WeaponId);
+
+	const FVector* EffectiveLocation = Profile.bSpatialize3D ? Location : nullptr;
+	Sub->PlayInternal(
+		World,
+		SoundCueName,
+		EffectiveLocation,
+		VolumeScale * Profile.VolumeMultiplier,
+		0.03f,
+		true,
+		Profile.bNeverCut,
+		true,
+		Profile.bUseRoomTailVariant,
+		Profile.PitchMultiplier,
+		Profile.FalloffCm,
+		Profile.DistanceLowPassHz,
+		Profile.Priority);
+
+	// For own shots fired indoors or in the underground cave, layer a subtle existing T1 room-tail WAV without ever cutting the direct shot.
+	if (Profile.bPlayIndoorTailLayer
+		&& CVarAudioShotRoomTail.GetValueOnGameThread() != 0
+		&& CueCfg && !CueCfg->SpatialCompareFiles.IsEmpty())
+	{
+		Sub->PlayInternal(
+			World,
+			SoundCueName,
+			nullptr,
+			VolumeScale * Profile.RoomTailVolumeMultiplier,
+			0.03f,
+			true,
+			false,
+			false,
+			true,
+			Profile.RoomTailPitchMultiplier,
+			-1.f,
+			Space == EOutpostAcousticSpace::Cave ? 5200.f : 8000.f,
+			40);
 	}
 }
 

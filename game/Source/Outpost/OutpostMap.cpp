@@ -1,5 +1,6 @@
 #include "OutpostMap.h"
 
+#include "Algo/Reverse.h"
 #include "CollisionQueryParams.h"
 #include "Components/PrimitiveComponent.h"
 #include "Dom/JsonObject.h"

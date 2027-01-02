@@ -767,7 +767,7 @@ void UOutpostAttackSubsystem::PlayImpactFeedback(const FOutpostAttackAnnouncemen
 		const FVector End = Muzzle + Dir * Attack.Length;
 		OutpostShapes::Tracer(World, Muzzle, End);
 		OutpostShapes::Splash(World, Muzzle, Dir, Attack.Color, 5, 8.f);
-		UOutpostAudio::PlayAttackImpact(World, ImpactHint, Muzzle);
+		UOutpostAudio::PlayWeaponShot(World, TEXT("enemy_shooter_fire"), FName(TEXT("shooter_rifle")), EOutpostShotSourceKind::Enemy, &Muzzle, 0.95f);
 	}
 	else
 	{

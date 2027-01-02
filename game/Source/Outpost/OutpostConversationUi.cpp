@@ -519,9 +519,9 @@ public:
 				{
 					LogScrollLines = FMath::Max(0, LogScrollLines + Dir);
 				}
-				else if (SM.AreChoicesVisible())
+				else if (SM.AreChoicesVisible(Owner->GetConfig().ChoiceRevealDelaySeconds))
 				{
-					Owner->MoveChoiceSelection(Dir);
+					Owner->HandleNavigateChoice(Dir);
 				}
 			}
 			return true;

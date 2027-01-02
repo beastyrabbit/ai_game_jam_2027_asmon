@@ -6,15 +6,24 @@
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
 #include "Engine/GameInstance.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/Crc.h"
+#include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
+#include "Misc/Paths.h"
 #include "Net/UnrealNetwork.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "OutpostBoss.h"
 #include "OutpostCharacter.h"
 #include "OutpostEndingUi.h"
@@ -50,7 +59,7 @@ namespace
 			FName(TEXT("D03_Lamplighter")),
 			FName(TEXT("D04_PennyPost")),
 			FName(TEXT("D12_Watchbill")),
-			FName(TEXT("D14_Towline"))
+			FName(TEXT("D15_Towline"))
 		};
 		return Ids;
 	}
@@ -60,8 +69,8 @@ namespace
 		static const TArray<FName> Ids = {
 			FName(TEXT("D09_Longhand")),
 			FName(TEXT("D10_Skim")),
-			FName(TEXT("D14_Towline")),
-			FName(TEXT("D24_TwelveRotor"))
+			FName(TEXT("D15_Towline")),
+			FName(TEXT("D23_Loom"))
 		};
 		return Ids;
 	}
@@ -379,7 +388,11 @@ namespace OutpostAmbientDroneRules
 
 		const TArray<FName>& HullPool = Route.bIsFar ? GetSortedFarHullIds() : GetSortedNearHullIds();
 		const FName BaseHull = SelectDeterministicId(MapKey, GameDay, Route.RouteId, WindowIndex, TEXT("rumpf"), HullPool);
-		const FName BaseCargo = SelectDeterministicId(MapKey, GameDay, Route.RouteId, WindowIndex, TEXT("last"), GetSortedCargoIds());
+		// D15_Towline currently ships only cargo_ore_pod (outbound) and empty (return) in himmel.json;
+		// pick cargo_ore_pod deterministically for Towline across all clients until cargo_crate/cargo_pipes exist.
+		const FName BaseCargo = (BaseHull == FName(TEXT("D15_Towline")))
+			? FName(TEXT("cargo_ore_pod"))
+			: SelectDeterministicId(MapKey, GameDay, Route.RouteId, WindowIndex, TEXT("last"), GetSortedCargoIds());
 		const FName BasePaint = SelectDeterministicId(MapKey, GameDay, Route.RouteId, WindowIndex, TEXT("lack"), GetSortedPaintIds());
 
 		for (int32 Slot = 0; Slot < Count; ++Slot)
@@ -502,6 +515,218 @@ namespace OutpostAmbientDroneRules
 		Sample.bShowingCargo = Flight.bCarryingCargo && !bOnReturnLeg;
 		return Sample;
 	}
+
+	bool ParseSkyCatalogFile(const FString& FilePath, FOutpostSkyCatalog& OutCatalog, FString* OutError)
+	{
+		OutCatalog = FOutpostSkyCatalog();
+		FString Text;
+		if (!FFileHelper::LoadFileToString(Text, *FilePath))
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Cannot read sky catalog '%s'"), *FilePath); }
+			return false;
+		}
+		TSharedPtr<FJsonObject> Root;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Text);
+		if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Invalid JSON in '%s'"), *FilePath); }
+			return false;
+		}
+
+		auto ReadVec3 = [](const TSharedPtr<FJsonObject>& Obj, const TCHAR* Key, FVector& OutVec) -> bool
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+			if (Obj.IsValid() && Obj->TryGetArrayField(Key, Arr) && Arr && Arr->Num() >= 3)
+			{
+				OutVec = FVector(
+					static_cast<float>((*Arr)[0]->AsNumber()),
+					static_cast<float>((*Arr)[1]->AsNumber()),
+					static_cast<float>((*Arr)[2]->AsNumber()));
+				return true;
+			}
+			return false;
+		};
+		auto ReadRgb = [](const TSharedPtr<FJsonObject>& Obj, const TCHAR* Key, FLinearColor& OutColor) -> bool
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+			if (Obj.IsValid() && Obj->TryGetArrayField(Key, Arr) && Arr && Arr->Num() >= 3)
+			{
+				OutColor = FLinearColor(
+					static_cast<float>((*Arr)[0]->AsNumber()),
+					static_cast<float>((*Arr)[1]->AsNumber()),
+					static_cast<float>((*Arr)[2]->AsNumber()),
+					1.f);
+				return true;
+			}
+			return false;
+		};
+
+		double SchemaNum = 1.0;
+		if (Root->TryGetNumberField(TEXT("schema"), SchemaNum))
+		{
+			OutCatalog.Schema = static_cast<int32>(SchemaNum);
+		}
+		Root->TryGetStringField(TEXT("material"), OutCatalog.MaterialName);
+		Root->TryGetStringField(TEXT("color_attribute"), OutCatalog.ColorAttribute);
+		ReadRgb(Root, TEXT("light_rgb_linear"), OutCatalog.LightRgbLinear);
+		bool bShadows = false;
+		if (Root->TryGetBoolField(TEXT("cast_shadows"), bShadows))
+		{
+			OutCatalog.bCastShadows = bShadows;
+		}
+
+		const TArray<TSharedPtr<FJsonValue>>* MeshesArr = nullptr;
+		if (!Root->TryGetArrayField(TEXT("meshes"), MeshesArr) || !MeshesArr || MeshesArr->IsEmpty())
+		{
+			if (OutError) { *OutError = TEXT("Sky catalog has no meshes array"); }
+			return false;
+		}
+
+		for (const TSharedPtr<FJsonValue>& Val : *MeshesArr)
+		{
+			const TSharedPtr<FJsonObject>* ObjPtr = nullptr;
+			if (!Val.IsValid() || !Val->TryGetObject(ObjPtr) || !ObjPtr || !ObjPtr->IsValid())
+			{
+				continue;
+			}
+			const TSharedPtr<FJsonObject>& Obj = *ObjPtr;
+			FString IdStr;
+			if (!Obj->TryGetStringField(TEXT("id"), IdStr) || IdStr.IsEmpty())
+			{
+				continue;
+			}
+			FOutpostSkyMeshEntry Entry;
+			Entry.Id = FName(*IdStr);
+			FString CargoStr;
+			if (Obj->TryGetStringField(TEXT("cargo"), CargoStr) && !CargoStr.IsEmpty())
+			{
+				Entry.Cargo = FName(*CargoStr);
+			}
+			Obj->TryGetStringField(TEXT("file"), Entry.RelativeMeshPath);
+			ReadVec3(Obj, TEXT("size_cm"), Entry.SizeCm);
+			ReadVec3(Obj, TEXT("offset_cm"), Entry.OffsetCm);
+			ReadRgb(Obj, TEXT("paint_rgb_linear"), Entry.PaintRgbLinear);
+
+			const TArray<TSharedPtr<FJsonValue>>* LightsArr = nullptr;
+			if (Obj->TryGetArrayField(TEXT("lights_cm"), LightsArr) && LightsArr)
+			{
+				for (const TSharedPtr<FJsonValue>& LVal : *LightsArr)
+				{
+					const TArray<TSharedPtr<FJsonValue>>* PtArr = nullptr;
+					if (LVal.IsValid() && LVal->TryGetArray(PtArr) && PtArr && PtArr->Num() >= 3)
+					{
+						Entry.LightsCm.Add(FVector(
+							static_cast<float>((*PtArr)[0]->AsNumber()),
+							static_cast<float>((*PtArr)[1]->AsNumber()),
+							static_cast<float>((*PtArr)[2]->AsNumber())));
+					}
+				}
+			}
+
+			double Tris = 0.0;
+			if (Obj->TryGetNumberField(TEXT("triangles"), Tris))
+			{
+				Entry.Triangles = static_cast<int32>(Tris);
+			}
+			OutCatalog.Meshes.Add(MoveTemp(Entry));
+		}
+
+		OutCatalog.bLoaded = !OutCatalog.Meshes.IsEmpty();
+		return OutCatalog.bLoaded;
+	}
+
+	FName ResolveSkyCargoKey(FName HullId, FName FlightCargoId, bool bShowingCargo)
+	{
+		if (HullId == FName(TEXT("D15_Towline")))
+		{
+			if (!bShowingCargo)
+			{
+				return FName(TEXT("empty"));
+			}
+			// Until cargo_crate and cargo_pipes meshes exist, Towline outbound always uses cargo_ore_pod.
+			return (FlightCargoId == FName(TEXT("cargo_ore_pod")) || FlightCargoId.IsNone())
+				? FName(TEXT("cargo_ore_pod"))
+				: FName(TEXT("cargo_ore_pod"));
+		}
+		if (HullId == FName(TEXT("H01_Portal18m")))
+		{
+			return FName(TEXT("bridge"));
+		}
+		if (HullId == FName(TEXT("H02_Wing32m")))
+		{
+			return FName(TEXT("containers"));
+		}
+		return NAME_None;
+	}
+
+	const FOutpostSkyMeshEntry* FindSkyMeshEntry(const FOutpostSkyCatalog& Catalog, FName HullId, FName FlightCargoId, bool bShowingCargo)
+	{
+		if (!Catalog.bLoaded || HullId.IsNone())
+		{
+			return nullptr;
+		}
+		const FName DesiredCargo = ResolveSkyCargoKey(HullId, FlightCargoId, bShowingCargo);
+		for (const FOutpostSkyMeshEntry& Entry : Catalog.Meshes)
+		{
+			if (Entry.Id == HullId && Entry.Cargo == DesiredCargo)
+			{
+				return &Entry;
+			}
+		}
+		// Fallback for entries whose cargo is null/NAME_None.
+		for (const FOutpostSkyMeshEntry& Entry : Catalog.Meshes)
+		{
+			if (Entry.Id == HullId && Entry.Cargo.IsNone())
+			{
+				return &Entry;
+			}
+		}
+		return nullptr;
+	}
+
+	void ResolveSkyAssetCandidatePaths(const FString& RelativeFbxPath, TArray<FString>& OutAssetPaths)
+	{
+		OutAssetPaths.Reset();
+		if (RelativeFbxPath.IsEmpty())
+		{
+			return;
+		}
+		FString Clean = RelativeFbxPath;
+		Clean.ReplaceInline(TEXT("\\"), TEXT("/"));
+		while (Clean.StartsWith(TEXT("/")))
+		{
+			Clean.RightChopInline(1);
+		}
+		const FString BaseName = FPaths::GetBaseFilename(Clean);
+		if (BaseName.IsEmpty())
+		{
+			return;
+		}
+		FString SubDir = FPaths::GetPath(Clean);
+		auto AddUniquePath = [&OutAssetPaths](const FString& Path)
+		{
+			OutAssetPaths.AddUnique(Path);
+		};
+		if (!SubDir.IsEmpty())
+		{
+			AddUniquePath(FString::Printf(TEXT("/Game/Drone/%s/%s.%s"), *SubDir, *BaseName, *BaseName));
+			AddUniquePath(FString::Printf(TEXT("/Game/Drones/%s/%s.%s"), *SubDir, *BaseName, *BaseName));
+		}
+		AddUniquePath(FString::Printf(TEXT("/Game/Drone/Sky/%s.%s"), *BaseName, *BaseName));
+		AddUniquePath(FString::Printf(TEXT("/Game/Drones/Sky/%s.%s"), *BaseName, *BaseName));
+		AddUniquePath(FString::Printf(TEXT("/Game/Drone/%s.%s"), *BaseName, *BaseName));
+		AddUniquePath(FString::Printf(TEXT("/Game/Drones/%s.%s"), *BaseName, *BaseName));
+	}
+
+	FVector ComputeSkyLightActorRelativePos(const FOutpostSkyMeshEntry& Entry, int32 LightIndex)
+	{
+		if (!Entry.LightsCm.IsValidIndex(LightIndex))
+		{
+			return Entry.OffsetCm;
+		}
+		// flotte.md: offset_cm centers the mesh on the flight path and applies to lights_cm as well.
+		return Entry.LightsCm[LightIndex] + Entry.OffsetCm;
+	}
 }
 
 // ============================================================================
@@ -573,6 +798,11 @@ AOutpostAmbientDroneVisual::AOutpostAmbientDroneVisual()
 
 void AOutpostAmbientDroneVisual::ClearVisualComponents()
 {
+	if (SkyStaticMesh)
+	{
+		SkyStaticMesh->DestroyComponent();
+		SkyStaticMesh = nullptr;
+	}
 	if (ImportedMesh)
 	{
 		ImportedMesh->DestroyComponent();
@@ -601,16 +831,32 @@ void AOutpostAmbientDroneVisual::ClearVisualComponents()
 	}
 	AmberLights.Reset();
 	bVisualsBuilt = false;
+	bSkyMeshIncludesBuiltInCargo = false;
 }
 
-void AOutpostAmbientDroneVisual::ConfigureVisual(const FOutpostAmbientDroneFlightState& Flight)
+void AOutpostAmbientDroneVisual::ConfigureVisual(const FOutpostAmbientDroneFlightState& Flight, const FOutpostSkyCatalog* SkyCatalog)
 {
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
 	BoundFlightId = Flight.FlightId;
-	if (!bVisualsBuilt || BuiltKind != Flight.VisualKind)
+	const bool bNeedRebuild = !bVisualsBuilt
+		|| BuiltKind != Flight.VisualKind
+		|| BoundHullId != Flight.HullId
+		|| BoundCargoId != Flight.CargoId;
+	if (bNeedRebuild)
 	{
 		ClearVisualComponents();
-		BuildVisualsForKind(Flight.VisualKind);
+		BoundHullId = Flight.HullId;
+		BoundCargoId = Flight.CargoId;
 		BuiltKind = Flight.VisualKind;
+
+		const bool bAttachedSkyMesh = SkyCatalog && SkyCatalog->bLoaded && TryAttachSkyCatalogMesh(Flight, *SkyCatalog);
+		if (!bAttachedSkyMesh)
+		{
+			BuildVisualsForKind(Flight.VisualKind);
+		}
 		bVisualsBuilt = true;
 	}
 	if (CargoMesh)
@@ -618,6 +864,105 @@ void AOutpostAmbientDroneVisual::ConfigureVisual(const FOutpostAmbientDroneFligh
 		CargoMesh->SetVisibility(Flight.bCarryingCargo);
 		bShowingCargoVisual = Flight.bCarryingCargo;
 	}
+}
+
+UStaticMesh* AOutpostAmbientDroneVisual::TryLoadSkyStaticMesh(const FOutpostSkyMeshEntry& Entry) const
+{
+	TArray<FString> Candidates;
+	OutpostAmbientDroneRules::ResolveSkyAssetCandidatePaths(Entry.RelativeMeshPath, Candidates);
+	for (const FString& ObjectPath : Candidates)
+	{
+		const FString PackageName = FPackageName::ObjectPathToPackageName(ObjectPath);
+		if (!PackageName.IsEmpty() && FPackageName::DoesPackageExist(PackageName))
+		{
+			if (UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, *ObjectPath))
+			{
+				return Mesh;
+			}
+		}
+	}
+	return nullptr;
+}
+
+bool AOutpostAmbientDroneVisual::TryAttachSkyCatalogMesh(const FOutpostAmbientDroneFlightState& Flight, const FOutpostSkyCatalog& SkyCatalog)
+{
+	if (GetNetMode() == NM_DedicatedServer)
+	{
+		return false;
+	}
+	const FOutpostSkyMeshEntry* Entry = OutpostAmbientDroneRules::FindSkyMeshEntry(
+		SkyCatalog,
+		Flight.HullId,
+		Flight.CargoId,
+		Flight.bCarryingCargo);
+	if (!Entry)
+	{
+		return false;
+	}
+	UStaticMesh* LoadedMesh = TryLoadSkyStaticMesh(*Entry);
+	if (!LoadedMesh)
+	{
+		return false;
+	}
+
+	SkyStaticMesh = NewObject<UStaticMeshComponent>(this, TEXT("SkyCatalogMesh"));
+	SkyStaticMesh->SetupAttachment(VisualRoot);
+	SkyStaticMesh->SetRelativeLocation(Entry->OffsetCm);
+	SkyStaticMesh->SetStaticMesh(LoadedMesh);
+	SkyStaticMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	SkyStaticMesh->SetGenerateOverlapEvents(false);
+	SkyStaticMesh->SetCanEverAffectNavigation(false);
+	SkyStaticMesh->SetCastShadow(SkyCatalog.bCastShadows);
+
+	// Apply shared M_DCH_Sky vertex-color ("SkyColor") material if available and not already bound on the imported mesh.
+	if (!SkyCatalog.MaterialName.IsEmpty())
+	{
+		const FString MatCandidates[] = {
+			FString::Printf(TEXT("/Game/Drone/Sky/%s.%s"), *SkyCatalog.MaterialName, *SkyCatalog.MaterialName),
+			FString::Printf(TEXT("/Game/Drones/Sky/%s.%s"), *SkyCatalog.MaterialName, *SkyCatalog.MaterialName),
+			FString::Printf(TEXT("/Game/Drone/Shared/%s.%s"), *SkyCatalog.MaterialName, *SkyCatalog.MaterialName),
+			FString::Printf(TEXT("/Game/Drones/Shared/%s.%s"), *SkyCatalog.MaterialName, *SkyCatalog.MaterialName),
+		};
+		UMaterialInterface* SkyMat = nullptr;
+		for (const FString& MatPath : MatCandidates)
+		{
+			const FString Pkg = FPackageName::ObjectPathToPackageName(MatPath);
+			if (!Pkg.IsEmpty() && FPackageName::DoesPackageExist(Pkg))
+			{
+				SkyMat = LoadObject<UMaterialInterface>(nullptr, *MatPath);
+				if (SkyMat)
+				{
+					break;
+				}
+			}
+		}
+		if (SkyMat)
+		{
+			const int32 NumMats = FMath::Max(1, SkyStaticMesh->GetNumMaterials());
+			for (int32 m = 0; m < NumMats; ++m)
+			{
+				SkyStaticMesh->SetMaterial(m, SkyMat);
+			}
+		}
+	}
+	SkyStaticMesh->RegisterComponent();
+
+	// Place the 2 amber marker lights at lights_cm[i] + offset_cm (never casting shadows).
+	TArray<FVector> LightPositions;
+	for (int32 i = 0; i < Entry->LightsCm.Num() && i < 2; ++i)
+	{
+		LightPositions.Add(OutpostAmbientDroneRules::ComputeSkyLightActorRelativePos(*Entry, i));
+	}
+	const float MaxExtentCm = FMath::Max3(Entry->SizeCm.X, Entry->SizeCm.Y, Entry->SizeCm.Z);
+	const float DotRadiusCm = FMath::Clamp(MaxExtentCm * 0.025f, 8.f, 52.f);
+	const float Intensity = Flight.bIsHorizonGiant ? 20000.f : (Flight.bIsFar ? 4200.f : 1600.f);
+	const float AttenuationCm = Flight.bIsHorizonGiant ? 4000.f : (Flight.bIsFar ? 950.f : 360.f);
+	AttachTwoSteadyAmberLightsAtPositions(LightPositions, SkyCatalog.LightRgbLinear, DotRadiusCm, Intensity, AttenuationCm);
+
+	// D15_Towline, H01_Portal18m and H02_Wing32m already contain their cargo in the sky mesh.
+	bSkyMeshIncludesBuiltInCargo = (Flight.HullId == FName(TEXT("D15_Towline")) || Flight.bIsHorizonGiant);
+	bShowingCargoVisual = Flight.bCarryingCargo;
+	return true;
 }
 
 void AOutpostAmbientDroneVisual::BuildVisualsForKind(EOutpostAmbientDroneVisualKind Kind)
@@ -740,24 +1085,42 @@ void AOutpostAmbientDroneVisual::BuildHorizonGiantSilhouette(bool bWing32m)
 
 void AOutpostAmbientDroneVisual::AttachTwoSteadyAmberLights(float HalfSpanCm, float ZOffsetCm, float Intensity, float AttenuationRadiusCm)
 {
-	const FLinearColor& Amber = OutpostAmbientDroneRules::AmberBeaconColor;
-	const float Sides[2] = { -HalfSpanCm, HalfSpanCm };
-	for (int32 i = 0; i < 2; ++i)
+	const TArray<FVector> Positions = {
+		FVector(0.f, -HalfSpanCm, ZOffsetCm),
+		FVector(0.f, HalfSpanCm, ZOffsetCm)
+	};
+	const float DotRadius = FMath::Clamp(HalfSpanCm * 0.14f, 9.f, 64.f);
+	AttachTwoSteadyAmberLightsAtPositions(Positions, OutpostAmbientDroneRules::AmberBeaconColor, DotRadius, Intensity, AttenuationRadiusCm);
+}
+
+void AOutpostAmbientDroneVisual::AttachTwoSteadyAmberLightsAtPositions(
+	const TArray<FVector>& LocalPositions,
+	const FLinearColor& Color,
+	float DotRadiusCm,
+	float Intensity,
+	float AttenuationRadiusCm)
+{
+	for (const FVector& LightPos : LocalPositions)
 	{
-		const FVector LightPos(0.f, Sides[i], ZOffsetCm);
 		UPointLightComponent* Light = NewObject<UPointLightComponent>(this);
 		Light->SetupAttachment(VisualRoot);
 		Light->SetRelativeLocation(LightPos);
-		Light->SetLightColor(Amber);
+		Light->SetLightColor(Color);
 		Light->SetIntensity(Intensity);
 		Light->SetAttenuationRadius(AttenuationRadiusCm);
 		Light->SetCastShadows(false);
 		Light->RegisterComponent();
 		AmberLights.Add(Light);
 
-		// Small emissive-like amber beacon sphere readable even in daylight / backlight.
-		const float DotRadius = FMath::Clamp(HalfSpanCm * 0.14f, 9.f, 64.f);
-		GeneratedMeshes.Add(OutpostShapes::Add(this, VisualRoot, OutpostShapes::EShape::Sphere, LightPos, FVector(DotRadius), Amber));
+		// Small emissive-like amber beacon sphere readable even in daylight / backlight (no collision, no shadows).
+		if (UStaticMeshComponent* Dot = OutpostShapes::Add(this, VisualRoot, OutpostShapes::EShape::Sphere, LightPos, FVector(DotRadiusCm), Color))
+		{
+			Dot->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			Dot->SetGenerateOverlapEvents(false);
+			Dot->SetCanEverAffectNavigation(false);
+			Dot->SetCastShadow(false);
+			GeneratedMeshes.Add(Dot);
+		}
 	}
 }
 
@@ -776,7 +1139,7 @@ void AOutpostAmbientDroneVisual::AttachCargoCrateVisual(float ZOffsetCm, const F
 	bShowingCargoVisual = false;
 }
 
-void AOutpostAmbientDroneVisual::ApplySample(const FOutpostAmbientFlightSample& Sample)
+void AOutpostAmbientDroneVisual::ApplySample(const FOutpostAmbientFlightSample& Sample, const FOutpostSkyCatalog* SkyCatalog)
 {
 	SetActorHiddenInGame(!Sample.bVisible);
 	if (!Sample.bVisible)
@@ -784,7 +1147,21 @@ void AOutpostAmbientDroneVisual::ApplySample(const FOutpostAmbientFlightSample& 
 		return;
 	}
 	SetActorLocationAndRotation(Sample.Location, Sample.Rotation, false, nullptr, ETeleportType::TeleportPhysics);
-	if (CargoMesh)
+
+	// Swap D15_Towline outbound (SM_TW_Sky with ore pod) <-> return (SM_TW_Sky_Empty) cleanly at the turnaround point.
+	if (SkyStaticMesh && SkyCatalog && SkyCatalog->bLoaded && BoundHullId == FName(TEXT("D15_Towline")) && Sample.bShowingCargo != bShowingCargoVisual)
+	{
+		if (const FOutpostSkyMeshEntry* NextEntry = OutpostAmbientDroneRules::FindSkyMeshEntry(*SkyCatalog, BoundHullId, BoundCargoId, Sample.bShowingCargo))
+		{
+			if (UStaticMesh* NextMesh = TryLoadSkyStaticMesh(*NextEntry))
+			{
+				SkyStaticMesh->SetStaticMesh(NextMesh);
+				SkyStaticMesh->SetRelativeLocation(NextEntry->OffsetCm);
+			}
+		}
+		bShowingCargoVisual = Sample.bShowingCargo;
+	}
+	else if (CargoMesh)
 	{
 		CargoMesh->SetVisibility(Sample.bShowingCargo);
 		bShowingCargoVisual = Sample.bShowingCargo;
@@ -1123,6 +1500,27 @@ void UOutpostAmbientDroneSubsystem::UpdateServerPlan(double ServerNow, int32 Gam
 	}
 }
 
+void UOutpostAmbientDroneSubsystem::EnsureSkyCatalogLoaded()
+{
+	if (bSkyCatalogAttempted)
+	{
+		return;
+	}
+	bSkyCatalogAttempted = true;
+	const UWorld* World = GetWorld();
+	if (!World || World->GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	const FString PrimaryPath = FPaths::ProjectContentDir() / TEXT("Data/himmel.json");
+	if (OutpostAmbientDroneRules::ParseSkyCatalogFile(PrimaryPath, SkyCatalog))
+	{
+		return;
+	}
+	const FString FallbackPath = FPaths::ProjectContentDir() / TEXT("Data/Drones/himmel.json");
+	OutpostAmbientDroneRules::ParseSkyCatalogFile(FallbackPath, SkyCatalog);
+}
+
 void UOutpostAmbientDroneSubsystem::SyncClientVisuals(
 	double ServerNow,
 	const FOutpostAmbientDronePlanSnapshot& Plan,
@@ -1136,6 +1534,9 @@ void UOutpostAmbientDroneSubsystem::SyncClientVisuals(
 		DestroyAllVisuals();
 		return;
 	}
+
+	EnsureSkyCatalogLoaded();
+	const FOutpostSkyCatalog* ActiveCatalog = SkyCatalog.bLoaded ? &SkyCatalog : nullptr;
 
 	const FOutpostAmbientTrafficBudget Budget = OutpostAmbientDroneRules::EvaluateTrafficBudget(
 		Plan.UnlockStage,
@@ -1203,8 +1604,8 @@ void UOutpostAmbientDroneSubsystem::SyncClientVisuals(
 		}
 		if (IsValid(Visual))
 		{
-			Visual->ConfigureVisual(Flight);
-			Visual->ApplySample(Sample);
+			Visual->ConfigureVisual(Flight, ActiveCatalog);
+			Visual->ApplySample(Sample, ActiveCatalog);
 		}
 	}
 

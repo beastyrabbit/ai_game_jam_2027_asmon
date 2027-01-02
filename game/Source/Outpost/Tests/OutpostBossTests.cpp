@@ -10,6 +10,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "JsonObjectConverter.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
@@ -1156,13 +1157,13 @@ bool FOutpostBossBroodScalingCeilingFallAndResetTest::RunTest(const FString& Par
 
 	// Step time-coupled AS_Mater_Drop descent until exact impact at 1.933 s (45 * 0.05 = 2.25 s).
 	const float HeightBeforeFall = Brood->GetActorLocation().Z;
-	for (int32 Step = 0; Step < 45 && Brood->IsAlive(); ++Step)
+	for (int32 Step = 0; Step < 45 && !Brood->IsStateDead(); ++Step)
 	{
 		Boss->StepCeilingFallForTest(0.05f);
 	}
 	QuestSys->Tick(0.1f);
 
-	TestFalse(TEXT("BroodMother died EXACTLY on cave floor impact (Finding 7)"), Brood->IsAlive());
+	TestTrue(TEXT("BroodMother died EXACTLY on cave floor impact (Finding 7)"), Brood->IsStateDead());
 	const FTransform ExpectedLanded = OutpostBossRules::GetBroodLandedWorldTransform(*Def);
 	TestTrue(TEXT("BroodMother physically dropped along Mater.json world matrices onto (-2905, 1800, -2600) facing -X"),
 		Brood->GetActorLocation().Z < HeightBeforeFall - 600.f
@@ -1786,7 +1787,12 @@ bool FOutpostBossBroodReleaseEventResetReloadLateJoinTest::RunTest(const FString
 		}
 		TestTrue(TEXT("h8_brood_release fired at 0.400 s"), ReleaseState->IsReleased());
 		TestEqual(TEXT("h8_brood_release fired STRICTLY ONCE"), ReleaseState->GetServerTriggerCount(), 1);
-		TestTrue(TEXT("Before 1.933 s impact, BroodMother has not yet completed death"), Brood->IsAlive());
+		TestTrue(TEXT("After 0.400 s release, victory is locked so player death cannot abort the fall (Finding 1, 28441c8)"),
+			Boss->IsCeilingFallVictoryLocked() && !Brood->IsAlive());
+		TestFalse(TEXT("Before 1.933 s impact, BroodMother has not yet completed deferred death"), Brood->IsStateDead());
+		TestTrue(TEXT("CeilingDropStartServerTime is replicated and drives elapsed fall time on clients (Finding 2, 28441c8)"),
+			Boss->GetCeilingDropStartServerTime() >= 0.0
+			&& FMath::IsNearlyEqual(Boss->GetCeilingDropElapsed(Boss->GetCeilingDropStartServerTime() + 2.20), 2.20f, 0.05f));
 		TestFalse(TEXT("Player is already gently pushed outside the entire AS_Mater_Drop footprint by 1.90 s"),
 			OutpostBossRules::IsInsideBroodImpactFootprint(DropDef, Player->GetActorLocation(), 0.f));
 		TestTrue(TEXT("Player took ZERO damage while being pushed clear"),
@@ -1865,7 +1871,7 @@ bool FOutpostBossBroodReleaseEventResetReloadLateJoinTest::RunTest(const FString
 		QuestSys->RegisterOrRestorePlayer(SavedKey, 0);
 		FOutpostPlayerQuestSaveData SaveData;
 		SaveData.PlayerKey = SavedKey;
-		SaveData.CompletedQuests.Add(FName(TEXT("h8_down_into_nest")));
+		SaveData.CompletedQuestIds.Add(FName(TEXT("h8_down_into_nest")));
 		TestTrue(TEXT("Import saved quest progress with H8 already completed"), QuestSys->ImportPlayerQuestSave(SaveData, true));
 
 		AOutpostBroodReleaseState* ReloadRelease = AOutpostBroodReleaseState::FindOrSpawn(ReloadHarness.World);
@@ -1879,19 +1885,84 @@ bool FOutpostBossBroodReleaseEventResetReloadLateJoinTest::RunTest(const FString
 				ReloadRelease->WasLastApplyInstant() && !ReloadRelease->IsBreakAnimationPlaying());
 		}
 
-		// 4. Second player joins AFTER victory (Late-Join initial replication):
-		//    even though server's live state had bInstantEndState=false, the late joiner receives bInstant=true!
+		// 4. Second player joins mid-fall vs AFTER victory (Finding 2, 28441c8):
+		//    a valid replicated start timestamp takes precedence over instant end state while falling,
+		//    and snaps to the final state once elapsed >= BroodRingBreakAnimSeconds!
 		FActorSpawnParameters LateParams;
 		LateParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AOutpostBroodReleaseState* MidFallClientView = ReloadHarness.World->SpawnActor<AOutpostBroodReleaseState>(
+			FVector(-2200.f, 1800.f, -1600.f), FRotator::ZeroRotator, LateParams);
+		if (TestNotNull(TEXT("Mid-fall client replica created"), MidFallClientView))
+		{
+			TestTrue(TEXT("Live server snapshot carries valid ReleaseStartServerTime >= 0"),
+				SavedVictoryNetState.ReleaseStartServerTime >= 0.0);
+			MidFallClientView->ApplyReplicatedStateForLateJoiner(
+				SavedVictoryNetState, SavedVictoryNetState.ReleaseStartServerTime + 0.50);
+			TestTrue(TEXT("Client syncing mid-fall plays break animation from shared server clock (Finding 2)"),
+				!MidFallClientView->WasLastApplyInstant() && MidFallClientView->IsBreakAnimationPlaying()
+				&& FMath::IsNearlyEqual(MidFallClientView->GetBreakAnimElapsed(), 0.50f, 0.05f));
+		}
 		AOutpostBroodReleaseState* LateJoinClientView = ReloadHarness.World->SpawnActor<AOutpostBroodReleaseState>(
 			FVector(-2200.f, 1800.f, -1600.f), FRotator::ZeroRotator, LateParams);
 		if (TestNotNull(TEXT("Late-join client replica created"), LateJoinClientView))
 		{
 			TestFalse(TEXT("Live server snapshot had bInstantEndState=false"), SavedVictoryNetState.bInstantEndState);
-			LateJoinClientView->ApplyReplicatedStateForLateJoiner(SavedVictoryNetState);
+			LateJoinClientView->ApplyReplicatedStateForLateJoiner(
+				SavedVictoryNetState, SavedVictoryNetState.ReleaseStartServerTime + 10.0);
 			TestTrue(TEXT("Late-joining second player sees h8_brood_release == released"), LateJoinClientView->IsReleased());
 			TestTrue(TEXT("Late-joining second player gets immediate final state without replaying break animation"),
 				LateJoinClientView->WasLastApplyInstant() && !LateJoinClientView->IsBreakAnimationPlaying());
+		}
+
+		// 5. Finding 1 (28441c8):
+		//    (a) If the player dies AFTER 0.400 s release, wipe reset MUST NOT destroy the falling BroodMother; fall finishes to victory.
+		//    (b) If a falling BroodMother is forcibly destroyed BEFORE impact, EndPlay calls ResetReleaseOnServer() so the ring is never stranded broken.
+		{
+			FBossTestWorld AbortHarness;
+			if (TestTrue(TEXT("Mid-fall abort safety world created"), AbortHarness.Create()))
+			{
+				UOutpostQuestSubsystem* QSys = UOutpostQuestSubsystem::Find(AbortHarness.World);
+				AOutpostBroodReleaseState* Rel = AOutpostBroodReleaseState::FindOrSpawn(AbortHarness.World);
+				AOutpostEnemy* Brd = SpawnQuestBroodMother(AbortHarness.World);
+				UOutpostBossComponent* BrdBoss = Brd ? Brd->GetBossComponent() : nullptr;
+				FActorSpawnParameters PParams;
+				PParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+				AOutpostCharacter* P = AbortHarness.World->SpawnActor<AOutpostCharacter>(FVector(-2200.f, 1800.f, -2520.f), FRotator::ZeroRotator, PParams);
+				if (TestNotNull(TEXT("QSys"), QSys) && TestNotNull(TEXT("Rel"), Rel) && TestNotNull(TEXT("BrdBoss"), BrdBoss) && TestNotNull(TEXT("P"), P))
+				{
+					const FString PKey = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(P);
+					QSys->JumpToQuest(FName(TEXT("h8_down_into_nest")), PKey, false);
+					BrdBoss->ServerTickBoss(0.05f);
+					Brd->ApplyHit(OutpostBossRules::BroodAbdomenPart, Brd->GetMaxHealth() * 2.f, FVector::ForwardVector, 0.f, P);
+					// Step past 0.400 s release (0.50 s)
+					for (int32 s = 0; s < 10; ++s) { BrdBoss->StepCeilingFallForTest(0.05f); }
+					TestTrue(TEXT("Ring released at 0.400 s and victory locked"), Rel->IsReleased() && BrdBoss->IsCeilingFallVictoryLocked());
+
+					// Kill player mid-fall and tick QuestSys: BroodMother MUST survive and finish her fall!
+					P->TakeDamage(9999.f, FDamageEvent(), nullptr, nullptr);
+					QSys->Tick(0.1f);
+					TestFalse(TEXT("Player death after 0.400 s release does NOT destroy falling BroodMother (Finding 1)"),
+						Brd->IsActorBeingDestroyed());
+					for (int32 s = 0; s < 35 && !Brd->IsStateDead(); ++s) { BrdBoss->ServerTickBoss(0.05f); }
+					QSys->Tick(0.1f);
+					TestTrue(TEXT("Fall completes to impact and Quest H8 finishes even if player died after release (Finding 1)"),
+						Brd->IsStateDead() && QSys->IsQuestCompletedForPlayer(PKey, TEXT("h8_down_into_nest")));
+
+					// Now spawn a second BroodMother, release at 0.400 s, and forcibly Destroy() before impact -> EndPlay must ResetReleaseOnServer!
+					Rel->ResetReleaseOnServer();
+					AOutpostEnemy* Brd2 = SpawnQuestBroodMother(AbortHarness.World);
+					UOutpostBossComponent* BrdBoss2 = Brd2 ? Brd2->GetBossComponent() : nullptr;
+					if (TestNotNull(TEXT("Second BroodMother spawned"), BrdBoss2))
+					{
+						Brd2->ApplyHit(OutpostBossRules::BroodAbdomenPart, Brd2->GetMaxHealth() * 2.f, FVector::ForwardVector, 0.f, P);
+						for (int32 s = 0; s < 10; ++s) { BrdBoss2->StepCeilingFallForTest(0.05f); }
+						TestTrue(TEXT("Second release active before forced destroy"), Rel->IsReleased());
+						Brd2->Destroy();
+						TestFalse(TEXT("Forced destroy mid-fall BEFORE impact resets h8_brood_release via EndPlay (Finding 1)"),
+							Rel->IsReleased());
+					}
+				}
+			}
 		}
 	}
 
@@ -1992,6 +2063,18 @@ bool FOutpostBossAmmoCratesTest::RunTest(const FString& Parameters)
 		UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(Harness.World, PlayerA, 20.0));
 	TestTrue(TEXT("PlayerA remaining cooldown reported accurately (~35 s)"),
 		FMath::IsNearlyEqual(PorterEastCrate->GetRemainingCooldownSeconds(PlayerA, 20.0), 35.f, 0.5f));
+	// Finding 3 (28441c8): per-player cooldown replicated to clients, ready visual dims per local player and restores after cooldown expires!
+	TestTrue(TEXT("PlayerA cooldown entry replicated so clients know own cooldown (Finding 3)"),
+		PorterEastCrate->GetReplicatedCooldowns().Num() >= 1);
+	TestFalse(TEXT("Crate stripe dims while PlayerA is on cooldown (Finding 3)"), PorterEastCrate->IsRenderedReady());
+	PorterEastCrate->SyncLocalReadyVisual(PlayerB, 20.0);
+	TestTrue(TEXT("Crate stripe stays READY for PlayerB while only PlayerA is on cooldown (Finding 3)"),
+		PorterEastCrate->IsRenderedReady());
+	PorterEastCrate->SyncLocalReadyVisual(PlayerA, 20.0);
+	TestFalse(TEXT("Crate stripe stays dim mid-cooldown for PlayerA"), PorterEastCrate->IsRenderedReady());
+	PorterEastCrate->SyncLocalReadyVisual(PlayerA, 10.0 + PorterEastCrate->GetCooldownSeconds() + 1.0);
+	TestTrue(TEXT("Crate stripe AUTOMATICALLY turns ready again for PlayerA after cooldown expires (Finding 3)"),
+		PorterEastCrate->IsRenderedReady());
 
 	// PlayerB has an independent cooldown and can use the SAME crate immediately!
 	TestTrue(TEXT("PlayerB can use the same crate independently while PlayerA is on cooldown"),

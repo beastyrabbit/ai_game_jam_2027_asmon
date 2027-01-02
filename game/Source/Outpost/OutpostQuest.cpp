@@ -183,6 +183,7 @@ namespace
 			}
 			(*Obj)->TryGetStringField(TEXT("target"), Eff.Target);
 			(*Obj)->TryGetBoolField(TEXT("boolValue"), Eff.bBoolValue);
+			(*Obj)->TryGetBoolField(TEXT("persist"), Eff.bPersist);
 			(*Obj)->TryGetBoolField(TEXT("radio"), Eff.bRadioOverride);
 			(*Obj)->TryGetBoolField(TEXT("equip"), Eff.bAutoEquip);
 			(*Obj)->TryGetStringField(TEXT("sight"), Eff.SightDefId);
@@ -947,6 +948,7 @@ bool OutpostQuestRules::ParseQuestFile(const FString& FilePath, FOutpostQuestFil
 			{
 				return false;
 			}
+			ReadJsonNameArray(**OObj, TEXT("resetCoreEventsOnWipe"), ObjDef.ResetCoreEventsOnWipe);
 			Quest.Objectives.Add(MoveTemp(ObjDef));
 		}
 
@@ -1623,6 +1625,16 @@ void AOutpostQuestState::SetAppliedCoreEvents(const TArray<FName>& InEvents, boo
 	}
 	ForceNetUpdate();
 	DispatchPendingCoreEvents(bInstantReplay);
+}
+
+void AOutpostQuestState::MulticastTransientCoreWorldEvent_Implementation(FName EventName)
+{
+	if (EventName.IsNone())
+	{
+		return;
+	}
+	// Never added to AppliedCoreEvents or NotifiedCoreEvents so it is repeatable, never persisted, and never replayed to late joiners.
+	CoreWorldEventDelegate.Broadcast(EventName, false);
 }
 
 void AOutpostQuestState::DispatchPendingCoreEvents(bool bInstant)
@@ -2356,7 +2368,7 @@ bool UOutpostQuestSubsystem::ExportPlayerQuestSave(const FString& PlayerKey, FOu
 	OutSave.bCampaignEnded = Found->bCampaignEnded;
 	OutSave.bEndingSeen = Found->bEndingSeen;
 	OutSave.bPendingEnding = Found->bPendingEnding;
-	OutSave.PendingEndingElapsedSeconds = Found->PendingEndingElapsedSeconds;
+	OutSave.PendingEndingElapsedSeconds = 0.f; // Review 28441c8 Finding 1: never persist closing-dialog wait time.
 	OutSave.EndingId = Found->PendingEndingId;
 	OutSave.PendingEndingWaitLineId = Found->PendingEndingWaitLineId;
 	OutSave.EndingTitleEn = Found->EndingTitleEn;
@@ -2461,7 +2473,10 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 	Progress.bCampaignEnded = InSave.bCampaignEnded;
 	Progress.bEndingSeen = InSave.bEndingSeen;
 	Progress.bPendingEnding = InSave.bPendingEnding;
-	Progress.PendingEndingElapsedSeconds = FMath::Max(0.f, InSave.PendingEndingElapsedSeconds);
+	Progress.PendingEndingElapsedSeconds = 0.f; // Review 28441c8 Finding 1: wait time is never restored across loads.
+	Progress.PendingEndingLastActiveLineId = NAME_None;
+	Progress.PendingEndingLastFinishedLineId = NAME_None;
+	Progress.bPendingEndingRecoveryAttempted = false;
 	Progress.PendingEndingId = InSave.EndingId;
 	Progress.PendingEndingWaitLineId = InSave.PendingEndingWaitLineId;
 	Progress.EndingTitleEn = InSave.EndingTitleEn;
@@ -2519,7 +2534,7 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 					{
 						ExecuteSingleEffect(E, InSave.PlayerKey, Q.Id, ObjId);
 					}
-					else if (E.Type == EOutpostEffectType::CoreWorldEvent && !E.Target.IsEmpty())
+					else if (E.Type == EOutpostEffectType::CoreWorldEvent && E.bPersist && !E.Target.IsEmpty())
 					{
 						TriggerCoreWorldEvent(FName(*E.Target), true);
 					}
@@ -2546,9 +2561,26 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 				TriggerCoreWorldEvent(SavedCoreEv, true);
 			}
 		}
+		if (Progress.bPendingEnding && !Progress.bCampaignEnded)
+		{
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(GetWorld()))
+			{
+				const FString ClosingTrigger = FindClosingDialogTriggerForPlayer(Progress);
+				if (!ClosingTrigger.IsEmpty())
+				{
+					Dialog->RestartDialogFromLineForPlayer(Progress.PlayerKey, ClosingTrigger, NAME_None, false);
+				}
+			}
+		}
 	}
 
 	EvaluateAutoStartQuests(Progress, false);
+	if (bReapplyWorldState)
+	{
+		// Review 28441c8 Finding 2: share the exact checkpoint-restore path with LoadPlayerProgressFromSaveSubsystem
+		// so active enemy groups (Porter + 3 adds, H8 shaft 4 runners + 1 spitter, waves) rebuild identically without duplicates.
+		RestoreActiveCheckpointsForProgress(Progress);
+	}
 	PruneAndAutoTrack(Progress, !Progress.bHasExplicitTrackState && Progress.TrackedEntryIds.IsEmpty());
 	SyncCharacterQuestBuffs();
 	bStateDirty = true;
@@ -2715,10 +2747,7 @@ void UOutpostQuestSubsystem::BuildOutpostQuestProgressSave(const FPlayerProgress
 		const FName EndId = Progress.PendingEndingId.IsNone() ? FName(TEXT("core_ending")) : Progress.PendingEndingId;
 		OutSave.Flags.AddUnique(FName(*FString::Printf(TEXT("EndingPending:%s:%s"),
 			*EndId.ToString(), *Progress.PendingEndingWaitLineId.ToString())));
-		if (Progress.PendingEndingElapsedSeconds > 0.f)
-		{
-			OutSave.Counters.Add(FName(TEXT("PendingEndingElapsedMs")), FMath::RoundToInt(Progress.PendingEndingElapsedSeconds * 1000.f));
-		}
+		// Review 28441c8 Finding 1: never persist PendingEndingElapsedMs so reloading never shortcuts the closing dialog.
 	}
 	for (FName GrantedKey : Progress.GrantedItemKeys)
 	{
@@ -2817,7 +2846,7 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 			{
 				EventsToRestore.Add(FName(*E.Target));
 			}
-			else if (E.Type == EOutpostEffectType::CoreWorldEvent && !E.Target.IsEmpty())
+			else if (E.Type == EOutpostEffectType::CoreWorldEvent && E.bPersist && !E.Target.IsEmpty())
 			{
 				CoreEventsToRestore.AddUnique(FName(*E.Target));
 			}
@@ -2980,8 +3009,12 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 				}
 				else
 				{
-					// Preserve loaded PendingEndingElapsedSeconds (do NOT reset to 0) and restart closing dialog so H9-14 can finish.
+					// Review 28441c8 Finding 1: reset wait timer to 0 on reload and cleanly restart the closing dialog so H9-14 can finish.
 					MutableProg->bPendingEnding = true;
+					MutableProg->PendingEndingElapsedSeconds = 0.f;
+					MutableProg->PendingEndingLastActiveLineId = NAME_None;
+					MutableProg->PendingEndingLastFinishedLineId = NAME_None;
+					MutableProg->bPendingEndingRecoveryAttempted = false;
 					MutableProg->PendingEndingId = FName(*E.Target);
 					MutableProg->PendingEndingWaitLineId = E.WaitForDialogLineId;
 					MutableProg->EndingTitleEn = E.LabelEn;
@@ -2993,8 +3026,8 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 						{
 							if (Obj.Type == EOutpostObjectiveType::TalkTo && !Obj.DialogTrigger.IsEmpty())
 							{
-								Dialog->TriggerDialogForPlayer(MutableProg->PlayerKey, Obj.DialogTrigger);
-								bRestartedDialog = true;
+								bRestartedDialog = Dialog->RestartDialogFromLineForPlayer(
+									MutableProg->PlayerKey, Obj.DialogTrigger, NAME_None, false);
 								break;
 							}
 						}
@@ -3009,6 +3042,18 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 	}
 
 	// 6. Rebuild active combat/boss/wave/survive checkpoints cleanly on load (Porter, H2b gun defenders, Wave, Brood Mother).
+	RestoreActiveCheckpointsForProgress(Progress);
+
+	SyncCharacterQuestBuffs();
+}
+
+void UOutpostQuestSubsystem::RestoreActiveCheckpointsForProgress(const FPlayerProgress& Progress)
+{
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	if (!Data || !Data->IsLoaded())
+	{
+		return;
+	}
 	for (const FActiveQuestInstance& Inst : Progress.ActiveQuests)
 	{
 		const FOutpostQuestDef* Q = Data->FindQuest(Inst.QuestId);
@@ -3020,16 +3065,19 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 			const FOutpostQuestObjectiveDef& Obj = Q->Objectives[ObjIdx];
 			if (!Obj.WaveId.IsNone())
 			{
-				const FOutpostWaveConfigDef* WaveCfg = Data->FindWave(Obj.WaveId);
-				const bool bHasResumeTag = WaveCfg && !WaveCfg->SkipPausePlayerTag.IsEmpty()
-					&& Progress.PlayerTags.HasTag(FGameplayTag::RequestGameplayTag(FName(*WaveCfg->SkipPausePlayerTag), false));
-				const int32 StartStage = (Obj.WaveStageIndex >= 2 || bHasResumeTag) ? 2 : 0;
-				StartWave(Obj.WaveId, StartStage);
+				if (!ActiveWave.bActive || ActiveWave.WaveId != Obj.WaveId)
+				{
+					const FOutpostWaveConfigDef* WaveCfg = Data->FindWave(Obj.WaveId);
+					const bool bHasResumeTag = WaveCfg && !WaveCfg->SkipPausePlayerTag.IsEmpty()
+						&& Progress.PlayerTags.HasTag(FGameplayTag::RequestGameplayTag(FName(*WaveCfg->SkipPausePlayerTag), false));
+					const int32 StartStage = (Obj.WaveStageIndex >= 2 || bHasResumeTag) ? 2 : 0;
+					StartWave(Obj.WaveId, StartStage);
+				}
 			}
 			else if (!Obj.EncounterSpawns.IsEmpty())
 			{
-				// Review a736475 Finding 4: restore every missing enemy tag group defined in EncounterSpawns
-				// (e.g. Porter + Porter's 3 adds in H2, and the 4 runners + 1 spitter in the H8 shaft).
+				// Review a736475 Finding 4 + Review 28441c8 Finding 2: restore every missing enemy tag group defined in EncounterSpawns
+				// (e.g. Porter + Porter's 3 adds in H2, and the 4 runners + 1 spitter in the H8 shaft) with zero duplicates on double load.
 				EnsureEncounterSpawnsForObjective(Obj, Progress.PlayerKey, Q->Id);
 			}
 			else
@@ -3039,21 +3087,22 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 				{
 					if (Eff.Type == EOutpostEffectType::ResumeWave && !Eff.Target.IsEmpty())
 					{
-						ActiveWave = FWaveRuntime();
-						ActiveWave.bActive = true;
-						ActiveWave.WaveId = FName(*Eff.Target);
-						ActiveWave.StageIndex = FMath::Max(0, Eff.IntValue - 1);
-						ActiveWave.bWaitingForResume = true;
-						ActiveWave.bResumedInAttempt = false;
-						ActiveWave.AttemptNumber = 1;
+						if (!ActiveWave.bActive || ActiveWave.WaveId != FName(*Eff.Target))
+						{
+							ActiveWave = FWaveRuntime();
+							ActiveWave.bActive = true;
+							ActiveWave.WaveId = FName(*Eff.Target);
+							ActiveWave.StageIndex = FMath::Max(0, Eff.IntValue - 1);
+							ActiveWave.bWaitingForResume = true;
+							ActiveWave.bResumedInAttempt = false;
+							ActiveWave.AttemptNumber = 1;
+						}
 						break;
 					}
 				}
 			}
 		}
 	}
-
-	SyncCharacterQuestBuffs();
 }
 
 void UOutpostQuestSubsystem::HandleBeforeSave(UOutpostSaveSubsystem* SaveSubsystem)
@@ -3334,10 +3383,11 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 	{
 		Progress.PlaytimeSeconds = static_cast<float>(FMath::Max(0, *SavedPlaytime));
 	}
-	if (const int32* SavedPendingMs = Saved.Counters.Find(FName(TEXT("PendingEndingElapsedMs"))))
-	{
-		Progress.PendingEndingElapsedSeconds = FMath::Max(0.f, static_cast<float>(*SavedPendingMs) * 0.001f);
-	}
+	// Review 28441c8 Finding 1: ignore any legacy PendingEndingElapsedMs counter; always restart closing wait fresh at 0s.
+	Progress.PendingEndingElapsedSeconds = 0.f;
+	Progress.PendingEndingLastActiveLineId = NAME_None;
+	Progress.PendingEndingLastFinishedLineId = NAME_None;
+	Progress.bPendingEndingRecoveryAttempted = false;
 	if (bSawTrackSavedFlag)
 	{
 		Progress.TrackedEntryIds.Reset();
@@ -3352,6 +3402,8 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 	PruneAndAutoTrack(Progress, !bSawTrackSavedFlag && SavedTracked.IsEmpty());
 
 	ReapplyWorldStateForProgress(Progress, Saved.Flags, Saved.CourtyardState);
+	// Review 28441c8 Finding 1: immediately propagate Player.Weapon.Patience unlock BEFORE any inventory magazine clamp.
+	SyncCharacterQuestBuffs();
 
 	if (bRestoreWorldPlace)
 	{
@@ -3971,7 +4023,14 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 	{
 		if (!Effect.Target.IsEmpty())
 		{
-			TriggerCoreWorldEvent(FName(*Effect.Target), false);
+			if (Effect.bPersist)
+			{
+				TriggerCoreWorldEvent(FName(*Effect.Target), false);
+			}
+			else
+			{
+				TriggerTransientCoreWorldEvent(FName(*Effect.Target));
+			}
 		}
 		break;
 	}
@@ -4156,6 +4215,9 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 			{
 				Member->bPendingEnding = true;
 				Member->PendingEndingElapsedSeconds = 0.f;
+				Member->PendingEndingLastActiveLineId = NAME_None;
+				Member->PendingEndingLastFinishedLineId = NAME_None;
+				Member->bPendingEndingRecoveryAttempted = false;
 				Member->PendingEndingId = FName(*Effect.Target);
 				Member->PendingEndingWaitLineId = Effect.WaitForDialogLineId;
 				Member->EndingTitleEn = Effect.LabelEn;
@@ -4576,10 +4638,37 @@ bool UOutpostQuestSubsystem::ResetCoreWorldEvent(FName EventName)
 	}
 	if (bWasApplied)
 	{
+		UE_LOG(LogTemp, Display, TEXT("OUTPOST_CORE_EVENT_RESET name=%s"), *EventName.ToString());
 		CoreWorldEventResetDelegate.Broadcast(EventName);
 		bStateDirty = true;
 	}
 	return bWasApplied;
+}
+
+bool UOutpostQuestSubsystem::TriggerTransientCoreWorldEvent(FName EventName)
+{
+	if (!IsServerWorld() || EventName.IsNone())
+	{
+		return false;
+	}
+	EnsureQuestStateActor();
+	const bool bHasAnyListener = CoreWorldEventDelegate.IsBound()
+		|| (QuestStateActor.IsValid() && QuestStateActor->OnCoreWorldEvent().IsBound());
+	if (!bHasAnyListener)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("OUTPOST_CORE_EVENT_TRANSIENT name=%s (no OutpostScene listener bound yet; non-blocking)"),
+			*EventName.ToString());
+	}
+	else
+	{
+		UE_LOG(LogTemp, Display, TEXT("OUTPOST_CORE_EVENT_TRANSIENT name=%s"), *EventName.ToString());
+	}
+	CoreWorldEventDelegate.Broadcast(EventName, false);
+	if (AOutpostQuestState* State = QuestStateActor.Get())
+	{
+		State->MulticastTransientCoreWorldEvent(EventName);
+	}
+	return true;
 }
 
 bool UOutpostQuestSubsystem::HasCoreWorldEvent(FName EventName) const
@@ -5074,8 +5163,16 @@ void UOutpostQuestSubsystem::SyncCharacterQuestBuffs()
 		return;
 	}
 	const FGameplayTag PatienceTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Player.Weapon.Patience")), false);
-	const FGameplayTag SpeakersTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Outpost.Buff.SpeakersMusic")), false);
-	const bool bSpeakersWaveBuff = ActiveWave.bActive && SpeakersTag.IsValid() && WorldTags.HasTag(SpeakersTag);
+	const FGameplayTag SpeakersMusicTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Outpost.Buff.SpeakersMusic")), false);
+	const FGameplayTag RepairSpeakersTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Outpost.Repair.Speakers")), false);
+
+	const bool bSpeakersRepaired = RepairSpeakersTag.IsValid() && WorldTags.HasTag(RepairSpeakersTag);
+
+	// H2b repair bonuses (game-design.md:156):
+	// - Only while the military song plays during the Great Wave (Outpost.Repair.Speakers + Outpost.Buff.SpeakersMusic),
+	//   all players reload 25% faster (1.25x). East gun and clock have their own world effects; no lasting reload bonus outside the wave.
+	const bool bSpeakersWaveBuff = ActiveWave.bActive && bSpeakersRepaired
+		&& SpeakersMusicTag.IsValid() && WorldTags.HasTag(SpeakersMusicTag);
 	const float ReloadMult = bSpeakersWaveBuff ? 1.25f : 1.0f;
 
 	for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
@@ -5188,6 +5285,10 @@ bool UOutpostQuestSubsystem::HasGrantedItemKey(const FString& PlayerKey, FName G
 void UOutpostQuestSubsystem::ActivateEndingForPlayer(FPlayerProgress& Progress, FName EndingId, const FString& TitleEn, const FString& TitleDe)
 {
 	Progress.bPendingEnding = false;
+	Progress.PendingEndingElapsedSeconds = 0.f;
+	Progress.PendingEndingLastActiveLineId = NAME_None;
+	Progress.PendingEndingLastFinishedLineId = NAME_None;
+	Progress.bPendingEndingRecoveryAttempted = false;
 	Progress.PendingEndingId = EndingId;
 	Progress.PendingEndingWaitLineId = NAME_None;
 	Progress.bCampaignEnded = true;
@@ -5205,6 +5306,44 @@ void UOutpostQuestSubsystem::ActivateEndingForPlayer(FPlayerProgress& Progress, 
 		*Progress.PlayerKey, *EndingId.ToString(), *TitleEn, Progress.PlaytimeSeconds, Progress.CompletedQuests.Num());
 }
 
+FString UOutpostQuestSubsystem::FindClosingDialogTriggerForPlayer(const FPlayerProgress& Progress) const
+{
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	if (!Data || !Data->IsLoaded())
+	{
+		return FString();
+	}
+	for (const FOutpostQuestDef& Q : Data->Quests())
+	{
+		if (!Progress.CompletedQuests.Contains(Q.Id))
+		{
+			continue;
+		}
+		bool bMatchesEnding = false;
+		for (const FOutpostQuestEffectDef& E : Q.OnComplete)
+		{
+			if (E.Type == EOutpostEffectType::ShowEnding
+				&& (Progress.PendingEndingId.IsNone() || FName(*E.Target) == Progress.PendingEndingId))
+			{
+				bMatchesEnding = true;
+				break;
+			}
+		}
+		if (!bMatchesEnding)
+		{
+			continue;
+		}
+		for (const FOutpostQuestObjectiveDef& Obj : Q.Objectives)
+		{
+			if (Obj.Type == EOutpostObjectiveType::TalkTo && !Obj.DialogTrigger.IsEmpty())
+			{
+				return Obj.DialogTrigger;
+			}
+		}
+	}
+	return FString();
+}
+
 void UOutpostQuestSubsystem::HandlePlayerDialogLineFinished(const FString& PlayerKey, FName LineId, bool /*bWasSkipped*/)
 {
 	if (!IsServerWorld() || PlayerKey.IsEmpty() || LineId.IsNone())
@@ -5213,13 +5352,20 @@ void UOutpostQuestSubsystem::HandlePlayerDialogLineFinished(const FString& Playe
 	}
 	if (FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey))
 	{
-		if (Progress->bPendingEnding && Progress->PendingEndingWaitLineId == LineId)
+		if (Progress->bPendingEnding)
 		{
-			ActivateEndingForPlayer(*Progress, Progress->PendingEndingId, Progress->EndingTitleEn, Progress->EndingTitleDe);
-			SyncReplicatedState();
-			if (ShouldAutoPersistForPlayer(PlayerKey))
+			// Any closing-dialog progress resets the per-line stall timer so normal/slow playback never cuts off early.
+			Progress->PendingEndingLastFinishedLineId = LineId;
+			Progress->PendingEndingLastActiveLineId = NAME_None;
+			Progress->PendingEndingElapsedSeconds = 0.f;
+			if (Progress->PendingEndingWaitLineId == LineId)
 			{
-				SavePlayerProgressToSaveSubsystem(PlayerKey);
+				ActivateEndingForPlayer(*Progress, Progress->PendingEndingId, Progress->EndingTitleEn, Progress->EndingTitleDe);
+				SyncReplicatedState();
+				if (ShouldAutoPersistForPlayer(PlayerKey))
+				{
+					SavePlayerProgressToSaveSubsystem(PlayerKey);
+				}
 			}
 		}
 	}
@@ -5634,11 +5780,10 @@ void UOutpostQuestSubsystem::FailActiveWave(const FOutpostWaveConfigDef& Config,
 	FailNotice.Speaker = TEXT("Post Relief");
 	FailNotice.TextEn = ActiveWave.FailNoticeEn;
 	FailNotice.TextDe = ActiveWave.FailNoticeDe;
-	FailNotice.Priority = EOutpostDialogPriority::Critical;
+	FailNotice.Priority = OutpostDialogRules::PriorityCritical;
 	FailNotice.bRadio = true;
 	FailNotice.DurationSeconds = 5.0f;
 	FailNotice.RemainingSeconds = 5.0f;
-	FailNotice.ServerEndWorldTime = GetWorld() ? (GetWorld()->GetTimeSeconds() + 5.0) : 5.0;
 	BroadcastDialogLine(FailNotice);
 
 	ExecuteEffects(Config.OnFailEffects, GetPrimaryPlayerKeyInWorld(GetWorld()));
@@ -6213,7 +6358,7 @@ void UOutpostQuestSubsystem::TickEncounterRespawns(float DeltaSeconds)
 					{
 						if (CountLivingEnemiesForObjective(ObjDef) == 0)
 						{
-							ExecuteEffects(ObjDef.EncounterSpawns, PlayerKey, Def->Id);
+							EnsureEncounterSpawnsForObjective(ObjDef, PlayerKey, Def->Id);
 							RespawnedObjectiveKeys.Add(ObjUniqueKey);
 						}
 						else
@@ -6419,6 +6564,11 @@ void UOutpostQuestSubsystem::ResetBossEncountersOnWipe()
 					ExecutedWorldEffectKeys.Remove(FName(*FString::Printf(TEXT("HP:%s:%s:%d"),
 						*Def.Id.ToString(), *ObjDef.Id.ToString(), h)));
 				}
+				// K1 props: reset data-driven boss encounter core events (e.g. egg_group_0..3) when the boss restarts!
+				for (FName ResetEv : ObjDef.ResetCoreEventsOnWipe)
+				{
+					ResetCoreWorldEvent(ResetEv);
+				}
 				UE_LOG(LogTemp, Display, TEXT("outpost.Quest: reset boss encounter '%s.%s' after solo/party wipe (quest progress preserved)"),
 					*Def.Id.ToString(), *ObjDef.Id.ToString());
 			}
@@ -6508,9 +6658,28 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 		bPausedForSoloMainMenu = false;
 		const TArray<TPair<FString, int32>> Queued = MoveTemp(PendingMenuStartPlayers);
 		PendingMenuStartPlayers.Reset();
+		// Review 28441c8 Finding 1: restore quest progress & unlock Patience FIRST, then load deferred solo inventory!
 		for (const TPair<FString, int32>& Entry : Queued)
 		{
 			RegisterOrRestorePlayer(Entry.Key, Entry.Value);
+		}
+		SyncCharacterQuestBuffs();
+		if (UWorld* World = GetWorld(); World && World->GetNetMode() == NM_Standalone)
+		{
+			for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+			{
+				if (APlayerController* PC = It->Get())
+				{
+					if (AOutpostPlayerState* PS = AOutpostPlayerState::FromController(PC))
+					{
+						if (UOutpostInventoryComponent* Inv = PS->GetInventory(); Inv && Inv->GetEquippedItems().IsEmpty())
+						{
+							Inv->InitializeLoadout(TEXT("local"), true);
+						}
+					}
+				}
+			}
+			SyncCharacterQuestBuffs();
 		}
 		bStateDirty = true;
 		SyncReplicatedState();
@@ -6522,8 +6691,11 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 		OnArenaGatesReady();
 	}
 
-	// Track per-player playtime until campaign ending is reached,
-	// plus strict 90-second safety net: ending activates ONLY on confirmed H9-14 completion or after 90 seconds.
+	// Track per-player playtime until campaign ending is reached.
+	// Review 28441c8 Finding 1: bind title card strictly to confirmed H9-14 completion; reset stall timer whenever
+	// dialog lines advance; on 90s genuine stall, first recover dialog from the stalled line; only activate ending
+	// fallback if recovery itself fails or stalls again so nobody ever gets stuck.
+	UOutpostDialogSubsystem* DialogSubForEnding = UOutpostDialogSubsystem::Find(this);
 	for (TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
 	{
 		FPlayerProgress& Prog = Pair.Value;
@@ -6534,17 +6706,101 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 		Prog.PlaytimeSeconds += Dt;
 		if (Prog.bPendingEnding)
 		{
-			Prog.PendingEndingElapsedSeconds += Dt;
-			constexpr float ClosingDialogSafetyTimeoutSeconds = 90.0f;
-			if (Prog.PendingEndingElapsedSeconds >= ClosingDialogSafetyTimeoutSeconds)
+			if (DialogSubForEnding && !Prog.PendingEndingWaitLineId.IsNone()
+				&& DialogSubForEnding->HasLineFinishedForPlayer(Prog.PlayerKey, Prog.PendingEndingWaitLineId))
 			{
-				UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: [%s] pending ending 90s safety net activated after %.1fs (waitLine='%s')"),
-					*Prog.PlayerKey, Prog.PendingEndingElapsedSeconds, *Prog.PendingEndingWaitLineId.ToString());
 				ActivateEndingForPlayer(Prog, Prog.PendingEndingId, Prog.EndingTitleEn, Prog.EndingTitleDe);
 				bStateDirty = true;
 				if (ShouldAutoPersistForPlayer(Prog.PlayerKey))
 				{
 					SavePlayerProgressToSaveSubsystem(Prog.PlayerKey);
+				}
+				continue;
+			}
+
+			FName CurrentActiveLineId = NAME_None;
+			if (DialogSubForEnding)
+			{
+				FOutpostDialogConversationSnapshot ConvSnap;
+				DialogSubForEnding->GetConversationSnapshotForPlayer(Prog.PlayerKey, ConvSnap);
+				CurrentActiveLineId = ConvSnap.ActiveLine.LineId;
+				if (!CurrentActiveLineId.IsNone() && CurrentActiveLineId != Prog.PendingEndingLastActiveLineId)
+				{
+					Prog.PendingEndingLastActiveLineId = CurrentActiveLineId;
+					Prog.PendingEndingElapsedSeconds = 0.f;
+				}
+			}
+
+			Prog.PendingEndingElapsedSeconds += Dt;
+			constexpr float ClosingDialogStallTimeoutSeconds = 90.0f;
+			if (Prog.PendingEndingElapsedSeconds >= ClosingDialogStallTimeoutSeconds)
+			{
+				if (!Prog.bPendingEndingRecoveryAttempted)
+				{
+					Prog.bPendingEndingRecoveryAttempted = true;
+					Prog.PendingEndingElapsedSeconds = 0.f;
+
+					FName ResumeLineId = CurrentActiveLineId;
+					bool bStartAfter = false;
+					if (ResumeLineId.IsNone() && DialogSubForEnding)
+					{
+						TArray<FOutpostDialogLineDef> Queued;
+						DialogSubForEnding->GetPendingQueueForPlayer(Prog.PlayerKey, Queued);
+						if (!Queued.IsEmpty())
+						{
+							ResumeLineId = Queued[0].Id;
+						}
+					}
+					if (ResumeLineId.IsNone() && !Prog.PendingEndingLastFinishedLineId.IsNone())
+					{
+						ResumeLineId = Prog.PendingEndingLastFinishedLineId;
+						bStartAfter = true;
+					}
+					if (ResumeLineId.IsNone())
+					{
+						ResumeLineId = Prog.PendingEndingLastActiveLineId;
+					}
+
+					const FString ClosingTrigger = FindClosingDialogTriggerForPlayer(Prog);
+					const FString TriggerOrFallback = !ClosingTrigger.IsEmpty()
+						? ClosingTrigger
+						: Prog.PendingEndingWaitLineId.ToString();
+
+					const bool bRecovered = DialogSubForEnding
+						&& !TriggerOrFallback.IsEmpty()
+						&& DialogSubForEnding->RestartDialogFromLineForPlayer(
+							Prog.PlayerKey, TriggerOrFallback, ResumeLineId, bStartAfter);
+
+					if (bRecovered)
+					{
+						FOutpostDialogConversationSnapshot PostRecoverSnap;
+						DialogSubForEnding->GetConversationSnapshotForPlayer(Prog.PlayerKey, PostRecoverSnap);
+						Prog.PendingEndingLastActiveLineId = PostRecoverSnap.ActiveLine.LineId;
+						UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: [%s] closing dialog stalled for 90s; restarted '%s' from '%s' before fallback"),
+							*Prog.PlayerKey, *TriggerOrFallback, *Prog.PendingEndingLastActiveLineId.ToString());
+					}
+					else
+					{
+						UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: [%s] closing dialog recovery failed ('%s'); activating ending fallback"),
+							*Prog.PlayerKey, *TriggerOrFallback);
+						ActivateEndingForPlayer(Prog, Prog.PendingEndingId, Prog.EndingTitleEn, Prog.EndingTitleDe);
+						bStateDirty = true;
+						if (ShouldAutoPersistForPlayer(Prog.PlayerKey))
+						{
+							SavePlayerProgressToSaveSubsystem(Prog.PlayerKey);
+						}
+					}
+				}
+				else
+				{
+					UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: [%s] closing dialog still stalled 90s after recovery (waitLine='%s'); activating ending fallback"),
+						*Prog.PlayerKey, *Prog.PendingEndingWaitLineId.ToString());
+					ActivateEndingForPlayer(Prog, Prog.PendingEndingId, Prog.EndingTitleEn, Prog.EndingTitleDe);
+					bStateDirty = true;
+					if (ShouldAutoPersistForPlayer(Prog.PlayerKey))
+					{
+						SavePlayerProgressToSaveSubsystem(Prog.PlayerKey);
+					}
 				}
 			}
 		}
@@ -7367,15 +7623,19 @@ void UOutpostQuestSubsystem::ResetAllProgress()
 	ManagedQuestEnemies.Reset();
 	ActiveWave = FWaveRuntime();
 	ReplicatedWave = FOutpostReplicatedWaveState();
+	ReplicatedLight = FOutpostReplicatedLightState();
 	ReplicatedEnding = FOutpostReplicatedEndingState();
 	ReplicatedHorizon = FOutpostEndingHorizonState();
 	WorldTags.Reset();
 	ExecutedWorldEffectKeys.Reset();
 	TriggeredWorldEvents.Reset();
 	AppliedCoreWorldEvents.Reset();
-	ReplicatedHorizon = FOutpostEndingHorizonState();
 	if (AOutpostQuestState* State = QuestStateActor.Get())
 	{
+		State->SetWorldTags(WorldTags);
+		State->SetWaveState(ReplicatedWave);
+		State->SetLightState(ReplicatedLight);
+		State->SetEndingState(ReplicatedEnding);
 		State->SetAppliedCoreEvents(AppliedCoreWorldEvents, true);
 		State->SetEndingHorizonState(ReplicatedHorizon);
 	}
@@ -7391,7 +7651,22 @@ void UOutpostQuestSubsystem::ResetAllProgress()
 	if (UWorld* World = GetWorld())
 	{
 		AOutpostGate::ResetGatesToArrival(World);
-		AOutpostScene::SetCourtyardStateOnServer(World, EOutpostCourtyardState::Ruine);
+		if (AOutpostBroodReleaseState* BroodRelease = AOutpostBroodReleaseState::Find(World))
+		{
+			BroodRelease->ResetReleaseOnServer();
+		}
+		if (AOutpostGameState* GS = World->GetGameState<AOutpostGameState>())
+		{
+			GS->ResetWorldStateToArrival();
+		}
+		else
+		{
+			AOutpostScene::SetCourtyardStateOnServer(World, EOutpostCourtyardState::Ruine);
+			if (AOutpostScene* Scene = AOutpostScene::FindScene(World))
+			{
+				Scene->ResetAllSwitchesToInitial();
+			}
+		}
 	}
 	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
 	{

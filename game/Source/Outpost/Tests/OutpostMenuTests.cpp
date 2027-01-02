@@ -847,11 +847,11 @@ bool FOutpostSoloMainMenuHaltsSimulationTest::RunTest(const FString&)
 
 			// BEFORE first menu tick (CurrentScreen == Closed, bInitialMainMenuChecked == false):
 			TestTrue(TEXT("Finding 1: IsSoloMainMenuSimulationHeld is true BEFORE first menu tick"), Menu->IsSoloMainMenuSimulationHeld(World));
-			TestTrue(TEXT("Finding 1: QuestSubsystem sees solo main menu BEFORE first menu tick"), QuestSys->IsSoloMainMenuActive());
 			QuestSys->RegisterOrRestorePlayer(TEXT("local"));
+			QuestSys->Tick(0.1f);
 			TArray<FOutpostQuestBookEntry> EntriesBeforePlay;
 			QuestSys->GetQuestbookEntries(TEXT("local"), EntriesBeforePlay);
-			TestEqual(TEXT("Finding 1: No quests/save loaded before player chooses Play"), EntriesBeforePlay.Num(), 0);
+			TestEqual(TEXT("Finding 1: QuestSubsystem holds startup (0 quests loaded before Play)"), EntriesBeforePlay.Num(), 0);
 
 			// Opening Main Menu pauses the entire standalone world simulation
 			Menu->OpenMainMenu();

@@ -30,6 +30,25 @@ enum class EOutpostHitSurface : uint8
 	Weakspot,
 };
 
+/** Who fired a weapon shot for U9 spatialization, priority and room acoustics. */
+UENUM()
+enum class EOutpostShotSourceKind : uint8
+{
+	OwnPlayer,
+	OtherPlayer,
+	Companion,
+	Enemy,
+};
+
+/** Coarse acoustic space at the shot location (outdoor courtyard vs. indoor hall vs. underground nest/cave). */
+UENUM()
+enum class EOutpostAcousticSpace : uint8
+{
+	Outdoor,
+	Indoor,
+	Cave,
+};
+
 /** Visual sound cue urgency for players playing without audio. */
 UENUM()
 enum class EOutpostVisualCueKind : uint8
@@ -72,6 +91,7 @@ struct FOutpostAudioConfig
 	GENERATED_BODY()
 
 	UPROPERTY() int32 MaxTotalVoices = 24;
+	UPROPERTY() int32 MaxSimultaneousShots = 8;
 	UPROPERTY() float AmbientCrossfadeSeconds = 2.5f;
 	UPROPERTY() float OcclusionVolumeMultiplier = 0.48f;
 	UPROPERTY() float OcclusionLowPassHz = 1150.f;
@@ -87,8 +107,25 @@ struct FOutpostVoiceDescriptor
 	FName CueId = NAME_None;
 	int32 Priority = 50;
 	bool bNeverCut = false;
+	bool bIsShotVoice = false;
 	float DistanceCm = 0.f;
 	double StartTimeSeconds = 0.0;
+};
+
+/** Computed U9 acoustic parameters for a single weapon shot (pure, unit-testable). */
+struct FOutpostShotAcousticProfile
+{
+	bool bSpatialize3D = false;
+	bool bNeverCut = false;
+	bool bUseRoomTailVariant = false;
+	bool bPlayIndoorTailLayer = false;
+	int32 Priority = 100;
+	float VolumeMultiplier = 1.f;
+	float PitchMultiplier = 1.f;
+	float FalloffCm = 7500.f;
+	float DistanceLowPassHz = 20000.f;
+	float RoomTailVolumeMultiplier = 0.f;
+	float RoomTailPitchMultiplier = 1.f;
 };
 
 /** Result of lightweight wall occlusion computation. */
@@ -151,6 +188,29 @@ namespace OutpostAudioRules
 	/** Resolves which of the 5 ambient areas applies (swamp, courtyard, hall, lower, nest). */
 	FName ResolveAmbientZoneForLocation(EOutpostMapLayer MapLayer, const FVector2f& PlayerXYCm, float PlayerZCm);
 
+	/** U9: Maps world location/layer to Outdoor, Indoor or Cave acoustic response for weapon shots. */
+	EOutpostAcousticSpace ResolveAcousticSpaceForLocation(EOutpostMapLayer MapLayer, const FVector2f& XYCm, float ZCm);
+
+	/**
+	 * U9: Computes weapon shot spatialization, distance rolloff/low-pass and indoor/outdoor room coloration.
+	 * - OwnPlayer: strictly 2D direct + protected (neverCut), keeps accepted rifle/pistol pitch 1.0, optional indoor room tail.
+	 * - OtherPlayer / Companion / Enemy: strictly 3D spatialized with distance attenuation, low-pass and indoor/cave room variants.
+	 */
+	FOutpostShotAcousticProfile ComputeShotAcousticProfile(
+		EOutpostShotSourceKind SourceKind,
+		EOutpostAcousticSpace Space,
+		float DistanceCm,
+		float BaseFalloffCm,
+		FName WeaponId = NAME_None);
+
+	/** U9: Enforces the dedicated concurrent weapon-shot cap without ever cutting protected own shots. */
+	int32 SelectShotVoiceToSteal(
+		const TArray<FOutpostVoiceDescriptor>& ActiveVoices,
+		int32 IncomingPriority,
+		float IncomingDistanceCm,
+		bool bIncomingNeverCut,
+		int32 MaxSimultaneousShots);
+
 	/** Maps ambient zone key to its sounds.json cue ID ("amb_swamp" .. "amb_nest"). */
 	FName AmbientCueForZone(FName ZoneId);
 
@@ -209,6 +269,19 @@ public:
 
 	/** Plays a catalog cue from sounds.json with full voice priority, bus gain, occlusion & visual cue support. */
 	static void PlayCue(const UObject* WorldContext, FName CueId, const FVector* Location = nullptr, float VolumeScale = 1.f, bool bIsOwnShot = false);
+
+	/**
+	 * U9: Plays a weapon shot using only existing catalog WAVs (rifle/pistol/T1 room tails/enemy_shooter_fire):
+	 * - OwnPlayer: direct 2D, never cut, plus subtle indoor/cave room tail when indoors.
+	 * - OtherPlayer, Companion, Enemy: spatial 3D with distance low-pass, wall occlusion, indoor/outdoor coloration and shot voice cap.
+	 */
+	static void PlayWeaponShot(
+		const UObject* WorldContext,
+		const FString& SoundCueName,
+		FName WeaponId,
+		EOutpostShotSourceKind SourceKind,
+		const FVector* Location,
+		float VolumeScale = 1.f);
 
 	/** Convenience 2D playback on the UI bus (menus, bag, questbook, loot). */
 	static void PlayUi(const UObject* WorldContext, FName CueId, float VolumeScale = 1.f);
@@ -280,7 +353,14 @@ private:
 		float VolumeScale,
 		float PitchJitterOverride,
 		bool bUseOverrideJitter,
-		bool bForceOwnShot);
+		bool bForceOwnShot,
+		bool bIsShotVoice = false,
+		bool bForceRoomTailVariant = false,
+		float PitchScaleMultiplier = 1.f,
+		float OverrideFalloffCm = -1.f,
+		float ExtraLowPassHz = 20000.f,
+		int32 OverridePriority = -1);
+	EOutpostAcousticSpace ResolveWorldAcousticSpace(UWorld* World, const FVector& Location) const;
 	void CleanupFinishedVoices(double Now);
 	bool CheckWallOcclusion(UWorld* World, const FVector& ListenerLoc, const FVector& SourceLoc) const;
 	void RegisterVisualCue(UWorld* World, const FOutpostSoundCueConfig& Cue, const FVector* Location);

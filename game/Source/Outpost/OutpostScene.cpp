@@ -1,6 +1,7 @@
 #include "OutpostScene.h"
 
 #include "Algo/Sort.h"
+#include "Algo/StableSort.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/LocalFogVolumeComponent.h"
 #include "Components/LocalLightComponent.h"
@@ -1801,6 +1802,7 @@ namespace OutpostSceneRules
 			}
 		}
 	}
+} // namespace OutpostSceneRules
 
 void FOutpostKernPatchSpatialGrid::Reset()
 {
@@ -2253,7 +2255,12 @@ namespace OutpostSceneRules
 		EvaluateKernPatchesSpatial(File, EmptyGrid, CameraPosCm, QualityTier, EOutpostKernDegradeStage::None, OutInstances, nullptr);
 	}
 
-	bool ParseKernPathsFile(const FString& FilePath, FOutpostSceneFile& OutFile, FString* OutError, FOutpostKernVergeData* OutVergeData)
+	bool ParseKernPathsFile(
+		const FString& FilePath,
+		FOutpostSceneFile& OutFile,
+		FString* OutError,
+		FOutpostKernVergeData* OutVergeData,
+		FOutpostKernVergeData* OutShrubData)
 	{
 		// Path parts default to NO collision unless an individual instance explicitly sets useUCX:true or collision:true.
 		if (!ParseSceneFile(FilePath, /*bUseFbxCollisionByDefault=*/false, OutFile, OutError))
@@ -2269,9 +2276,11 @@ namespace OutpostSceneRules
 			}
 		}
 
-		if (OutVergeData)
+		if (OutVergeData || OutShrubData)
 		{
-			*OutVergeData = FOutpostKernVergeData();
+			if (OutVergeData) { *OutVergeData = FOutpostKernVergeData(); }
+			if (OutShrubData) { *OutShrubData = FOutpostKernVergeData::MakeShrubDefaults(); }
+
 			FString JsonText;
 			TSharedPtr<FJsonObject> Root;
 			if (FFileHelper::LoadFileToString(JsonText, *FilePath))
@@ -2279,79 +2288,87 @@ namespace OutpostSceneRules
 				const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonText);
 				if (FJsonSerializer::Deserialize(Reader, Root) && Root.IsValid())
 				{
-					// Optional per-tier vergeLodM: [[6, 14, 32], [9, 23, 48], [12, 32, 72]]
-					const TArray<TSharedPtr<FJsonValue>>* LodArr = nullptr;
-					if (Root->TryGetArrayField(TEXT("vergeLodM"), LodArr) && LodArr)
+					auto ParsePlantStrip = [&](const TCHAR* ArrayKey, const TCHAR* LodKey, FName DefaultZone, FOutpostKernVergeData* Target)
 					{
-						for (int32 Tier = 0; Tier < FMath::Min(3, LodArr->Num()); ++Tier)
+						if (!Target) { return; }
+
+						const TArray<TSharedPtr<FJsonValue>>* LodArr = nullptr;
+						if (Root->TryGetArrayField(LodKey, LodArr) && LodArr)
 						{
-							const TArray<TSharedPtr<FJsonValue>>* TierVals = nullptr;
-							if ((*LodArr)[Tier].IsValid() && (*LodArr)[Tier]->TryGetArray(TierVals) && TierVals && TierVals->Num() >= 3)
+							for (int32 Tier = 0; Tier < FMath::Min(3, LodArr->Num()); ++Tier)
 							{
-								double T0 = 0.0, T1 = 0.0, T2 = 0.0;
-								if ((*TierVals)[0]->TryGetNumber(T0) && (*TierVals)[1]->TryGetNumber(T1) && (*TierVals)[2]->TryGetNumber(T2)
-									&& T0 > 0.0 && T1 >= T0 && T2 >= T1)
+								const TArray<TSharedPtr<FJsonValue>>* TierVals = nullptr;
+								if ((*LodArr)[Tier].IsValid() && (*LodArr)[Tier]->TryGetArray(TierVals) && TierVals && TierVals->Num() >= 3)
 								{
-									OutVergeData->LodThresholdsM[Tier] = FVector(T0, T1, T2);
+									double T0 = 0.0, T1 = 0.0, T2 = 0.0;
+									if ((*TierVals)[0]->TryGetNumber(T0) && (*TierVals)[1]->TryGetNumber(T1) && (*TierVals)[2]->TryGetNumber(T2)
+										&& T0 > 0.0 && T1 >= T0 && T2 >= T1)
+									{
+										Target->LodThresholdsM[Tier] = FVector(T0, T1, T2);
+									}
 								}
 							}
 						}
-					}
 
-					// Optional roadside grass tufts list "verge" (missing list keeps old behavior cleanly).
-					const TArray<TSharedPtr<FJsonValue>>* VergeArr = nullptr;
-					if (Root->TryGetArrayField(TEXT("verge"), VergeArr) && VergeArr)
-					{
-						OutVergeData->bHasVergeArray = true;
-						OutVergeData->Tufts.Reserve(VergeArr->Num());
-						for (const TSharedPtr<FJsonValue>& Val : *VergeArr)
+						const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+						if (Root->TryGetArrayField(ArrayKey, Arr) && Arr)
 						{
-							const TSharedPtr<FJsonObject>* Obj = nullptr;
-							if (!Val.IsValid() || !Val->TryGetObject(Obj) || !Obj || !Obj->IsValid())
+							Target->bHasVergeArray = true;
+							Target->Tufts.Reserve(Arr->Num());
+							for (const TSharedPtr<FJsonValue>& Val : *Arr)
 							{
-								continue;
-							}
-							FString MeshStr;
-							if (!(*Obj)->TryGetStringField(TEXT("mesh"), MeshStr) || MeshStr.IsEmpty())
-							{
-								continue;
-							}
-							const TArray<TSharedPtr<FJsonValue>>* CmArr = nullptr;
-							if (!(*Obj)->TryGetArrayField(TEXT("cm"), CmArr) || !CmArr || CmArr->Num() < 3)
-							{
-								continue;
-							}
-							double X = 0.0, Y = 0.0, Z = 0.0;
-							if (!(*CmArr)[0]->TryGetNumber(X) || !(*CmArr)[1]->TryGetNumber(Y) || !(*CmArr)[2]->TryGetNumber(Z))
-							{
-								continue;
-							}
-
-							FOutpostKernVergeTuft Tuft;
-							Tuft.Mesh = FName(*MeshStr);
-							Tuft.PosCm = FVector(X, Y, Z);
-							double Num = 0.0;
-							if ((*Obj)->TryGetNumberField(TEXT("yaw"), Num)) { Tuft.Yaw = static_cast<float>(Num); }
-							if ((*Obj)->TryGetNumberField(TEXT("pitch"), Num)) { Tuft.Pitch = static_cast<float>(Num); }
-							if ((*Obj)->TryGetNumberField(TEXT("roll"), Num)) { Tuft.Roll = static_cast<float>(Num); }
-
-							const TArray<TSharedPtr<FJsonValue>>* ScArr = nullptr;
-							if ((*Obj)->TryGetArrayField(TEXT("scale"), ScArr) && ScArr && ScArr->Num() >= 3)
-							{
-								double Sx = 1.0, Sy = 1.0, Sz = 1.0;
-								if ((*ScArr)[0]->TryGetNumber(Sx) && (*ScArr)[1]->TryGetNumber(Sy) && (*ScArr)[2]->TryGetNumber(Sz))
+								const TSharedPtr<FJsonObject>* Obj = nullptr;
+								if (!Val.IsValid() || !Val->TryGetObject(Obj) || !Obj || !Obj->IsValid())
 								{
-									Tuft.Scale = FVector(Sx, Sy, Sz);
+									continue;
 								}
+								FString MeshStr;
+								if (!(*Obj)->TryGetStringField(TEXT("mesh"), MeshStr) || MeshStr.IsEmpty())
+								{
+									continue;
+								}
+								const TArray<TSharedPtr<FJsonValue>>* CmArr = nullptr;
+								if (!(*Obj)->TryGetArrayField(TEXT("cm"), CmArr) || !CmArr || CmArr->Num() < 3)
+								{
+									continue;
+								}
+								double X = 0.0, Y = 0.0, Z = 0.0;
+								if (!(*CmArr)[0]->TryGetNumber(X) || !(*CmArr)[1]->TryGetNumber(Y) || !(*CmArr)[2]->TryGetNumber(Z))
+								{
+									continue;
+								}
+
+								FOutpostKernVergeTuft Item;
+								Item.Mesh = FName(*MeshStr);
+								Item.PosCm = FVector(X, Y, Z);
+								Item.Zone = DefaultZone;
+								double Num = 0.0;
+								if ((*Obj)->TryGetNumberField(TEXT("yaw"), Num)) { Item.Yaw = static_cast<float>(Num); }
+								if ((*Obj)->TryGetNumberField(TEXT("pitch"), Num)) { Item.Pitch = static_cast<float>(Num); }
+								if ((*Obj)->TryGetNumberField(TEXT("roll"), Num)) { Item.Roll = static_cast<float>(Num); }
+
+								const TArray<TSharedPtr<FJsonValue>>* ScArr = nullptr;
+								if ((*Obj)->TryGetArrayField(TEXT("scale"), ScArr) && ScArr && ScArr->Num() >= 3)
+								{
+									double Sx = 1.0, Sy = 1.0, Sz = 1.0;
+									if ((*ScArr)[0]->TryGetNumber(Sx) && (*ScArr)[1]->TryGetNumber(Sy) && (*ScArr)[2]->TryGetNumber(Sz))
+									{
+										Item.Scale = FVector(Sx, Sy, Sz);
+									}
+								}
+								FString ZoneStr;
+								if ((*Obj)->TryGetStringField(TEXT("zone"), ZoneStr) && !ZoneStr.IsEmpty())
+								{
+									Item.Zone = FName(*ZoneStr);
+								}
+								Target->Tufts.Add(MoveTemp(Item));
 							}
-							FString ZoneStr;
-							if ((*Obj)->TryGetStringField(TEXT("zone"), ZoneStr) && !ZoneStr.IsEmpty())
-							{
-								Tuft.Zone = FName(*ZoneStr);
-							}
-							OutVergeData->Tufts.Add(MoveTemp(Tuft));
 						}
-					}
+					};
+
+					// Optional roadside grass tufts ("verge" / "vergeLodM") and path/slope shrubs ("shrubs" / "shrubLodM").
+					ParsePlantStrip(TEXT("verge"), TEXT("vergeLodM"), FName(TEXT("wegsaum")), OutVergeData);
+					ParsePlantStrip(TEXT("shrubs"), TEXT("shrubLodM"), FName(TEXT("pfadsaum")), OutShrubData);
 				}
 			}
 		}
@@ -2370,6 +2387,18 @@ namespace OutpostSceneRules
 		if (HorizontalDistM > ThresholdsM.X) { ++Lod; }
 		if (HorizontalDistM > ThresholdsM.Y) { ++Lod; }
 		return Lod;
+	}
+
+	int32 ComputeShrubLod(double HorizontalDistM, const FVector& ThresholdsM, int32 MaxAvailableLod)
+	{
+		// Exact brush_lod_index rule from origin/jam/pflanzen@4f88ccb (trackside.py / stage_scene.py):
+		// LOD0 <= T0, LOD1 <= T1, LOD2 <= T2, culled > T2; single-LOD models (MaxAvailableLod == 0) always stay at LOD0.
+		const int32 RawLod = ComputeVergeLod(HorizontalDistM, ThresholdsM);
+		if (RawLod < 0)
+		{
+			return -1;
+		}
+		return FMath::Clamp(RawLod, 0, FMath::Max(0, MaxAvailableLod));
 	}
 
 	void EvaluateKernVergeSpatial(
@@ -2443,6 +2472,90 @@ namespace OutpostSceneRules
 			if (OutStats)
 			{
 				OutStats->VisibleVergeTufts++;
+			}
+		}
+	}
+
+	void EvaluateKernShrubsSpatial(
+		const FOutpostKernVergeData& Data,
+		const FOutpostKernVergeSpatialGrid& Grid,
+		const FVector& CameraPosCm,
+		int32 QualityTier,
+		EOutpostKernDegradeStage DegradeStage,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances,
+		FOutpostKernEvalStats* OutStats,
+		const TMap<FName, int32>* MeshMaxLodMap)
+	{
+		if (Data.Tufts.IsEmpty())
+		{
+			return;
+		}
+		int32 EffectiveTier = FMath::Clamp(QualityTier, 0, 2);
+		if (DegradeStage >= EOutpostKernDegradeStage::LowerGroundPatchTier)
+		{
+			EffectiveTier = FMath::Max(0, EffectiveTier - 1);
+		}
+		const FVector ThresholdsM = Data.GetThresholdsM(EffectiveTier);
+		const double MaxDistCm = ThresholdsM.Z * 100.0;
+		if (MaxDistCm <= 0.0)
+		{
+			return;
+		}
+
+		TArray<int32> Candidates;
+		const bool bUseGrid = (Grid.IndexedTuftCount == Data.Tufts.Num()) && !Grid.Cells.IsEmpty();
+		if (bUseGrid)
+		{
+			Grid.QueryCandidateTufts(CameraPosCm, static_cast<float>(MaxDistCm), Candidates);
+		}
+		else
+		{
+			Candidates.Reserve(Data.Tufts.Num());
+			for (int32 i = 0; i < Data.Tufts.Num(); ++i)
+			{
+				Candidates.Add(i);
+			}
+		}
+
+		const double CamX = CameraPosCm.X;
+		const double CamY = CameraPosCm.Y;
+		for (int32 Idx : Candidates)
+		{
+			if (!Data.Tufts.IsValidIndex(Idx))
+			{
+				continue;
+			}
+			const FOutpostKernVergeTuft& Shrub = Data.Tufts[Idx];
+			const double Dx = Shrub.PosCm.X - CamX;
+			const double Dy = Shrub.PosCm.Y - CamY;
+			if (FMath::Abs(Dx) > MaxDistCm || FMath::Abs(Dy) > MaxDistCm)
+			{
+				continue;
+			}
+			const double HorizontalDistM = FMath::Sqrt(Dx * Dx + Dy * Dy) * 0.01;
+			int32 MaxLod = 2;
+			if (MeshMaxLodMap)
+			{
+				if (const int32* FoundMax = MeshMaxLodMap->Find(Shrub.Mesh))
+				{
+					MaxLod = *FoundMax;
+				}
+			}
+			const int32 Lod = ComputeShrubLod(HorizontalDistM, ThresholdsM, MaxLod);
+			if (Lod < 0)
+			{
+				continue;
+			}
+			FOutpostKernEvaluatedInstance Eval;
+			Eval.Mesh = Shrub.Mesh;
+			Eval.Transform = ComputeInstanceTransform(Shrub.PosCm, FRotator(Shrub.Pitch, Shrub.Yaw, Shrub.Roll), Shrub.Scale);
+			Eval.MinLOD = Lod;
+			Eval.bCastShadow = false;
+			Eval.Priority = 1;
+			OutInstances.Add(MoveTemp(Eval));
+			if (OutStats)
+			{
+				OutStats->VisibleShrubs++;
 			}
 		}
 	}
@@ -2856,7 +2969,8 @@ void AOutpostScene::BuildBaseWorldSections()
 			FOutpostSceneFile PathsScene;
 			FString PathErr;
 			FOutpostKernVergeData* VergeOut = IsDedicatedServerMode() ? nullptr : &KernVergeData;
-			if (OutpostSceneRules::ParseKernPathsFile(PathFile, PathsScene, &PathErr, VergeOut))
+			FOutpostKernVergeData* ShrubOut = IsDedicatedServerMode() ? nullptr : &KernShrubData;
+			if (OutpostSceneRules::ParseKernPathsFile(PathFile, PathsScene, &PathErr, VergeOut, ShrubOut))
 			{
 				for (const FOutpostSceneInstance& Inst : PathsScene.Instances)
 				{
@@ -2869,8 +2983,24 @@ void AOutpostScene::BuildBaseWorldSections()
 					KernVergeGrid.BuildFrom(KernVergeData, 2000.f);
 					bKernForestDirty = true;
 				}
-				UE_LOG(LogTemp, Display, TEXT("outpost scene K2: loaded path parts from %s (%d blocking, %d visual-only, %d verge tufts)"),
-					*PathFile, KernPathCollisionPartCount, KernPathVisualOnlyPartCount, KernVergeData.Tufts.Num());
+				if (!IsDedicatedServerMode() && !KernShrubData.Tufts.IsEmpty())
+				{
+					KernShrubGrid.BuildFrom(KernShrubData, 2000.f);
+					KernShrubMeshMaxLodMap.Reset();
+					for (const FOutpostKernVergeTuft& Shrub : KernShrubData.Tufts)
+					{
+						if (!Shrub.Mesh.IsNone() && !KernShrubMeshMaxLodMap.Contains(Shrub.Mesh))
+						{
+							if (const UStaticMesh* LoadedMesh = LoadMeshCached(Shrub.Mesh))
+							{
+								KernShrubMeshMaxLodMap.Add(Shrub.Mesh, FMath::Max(0, LoadedMesh->GetNumLODs() - 1));
+							}
+						}
+					}
+					bKernForestDirty = true;
+				}
+				UE_LOG(LogTemp, Display, TEXT("outpost scene K2: loaded path parts from %s (%d blocking, %d visual-only, %d verge tufts, %d shrubs)"),
+					*PathFile, KernPathCollisionPartCount, KernPathVisualOnlyPartCount, KernVergeData.Tufts.Num(), KernShrubData.Tufts.Num());
 			}
 			else
 			{
@@ -2913,12 +3043,15 @@ void AOutpostScene::BuildBaseWorldSections()
 			FOutpostSceneFile KernFile;
 			if (OutpostSceneRules::ParseSceneFile(PlantsDir / TEXT("kern.json"), false, KernFile))
 			{
-				// Fixed kern.json already bakes verge tufts; clear dynamic verge to prevent duplicates.
+				// Fixed kern.json already bakes verge tufts & shrubs; clear dynamic lists to prevent duplicates.
 				KernVergeData.Tufts.Reset();
 				KernVergeGrid.Reset();
+				KernShrubData.Tufts.Reset();
+				KernShrubGrid.Reset();
+				KernShrubMeshMaxLodMap.Reset();
 				BuildSectionFromFile(KernFile, false, FTransform::Identity, NAME_None, BaseHismComponents, BaseHismEntries, BaseSingleComponents, BaseSingleEntries, BaseLights, BaseLightEntries);
 			}
-			else if (!KernVergeData.Tufts.IsEmpty())
+			else if (!KernVergeData.Tufts.IsEmpty() || !KernShrubData.Tufts.IsEmpty())
 			{
 				UpdateDynamicKernForest(1.0f, true);
 			}
@@ -3458,6 +3591,7 @@ void AOutpostScene::BuildSectionFromFile(
 		SingleEntry.SwitchName = Inst.SwitchName;
 		SingleEntry.bUseCollision = bIsBlocking;
 		SingleEntry.bLogicalVisible = !(Inst.bHasHiddenField && Inst.bHidden);
+		SingleEntry.bInitialLogicalVisible = SingleEntry.bLogicalVisible;
 		SingleEntry.bIsDoorVisual = !DoorGateId.IsNone();
 		SingleEntry.MinLOD = Inst.MinLOD;
 		if (const TArray<float>* MeshLodDists = File.LodDistanceCm.Find(Inst.Mesh))
@@ -3612,6 +3746,7 @@ void AOutpostScene::SpawnSectionLights(
 		Entry.Zone = OwnerInst ? OwnerInst->Zone : NAME_None;
 		const bool bHiddenByDef = L.bHasHiddenField ? L.bHidden : (OwnerInst && OwnerInst->bHasHiddenField && OwnerInst->bHidden);
 		Entry.bLogicalVisible = !bHiddenByDef;
+		Entry.bInitialLogicalVisible = Entry.bLogicalVisible;
 		Entry.bIsCandle = L.Source.ToString().Equals(TEXT("Kerze"), ESearchCase::IgnoreCase);
 		Entry.bIsWallSeam = L.Source.ToString().Equals(TEXT("Wandfuge"), ESearchCase::IgnoreCase);
 		Entry.BaseMaxDrawCm = FMath::Max(0.f, L.MaxDrawCm);
@@ -4182,12 +4317,16 @@ void AOutpostScene::ApplySwitchState(FName SwitchName, bool bVisible)
 		// Format: TimedEventStart:<EventName>:<StartServerTimeMs>
 		const FString Rest = SwStr.RightChop(16);
 		FString EvPart, MsPart;
-		if (Rest.Split(TEXT(":"), &EvPart, &MsPart, ESearchCase::CaseSensitive, ESearchDir::FromEnd) && !EvPart.IsEmpty())
+		if (Rest.Split(TEXT(":"), &EvPart, &MsPart, ESearchCase::CaseSensitive, ESearchDir::FromEnd)
+			&& !EvPart.IsEmpty() && !MsPart.IsEmpty() && MsPart.IsNumeric())
 		{
 			const int64 StartMs = FCString::Atoi64(*MsPart);
-			const double StartSec = static_cast<double>(StartMs) * 0.001;
-			TriggerTimedTrackEvent(FName(*EvPart), false, StartSec);
-			return;
+			if (StartMs >= 0)
+			{
+				const double StartSec = static_cast<double>(StartMs) * 0.001;
+				TriggerTimedTrackEvent(FName(*EvPart), false, StartSec);
+				return;
+			}
 		}
 	}
 	else if (bVisible && SwStr.StartsWith(TEXT("TimedEventReset:")))
@@ -4244,6 +4383,55 @@ void AOutpostScene::ApplySwitchState(FName SwitchName, bool bVisible)
 			ResetMovingSwitchEffect(SwitchName, false);
 		}
 	}
+}
+
+void AOutpostScene::ResetAllSwitchesToInitial()
+{
+	SwitchVisibilityState.Reset();
+	AppliedCoreEvents.Reset();
+	TimedTrackStates.Reset();
+
+	const bool bDedicated = IsDedicatedServerMode();
+	const bool bShowReal = !bDedicated && bRealVisualsActive;
+	auto RestoreEntries = [&](TArray<FSingleComponentEntry>& Entries)
+	{
+		for (FSingleComponentEntry& Entry : Entries)
+		{
+			if (Entry.bIsDoorVisual)
+			{
+				continue;
+			}
+			Entry.bLogicalVisible = Entry.bInitialLogicalVisible;
+			if (Entry.Mesh)
+			{
+				const bool bActiveColl = Entry.bLogicalVisible && ShouldRealCollisionBeActive(Entry.Zone, Entry.bUseCollision);
+				Entry.Mesh->SetCollisionEnabled(bActiveColl ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+				Entry.Mesh->SetVisibility(bShowReal && Entry.bLogicalVisible);
+			}
+		}
+	};
+	RestoreEntries(BaseSingleEntries);
+	RestoreEntries(CourtyardSingleEntries);
+
+	auto RestoreLights = [&](TArray<FSceneLightEntry>& LightEntries)
+	{
+		for (FSceneLightEntry& Entry : LightEntries)
+		{
+			Entry.bLogicalVisible = Entry.bInitialLogicalVisible;
+		}
+	};
+	RestoreLights(BaseLightEntries);
+	RestoreLights(CourtyardLightEntries);
+
+	for (const TPair<FName, FOutpostTimedTrackEventDef>& Pair : CoreConfig.TimedTrackEvents)
+	{
+		ApplyTimedTrackEventAtElapsed(Pair.Key, -1.f);
+	}
+
+	ApplyCorePhaseForCourtyardState(ActiveCourtyardState);
+	UpdateSceneLightStates();
+	RefreshArticulationUnlocks();
+	SetCoreOscillationActive(false);
 }
 
 bool AOutpostScene::ApplyCoreEvent(FName EventName, bool bImmediate)
@@ -4401,20 +4589,37 @@ bool AOutpostScene::TriggerTimedTrackEvent(FName EventName, bool bImmediate, dou
 	FTimedTrackRuntimeState& Runtime = TimedTrackStates.FindOrAdd(EventName);
 	AppliedCoreEvents.Add(EventName);
 
+	const double ServerNow = GetSharedServerTimeSeconds();
+	// Finding 2 (28441c8): a valid replicated start timestamp ALWAYS takes precedence over instant end state
+	// so clients synced mid-fall compute elapsed time from the shared server clock instead of snapping to the end.
+	if (OverrideStartServerTime >= 0.0)
+	{
+		Runtime.StartServerTime = OverrideStartServerTime;
+		const float Elapsed = FMath::Max(0.f, static_cast<float>(ServerNow - Runtime.StartServerTime));
+		Runtime.bPlaying = (Elapsed < Def->DurationSec);
+		ApplyTimedTrackEventAtElapsed(EventName, Elapsed);
+		return true;
+	}
+
 	if (bImmediate)
 	{
+		if (Runtime.StartServerTime >= 0.0)
+		{
+			const float ExistingElapsed = FMath::Max(0.f, static_cast<float>(ServerNow - Runtime.StartServerTime));
+			if (ExistingElapsed < Def->DurationSec)
+			{
+				Runtime.bPlaying = true;
+				ApplyTimedTrackEventAtElapsed(EventName, ExistingElapsed);
+				return true;
+			}
+		}
 		Runtime.bPlaying = false;
 		Runtime.StartServerTime = -1.0;
 		ApplyTimedTrackEventAtElapsed(EventName, Def->DurationSec);
 		return true;
 	}
 
-	const double ServerNow = GetSharedServerTimeSeconds();
-	if (OverrideStartServerTime >= 0.0)
-	{
-		Runtime.StartServerTime = OverrideStartServerTime;
-	}
-	else if (!Runtime.bPlaying || Runtime.StartServerTime < 0.0)
+	if (!Runtime.bPlaying || Runtime.StartServerTime < 0.0)
 	{
 		Runtime.StartServerTime = ServerNow;
 		// Authority replicates exact server start timestamp so late joiners mid-fall compute the exact same elapsed time.
@@ -4573,6 +4778,7 @@ void AOutpostScene::RegisterTimedTrackSetupForTests(
 			SE.Zone = TEXT("nest6_hoehle");
 			SE.bUseCollision = true;
 			SE.bLogicalVisible = true;
+			SE.bInitialLogicalVisible = true;
 			const int32 Idx = BaseSingleEntries.Add(SE);
 			CaveTimedTrackSingleEntryByFileIndex.Add(Pair.Key, Idx);
 		}
@@ -4585,6 +4791,7 @@ void AOutpostScene::RegisterTimedTrackSetupForTests(
 			LE.Light = Pair.Value;
 			LE.Zone = TEXT("nest6_hoehle");
 			LE.bLogicalVisible = true;
+			LE.bInitialLogicalVisible = true;
 			LE.BaseIntensity = Pair.Value->Intensity;
 			BaseLights.Add(Pair.Value);
 			const int32 Idx = BaseLightEntries.Add(LE);
@@ -4601,6 +4808,7 @@ void AOutpostScene::RegisterTimedTrackSetupForTests(
 			SE.SwitchName = SwPair.Key;
 			SE.bUseCollision = false;
 			SE.bLogicalVisible = false;
+			SE.bInitialLogicalVisible = false;
 			Comp->SetVisibility(false);
 			BaseSingleEntries.Add(SE);
 		}
@@ -5187,6 +5395,7 @@ void AOutpostScene::RegisterCoreSetupForTests(
 		SE.SwitchName = Inst.SwitchName;
 		SE.bUseCollision = Inst.bUseUCX;
 		SE.bLogicalVisible = !(Inst.bHasHiddenField && Inst.bHidden);
+		SE.bInitialLogicalVisible = SE.bLogicalVisible;
 		Comp->SetVisibility(SE.bLogicalVisible);
 		Comp->SetCollisionEnabled((SE.bLogicalVisible && SE.bUseCollision) ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 		BaseSingleEntries.Add(SE);
@@ -5510,6 +5719,7 @@ void AOutpostScene::QueueKernForestEvaluation(
 	OutpostSceneRules::EvaluateKernTreesWithDegrade(KernTreesData, ViewLoc, DegradeStage, Evaluated, &Stats);
 	OutpostSceneRules::EvaluateKernPatchesSpatial(KernPatchesData, KernPatchesGrid, ViewLoc, QualityTier, DegradeStage, Evaluated, &Stats);
 	OutpostSceneRules::EvaluateKernVergeSpatial(KernVergeData, KernVergeGrid, ViewLoc, QualityTier, DegradeStage, Evaluated, &Stats);
+	OutpostSceneRules::EvaluateKernShrubsSpatial(KernShrubData, KernShrubGrid, ViewLoc, QualityTier, DegradeStage, Evaluated, &Stats, &KernShrubMeshMaxLodMap);
 	LastKernEvalStats = Stats;
 
 	struct FBucketBuild
@@ -5635,10 +5845,11 @@ void AOutpostScene::FlushPendingKernBucketUpdates(bool bFlushAll)
 					Hism->SetCollisionProfileName(TEXT("NoCollision"));
 					Hism->SetCanEverAffectNavigation(false);
 					Hism->SetCastShadow(Upd.Key.bCastShadow);
-					if (Upd.Key.MinLOD > 0)
+					const int32 ClampedMinLod = FMath::Clamp(Upd.Key.MinLOD, 0, FMath::Max(0, Mesh->GetNumLODs() - 1));
+					if (ClampedMinLod > 0)
 					{
 						Hism->bOverrideMinLOD = true;
-						Hism->MinLOD = Upd.Key.MinLOD;
+						Hism->MinLOD = ClampedMinLod;
 					}
 					Hism->SetVisibility(bShowReal);
 					Hism->RegisterComponent();
@@ -5696,7 +5907,7 @@ void AOutpostScene::FlushKernPendingUpdatesForTests(bool bFlushAll)
 
 void AOutpostScene::UpdateDynamicKernForest(float DeltaSeconds, bool bForceUpdate)
 {
-	if ((!bKernForestDynamicActive && KernVergeData.Tufts.IsEmpty()) || IsDedicatedServerMode())
+	if ((!bKernForestDynamicActive && KernVergeData.Tufts.IsEmpty() && KernShrubData.Tufts.IsEmpty()) || IsDedicatedServerMode())
 	{
 		return;
 	}

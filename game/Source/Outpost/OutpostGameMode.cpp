@@ -24,6 +24,7 @@
 #include "OutpostHud.h"
 #include "OutpostInventory.h"
 #include "OutpostLift.h"
+#include "OutpostMenu.h"
 #include "OutpostQuest.h"
 #include "OutpostQuestController.h"
 #include "OutpostRescue.h"
@@ -171,6 +172,7 @@ void AOutpostGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(AOutpostGameState, CourtyardState);
 	DOREPLIFETIME(AOutpostGameState, SwitchOverrides);
 	DOREPLIFETIME(AOutpostGameState, WorldEvents);
+	DOREPLIFETIME(AOutpostGameState, WorldResetEpoch);
 }
 
 bool AOutpostGameState::TriggerLukeOeffnen()
@@ -318,6 +320,52 @@ void AOutpostGameState::ClearSceneSwitchesWithPrefix(const FString& Prefix)
 	}
 }
 
+void AOutpostGameState::ResetWorldStateToArrival()
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	WorldEvents = FOutpostWorldEventsState();
+	SwitchOverrides.Reset();
+	CourtyardState = EOutpostCourtyardState::Ruine;
+	WorldResetEpoch++;
+	if (HasActorBegunPlay())
+	{
+		LastAppliedResetEpoch = WorldResetEpoch;
+		SyncCourtyard();
+		if (AOutpostScene* Scene = Arena ? Arena->GetScene() : AOutpostScene::FindScene(GetWorld()))
+		{
+			Scene->ResetAllSwitchesToInitial();
+		}
+		SyncWorldEvents();
+	}
+	ForceNetUpdate();
+}
+
+void AOutpostGameState::SimulateClientWorldResetRepForTests()
+{
+	LastAppliedResetEpoch = 0;
+	OnRep_WorldResetEpoch();
+	OnRep_SwitchOverrides();
+	OnRep_WorldEvents();
+}
+
+void AOutpostGameState::OnRep_WorldResetEpoch()
+{
+	if (HasActorBegunPlay() && LastAppliedResetEpoch != WorldResetEpoch)
+	{
+		LastAppliedResetEpoch = WorldResetEpoch;
+		if (AOutpostScene* Scene = Arena ? Arena->GetScene() : AOutpostScene::FindScene(GetWorld()))
+		{
+			Scene->ResetAllSwitchesToInitial();
+		}
+		SyncCourtyard();
+		SyncSwitches();
+		SyncWorldEvents();
+	}
+}
+
 void AOutpostGameState::OnRep_SwitchOverrides()
 {
 	if (HasActorBegunPlay())
@@ -328,14 +376,16 @@ void AOutpostGameState::OnRep_SwitchOverrides()
 
 void AOutpostGameState::SyncSwitches()
 {
-	if (Arena)
+	if (AOutpostScene* Scene = Arena ? Arena->GetScene() : AOutpostScene::FindScene(GetWorld()))
 	{
-		if (AOutpostScene* Scene = Arena->GetScene())
+		if (SwitchOverrides.IsEmpty() || LastAppliedResetEpoch != WorldResetEpoch)
 		{
-			for (const FOutpostSceneSwitchState& Entry : SwitchOverrides)
-			{
-				Scene->ApplySwitchState(Entry.SwitchName, Entry.bVisible);
-			}
+			LastAppliedResetEpoch = WorldResetEpoch;
+			Scene->ResetAllSwitchesToInitial();
+		}
+		for (const FOutpostSceneSwitchState& Entry : SwitchOverrides)
+		{
+			Scene->ApplySwitchState(Entry.SwitchName, Entry.bVisible);
 		}
 	}
 }
@@ -586,6 +636,11 @@ bool AOutpostGameMode::RegisterAuthenticatedPlayer(APlayerController* PC, const 
 	AuthenticatedPlayersByController.Add(PC, IdentityHash);
 	ActiveControllerByIdentityHash.Add(IdentityHash, PC);
 
+	// Review 28441c8 Finding 1: restore quest progress (including Patience unlock) BEFORE loadout & pawn spawn.
+	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+	{
+		QuestSys->RegisterOrRestorePlayer(IdentityHash);
+	}
 	// Load this player's isolated server profile keyed strictly by their SHA-1 identity hash.
 	if (AOutpostPlayerState* PS = AOutpostPlayerState::FromController(PC))
 	{
@@ -594,15 +649,15 @@ bool AOutpostGameMode::RegisterAuthenticatedPlayer(APlayerController* PC, const 
 			Inv->InitializeLoadout(IdentityHash, true);
 		}
 	}
-	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
-	{
-		QuestSys->RegisterOrRestorePlayer(IdentityHash);
-	}
 
 	// Now that authentication succeeded, allow the player to enter the world and spawn their pawn.
 	if (!PC->GetPawn())
 	{
 		Super::HandleStartingNewPlayer_Implementation(PC);
+	}
+	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+	{
+		QuestSys->SyncPlayerWeaponUnlocks();
 	}
 	// B11: Restore this specific player's persisted safe world place on multiplayer rejoin (e.g. Airlock after downed quit).
 	if (APawn* SpawnedPawn = PC->GetPawn())
@@ -663,6 +718,37 @@ bool AOutpostGameMode::PlayerCanRestart_Implementation(APlayerController* Player
 	return Super::PlayerCanRestart_Implementation(Player);
 }
 
+void AOutpostGameMode::InitializeStandalonePlayerLoadoutIfReady(APlayerController* NewPlayer)
+{
+	if (!NewPlayer || bForceRequireAuthForTests || GetNetMode() != NM_Standalone)
+	{
+		return;
+	}
+	// Review 28441c8 Finding 1: defer solo loadout loading while the solo Main Menu is active;
+	// UOutpostQuestSubsystem unlocks Patience first and initializes solo loadout once the player clicks Play!
+	const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this);
+	if (Menu && Menu->IsSoloMainMenuSimulationHeld(GetWorld()))
+	{
+		return;
+	}
+	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+	{
+		QuestSys->RegisterOrRestorePlayer(TEXT("local"));
+		QuestSys->SyncPlayerWeaponUnlocks();
+	}
+	if (AOutpostPlayerState* PS = AOutpostPlayerState::FromController(NewPlayer))
+	{
+		if (UOutpostInventoryComponent* Inv = PS->GetInventory())
+		{
+			Inv->InitializeLoadout(TEXT("local"), true);
+		}
+	}
+	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+	{
+		QuestSys->SyncPlayerWeaponUnlocks();
+	}
+}
+
 void AOutpostGameMode::PostLogin(APlayerController* NewPlayer)
 {
 	Super::PostLogin(NewPlayer);
@@ -672,14 +758,7 @@ void AOutpostGameMode::PostLogin(APlayerController* NewPlayer)
 	}
 	if (!bForceRequireAuthForTests && GetNetMode() == NM_Standalone)
 	{
-		// Solo offline play initializes the PlayerState inventory directly from the Offline save profile.
-		if (AOutpostPlayerState* PS = AOutpostPlayerState::FromController(NewPlayer))
-		{
-			if (UOutpostInventoryComponent* Inv = PS->GetInventory())
-			{
-				Inv->InitializeLoadout(TEXT("local"), true);
-			}
-		}
+		InitializeStandalonePlayerLoadoutIfReady(NewPlayer);
 		return;
 	}
 	// Spawn an owner-only auth proxy on multiplayer servers so clients authenticate via accountless key RPC (never URL/log).

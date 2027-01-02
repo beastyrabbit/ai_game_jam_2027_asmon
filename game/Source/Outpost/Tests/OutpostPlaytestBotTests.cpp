@@ -8,6 +8,7 @@
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
 #include "OutpostCharacter.h"
+#include "OutpostDialog.h"
 #include "OutpostGameMode.h"
 #include "OutpostInputRouter.h"
 #include "OutpostInventory.h"
@@ -472,6 +473,183 @@ bool FOutpostPlaytestBotMidRunReloadTest::RunTest(const FString&)
 	BotSub->StopPlaytest(TEXT("reload_test_done"));
 	WorldWrapper.DestroyTestWorld(false);
 	IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostPlaytestBotFullCampaignAuditTest,
+	"Outpost.PlaytestBot.FullCampaignAuditGoalsLogsAndConversation",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostPlaytestBotFullCampaignAuditTest::RunTest(const FString&)
+{
+	// 1. Default honest hit rate is 45% (0.45f) and FullCampaignAudit ('volltest' / 'audit') enables all 3 stress checks
+	const FOutpostPlaytestBotConfig Normal = FOutpostPlaytestBotConfig::MakePreset(EOutpostPlaytestVariant::Normal, 20270101, 0);
+	const FOutpostPlaytestBotConfig Audit = FOutpostPlaytestBotConfig::MakePreset(EOutpostPlaytestVariant::FullCampaignAudit, 20270101, 0);
+	TestTrue(TEXT("Normal default hit rate is 45% (0.45)"), FMath::IsNearlyEqual(Normal.TargetHitRate, 0.45f, 0.001f));
+	TestTrue(TEXT("FullCampaignAudit hit rate is 45% (0.45)"), FMath::IsNearlyEqual(Audit.TargetHitRate, 0.45f, 0.001f));
+	TestTrue(TEXT("FullCampaignAudit enables death per quest"), Audit.bTestDeathPerQuest);
+	TestTrue(TEXT("FullCampaignAudit enables reload per quest"), Audit.bTestReloadPerQuest);
+	TestTrue(TEXT("FullCampaignAudit enables intentional loss per boss"), Audit.bTestLoseEachBoss);
+
+	FOutpostPlaytestBotConfig ParsedAudit;
+	TestTrue(TEXT("CLI -BotVariant=volltest parsed"),
+		FOutpostPlaytestBotConfig::ParseFromCommandLine(TEXT("-PlaytestBot -BotVariant=volltest -BotHitRate=0.45 -BotQuitOnFinish"), ParsedAudit));
+	TestEqual(TEXT("volltest maps to FullCampaignAudit"), ParsedAudit.Variant, EOutpostPlaytestVariant::FullCampaignAudit);
+	TestTrue(TEXT("volltest sets bTestDeathPerQuest"), ParsedAudit.bTestDeathPerQuest);
+	TestTrue(TEXT("volltest sets bTestReloadPerQuest"), ParsedAudit.bTestReloadPerQuest);
+	TestTrue(TEXT("volltest sets bTestLoseEachBoss"), ParsedAudit.bTestLoseEachBoss);
+
+	FOutpostPlaytestBotConfig ParsedFlags;
+	TestTrue(TEXT("CLI individual flags parsed"),
+		FOutpostPlaytestBotConfig::ParseFromCommandLine(TEXT("-PlaytestBot -BotDeathPerQuest -BotReloadPerQuest -BotLoseEachBoss"), ParsedFlags));
+	TestTrue(TEXT("individual -BotDeathPerQuest"), ParsedFlags.bTestDeathPerQuest);
+	TestTrue(TEXT("individual -BotReloadPerQuest"), ParsedFlags.bTestReloadPerQuest);
+	TestTrue(TEXT("individual -BotLoseEachBoss"), ParsedFlags.bTestLoseEachBoss);
+
+	// 2. Honest goal evaluation (never inflate net playtime by counting bot pauses!)
+	{
+		FOutpostPlaytestBotReport Rep;
+		Rep.Config = Audit;
+		Rep.bCompletedCampaign = true;
+		Rep.TotalPlaytimeSeconds = 1000.0;
+		Rep.BotPauseOverheadSeconds = 150.0; // Net = 850s (< 900s!)
+		FOutpostBotBossFightRecord Porter;
+		Porter.BossId = TEXT("porter");
+		Porter.DisplayName = TEXT("The Porter");
+		Porter.TargetMinSeconds = 120.0;
+		Porter.WinningAttemptSeconds = 105.0; // < 2:00
+		Porter.bCompleted = true;
+		Rep.BossFights.Add(Porter);
+		FOutpostBotBossFightRecord Brood;
+		Brood.BossId = TEXT("broodmother");
+		Brood.DisplayName = TEXT("Die Brutmutter");
+		Brood.TargetMinSeconds = 180.0;
+		Brood.WinningAttemptSeconds = 195.0; // >= 3:00
+		Brood.bCompleted = true;
+		Rep.BossFights.Add(Brood);
+
+		Rep.EvaluateGoals();
+		TestTrue(TEXT("NetPlaytimeSeconds excludes bot pauses (1000 - 150 = 850)"), FMath::IsNearlyEqual(Rep.NetPlaytimeSeconds, 850.0, 0.01));
+		TestFalse(TEXT("Jam 15-min rule FAILS when net playtime < 900s even if gross >= 900s"), Rep.bMeetsJam15MinRule);
+		TestFalse(TEXT("Porter 2-min goal FAILS at 105s"), Rep.bMeetsPorter2MinGoal);
+		TestTrue(TEXT("Brood Mother 3-min goal PASSES at 195s"), Rep.bMeetsBroodMother3MinGoal);
+
+		// Raise net playtime to 960s and Porter to 132s -> all 3 goals pass, JSON & Markdown include all fields
+		Rep.TotalPlaytimeSeconds = 1110.0; // Net = 960s
+		Rep.BossFights[0].WinningAttemptSeconds = 132.0;
+		Rep.Quests.Add({ FName(TEXT("h1_impact")), TEXT("Impact"), 0.0, 140.0, 140.0, 125.0, true, 1, 1, true, true });
+		Rep.CombatEndAmmo.Add({ 138.0, FName(TEXT("h1_impact")), FName(TEXT("h1_clear_squad")), TEXT("Clear squad"), 0, TEXT("assault_rifle"), 18, 180, 42, 2 });
+		Rep.LogErrorsAndWarnings.Add({ 50.0, TEXT("Warning"), TEXT("LogTemp"), TEXT("Test warning sample"), 2 });
+		Rep.TotalLogWarnings = 2;
+		Rep.StuckScreenshotPath = TEXT("/tmp/sample_stuck.png");
+		Rep.Verdict = TEXT("durchgespielt");
+		Rep.EvaluateGoals();
+
+		TestTrue(TEXT("Jam 15-min rule PASSES at 960s net + completed campaign"), Rep.bMeetsJam15MinRule);
+		TestTrue(TEXT("Porter 2-min goal PASSES at 132s"), Rep.bMeetsPorter2MinGoal);
+
+		const FString JsonStr = Rep.ToJsonString();
+		const FString MdStr = Rep.ToMarkdownString();
+		TSharedPtr<FJsonObject> Parsed;
+		TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(JsonStr);
+		if (TestTrue(TEXT("Extended report JSON parses cleanly"), FJsonSerializer::Deserialize(Reader, Parsed) && Parsed.IsValid()))
+		{
+			TestTrue(TEXT("JSON netPlaytimeSeconds == 960"), FMath::IsNearlyEqual(Parsed->GetNumberField(TEXT("netPlaytimeSeconds")), 960.0, 0.1));
+			TestTrue(TEXT("JSON meetsPorter2MinGoal true"), Parsed->GetBoolField(TEXT("meetsPorter2MinGoal")));
+			TestTrue(TEXT("JSON meetsBroodMother3MinGoal true"), Parsed->GetBoolField(TEXT("meetsBroodMother3MinGoal")));
+			TestEqual(TEXT("JSON quests array count"), Parsed->GetArrayField(TEXT("quests")).Num(), 1);
+			TestEqual(TEXT("JSON bossFights array count"), Parsed->GetArrayField(TEXT("bossFights")).Num(), 2);
+			TestEqual(TEXT("JSON combatEndAmmo array count"), Parsed->GetArrayField(TEXT("combatEndAmmo")).Num(), 1);
+			TestEqual(TEXT("JSON logErrorsAndWarnings count"), Parsed->GetArrayField(TEXT("logErrorsAndWarnings")).Num(), 1);
+		}
+		TestTrue(TEXT("Markdown shows Bosskämpfe section"), MdStr.Contains(TEXT("## Bosskämpfe")));
+		TestTrue(TEXT("Markdown shows Zeit je Quest section"), MdStr.Contains(TEXT("## Zeit je Quest")));
+		TestTrue(TEXT("Markdown shows Munition am Ende jedes Kampfes"), MdStr.Contains(TEXT("Munition am Ende jedes Kampfes")));
+		TestTrue(TEXT("Markdown shows Protokoll-Fehler & Warnungen"), MdStr.Contains(TEXT("## Protokoll-Fehler & Warnungen")));
+	}
+
+	// 3. Live headless world: bot captures Warning/Error logs, answers H2-14 SafeConversation gesture, and aborts cleanly with StuckScreenshotPath on stall!
+	{
+		FTestWorldWrapper WorldWrapper;
+		if (!TestTrue(TEXT("Create test world for bot conversation/log/stuck test"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+		{
+			return false;
+		}
+		UWorld* World = WorldWrapper.GetTestWorld();
+		const FString TempDir = FPaths::ProjectSavedDir() / TEXT("AutomationTemp") / (TEXT("OutpostBotAudit_") + FGuid::NewGuid().ToString(EGuidFormats::DigitsLower));
+		WorldWrapper.BeginPlayInTestWorld();
+		WorldWrapper.TickTestWorld(0.05f);
+
+		UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+		UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+		UOutpostPlaytestBotSubsystem* BotSub = UOutpostPlaytestBotSubsystem::Find(World);
+		if (TestNotNull(TEXT("QuestSys"), QuestSys) && TestNotNull(TEXT("DialogSys"), DialogSys) && TestNotNull(TEXT("BotSub"), BotSub))
+		{
+			QuestSys->SetAutoSaveEnabled(false);
+			if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(World))
+			{
+				Menu->CloseMenu();
+			}
+
+			FActorSpawnParameters SpawnParams;
+			SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+			AOutpostPlayerController* PC = World->SpawnActor<AOutpostPlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+			AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(FVector(-6260.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+			FString Key = TEXT("local");
+			if (PC && Char)
+			{
+				PC->Possess(Char);
+				Key = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
+				QuestSys->RegisterOrRestorePlayer(Key, 0);
+			}
+
+			FOutpostPlaytestBotConfig Cfg = FOutpostPlaytestBotConfig::MakePreset(EOutpostPlaytestVariant::Normal, 20270101, 0);
+			Cfg.ReportOutputPath = TempDir / TEXT("audit_smoke.json");
+			Cfg.StuckAlertThresholdSeconds = 2.f;
+			Cfg.AbortOnStuckSeconds = 4.f;
+			Cfg.bQuitOnFinish = false;
+
+			BotSub->StartPlaytest(Cfg, World);
+			// Emit a real Warning while bot is running -> FLogCaptureDevice must capture it!
+			UE_LOG(LogTemp, Warning, TEXT("OutpostPlaytestBotTest_UniqueWarningSentinel"));
+
+			// Trigger H2.LastDoor and fast-forward to H2-14 waiting for Spare's gesture -> bot must pick a gesture like a player!
+			DialogSys->ResetDialogState();
+			DialogSys->TriggerDialogForPlayer(Key, TEXT("Dialog.H2.LastDoor"));
+			DialogSys->SkipToNextChoiceOrEndForPlayer(Key);
+			FOutpostDialogConversationSnapshot SnapBefore;
+			DialogSys->GetConversationSnapshotForPlayer(Key, SnapBefore);
+			TestTrue(TEXT("H2-14 waiting for gesture choice before bot ticks"), SnapBefore.bWaitingForChoice);
+
+			for (int32 s = 0; s < 35; ++s)
+			{
+				WorldWrapper.TickTestWorld(0.05f);
+			}
+			FOutpostDialogConversationSnapshot SnapAfter;
+			DialogSys->GetConversationSnapshotForPlayer(Key, SnapAfter);
+			TestFalse(TEXT("Bot answered H2-14 gesture choice like a player"), SnapAfter.bWaitingForChoice);
+
+			// End conversation, keep player frozen (no movement) -> bot aborts cleanly at AbortOnStuckSeconds with StuckScreenshotPath & log capture!
+			DialogSys->EndConversationCleanlyForPlayer(Key, FName(TEXT("test_done")));
+			for (int32 s = 0; s < 120 && BotSub->IsPlaytestRunning(); ++s)
+			{
+				WorldWrapper.TickTestWorld(0.1f);
+			}
+			TestFalse(TEXT("Bot auto-aborted on stall (no endless loop)"), BotSub->IsPlaytestRunning());
+			const FOutpostPlaytestBotReport& FinalRep = BotSub->GetBot()->GetReport();
+			TestTrue(TEXT("Verdict starts with 'hängt bei'"), FinalRep.Verdict.StartsWith(TEXT("hängt bei")));
+			TestFalse(TEXT("StuckScreenshotPath populated on stuck abort"), FinalRep.StuckScreenshotPath.IsEmpty());
+			TestTrue(TEXT("Captured warning sentinel in LogErrorsAndWarnings"),
+				FinalRep.LogErrorsAndWarnings.ContainsByPredicate([](const FOutpostBotLogEntry& E)
+				{
+					return E.Message.Contains(TEXT("OutpostPlaytestBotTest_UniqueWarningSentinel"));
+				}));
+		}
+		WorldWrapper.DestroyTestWorld(false);
+		IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+	}
+
 	return true;
 }
 

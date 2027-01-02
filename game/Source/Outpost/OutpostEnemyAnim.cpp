@@ -13,6 +13,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "OutpostBoss.h"
 #include "OutpostEnemy.h"
@@ -27,8 +28,16 @@ namespace
 		TEXT("Maximum global Foot-IK ground line traces performed per rendered frame across all nearby enemies."),
 		ECVF_Default);
 
+	TAutoConsoleVariable<int32> CVarMaxDetachedDebris(
+		TEXT("outpost.MaxDetachedDebris"),
+		OutpostEnemyAnimRules::DefaultMaxDetachedDebris,
+		TEXT("Maximum active client-only detached enemy debris pieces (SM_Runner02/SM_Spitter02/SM_Porter_02) before oldest fade/evict."),
+		ECVF_Default);
+
 	uint64 GFootIkBudgetFrame = MAX_uint64;
 	int32 GFootIkTracesUsedThisFrame = 0;
+
+	TArray<TWeakObjectPtr<AOutpostDetachedPartActor>> GActiveDebrisQueue;
 }
 
 namespace OutpostEnemyAnimRules
@@ -489,21 +498,38 @@ void UOutpostEnemyAnimInstance::ConfigureFromModelDef(const FOutpostEnemyModelDe
 		return Seq;
 	};
 
-	LoadedClips.Idle = LoadClip(InModelDef.AnimIdle);
-	LoadedClips.Walk = LoadClip(InModelDef.AnimWalk);
-	LoadedClips.Run = LoadClip(InModelDef.AnimRun);
-	LoadedClips.ChargeWarn = LoadClip(InModelDef.AnimChargeWarn);
-	LoadedClips.ChargeRun = LoadClip(InModelDef.AnimChargeRun);
-	LoadedClips.AttackLunge = LoadClip(InModelDef.AnimAttackLunge);
-	LoadedClips.Spit = LoadClip(InModelDef.AnimSpit);
-	LoadedClips.RamStuck = LoadClip(InModelDef.AnimRamStuck);
-	LoadedClips.HitFront = LoadClip(InModelDef.AnimHitFront);
-	LoadedClips.HitLeft = LoadClip(InModelDef.AnimHitLeft);
-	LoadedClips.HitRight = LoadClip(InModelDef.AnimHitRight);
-	LoadedClips.Stagger = LoadClip(InModelDef.AnimStagger);
-	LoadedClips.Death = LoadClip(InModelDef.AnimDeath);
-	LoadedClips.Snap = LoadClip(InModelDef.AnimSnap);
-	LoadedClips.Blink = LoadClip(InModelDef.AnimBlink);
+	auto LoadClipOrNamed = [&](const FString& PrimaryPath, const TCHAR* NamedFallback) -> UAnimSequence*
+	{
+		// Prefer NamedClips entry if its asset exists (e.g. AS_Runner02_* when SK_Runner02 is imported),
+		// falling back seamlessly to the standard clip slot (e.g. AS_Beetle_Runner_* when using SK_Beetle_Runner).
+		if (NamedFallback)
+		{
+			if (const FOutpostEnemyNamedClipDef* NamedDef = InModelDef.FindNamedClip(FName(NamedFallback)))
+			{
+				if (UAnimSequence* NamedSeq = LoadClip(NamedDef->AssetPath))
+				{
+					return NamedSeq;
+				}
+			}
+		}
+		return LoadClip(PrimaryPath);
+	};
+
+	LoadedClips.Idle = LoadClipOrNamed(InModelDef.AnimIdle, TEXT("Idle"));
+	LoadedClips.Walk = LoadClipOrNamed(InModelDef.AnimWalk, TEXT("Walk"));
+	LoadedClips.Run = LoadClipOrNamed(InModelDef.AnimRun, TEXT("Run"));
+	LoadedClips.ChargeWarn = LoadClipOrNamed(InModelDef.AnimChargeWarn, TEXT("ChargeWarn"));
+	LoadedClips.ChargeRun = LoadClipOrNamed(InModelDef.AnimChargeRun, TEXT("ChargeRun"));
+	LoadedClips.AttackLunge = LoadClipOrNamed(InModelDef.AnimAttackLunge, TEXT("AttackLunge"));
+	LoadedClips.Spit = LoadClipOrNamed(InModelDef.AnimSpit, TEXT("Spit"));
+	LoadedClips.RamStuck = LoadClipOrNamed(InModelDef.AnimRamStuck, TEXT("RamStuck"));
+	LoadedClips.HitFront = LoadClipOrNamed(InModelDef.AnimHitFront, TEXT("HitFront"));
+	LoadedClips.HitLeft = LoadClipOrNamed(InModelDef.AnimHitLeft, TEXT("HitLeft"));
+	LoadedClips.HitRight = LoadClipOrNamed(InModelDef.AnimHitRight, TEXT("HitRight"));
+	LoadedClips.Stagger = LoadClipOrNamed(InModelDef.AnimStagger, TEXT("Stagger"));
+	LoadedClips.Death = LoadClipOrNamed(InModelDef.AnimDeath, TEXT("Death"));
+	LoadedClips.Snap = LoadClipOrNamed(InModelDef.AnimSnap, TEXT("Snap"));
+	LoadedClips.Blink = LoadClipOrNamed(InModelDef.AnimBlink, TEXT("Blink"));
 	LoadedClips.NamedClips.Reset();
 	for (const FOutpostEnemyNamedClipDef& Named : InModelDef.NamedClips)
 	{
@@ -532,6 +558,8 @@ void UOutpostEnemyAnimInstance::ResetAnimationState()
 	LastBaseIdleClip = NAME_None;
 	LastBossClipRevision = 0;
 	bWasChannelingRevive = false;
+	bWasHatching = false;
+	ShooterSeqStage = 0;
 	bSnapPlaying = false;
 	SnapElapsed = 0.f;
 	bBlinkPlaying = false;
@@ -576,7 +604,7 @@ void UOutpostEnemyAnimInstance::TriggerActionClip(EOutpostEnemyActionClip Action
 
 void UOutpostEnemyAnimInstance::TriggerNamedClip(FName ClipId, bool bForceRestart)
 {
-	if (ClipId.IsNone() || ClipId == FName(TEXT("Hang")) || ClipId == FName(TEXT("Idle")))
+	if (ClipId.IsNone() || ClipId == FName(TEXT("Hang")) || ClipId == FName(TEXT("Idle")) || ClipId == FName(TEXT("Cover")))
 	{
 		CurrentNamedClip = NAME_None;
 		NamedClipElapsed = 0.f;
@@ -592,6 +620,26 @@ void UOutpostEnemyAnimInstance::TriggerNamedClip(FName ClipId, bool bForceRestar
 	}
 	CurrentNamedClip = ClipId;
 	NamedClipElapsed = 0.f;
+}
+
+void UOutpostEnemyAnimInstance::TriggerShooterShotSequence()
+{
+	if (CurrentAction == EOutpostEnemyActionClip::Death)
+	{
+		return;
+	}
+	if (CachedModelDef.FindNamedClip(FName(TEXT("Aim")))
+		&& CachedModelDef.FindNamedClip(FName(TEXT("Shot")))
+		&& CachedModelDef.FindNamedClip(FName(TEXT("Reload"))))
+	{
+		ShooterSeqStage = 1; // Aim (32 frames @ 30 fps = 1.067 s) -> Shot (12f) -> Reload (54f = 1.8 s)
+		CurrentNamedClip = FName(TEXT("Aim"));
+		NamedClipElapsed = 0.f;
+	}
+	else
+	{
+		TriggerActionClip(EOutpostEnemyActionClip::AttackLunge, true);
+	}
 }
 
 float UOutpostEnemyAnimInstance::GetNamedClipLength(FName ClipId) const
@@ -759,7 +807,7 @@ void UOutpostEnemyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	Snap.WalkRefSpeedCmS = CachedModelDef.WalkRefSpeedCmS;
 	Snap.RunRefSpeedCmS = CachedModelDef.RunRefSpeedCmS;
 	Snap.ChargeRefSpeedCmS = CachedModelDef.ChargeRefSpeedCmS;
-	Snap.bDead = !Enemy->IsAlive();
+	Snap.bDead = Enemy->IsStateDead();
 	Snap.BrokenParts = Enemy->GetBrokenPartsMask();
 
 	// Sync Boss actions (Porter ChargeWarn / ChargeRun / RamStuck, Brood Mother Hang / Drop / 19 named clips).
@@ -815,6 +863,14 @@ void UOutpostEnemyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	}
 	else
 	{
+		// Brood Hatchling 32-frame Hatch stand-up clip (ends seamlessly on Idle < 0.1 mm per brut.md).
+		const bool bHatching = Enemy->IsHatching();
+		if (bHatching && !bWasHatching && CachedModelDef.FindNamedClip(FName(TEXT("Hatch"))))
+		{
+			TriggerNamedClip(FName(TEXT("Hatch")), true);
+		}
+		bWasHatching = bHatching;
+
 		// Shepherd02 Revive & Cancel named clip sync (84 frames = 2.8 s revive channel, 22 frames = 0.733 s cancel).
 		const bool bChanneling = Enemy->IsChannelingRevive();
 		if (bChanneling && !bWasChannelingRevive)
@@ -826,16 +882,28 @@ void UOutpostEnemyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 			TriggerNamedClip(FName(TEXT("Cancel")), true);
 		}
 		bWasChannelingRevive = bChanneling;
+
+		// Shooter02 Cover base idle override while waiting in cover (AS_Shooter02_Cover loop).
+		if (Enemy->IsInCover() && CachedModelDef.FindNamedClip(FName(TEXT("Cover"))))
+		{
+			Snap.BaseIdleOverrideClip = FName(TEXT("Cover"));
+			LastBaseIdleClip = Snap.BaseIdleOverrideClip;
+		}
+		else
+		{
+			LastBaseIdleClip = NAME_None;
+		}
 	}
 
 	// Let AS_Mater_Drop finish its final frames (58..72 = 1.933..2.400 s leg cushion) before blending into AS_Mater_Death.
 	if (Snap.bDead && !bFinishingDropSettle && CurrentAction != EOutpostEnemyActionClip::Death)
 	{
 		CurrentNamedClip = NAME_None;
+		ShooterSeqStage = 0;
 		TriggerActionClip(EOutpostEnemyActionClip::Death, true);
 	}
 
-	// Advance active named boss clip (Mater's 19 clips).
+	// Advance active named clip (Mater's 19 clips, Shepherd's Revive/Cancel, Shooter02's Aim -> Shot -> Reload chain).
 	if (!CurrentNamedClip.IsNone())
 	{
 		if (!bFinishingDropSettle || Snap.bDead)
@@ -846,17 +914,39 @@ void UOutpostEnemyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		const bool bLoop = IsNamedClipLooping(CurrentNamedClip);
 		if (!bLoop && NamedClipElapsed >= ClipLen)
 		{
-			CurrentNamedClip = NAME_None;
-			NamedClipElapsed = 0.f;
+			if (ShooterSeqStage == 1)
+			{
+				// Frame 32 reached: transition directly from Aim -> Shot (12 frames = 0.400 s).
+				ShooterSeqStage = 2;
+				CurrentNamedClip = FName(TEXT("Shot"));
+				NamedClipElapsed = 0.f;
+			}
+			else if (ShooterSeqStage == 2)
+			{
+				// Shot finished: chain directly into 1.8 s Reload (54 frames @ 30 fps).
+				ShooterSeqStage = 3;
+				CurrentNamedClip = FName(TEXT("Reload"));
+				NamedClipElapsed = 0.f;
+			}
+			else
+			{
+				ShooterSeqStage = 0;
+				CurrentNamedClip = NAME_None;
+				NamedClipElapsed = 0.f;
+			}
 		}
-		else
+		if (!CurrentNamedClip.IsNone())
 		{
+			const float ActiveLen = GetNamedClipLength(CurrentNamedClip);
+			const bool bActiveLoop = IsNamedClipLooping(CurrentNamedClip);
 			Snap.ActiveNamedClipId = CurrentNamedClip;
 			Snap.NamedClipTime = NamedClipElapsed;
-			Snap.bNamedClipLoop = bLoop;
+			Snap.bNamedClipLoop = bActiveLoop;
 			const float FadeIn = FMath::Clamp(NamedClipElapsed / 0.08f, 0.f, 1.f);
-			const float FadeOut = bLoop ? 1.f : FMath::Clamp((ClipLen - NamedClipElapsed) / 0.12f, 0.f, 1.f);
-			Snap.NamedClipBlendWeight = (CurrentNamedClip == FName(TEXT("Drop"))) ? 1.f : FMath::Min(FadeIn, FadeOut);
+			const float FadeOut = bActiveLoop ? 1.f : FMath::Clamp((ActiveLen - NamedClipElapsed) / 0.12f, 0.f, 1.f);
+			Snap.NamedClipBlendWeight = (CurrentNamedClip == FName(TEXT("Drop"))
+				|| CurrentNamedClip == FName(TEXT("Hatch"))
+				|| ShooterSeqStage > 0) ? 1.f : FMath::Min(FadeIn, FadeOut);
 		}
 	}
 
@@ -949,18 +1039,106 @@ void UOutpostEnemyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 
 AOutpostDetachedPartActor::AOutpostDetachedPartActor()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickInterval = 0.05f;
 	bReplicates = false;
-	InitialLifeSpan = 8.f;
+	InitialLifeSpan = 0.f; // Managed cleanly by Tick fade-out + Destroy().
 
 	DebrisMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DebrisMesh"));
 	SetRootComponent(DebrisMesh);
 	DebrisMesh->SetCollisionObjectType(ECC_PhysicsBody);
 	DebrisMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
 	DebrisMesh->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
-	DebrisMesh->SetCollisionResponseToChannel(OUTPOST_WEAPON_TRACE, ECR_Block);
 	DebrisMesh->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	DebrisMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+}
+
+int32 AOutpostDetachedPartActor::GetEffectiveDebrisCap()
+{
+	const int32 BaseCap = FMath::Max(1, CVarMaxDetachedDebris.GetValueOnGameThread());
+	return OutpostShapes::ReducedEffects()
+		? FMath::Min(BaseCap, OutpostEnemyAnimRules::ReducedEffectsMaxDetachedDebris)
+		: BaseCap;
+}
+
+int32 AOutpostDetachedPartActor::GetActiveDebrisCount(const UWorld* World)
+{
+	int32 Count = 0;
+	for (const TWeakObjectPtr<AOutpostDetachedPartActor>& Weak : GActiveDebrisQueue)
+	{
+		if (const AOutpostDetachedPartActor* Piece = Weak.Get(); Piece && !Piece->IsActorBeingDestroyed()
+			&& (!World || Piece->GetWorld() == World))
+		{
+			Count++;
+		}
+	}
+	return Count;
+}
+
+void AOutpostDetachedPartActor::RegisterAndEnforceCap(UWorld* World, AOutpostDetachedPartActor* NewPiece)
+{
+	// Prune stale/destroyed entries first.
+	for (int32 i = GActiveDebrisQueue.Num() - 1; i >= 0; --i)
+	{
+		if (!GActiveDebrisQueue[i].IsValid() || GActiveDebrisQueue[i]->IsActorBeingDestroyed())
+		{
+			GActiveDebrisQueue.RemoveAt(i);
+		}
+	}
+	const int32 Cap = GetEffectiveDebrisCap();
+	while (GetActiveDebrisCount(World) >= Cap)
+	{
+		bool bEvicted = false;
+		for (int32 i = 0; i < GActiveDebrisQueue.Num(); ++i)
+		{
+			AOutpostDetachedPartActor* Oldest = GActiveDebrisQueue[i].Get();
+			if (Oldest && (!World || Oldest->GetWorld() == World))
+			{
+				GActiveDebrisQueue.RemoveAt(i);
+				Oldest->Destroy();
+				bEvicted = true;
+				break;
+			}
+		}
+		if (!bEvicted)
+		{
+			break;
+		}
+	}
+	if (NewPiece)
+	{
+		GActiveDebrisQueue.Add(NewPiece);
+	}
+}
+
+AOutpostDetachedPartActor* AOutpostDetachedPartActor::SpawnCappedDebris(
+	UWorld* World,
+	const FTransform& SpawnXform,
+	UStaticMesh* Mesh,
+	UMaterialInterface* Material,
+	float UniformScale,
+	const FVector& LaunchDirection,
+	float LaunchSpeed,
+	const FOutpostEnemyMorphVariantDef* Variant,
+	const FString& DyeParamName,
+	const TArray<FString>* DyeSlots)
+{
+	if (!World || !Mesh || World->GetNetMode() == NM_DedicatedServer)
+	{
+		return nullptr;
+	}
+	RegisterAndEnforceCap(World, nullptr);
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostDetachedPartActor* Debris = World->SpawnActor<AOutpostDetachedPartActor>(
+		SpawnXform.GetLocation(), SpawnXform.Rotator(), Params);
+	if (!Debris)
+	{
+		return nullptr;
+	}
+	Debris->InitDetachedPart(Mesh, Material, UniformScale, LaunchDirection, LaunchSpeed, Variant, DyeParamName, DyeSlots);
+	RegisterAndEnforceCap(World, Debris);
+	return Debris;
 }
 
 void AOutpostDetachedPartActor::InitDetachedPart(
@@ -968,7 +1146,10 @@ void AOutpostDetachedPartActor::InitDetachedPart(
 	UMaterialInterface* Material,
 	float UniformScale,
 	const FVector& LaunchDirection,
-	float LaunchSpeed)
+	float LaunchSpeed,
+	const FOutpostEnemyMorphVariantDef* Variant,
+	const FString& DyeParamName,
+	const TArray<FString>* DyeSlots)
 {
 	if (!DebrisMesh || !Mesh)
 	{
@@ -978,11 +1159,108 @@ void AOutpostDetachedPartActor::InitDetachedPart(
 	DebrisMesh->SetStaticMesh(Mesh);
 	if (Material)
 	{
-		DebrisMesh->SetMaterial(0, Material);
+		for (int32 Slot = 0; Slot < DebrisMesh->GetNumMaterials(); ++Slot)
+		{
+			DebrisMesh->SetMaterial(Slot, Material);
+		}
 	}
-	DebrisMesh->SetWorldScale3D(FVector(FMath::Max(0.1f, UniformScale)));
+
+	// Inherit Runner02 / variant dye & material parameters on static debris pieces (stand.md).
+	if (Variant)
+	{
+		const FName DyeParam = DyeParamName.IsEmpty() ? FName(TEXT("Dye")) : FName(*DyeParamName);
+		const bool bHasDye = Variant->DyeColor.Num() == 3;
+		const FLinearColor DyeLinear = bHasDye
+			? FLinearColor(Variant->DyeColor[0], Variant->DyeColor[1], Variant->DyeColor[2], 1.f)
+			: FLinearColor::White;
+		const bool bHasExtraParams = !Variant->ScalarParams.IsEmpty() || !Variant->VectorParams.IsEmpty();
+		if (bHasDye || bHasExtraParams)
+		{
+			for (int32 Slot = 0; Slot < DebrisMesh->GetNumMaterials(); ++Slot)
+			{
+				UMaterialInterface* SlotMat = DebrisMesh->GetMaterial(Slot);
+				if (!SlotMat)
+				{
+					continue;
+				}
+				bool bMatch = !DyeSlots || DyeSlots->IsEmpty();
+				if (!bMatch && DyeSlots)
+				{
+					const FString MatName = SlotMat->GetName();
+					for (const FString& Wanted : *DyeSlots)
+					{
+						if (!Wanted.IsEmpty() && MatName.Contains(Wanted, ESearchCase::IgnoreCase))
+						{
+							bMatch = true;
+							break;
+						}
+					}
+				}
+				if (!bMatch)
+				{
+					continue;
+				}
+				if (UMaterialInstanceDynamic* Mid = DebrisMesh->CreateDynamicMaterialInstance(Slot, SlotMat))
+				{
+					if (bHasDye)
+					{
+						Mid->SetVectorParameterValue(DyeParam, DyeLinear);
+						if (DyeParam != FName(TEXT("Tint")))
+						{
+							Mid->SetVectorParameterValue(FName(TEXT("Tint")), DyeLinear);
+						}
+					}
+					for (const FOutpostMaterialScalarParam& Sp : Variant->ScalarParams)
+					{
+						if (!Sp.Name.IsEmpty()) { Mid->SetScalarParameterValue(FName(*Sp.Name), Sp.Value); }
+					}
+					for (const FOutpostMaterialVectorParam& Vp : Variant->VectorParams)
+					{
+						if (!Vp.Name.IsEmpty() && Vp.Value.Num() >= 3)
+						{
+							const float A = Vp.Value.Num() >= 4 ? Vp.Value[3] : 1.f;
+							Mid->SetVectorParameterValue(FName(*Vp.Name), FLinearColor(Vp.Value[0], Vp.Value[1], Vp.Value[2], A));
+						}
+					}
+				}
+			}
+		}
+	}
+
+	InitialScale = FMath::Max(0.1f, UniformScale);
+	AgeSeconds = 0.f;
+	bFadingOut = false;
+	DebrisMesh->SetWorldScale3D(FVector(InitialScale));
 	DebrisMesh->SetSimulatePhysics(true);
 	const FVector Dir = LaunchDirection.GetSafeNormal().IsNearlyZero() ? FVector::UpVector : LaunchDirection.GetSafeNormal();
 	DebrisMesh->SetPhysicsLinearVelocity(FMath::VRandCone(Dir, 0.45f) * LaunchSpeed + FVector(0.f, 0.f, 185.f));
 	DebrisMesh->SetPhysicsAngularVelocityInDegrees(FMath::VRand() * 380.f);
+}
+
+void AOutpostDetachedPartActor::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	AgeSeconds += FMath::Max(0.f, DeltaSeconds);
+	if (AgeSeconds >= LifeSeconds)
+	{
+		Destroy();
+		return;
+	}
+	const float FadeFactor = OutpostEnemyAnimRules::ComputeDebrisFadeScaleFactor(AgeSeconds, LifeSeconds, FadeSeconds);
+	if (FadeFactor < 0.999f && DebrisMesh)
+	{
+		if (!bFadingOut)
+		{
+			bFadingOut = true;
+			DebrisMesh->SetSimulatePhysics(false);
+			DebrisMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		DebrisMesh->SetWorldScale3D(FVector(InitialScale * FadeFactor));
+	}
+}
+
+void AOutpostDetachedPartActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	GActiveDebrisQueue.RemoveSingle(this);
+	Super::EndPlay(EndPlayReason);
 }

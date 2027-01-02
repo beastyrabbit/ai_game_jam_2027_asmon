@@ -347,11 +347,11 @@ void UOutpostSaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	EnsureActiveSaveObject();
 
 	// Never touch real user save files during automated tests before SetStorageDirectoryOverrideForTests is configured.
+	// Review 28441c8 Finding 1: do NOT load the Offline profile before the player chooses Play / PlayOffline or Online!
 	if (!GIsAutomationTesting)
 	{
 		// Create/load accountless per-install identity key right on first launch (falls back cleanly if read-only).
 		(void)GetOrCreateClientKey();
-		LoadProfile(EOutpostProfileMode::Offline);
 	}
 }
 

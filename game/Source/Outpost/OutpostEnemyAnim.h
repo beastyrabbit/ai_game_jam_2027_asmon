@@ -48,7 +48,98 @@ namespace OutpostEnemyAnimRules
 	inline constexpr int32 MaxFootIkLegs = 6;
 	inline constexpr int32 MaxFootIkTracesPerBeetlePerTick = 2;
 	inline constexpr int32 DefaultMaxFootIkTracesPerFrame = 24;
+	inline constexpr int32 DefaultMaxDetachedDebris = 48;
+	inline constexpr int32 ReducedEffectsMaxDetachedDebris = 16;
+	inline constexpr float DetachedDebrisLifetimeSeconds = 6.0f;
+	inline constexpr float DetachedDebrisFadeSeconds = 1.5f;
 	inline constexpr float FootIkMaxOffsetCm = 42.f;
+
+	/** Smooth scale fade-out curve for client-only detached debris pieces (1.0 until FadeStart, easing to 0.0 at LifeSeconds). */
+	inline float ComputeDebrisFadeScaleFactor(float AgeSeconds, float LifeSeconds = DetachedDebrisLifetimeSeconds, float FadeSeconds = DetachedDebrisFadeSeconds)
+	{
+		const float SafeLife = FMath::Max(0.2f, LifeSeconds);
+		const float SafeFade = FMath::Clamp(FadeSeconds, 0.1f, SafeLife);
+		const float FadeStart = SafeLife - SafeFade;
+		if (AgeSeconds <= FadeStart)
+		{
+			return 1.f;
+		}
+		const float T = FMath::Clamp((AgeSeconds - FadeStart) / SafeFade, 0.f, 1.f);
+		return FMath::Max(0.01f, 1.f - (T * T * (3.f - 2.f * T)));
+	}
+
+	/**
+	 * Evaluates BroodEgg02's 24-frame (0.8 s @ 30 Hz) pulse curve from JSON keyframes, accelerating smoothly
+	 * as hatch approaches (1.0x -> 1.85x speed) so players clearly read imminent hatching danger.
+	 */
+	inline void EvaluateEggPulse(
+		const TArray<FOutpostEggPulseKeyDef>& Keys,
+		float Fps,
+		float TimeRemainingSec,
+		float PulseWindowSec,
+		float& OutScaleXY,
+		float& OutScaleZ,
+		float& OutEmission,
+		float& OutSpeedMultiplier)
+	{
+		const float BaseEmission = Keys.Num() > 0 ? Keys[0].Emission : 1.6f;
+		OutScaleXY = 1.f;
+		OutScaleZ = 1.f;
+		OutEmission = BaseEmission;
+		OutSpeedMultiplier = 1.f;
+
+		const float SafeWindow = FMath::Max(0.4f, PulseWindowSec);
+		if (TimeRemainingSec >= SafeWindow)
+		{
+			return;
+		}
+		const float ClampedRem = FMath::Clamp(TimeRemainingSec, 0.f, SafeWindow);
+		const float ElapsedInWindow = SafeWindow - ClampedRem;
+		const float Urgency01 = FMath::Clamp(ElapsedInWindow / SafeWindow, 0.f, 1.f);
+		// Monotonic integral of instantaneous speed (1 + 0.85 * u^2) -> never steps backward while accelerating!
+		OutSpeedMultiplier = 1.f + 0.85f * Urgency01 * Urgency01;
+		const float PhaseSeconds = ElapsedInWindow * (1.f + (0.85f / 3.f) * Urgency01 * Urgency01);
+
+		const float SafeFps = Fps > 1.f ? Fps : 30.f;
+		if (Keys.Num() >= 2)
+		{
+			const float MaxFrame = static_cast<float>(FMath::Max(1, Keys.Last().Frame));
+			const float CycleSec = MaxFrame / SafeFps;
+			const float CycleFrame = FMath::Fmod(PhaseSeconds, CycleSec) * SafeFps;
+
+			int32 Lo = 0;
+			int32 Hi = 1;
+			for (int32 i = 0; i + 1 < Keys.Num(); ++i)
+			{
+				if (CycleFrame >= static_cast<float>(Keys[i].Frame) && CycleFrame <= static_cast<float>(Keys[i + 1].Frame))
+				{
+					Lo = i;
+					Hi = i + 1;
+					break;
+				}
+			}
+			const float Span = FMath::Max(1e-4f, static_cast<float>(Keys[Hi].Frame - Keys[Lo].Frame));
+			const float Alpha = FMath::Clamp((CycleFrame - static_cast<float>(Keys[Lo].Frame)) / Span, 0.f, 1.f);
+			OutScaleXY = FMath::Lerp(Keys[Lo].ScaleXY, Keys[Hi].ScaleXY, Alpha);
+			OutScaleZ = FMath::Lerp(Keys[Lo].ScaleZ, Keys[Hi].ScaleZ, Alpha);
+			OutEmission = FMath::Lerp(Keys[Lo].Emission, Keys[Hi].Emission, Alpha);
+		}
+		else
+		{
+			const float CycleSec = 0.8f;
+			const float Phase01 = FMath::Fmod(PhaseSeconds, CycleSec) / CycleSec;
+			const float Wave = 0.5f - 0.5f * FMath::Cos(Phase01 * 2.f * PI);
+			OutScaleXY = 1.f + 0.021f * Wave;
+			OutScaleZ = 1.f + 0.082f * Wave;
+			OutEmission = 1.6f + 5.4f * Wave;
+		}
+	}
+
+	/** Smooth scale fade-out for collision-free Open/Broken brood egg remains. */
+	inline float ComputeEggRemainsFadeScale(float AgeSinceTerminalSec, float LifeSec = 3.2f, float FadeSec = 1.5f)
+	{
+		return ComputeDebrisFadeScaleFactor(FMath::Max(0.f, AgeSinceTerminalSec), LifeSec, FadeSec);
+	}
 	inline constexpr float FootIkTraceUpCm = 55.f;
 	inline constexpr float FootIkTraceDownCm = 75.f;
 
@@ -383,6 +474,49 @@ namespace OutpostEnemyAnimRules
 		return true;
 	}
 
+	/**
+	 * Deterministic balanced variant mixer for multi-morph enemy packs (e.g. Runner02 Chalk / Reed / Flint):
+	 * guarantees every group of N spawns mixes all variants evenly; replicated via FOutpostEnemyState::VisualVariantIndex.
+	 */
+	inline uint8 SelectMixedVariantIndex(uint32 SpawnSequence, int32 VariantCount)
+	{
+		if (VariantCount <= 1)
+		{
+			return 0;
+		}
+		return static_cast<uint8>(SpawnSequence % static_cast<uint32>(VariantCount));
+	}
+
+	/**
+	 * Distance-based skeletal LOD selector (0..3) honoring authored thresholds
+	 * (e.g. Shepherd02/Shooter02: 12/40 m; Runner02: 25/40/80 m). Returns -1 when auto LOD should be used.
+	 */
+	inline int32 ComputeDesiredSkeletalLodIndex(
+		float DistanceCm,
+		float Lod1DistanceCm,
+		float Lod2DistanceCm,
+		int32 NumLods,
+		float Lod3DistanceCm = 0.f)
+	{
+		if (NumLods <= 1 || (Lod1DistanceCm <= 0.f && Lod2DistanceCm <= 0.f && Lod3DistanceCm <= 0.f))
+		{
+			return -1;
+		}
+		if (Lod3DistanceCm > 0.f && DistanceCm >= Lod3DistanceCm)
+		{
+			return FMath::Min(3, NumLods - 1);
+		}
+		if (Lod2DistanceCm > 0.f && DistanceCm >= Lod2DistanceCm)
+		{
+			return FMath::Min(2, NumLods - 1);
+		}
+		if (Lod1DistanceCm > 0.f && DistanceCm >= Lod1DistanceCm)
+		{
+			return FMath::Min(1, NumLods - 1);
+		}
+		return 0;
+	}
+
 	/** Configures UE 5.9 built-in Update Rate Optimizations (URO) LOD frame-skip table for 40+ runners at 60 FPS. */
 	void ConfigureAnimUpdateRateParams(FAnimUpdateRateParameters* Params);
 }
@@ -522,12 +656,16 @@ public:
 	/** Triggers a data-driven named clip from ModelDef.NamedClips (e.g. Mater's Hang, Drop, Slash, Arc, Roots, Scream, etc.). */
 	void TriggerNamedClip(FName ClipId, bool bForceRestart = true);
 
+	/** Starts Shooter02's chained Aim (32 frames) -> Shot (12 frames) -> Reload (54 frames = 1.8 s) sequence. */
+	void TriggerShooterShotSequence();
+
 	/** Resets animation state cleanly when an enemy is pooled/reused or healed back to full. */
 	void ResetAnimationState();
 
 	EOutpostEnemyActionClip GetActiveActionClip() const { return CurrentAction; }
 	FName GetActiveNamedClipId() const { return CurrentNamedClip; }
 	FName GetLastBaseIdleClipId() const { return LastBaseIdleClip; }
+	uint8 GetShooterSeqStage() const { return ShooterSeqStage; }
 	bool IsSnapActive() const { return bSnapPlaying; }
 	bool IsBlinkActive() const { return bBlinkPlaying; }
 	float GetLastFootIkWeight() const { return LastFootIkWeight; }
@@ -557,6 +695,9 @@ private:
 	FName LastBaseIdleClip = NAME_None;
 	uint8 LastBossClipRevision = 0;
 	bool bWasChannelingRevive = false;
+	bool bWasHatching = false;
+	/** 0 = idle, 1 = Aim (32f), 2 = Shot (12f), 3 = Reload (54f = 1.8 s) for Shooter02. */
+	uint8 ShooterSeqStage = 0;
 	bool bSnapPlaying = false;
 	float SnapElapsed = 0.f;
 	bool bBlinkPlaying = false;
@@ -572,8 +713,9 @@ private:
 };
 
 /**
- * Local-only (non-replicated) short-lived detached real limb/plate debris actor (SM_Beetle_*).
- * Spawned on clients when State.BrokenParts sets a new bit — zero physics data sent over the network (U5).
+ * Local-only (non-replicated) short-lived detached real limb/plate debris actor (SM_Runner02_*, SM_Spitter02_*, SM_Porter_02_*).
+ * Spawned ONLY on clients on part break or death — hard global cap (outpost.MaxDetachedDebris), smooth scale fade-out,
+ * and automatic variant scale + linear-RGB dye inheritance (zero network physics data).
  */
 UCLASS(NotBlueprintable)
 class AOutpostDetachedPartActor : public AActor
@@ -583,11 +725,47 @@ class AOutpostDetachedPartActor : public AActor
 public:
 	AOutpostDetachedPartActor();
 
-	void InitDetachedPart(UStaticMesh* Mesh, UMaterialInterface* Material, float UniformScale, const FVector& LaunchDirection, float LaunchSpeed);
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	void InitDetachedPart(
+		UStaticMesh* Mesh,
+		UMaterialInterface* Material,
+		float UniformScale,
+		const FVector& LaunchDirection,
+		float LaunchSpeed,
+		const FOutpostEnemyMorphVariantDef* Variant = nullptr,
+		const FString& DyeParamName = FString(),
+		const TArray<FString>* DyeSlots = nullptr);
+
+	/** Spawns a client-only detached piece while strictly enforcing the active debris cap (evicting oldest when full). */
+	static AOutpostDetachedPartActor* SpawnCappedDebris(
+		UWorld* World,
+		const FTransform& SpawnXform,
+		UStaticMesh* Mesh,
+		UMaterialInterface* Material,
+		float UniformScale,
+		const FVector& LaunchDirection,
+		float LaunchSpeed,
+		const FOutpostEnemyMorphVariantDef* Variant = nullptr,
+		const FString& DyeParamName = FString(),
+		const TArray<FString>* DyeSlots = nullptr);
+
+	static int32 GetActiveDebrisCount(const UWorld* World);
+	static int32 GetEffectiveDebrisCap();
 
 	UStaticMeshComponent* GetDebrisMesh() const { return DebrisMesh.Get(); }
+	float GetAgeSeconds() const { return AgeSeconds; }
 
 private:
+	static void RegisterAndEnforceCap(UWorld* World, AOutpostDetachedPartActor* NewPiece);
+
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> DebrisMesh;
+
+	float InitialScale = 1.f;
+	float AgeSeconds = 0.f;
+	float LifeSeconds = OutpostEnemyAnimRules::DetachedDebrisLifetimeSeconds;
+	float FadeSeconds = OutpostEnemyAnimRules::DetachedDebrisFadeSeconds;
+	bool bFadingOut = false;
 };

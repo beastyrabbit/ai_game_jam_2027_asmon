@@ -3,6 +3,7 @@
 #include "Components/PrimitiveComponent.h"
 #include "Engine/World.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/Paths.h"
 #include "OutpostAmbientDrones.h"
 #include "OutpostEnemyRules.h"
 #include "OutpostRescue.h"
@@ -23,8 +24,8 @@ bool FOutpostAmbientDronesPlanAndLateJoinTest::RunTest(const FString&)
 	const FString Seed = BuildPlanSeedString(TEXT("clemency_post_relief"), 7, FName(TEXT("post_relief_wall")), 3, TEXT("rumpf"));
 	TestEqual(TEXT("Exact UTF-8 slash-delimited seed format"), Seed, FString(TEXT("clemency_post_relief/7/post_relief_wall/3/rumpf")));
 
-	const TArray<FName> UnsortedA = { FName(TEXT("D14_Towline")), FName(TEXT("D03_Lamplighter")), FName(TEXT("D12_Watchbill")), FName(TEXT("D04_PennyPost")) };
-	const TArray<FName> UnsortedB = { FName(TEXT("D04_PennyPost")), FName(TEXT("D12_Watchbill")), FName(TEXT("D14_Towline")), FName(TEXT("D03_Lamplighter")) };
+	const TArray<FName> UnsortedA = { FName(TEXT("D15_Towline")), FName(TEXT("D03_Lamplighter")), FName(TEXT("D12_Watchbill")), FName(TEXT("D04_PennyPost")) };
+	const TArray<FName> UnsortedB = { FName(TEXT("D04_PennyPost")), FName(TEXT("D12_Watchbill")), FName(TEXT("D15_Towline")), FName(TEXT("D03_Lamplighter")) };
 	const FName PickA = SelectDeterministicId(TEXT("clemency_post_relief"), 7, FName(TEXT("post_relief_wall")), 3, TEXT("rumpf"), UnsortedA);
 	const FName PickB = SelectDeterministicId(TEXT("clemency_post_relief"), 7, FName(TEXT("post_relief_wall")), 3, TEXT("rumpf"), UnsortedB);
 	TestEqual(TEXT("CRC32 selection is identical regardless of input list order"), PickA, PickB);
@@ -217,6 +218,111 @@ bool FOutpostAmbientDronesBudgetsAndVisualIsolationTest::RunTest(const FString&)
 	TestEqual(TEXT("Global suppression clears active plan flights to 0"), Ambient->GetCurrentPlanSnapshot().ActiveFlights.Num(), 0);
 
 	WorldWrapper.DestroyTestWorld(true);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostAmbientDronesSkyCatalogTest,
+	"Outpost.AmbientDrones.SkyCatalogHimmelJsonTowlineAndOffsets",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostAmbientDronesSkyCatalogTest::RunTest(const FString&)
+{
+	using namespace OutpostAmbientDroneRules;
+
+	// 1. Parse real Content/Data/himmel.json (jam/drohnen fefda57)
+	FOutpostSkyCatalog Catalog;
+	FString Err;
+	const FString HimmelPath = FPaths::ProjectContentDir() / TEXT("Data/himmel.json");
+	if (!TestTrue(FString::Printf(TEXT("himmel.json parsed cleanly (%s)"), *Err), ParseSkyCatalogFile(HimmelPath, Catalog, &Err)))
+	{
+		return false;
+	}
+	TestEqual(TEXT("himmel.json material is M_DCH_Sky"), Catalog.MaterialName, FString(TEXT("M_DCH_Sky")));
+	TestEqual(TEXT("himmel.json color attribute is SkyColor"), Catalog.ColorAttribute, FString(TEXT("SkyColor")));
+	TestFalse(TEXT("himmel.json casts zero shadows"), Catalog.bCastShadows);
+	TestEqual(TEXT("himmel.json has all 11 far sky forms"), Catalog.Meshes.Num(), 11);
+
+	// 2. Every single ID from all three fleet lists (including D15_Towline and D23_Loom) resolves cleanly by (Id, Cargo)
+	const FName StandardIds[] = {
+		FName(TEXT("D03_Lamplighter")),
+		FName(TEXT("D04_PennyPost")),
+		FName(TEXT("D09_Longhand")),
+		FName(TEXT("D10_Skim")),
+		FName(TEXT("D12_Watchbill")),
+		FName(TEXT("D23_Loom")),
+		FName(TEXT("H01_Portal18m")),
+		FName(TEXT("H02_Wing32m")),
+	};
+	for (FName Id : StandardIds)
+	{
+		const FOutpostSkyMeshEntry* Entry = FindSkyMeshEntry(Catalog, Id, NAME_None, true);
+		TestNotNull(*FString::Printf(TEXT("Sky entry exists for %s"), *Id.ToString()), Entry);
+		if (Entry)
+		{
+			TestEqual(*FString::Printf(TEXT("%s has 2 lights_cm"), *Id.ToString()), Entry->LightsCm.Num(), 2);
+		}
+	}
+
+	// 3. D15_Towline composite key (Id, Cargo): outbound = cargo_ore_pod (SM_TW_Sky), return = empty (SM_TW_Sky_Empty)
+	const FOutpostSkyMeshEntry* TowlineLoaded = FindSkyMeshEntry(Catalog, FName(TEXT("D15_Towline")), FName(TEXT("cargo_ore_pod")), true);
+	const FOutpostSkyMeshEntry* TowlineEmpty = FindSkyMeshEntry(Catalog, FName(TEXT("D15_Towline")), FName(TEXT("cargo_ore_pod")), false);
+	if (TestNotNull(TEXT("D15_Towline loaded entry found"), TowlineLoaded)
+		&& TestNotNull(TEXT("D15_Towline empty entry found"), TowlineEmpty))
+	{
+		TestEqual(TEXT("Towline outbound mesh is Towline/SM_TW_Sky.fbx"), TowlineLoaded->RelativeMeshPath, FString(TEXT("Towline/SM_TW_Sky.fbx")));
+		TestEqual(TEXT("Towline return mesh is Towline/SM_TW_Sky_Empty.fbx"), TowlineEmpty->RelativeMeshPath, FString(TEXT("Towline/SM_TW_Sky_Empty.fbx")));
+		TestTrue(TEXT("Towline offset_cm matches (-10.25, 0, -193.75)"),
+			TowlineLoaded->OffsetCm.Equals(FVector(-10.25f, 0.f, -193.75f), 0.01f));
+		// Lights must include offset_cm when attached to the flight-path root!
+		const FVector Light0 = ComputeSkyLightActorRelativePos(*TowlineLoaded, 0);
+		const FVector Light1 = ComputeSkyLightActorRelativePos(*TowlineLoaded, 1);
+		TestTrue(TEXT("Towline Light 0 == lights_cm[0] + offset_cm"), Light0.Equals(FVector(154.75f, -12.f, 59.25f), 0.01f));
+		TestTrue(TEXT("Towline Light 1 == lights_cm[1] + offset_cm"), Light1.Equals(FVector(154.75f, 12.f, 59.25f), 0.01f));
+	}
+
+	// 4. Horizon giants carry built-in cargo & exact offset_cm + lights_cm
+	if (const FOutpostSkyMeshEntry* H01 = FindSkyMeshEntry(Catalog, FName(TEXT("H01_Portal18m")), NAME_None, true))
+	{
+		TestEqual(TEXT("H01 built-in cargo is bridge"), H01->Cargo, FName(TEXT("bridge")));
+		TestTrue(TEXT("H01 Light 0 includes offset_cm (0, -856, -79)"),
+			ComputeSkyLightActorRelativePos(*H01, 0).Equals(FVector(0.f, -856.f, -79.f), 0.01f));
+	}
+	if (const FOutpostSkyMeshEntry* H02 = FindSkyMeshEntry(Catalog, FName(TEXT("H02_Wing32m")), NAME_None, true))
+	{
+		TestEqual(TEXT("H02 built-in cargo is containers"), H02->Cargo, FName(TEXT("containers")));
+		TestTrue(TEXT("H02 Light 0 includes offset_cm (-272.25, -1450, 169)"),
+			ComputeSkyLightActorRelativePos(*H02, 0).Equals(FVector(-272.25f, -1450.f, 169.f), 0.01f));
+	}
+
+	// 5. Scheduled D15_Towline flights ALWAYS pick cargo_ore_pod deterministically across clients (no cargo_crate/cargo_pipes yet)
+	const FOutpostAmbientRouteDef* CraneRoute = FindRouteDef(FName(TEXT("gratitude_road_crane")));
+	if (TestNotNull(TEXT("Crane route exists"), CraneRoute))
+	{
+		int32 TowlineHits = 0;
+		for (int32 Day = 1; Day <= 30; ++Day)
+		{
+			TArray<FOutpostAmbientDroneFlightState> FlightsA, FlightsB;
+			BuildScheduledFlightsForWindow(TEXT("clemency_post_relief"), Day, *CraneRoute, 0, 60.0, 2, FlightsA);
+			BuildScheduledFlightsForWindow(TEXT("clemency_post_relief"), Day, *CraneRoute, 0, 60.0, 2, FlightsB);
+			for (int32 i = 0; i < FlightsA.Num(); ++i)
+			{
+				if (FlightsA[i].HullId == FName(TEXT("D15_Towline")))
+				{
+					++TowlineHits;
+					TestEqual(TEXT("Towline always selects cargo_ore_pod"), FlightsA[i].CargoId, FName(TEXT("cargo_ore_pod")));
+					TestEqual(TEXT("Towline cargo identical across clients"), FlightsA[i].CargoId, FlightsB[i].CargoId);
+				}
+			}
+		}
+		TestTrue(TEXT("Observed D15_Towline flights across 30 days"), TowlineHits > 0);
+	}
+
+	// 6. Missing himmel.json returns false cleanly so placeholders remain active without error
+	FOutpostSkyCatalog MissingCatalog;
+	TestFalse(TEXT("Missing himmel.json fails gracefully"), ParseSkyCatalogFile(FPaths::ProjectContentDir() / TEXT("Data/does_not_exist_himmel.json"), MissingCatalog));
+	TestFalse(TEXT("Missing catalog keeps bLoaded == false"), MissingCatalog.bLoaded);
+
 	return true;
 }
 

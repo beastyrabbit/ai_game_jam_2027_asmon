@@ -2,10 +2,16 @@
 #include "Engine/EngineTypes.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
+#include "HAL/FileManager.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "OutpostCharacter.h"
 #include "OutpostCharacterAnim.h"
+#include "OutpostData.h"
+#include "OutpostInventory.h"
 #include "OutpostNpc.h"
+#include "OutpostPlayerState.h"
 #include "Tests/AutomationCommon.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -295,6 +301,9 @@ bool FOutpostCharacterAnimWeaponSwapLagTest::RunTest(const FString&)
 	TestEqual(TEXT("Second early shot while one is already buffered is rejected (no double shot)"),
 		AOutpostCharacter::EvaluateServerShotSwapGuard(1, 1, 2, 2, 10.070, ReadyAt, true),
 		EOutpostSwapShotDecision::Reject);
+	TestEqual(TEXT("Second shot arriving right AFTER cooldown while buffered shot is still pending is ALSO rejected (no double shot)"),
+		AOutpostCharacter::EvaluateServerShotSwapGuard(1, 1, 2, 2, 10.140, ReadyAt, true),
+		EOutpostSwapShotDecision::Reject);
 	TestEqual(TEXT("Stale old-weapon shot arriving 150 ms after swap is rejected"),
 		AOutpostCharacter::EvaluateServerShotSwapGuard(0, 1, 1, 2, 10.160, ReadyAt, false),
 		EOutpostSwapShotDecision::Reject);
@@ -399,6 +408,39 @@ bool FOutpostCharacterAnimWeaponSwapLagTest::RunTest(const FString&)
 	Char->ServerShootForTest(0, AimEnd, Char->GetServerWeaponSwapSeqForTest());
 	TestTrue(TEXT("Host swap enforces the 120 ms cooldown (early shot buffered, not instant double-shot)"),
 		Char->HasPendingSwapShotForTest() && Char->GetMagazine() == Slot0BeforeHostEarly);
+
+	// Inventory weapon swap MUST renew sequence number, swap cooldown AND clear any pending buffered shot together!
+	AOutpostPlayerState* SwapPS = World->SpawnActor<AOutpostPlayerState>(AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("Spawned PlayerState for inventory swap test"), SwapPS))
+	{
+		Char->SetPlayerState(SwapPS);
+		UOutpostInventoryComponent* Inv = SwapPS->GetInventory();
+		if (TestNotNull(TEXT("Inventory exists on PlayerState"), Inv))
+		{
+			Inv->InitializeLoadout(TEXT("swap_inv_test"), true);
+			Char->SyncAmmoWithInventory();
+			// Re-trigger swap + buffered shot so we verify inventory swap clears all 3 together.
+			Char->SelectWeaponForTest(1);
+			Char->SelectWeaponForTest(0);
+			const uint16 SeqBeforeInvSwap = Char->GetServerWeaponSwapSeqForTest();
+			Char->ServerShootForTest(0, AimEnd, SeqBeforeInvSwap);
+			TestTrue(TEXT("Buffered shot armed before inventory weapon swap"), Char->HasPendingSwapShotForTest());
+
+			const int64 ShotgunId = Inv->ServerGrantItem(TEXT("schrotflinte"), 1, 0, 1, true);
+			TestTrue(TEXT("Granted shotgun for inventory swap"), ShotgunId > 0);
+			TestEqual(TEXT("Equip shotgun into WeaponSet1Main"),
+				static_cast<uint8>(Inv->RequestEquipItem(ShotgunId, EOutpostEquipSlot::WeaponSet1Main, Inv->GetTransactionSeq())),
+				static_cast<uint8>(EOutpostInventoryOpResult::Success));
+			Char->SyncAmmoWithInventory();
+
+			TestFalse(TEXT("Inventory weapon swap cleared pending buffered shot"), Char->HasPendingSwapShotForTest());
+			TestNotEqual(TEXT("Inventory weapon swap advanced ServerWeaponSwapSeq"), Char->GetServerWeaponSwapSeqForTest(), SeqBeforeInvSwap);
+			TestTrue(TEXT("Inventory weapon swap renewed swap cooldown"),
+				Char->GetServerWeaponSwapReadyTimeForTest() > World->GetTimeSeconds() + 0.05);
+		}
+		Char->SetPlayerState(nullptr);
+		SwapPS->Destroy();
+	}
 
 	// Verify shooting-feel spread invariance
 	TestTrue(TEXT("CurrentSpread remains unchanged by character animation/model layer"),
@@ -506,6 +548,192 @@ bool FOutpostCharacterAnimNpcModulesAndUroTest::RunTest(const FString&)
 		LocalUro.LODToFrameSkipMap.FindRef(1) == 0 && RemoteUro.LODToFrameSkipMap.FindRef(1) >= 1);
 	TestTrue(TEXT("Remote URO skips aggressively on LOD3 (>= 4 frames)"),
 		RemoteUro.LODToFrameSkipMap.FindRef(3) >= 4);
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostDataDrivenWeaponsAndPatienceTest,
+	"Outpost.CharacterAnim.DataDrivenWeaponsAndPatienceSockets",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostDataDrivenWeaponsAndPatienceTest::RunTest(const FString&)
+{
+	using namespace OutpostCharacterAnimRules;
+
+	// 1. Verify A01 Shoulder_R matches art-source/export/spare/modules/sizes.json (ce823c7)
+	const FTransform ShoulderR = GetSpareShoulderRRefCS();
+	TestTrue(TEXT("Shoulder_R matches modules/sizes.json (16, 26, 166)"),
+		ShoulderR.GetLocation().Equals(FVector(16.0f, 26.0f, 166.0f), 0.01f));
+
+	// 2. Verify ParseWeaponExportJson reads Patience.json schema (sockets, muzzle, clip timings, Fill, story_marks [7,8])
+	const FString TempJsonPath = FPaths::ProjectIntermediateDir() / TEXT("WeaponExportTest/Patience.json");
+	IFileManager::Get().MakeDirectory(*FPaths::GetPath(TempJsonPath), true);
+	const FString PatienceExportJson = TEXT(R"JSON({
+		"muzzle_cm": [77.24, 0, 6.84],
+		"ue_reference_sockets": {
+			"Foregrip_L": { "bone": "root", "position_cm": [39.47, -1.3, -2.276], "rotation_xyzw": [-0.27563733, 0.0, 0.0, 0.96126175] },
+			"Stock":      { "bone": "root", "position_cm": [-22.44, -3.38, 3.5],  "rotation_xyzw": [0.0, 0.0, 0.05233602, 0.99862957] },
+			"MagTarget":  { "bone": "root", "position_cm": [19.42, 0.0, -18.14],  "rotation_xyzw": [0.0, 0.0, 0.0, 1.0] },
+			"Eject":      { "bone": "root", "position_cm": [8.0, 7.16, 8.05],     "rotation_xyzw": [0.0, 0.0, 0.0, 1.0] }
+		},
+		"ammo": { "material": "M_Ammo_Patience", "parameter": "Fill", "capacity": 75 },
+		"animation": { "seconds": { "Fire": 0.1, "Reload": 2.9 }, "insert_fraction": 0.72 },
+		"story_marks": [7, 8],
+		"story_switch": {
+			"parameter": "StoryMarks",
+			"default": 7,
+			"material": "M_Patience_Eighth",
+			"opacity_mask": "StoryMarks > 7.5"
+		}
+	})JSON");
+	TestTrue(TEXT("Write Patience.json test fixture"), FFileHelper::SaveStringToFile(PatienceExportJson, *TempJsonPath));
+	FOutpostWeaponPoseParams ParsedPatience;
+	FString Err;
+	const bool bParsed = ParseWeaponExportJson(TempJsonPath, ParsedPatience, &Err);
+	IFileManager::Get().Delete(*TempJsonPath, false, true);
+	TestTrue(FString::Printf(TEXT("ParseWeaponExportJson succeeded (%s)"), *Err), bParsed);
+	TestTrue(TEXT("Parsed Patience muzzle == (77.24, 0, 6.84)"), ParsedPatience.MuzzleLocal.Equals(FVector(77.24f, 0.f, 6.84f), 0.01f));
+	TestTrue(TEXT("Parsed Patience Foregrip_L == (39.47, -1.3, -2.276)"),
+		ParsedPatience.ForegripLocal.GetLocation().Equals(FVector(39.47f, -1.3f, -2.276f), 0.01f));
+	TestTrue(TEXT("Parsed Patience MagTarget == (19.42, 0, -18.14)"),
+		ParsedPatience.MagTargetLocal.GetLocation().Equals(FVector(19.42f, 0.f, -18.14f), 0.01f));
+	TestTrue(TEXT("Parsed Patience Fire == 0.10 s"), FMath::IsNearlyEqual(ParsedPatience.FireClipSeconds, 0.10f, 0.001f));
+	TestTrue(TEXT("Parsed Patience Reload == 2.90 s"), FMath::IsNearlyEqual(ParsedPatience.ReloadClipSeconds, 2.90f, 0.001f));
+	TestTrue(TEXT("Parsed Patience Insert == 72% (2.088 s)"),
+		FMath::IsNearlyEqual(ParsedPatience.ReloadInsertAt, 0.72f, 0.001f)
+		&& FMath::IsNearlyEqual(ParsedPatience.ReloadClipSeconds * ParsedPatience.ReloadInsertAt, 2.088f, 0.002f));
+	TestEqual(TEXT("Parsed Patience ammo param == Fill"), ParsedPatience.AmmoMaterialParam, FName(TEXT("Fill")));
+	TestEqual(TEXT("Parsed Patience story marks start == 7"), ParsedPatience.StoryMarksStart, 7);
+	TestEqual(TEXT("Parsed Patience story marks after H7 == 8"), ParsedPatience.StoryMarksAfterStory, 8);
+	TestEqual(TEXT("Parsed Patience story_switch material == M_Patience_Eighth"), ParsedPatience.StoryMarksMaterialSlot, FString(TEXT("M_Patience_Eighth")));
+	TestEqual(TEXT("Parsed Patience story_switch parameter == StoryMarks"), ParsedPatience.StoryMarksParam, FName(TEXT("StoryMarks")));
+	TestTrue(TEXT("M_Patience_Eighth recognized as 8th story notch slot"),
+		IsEighthStoryMarkMaterialSlot(FName(TEXT("M_Patience_Eighth")), ParsedPatience.StoryMarksMaterialSlot));
+
+	// 3. Verify Door Opener (Schleuse.json, 99467b5) parses cleanly: 6 rounds, 95 RPM, Fire 0.60 s, Eject 0.30 s,
+	//    Reload 2.40 s / seat 1.56 s (65%), Foregrip_L on bolt with 3.35 cm pump travel, fixed MagTarget vs moving Magazine,
+	//    central ballistic Muzzle + dual visual Muzzle_L / Muzzle_R!
+	const FString SchleuseJsonPath = FPaths::ProjectIntermediateDir() / TEXT("WeaponExportTest/Schleuse.json");
+	const FString SchleuseExportJson = TEXT(R"JSON({
+		"item_id": "schrotflinte",
+		"magazine": 6,
+		"rounds_per_minute": 95,
+		"muzzle_cm": [51, 0, 5.88],
+		"pump_travel_cm": 3.35,
+		"ue_reference_sockets": {
+			"Foregrip_L": { "bone": "bolt",     "position_cm": [26.25, 2.44, -2.02], "rotation_xyzw": [0.0, 0.0, 0.0, 1.0] },
+			"Stock":      { "bone": "root",     "position_cm": [-33.54, -2.38, -4.25], "rotation_xyzw": [0.0, 0.0, 0.06104855, 0.99813479] },
+			"Muzzle":     { "bone": "bells",    "position_cm": [51.0, 0.0, 5.88],    "rotation_xyzw": [0.0, 0.0, 0.0, 1.0] },
+			"Muzzle_L":   { "bone": "bells",    "position_cm": [51.0, -2.44, 5.88],  "rotation_xyzw": [0.0, 0.0, 0.0, 1.0] },
+			"Muzzle_R":   { "bone": "bells",    "position_cm": [51.0, 2.44, 5.88],   "rotation_xyzw": [0.0, 0.0, 0.0, 1.0] },
+			"Eject":      { "bone": "root",     "position_cm": [10.0, 4.45, 6.51],   "rotation_xyzw": [0.0, 0.0, 0.0, 1.0] },
+			"Magazine":   { "bone": "magazine", "position_cm": [10.04, -2.84, -0.83],"rotation_xyzw": [0.0, 0.0, 0.0, 1.0] },
+			"MagTarget":  { "bone": "root",     "position_cm": [10.04, 0.0, -2.66],  "rotation_xyzw": [0.0, 0.0, 0.0, 1.0] }
+		},
+		"ammo": { "material": "M_Ammo_Schleuse", "parameter": "Fill", "capacity": 6 },
+		"animation": {
+			"seconds": { "Fire": 0.6, "Reload": 2.4 },
+			"events_seconds": { "Fire": { "eject": 0.3 } },
+			"insert_fraction": 0.65
+		}
+	})JSON");
+	TestTrue(TEXT("Write Schleuse.json test fixture"), FFileHelper::SaveStringToFile(SchleuseExportJson, *SchleuseJsonPath));
+	FOutpostWeaponPoseParams SchleusePose;
+	FString SchleuseErr;
+	const bool bParsedSchleuse = ParseWeaponExportJson(SchleuseJsonPath, SchleusePose, &SchleuseErr);
+	IFileManager::Get().Delete(*SchleuseJsonPath, false, true);
+	TestTrue(FString::Printf(TEXT("ParseWeaponExportJson Schleuse succeeded (%s)"), *SchleuseErr), bParsedSchleuse);
+	TestTrue(TEXT("Schleuse ballistic Muzzle == (51, 0, 5.88)"), SchleusePose.MuzzleLocal.Equals(FVector(51.f, 0.f, 5.88f), 0.01f));
+	TestTrue(TEXT("Schleuse has dual visual muzzles Muzzle_L & Muzzle_R"),
+		SchleusePose.bHasDualVisualMuzzles
+		&& SchleusePose.MuzzleLeftLocal.Equals(FVector(51.f, -2.44f, 5.88f), 0.01f)
+		&& SchleusePose.MuzzleRightLocal.Equals(FVector(51.f, 2.44f, 5.88f), 0.01f));
+	TestEqual(TEXT("Schleuse Foregrip_L bone is bolt"), SchleusePose.ForegripBone, FName(TEXT("bolt")));
+	TestTrue(TEXT("Schleuse pump_travel_cm == 3.35"), FMath::IsNearlyEqual(SchleusePose.PumpTravelCm, 3.35f, 0.005f));
+	TestTrue(TEXT("Schleuse Fire == 0.60 s, Eject == 0.30 s, Reload == 2.40 s, Seat == 1.56 s"),
+		FMath::IsNearlyEqual(SchleusePose.FireClipSeconds, 0.60f, 0.001f)
+		&& FMath::IsNearlyEqual(SchleusePose.FireEjectSeconds, 0.30f, 0.001f)
+		&& FMath::IsNearlyEqual(SchleusePose.ReloadClipSeconds, 2.40f, 0.001f)
+		&& FMath::IsNearlyEqual(SchleusePose.ReloadClipSeconds * SchleusePose.ReloadInsertAt, 1.56f, 0.002f));
+	TestTrue(TEXT("Schleuse MagTarget fixed on receiver != moving Magazine socket"),
+		SchleusePose.MagTargetLocal.GetLocation().Equals(FVector(10.04f, 0.f, -2.66f), 0.01f)
+		&& SchleusePose.MagazineLocal.GetLocation().Equals(FVector(10.04f, -2.84f, -0.83f), 0.01f)
+		&& SchleusePose.MagazineBone == FName(TEXT("magazine")));
+
+	// 3b. Verify left hand tracks Foregrip_L on bolt back by 3.35 cm at eject/open (0.30 s) while MagTarget stays fixed!
+	const FTransform WeaponRLocal = ComputeSocketLocalToBone(GetSpareWeaponRRefCS(), GetSpareRestHandRCS());
+	const FTransform PalmLLocal = ComputeSocketLocalToBone(GetSparePalmLRefCS(), GetSpareRestHandLCS());
+	{
+		FOutpostCharacterAnimSnapshot RestSnap;
+		RestSnap.WorldTime = 1.0;
+		RestSnap.State = EOutpostCharacterLocomotionState::Idle;
+		RestSnap.DetailTier = EOutpostCharacterAnimDetailTier::Full;
+		RestSnap.bHasWeapon = true;
+		RestSnap.WeaponPose = SchleusePose;
+		RestSnap.FireElapsedSeconds = -1.f;
+		const FOutpostSolvedCharacterPose RestPose = SolveProceduralPose(RestSnap, WeaponRLocal, PalmLLocal);
+
+		FOutpostCharacterAnimSnapshot PumpSnap = RestSnap;
+		PumpSnap.FireElapsedSeconds = 0.30f; // Eject peak
+		PumpSnap.bHasLiveMagazineBoneDelta = true;
+		PumpSnap.LiveMagazineBoneDeltaCm = FVector(0.f, 0.f, -8.f);
+		const FOutpostSolvedCharacterPose PumpPose = SolveProceduralPose(PumpSnap, WeaponRLocal, PalmLLocal);
+
+		TestTrue(TEXT("Schleuse pump travel reaches -3.35 cm at eject (0.30 s)"),
+			FMath::IsNearlyEqual(PumpPose.ActivePumpTravelOffsetCm, -3.35f, 0.05f));
+		const float ForegripShift = static_cast<float>(FVector::Dist(RestPose.WeaponForegripLCS.GetLocation(), PumpPose.WeaponForegripLCS.GetLocation()));
+		TestTrue(TEXT("Left hand follows Foregrip_L rearward by ~3.35 cm"),
+			FMath::IsNearlyEqual(ForegripShift, 3.35f, 0.15f) && PumpPose.LeftPalmToForegripErrorCm < 1.5f);
+		TestTrue(TEXT("MagTarget remains fixed on receiver while Magazine moves independently"),
+			RestPose.WeaponMagTargetCS.GetLocation().Equals(PumpPose.WeaponMagTargetCS.GetLocation(), 0.05f)
+			&& FVector::Dist(RestPose.WeaponMagazineCS.GetLocation(), PumpPose.WeaponMagazineCS.GetLocation()) > 7.5f);
+	}
+
+	// 3c. Verify StoryMarks 7 -> 8 switching supports BOTH dedicated 8th-notch material slot AND mask parameters
+	{
+		TestTrue(TEXT("Dedicated 8th notch material slot recognized"),
+			IsEighthStoryMarkMaterialSlot(FName(TEXT("M_Patience_Mark8")), FString()));
+		TestTrue(TEXT("Explicit 8th notch slot recognized"),
+			IsEighthStoryMarkMaterialSlot(FName(TEXT("M_Custom_Eighth")), TEXT("M_Custom_Eighth")));
+		TestFalse(TEXT("Ammo slot excluded from story mark masks"),
+			IsStoryMarkMaskCandidateSlot(FName(TEXT("M_Ammo_Patience")), FString()));
+		bool bShow8 = true;
+		float Alpha8 = 1.f;
+		ComputeStoryMarkVisualState(7, 7, 8, bShow8, Alpha8);
+		TestFalse(TEXT("7 marks hides 8th notch"), bShow8);
+		TestTrue(TEXT("7 marks sets StoryMark8 alpha == 0"), FMath::IsNearlyZero(Alpha8));
+		ComputeStoryMarkVisualState(8, 7, 8, bShow8, Alpha8);
+		TestTrue(TEXT("8 marks shows 8th notch"), bShow8);
+		TestTrue(TEXT("8 marks sets StoryMark8 alpha == 1"), FMath::IsNearlyEqual(Alpha8, 1.f));
+	}
+
+	// 4. Verify procedural Spare pose keeps BOTH hands < 2.0 cm on Patience (39.47 cm long Foregrip_L) across stances!
+	const EOutpostCharacterLocomotionState TestStates[] = {
+		EOutpostCharacterLocomotionState::Idle,
+		EOutpostCharacterLocomotionState::Walk,
+		EOutpostCharacterLocomotionState::Run,
+		EOutpostCharacterLocomotionState::CrouchWalk,
+		EOutpostCharacterLocomotionState::Prone,
+	};
+	for (EOutpostCharacterLocomotionState St : TestStates)
+	{
+		FOutpostCharacterAnimSnapshot Snap;
+		Snap.WorldTime = 2.5;
+		Snap.State = St;
+		Snap.DetailTier = EOutpostCharacterAnimDetailTier::Full;
+		Snap.bHasWeapon = true;
+		Snap.bUsingSidearm = false;
+		Snap.bAiming = (St == EOutpostCharacterLocomotionState::Idle || St == EOutpostCharacterLocomotionState::Prone);
+		Snap.WeaponPose = ParsedPatience;
+		Snap.ReloadInsertAt = ParsedPatience.ReloadInsertAt;
+
+		const FOutpostSolvedCharacterPose Solved = SolveProceduralPose(Snap, WeaponRLocal, PalmLLocal);
+		TestTrue(FString::Printf(TEXT("Patience stance %d: Right hand < 2.0 cm (%.3f)"), static_cast<int32>(St), Solved.RightHandToGripErrorCm),
+			Solved.RightHandToGripErrorCm < 2.0f);
+		TestTrue(FString::Printf(TEXT("Patience stance %d: Left palm on 39.47 cm Foregrip_L < 2.0 cm (%.3f)"), static_cast<int32>(St), Solved.LeftPalmToForegripErrorCm),
+			Solved.LeftPalmToForegripErrorCm < 2.0f);
+	}
 
 	return true;
 }

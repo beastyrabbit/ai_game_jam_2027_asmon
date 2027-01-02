@@ -14,6 +14,7 @@ class UMaterialInterface;
 class USkeletalMesh;
 class USkeletalMeshComponent;
 struct FAnimUpdateRateParameters;
+struct FOutpostWeaponDef;
 
 /** High-level locomotion/action state driving procedural C++ animation and optional authored clip overrides. */
 UENUM()
@@ -100,6 +101,39 @@ struct FOutpostCharacterAppearanceConfig
 	TMap<FName, float> ReservedBodyMorphTargets;
 };
 
+/** Per-weapon socket, muzzle, clip timing and story-mark parameters resolved purely from weapons.json / export JSON. */
+struct FOutpostWeaponPoseParams
+{
+	bool bHasExplicitData = false;
+	FTransform ForegripLocal = FTransform::Identity;
+	FName ForegripBone = FName(TEXT("root"));
+	float PumpTravelCm = 0.f;
+	FTransform StockLocal = FTransform::Identity;
+	/** Fixed receiver-side magazine insertion target on root bone (MagTarget). */
+	FTransform MagTargetLocal = FTransform::Identity;
+	/** Moving magazine socket on the magazine bone (Magazine). */
+	FTransform MagazineLocal = FTransform::Identity;
+	FName MagazineBone = FName(TEXT("magazine"));
+	/** Central ballistic reference muzzle (Muzzle). */
+	FVector MuzzleLocal = FVector(59.0f, 0.0f, 4.96f);
+	/** Optional dual visual muzzle sockets (Muzzle_L / Muzzle_R, e.g. Door Opener / Schleuse). */
+	bool bHasDualVisualMuzzles = false;
+	FVector MuzzleLeftLocal = FVector::ZeroVector;
+	FVector MuzzleRightLocal = FVector::ZeroVector;
+	FVector EjectLocal = FVector::ZeroVector;
+	float FireClipSeconds = 0.133f;
+	float FireEjectSeconds = 0.f;
+	float ReloadClipSeconds = 2.0f;
+	float ReloadInsertAt = 0.65f;
+	FName AmmoMaterialParam = FName(TEXT("Fill"));
+	int32 StoryMarksStart = 0;
+	int32 StoryMarksAfterStory = 0;
+	FString StoryMarksMaterialSlot;
+	FString StoryMarksHiddenMaterialSlot;
+	FName StoryMarksParam = FName(TEXT("StoryMarks"));
+	FName StoryMark8Param = FName(TEXT("StoryMark8"));
+};
+
 /** Plain POD snapshot copied from game thread to FOutpostCharacterAnimInstanceProxy for thread-safe evaluation. */
 struct FOutpostCharacterAnimSnapshot
 {
@@ -114,6 +148,16 @@ struct FOutpostCharacterAnimSnapshot
 	bool bReloading = false;
 	float ReloadProgress01 = 0.f;
 	float ReloadInsertAt = 0.55f;
+	/** Seconds elapsed since the last fired shot (< 0 when idle) for pump-action / bolt-driven foregrip motion. */
+	float FireElapsedSeconds = -1.f;
+	/** Live weapon-space bone delta of ForegripBone (e.g. bolt) when real skeletal mesh animation is active. */
+	FVector LiveForegripBoneDeltaCm = FVector::ZeroVector;
+	bool bHasLiveForegripBoneDelta = false;
+	/** Live weapon-space bone delta of MagazineBone when real skeletal mesh animation is active. */
+	FVector LiveMagazineBoneDeltaCm = FVector::ZeroVector;
+	bool bHasLiveMagazineBoneDelta = false;
+	/** Per-weapon data-driven sockets & clip timings (populated from FOutpostWeaponDef / export JSON). */
+	FOutpostWeaponPoseParams WeaponPose;
 	float RecoilKick = 0.f;
 	float AimPitchDeg = 0.f;
 	float AimYawDeltaDeg = 0.f;
@@ -165,8 +209,10 @@ struct FOutpostSolvedCharacterPose
 	FTransform WeaponGripRCS;
 	FTransform WeaponForegripLCS;
 	FTransform WeaponMagTargetCS;
+	FTransform WeaponMagazineCS;
 	FTransform PalmLCS;
 
+	float ActivePumpTravelOffsetCm = 0.f;
 	float RightHandToGripErrorCm = 0.f;
 	float LeftPalmToForegripErrorCm = 0.f;
 	float LeftPalmToActiveTargetErrorCm = 0.f;
@@ -212,6 +258,34 @@ namespace OutpostCharacterAnimRules
 	FTransform GetWeaponStockLocal(bool bSidearm);
 	FTransform GetWeaponMagTargetLocal(bool bSidearm);
 	FVector GetWeaponMuzzleLocal(bool bSidearm);
+
+	/** Builds per-weapon pose/socket/timing parameters purely from FOutpostWeaponDef (falls back to Rifle/Pistol defaults if omitted). */
+	FOutpostWeaponPoseParams BuildWeaponPoseParamsFromWeaponDef(const FOutpostWeaponDef& Def, bool bSidearm);
+
+	/** Parses a weapon export JSON (e.g. Rifle.json, Pistol.json, Patience.json, Schleuse.json) directly into FOutpostWeaponPoseParams. */
+	bool ParseWeaponExportJson(const FString& JsonFilePath, FOutpostWeaponPoseParams& OutParams, FString* OutError = nullptr);
+
+	/**
+	 * Computes rearward pump-action foregrip travel along -X in cm (e.g. Door Opener / Schleuse: 0 .. -3.35 cm)
+	 * during the Fire pump cycle (eject at 0.30 s / open at 0.34 s) and Reload chambering cycle.
+	 */
+	float ComputePumpBoltTravelOffsetCm(
+		float FireElapsedSeconds,
+		float FireClipSeconds,
+		float FireEjectSeconds,
+		bool bReloading,
+		float ReloadProgress01,
+		float ReloadClipSeconds,
+		float PumpTravelCm);
+
+	/** Returns true when a weapon skeletal mesh material slot is the dedicated 8th story notch slot. */
+	bool IsEighthStoryMarkMaterialSlot(FName SlotName, const FString& ExplicitSlotName);
+
+	/** Returns true when a material slot should receive StoryMarks / StoryMark8 mask parameters. */
+	bool IsStoryMarkMaskCandidateSlot(FName SlotName, const FString& ExplicitSlotName);
+
+	/** Computes whether the 8th story notch should be visible and its mask alpha (0.0 for 7 marks, 1.0 for 8 marks). */
+	void ComputeStoryMarkVisualState(int32 CurrentMarks, int32 StartMarks, int32 AfterStoryMarks, bool& bOutShowEighth, float& OutEighthAlpha);
 
 	/**
 	 * stand.md step 2: converts a model-space reference socket into bone-local space via SocketRef.GetRelativeTransform(BoneRef).

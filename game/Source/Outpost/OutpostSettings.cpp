@@ -1324,7 +1324,12 @@ void UOutpostSettings::ToggleCameraShakeEnabled()
 
 void UOutpostSettings::SyncCameraShakeFromCVar()
 {
-	const int32 CVarPct = FMath::Clamp(FMath::RoundToInt(CVarOutpostCameraShake.GetValueOnGameThread() * 100.f), 0, 100);
+	IConsoleVariable* ShakeVar = IConsoleManager::Get().FindConsoleVariable(TEXT("outpost.CameraShake"));
+	if (!ShakeVar)
+	{
+		return;
+	}
+	const int32 CVarPct = FMath::Clamp(FMath::RoundToInt(ShakeVar->GetFloat() * 100.f), 0, 100);
 	if (CVarPct != Data.CameraShake)
 	{
 		if (CVarPct > 0)

@@ -11,8 +11,10 @@
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "NavigationPath.h"
 #include "NavigationSystem.h"
@@ -126,6 +128,12 @@ namespace
 		Cache.RefreshIfNeeded(World);
 		return Cache;
 	}
+
+	double GetSharedEnemyServerTime(const UWorld* World)
+	{
+		const AGameStateBase* GS = World ? World->GetGameState() : nullptr;
+		return GS ? GS->GetServerWorldTimeSeconds() : (World ? World->GetTimeSeconds() : 0.0);
+	}
 }
 
 AOutpostEnemy::AOutpostEnemy()
@@ -164,6 +172,22 @@ AOutpostEnemy::AOutpostEnemy()
 	RealMesh->OnAnimUpdateRateParamsCreated.BindStatic(&OutpostEnemyAnimRules::ConfigureAnimUpdateRateParams);
 	RealMesh->SetAnimInstanceClass(UOutpostEnemyAnimInstance::StaticClass());
 
+	EggStaticMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("EggStaticMesh"));
+	EggStaticMesh->SetupAttachment(GetCapsuleComponent());
+	EggStaticMesh->SetVisibility(false);
+	EggStaticMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	EggStaticMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
+	EggStaticMesh->SetCollisionResponseToChannel(OUTPOST_WEAPON_TRACE, ECR_Block);
+	EggStaticMesh->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+
+	EggWeakspotZone = CreateDefaultSubobject<UCapsuleComponent>(TEXT("EggWeakspotZone"));
+	EggWeakspotZone->SetupAttachment(GetCapsuleComponent());
+	EggWeakspotZone->InitCapsuleSize(13.f, 13.f);
+	EggWeakspotZone->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	EggWeakspotZone->SetCollisionResponseToAllChannels(ECR_Ignore);
+	EggWeakspotZone->SetCollisionResponseToChannel(OUTPOST_WEAPON_TRACE, ECR_Block);
+	EggWeakspotZone->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+
 	Boss = CreateDefaultSubobject<UOutpostBossComponent>(TEXT("Boss"));
 }
 
@@ -188,7 +212,11 @@ void AOutpostEnemy::BeginPlay()
 	Super::BeginPlay();
 	BuildParts();
 	ResetParts();
-	if (State.bDead)
+	if (IsBroodEgg())
+	{
+		UpdateEggVisuals();
+	}
+	else if (State.bDead)
 	{
 		SetActorHiddenInGame(true);
 		SetActorEnableCollision(false);
@@ -312,13 +340,99 @@ uint8 AOutpostEnemy::ResolveDataAttackActionClipRaw() const
 
 void AOutpostEnemy::NotifyClientDataAttackStarted()
 {
-	if (State.bDead || GetNetMode() == NM_DedicatedServer || !bUsingRealModel)
+	if (State.bDead || GetNetMode() == NM_DedicatedServer)
+	{
+		return;
+	}
+	const FOutpostEnemyModelDef& Model = Def().Model;
+	const bool bIsShooterShot = Model.ShotFrame > 0 && !Model.MuzzleBone.IsEmpty() && Model.ReloadSeconds > 0.f;
+	const bool bIsSpitterShot = Model.ShotFrame > 0 && !Model.MuzzleBone.IsEmpty() && !Model.AnimSpit.IsEmpty();
+	if (bIsShooterShot || bIsSpitterShot)
+	{
+		if (const UWorld* World = GetWorld())
+		{
+			const float CueDelay = static_cast<float>(Model.ShotFrame) / 30.f; // Shooter frame 32 (1.067 s) / Spitter frame 26 (0.867 s)
+			PendingMuzzleShotTime = World->GetTimeSeconds() + static_cast<double>(CueDelay);
+		}
+	}
+	if (!bUsingRealModel)
 	{
 		return;
 	}
 	if (UOutpostEnemyAnimInstance* AnimInst = GetEnemyAnimInstance())
 	{
-		AnimInst->TriggerActionClip(static_cast<EOutpostEnemyActionClip>(ResolveDataAttackActionClipRaw()), true);
+		if (bIsShooterShot)
+		{
+			AnimInst->TriggerShooterShotSequence();
+		}
+		else
+		{
+			AnimInst->TriggerActionClip(static_cast<EOutpostEnemyActionClip>(ResolveDataAttackActionClipRaw()), true);
+		}
+	}
+}
+
+FVector AOutpostEnemy::ComputeMuzzleWorldLocation() const
+{
+	const FOutpostEnemyModelDef& Model = Def().Model;
+	if (bUsingRealModel && RealMesh && !Model.MuzzleBone.IsEmpty())
+	{
+		const FName BoneName(*Model.MuzzleBone);
+		if (RealMesh->GetBoneIndex(BoneName) != INDEX_NONE)
+		{
+			const FVector LocalOff = bHasCachedMuzzleBoneOffset
+				? CachedMuzzleBoneLocalOffset
+				: (Model.MuzzleBoneOffset.Num() == 3
+					? FVector(Model.MuzzleBoneOffset[0], Model.MuzzleBoneOffset[1], Model.MuzzleBoneOffset[2])
+					: FVector::ZeroVector);
+			return RealMesh->GetSocketTransform(BoneName, RTS_World).TransformPosition(LocalOff);
+		}
+	}
+	if (Model.MuzzleLocalPos.Num() == 3)
+	{
+		const float Scale = Model.MeshScale > 0.f ? Model.MeshScale : GetEffectiveScale();
+		const float CapsuleHalfH = GetCapsuleComponent() ? GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() : 60.f;
+		const float OffsetZ = Model.MeshOffsetZ != 0.f ? Model.MeshOffsetZ : -CapsuleHalfH;
+		const FVector LocalMuzzle = FVector(Model.MuzzleLocalPos[0], Model.MuzzleLocalPos[1], Model.MuzzleLocalPos[2]) * Scale + FVector(0.f, 0.f, OffsetZ);
+		return GetActorTransform().TransformPosition(LocalMuzzle);
+	}
+	if (Parts.IsValidIndex(GearPart) && Parts[GearPart].Mesh)
+	{
+		return Parts[GearPart].Mesh->GetComponentLocation() + GetActorForwardVector() * (75.f * GetEffectiveScale());
+	}
+	return GetActorLocation() + GetActorForwardVector() * 90.f;
+}
+
+void AOutpostEnemy::PlayShooterMuzzleEffects()
+{
+	if (GetNetMode() == NM_DedicatedServer || State.bDead)
+	{
+		return;
+	}
+	const FVector MuzzleLoc = ComputeMuzzleWorldLocation();
+	const FVector Forward = GetActorForwardVector().GetSafeNormal();
+	// Loud rifle bang + bright muzzle flash + smoke puff at gear muzzle (Shooter02.json: [164.3, -24, 96]).
+	UOutpostAudio::Play(this, TEXT("rifle"), &MuzzleLoc, 0.95f, 0.06f);
+	if (!OutpostShapes::ReducedEffects())
+	{
+		OutpostShapes::Splash(GetWorld(), MuzzleLoc, Forward, FLinearColor(1.0f, 0.78f, 0.28f), 7, 14.f);
+		OutpostShapes::Splash(GetWorld(), MuzzleLoc + Forward * 18.f, Forward + FVector(0.f, 0.f, 0.45f), FLinearColor(0.58f, 0.56f, 0.52f), 5, 22.f);
+	}
+}
+
+void AOutpostEnemy::PlaySpitterMuzzleEffects()
+{
+	if (GetNetMode() == NM_DedicatedServer || State.bDead)
+	{
+		return;
+	}
+	const FVector MuzzleLoc = ComputeMuzzleWorldLocation();
+	const FVector Forward = GetActorForwardVector().GetSafeNormal();
+	const FLinearColor AcidCol = Color(Def().AccentColor);
+	UOutpostAudio::Play(this, TEXT("crack"), &MuzzleLoc, 0.65f, 0.14f);
+	if (!OutpostShapes::ReducedEffects())
+	{
+		OutpostShapes::Splash(GetWorld(), MuzzleLoc, Forward + FVector(0.f, 0.f, 0.35f), AcidCol, 8, 16.f);
 	}
 }
 
@@ -408,12 +522,20 @@ void AOutpostEnemy::BindBoneHitZones(bool bAttachToRealMesh)
 		FVector Loc = ZoneDef.Offset.Num() == 3 ? FVector(ZoneDef.Offset[0], ZoneDef.Offset[1], ZoneDef.Offset[2]) : FVector::ZeroVector;
 		// When bone socket is absent (e.g. synthetic test or fallback without skeleton), honor authored rest-pose capsule coords
 		// from Shepherd02.json so the capsule hit zone stays locked to the exact shoulder position even at far distance.
-		if (!bHasBone && ZoneDef.Part == AccessoryPart && Model.CapsuleLocalPos.Num() == 3)
+		if (ZoneDef.Part == AccessoryPart && Model.CapsuleLocalPos.Num() == 3)
 		{
-			const float BaseScale = Model.MeshScale > 0.f ? Model.MeshScale : GetEffectiveScale();
-			const float CapsuleHalfH = GetCapsuleComponent() ? GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() : 60.f;
-			const float OffsetZ = Model.UseWorldMatrixPlacement ? 0.f : (Model.MeshOffsetZ != 0.f ? Model.MeshOffsetZ : -CapsuleHalfH);
-			Loc = FVector(Model.CapsuleLocalPos[0], Model.CapsuleLocalPos[1], Model.CapsuleLocalPos[2]) * BaseScale + FVector(0.f, 0.f, OffsetZ);
+			if (bHasBone && RealMesh)
+			{
+				const FVector RestWeakspot(Model.CapsuleLocalPos[0], Model.CapsuleLocalPos[1], Model.CapsuleLocalPos[2]);
+				Loc = RealMesh->GetSocketTransform(BoneFName, RTS_Component).InverseTransformPosition(RestWeakspot);
+			}
+			else
+			{
+				const float BaseScale = Model.MeshScale > 0.f ? Model.MeshScale : GetEffectiveScale();
+				const float CapsuleHalfH = GetCapsuleComponent() ? GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() : 60.f;
+				const float OffsetZ = Model.UseWorldMatrixPlacement ? 0.f : (Model.MeshOffsetZ != 0.f ? Model.MeshOffsetZ : -CapsuleHalfH);
+				Loc = FVector(Model.CapsuleLocalPos[0], Model.CapsuleLocalPos[1], Model.CapsuleLocalPos[2]) * BaseScale + FVector(0.f, 0.f, OffsetZ);
+			}
 		}
 		const FRotator Rot = ZoneDef.Rotation.Num() == 3 ? FRotator(ZoneDef.Rotation[0], ZoneDef.Rotation[1], ZoneDef.Rotation[2]) : FRotator::ZeroRotator;
 		Zone->SetRelativeLocationAndRotation(Loc, Rot);
@@ -430,9 +552,29 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 
 	// A2: Never switch to real model when enemies.json has no valid bone hit zones (would make the enemy invulnerable!).
 	const bool bHasValidZones = OutpostEnemyAnimRules::HasValidBoneHitZones(Model, PartCount);
-	USkeletalMesh* LoadedMesh = (bHasValidZones && !Model.SkeletalMeshPath.IsEmpty() && RealMesh)
-		? OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(Model.SkeletalMeshPath)
-		: nullptr;
+	FString ResolvedMeshPath;
+	USkeletalMesh* LoadedMesh = nullptr;
+	bool bUsedFallbackMesh = false;
+	if (bHasValidZones && RealMesh)
+	{
+		if (!Model.SkeletalMeshPath.IsEmpty())
+		{
+			LoadedMesh = OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(Model.SkeletalMeshPath);
+			if (LoadedMesh)
+			{
+				ResolvedMeshPath = Model.SkeletalMeshPath;
+			}
+		}
+		if (!LoadedMesh && !Model.FallbackSkeletalMeshPath.IsEmpty())
+		{
+			LoadedMesh = OutpostEnemyAnimRules::TryLoadOptionalAsset<USkeletalMesh>(Model.FallbackSkeletalMeshPath);
+			if (LoadedMesh)
+			{
+				ResolvedMeshPath = Model.FallbackSkeletalMeshPath;
+				bUsedFallbackMesh = true;
+			}
+		}
+	}
 
 	if (!LoadedMesh || !RealMesh)
 	{
@@ -447,6 +589,8 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 			}
 		}
 		bUsingRealModel = false;
+		bUsedFallbackRealMesh = false;
+		bHasCachedMuzzleBoneOffset = false;
 		bSyntheticBoneZonesActive = false;
 		LoadedRealMeshPath.Reset();
 		if (Visual)
@@ -460,23 +604,39 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 			RealMesh->SetComponentTickEnabled(false);
 		}
 		BindBoneHitZones(false);
+		ApplyVisualMorphVariant();
 		UpdateCapsulePointLight();
 		return;
 	}
 
 	bUsingRealModel = true;
+	bUsedFallbackRealMesh = bUsedFallbackMesh;
 	bSyntheticBoneZonesActive = false;
 	SetPlaceholderVisualVisible(false);
 
-	if (!LoadedRealMeshPath.Equals(Model.SkeletalMeshPath, ESearchCase::CaseSensitive))
+	if (!LoadedRealMeshPath.Equals(ResolvedMeshPath, ESearchCase::CaseSensitive))
 	{
 		RealMesh->SetSkeletalMesh(LoadedMesh, true);
-		LoadedRealMeshPath = Model.SkeletalMeshPath;
+		LoadedRealMeshPath = ResolvedMeshPath;
 	}
 	// Populate rest-pose bone transforms once so bone-bound hit zones (e.g. Shepherd capsule at far LOD or Dedicated Server)
 	// immediately sit at their exact authored positions even when skeletal ticking is disabled.
 	RealMesh->RefreshBoneTransforms();
-	if (UMaterialInterface* Mat = OutpostEnemyAnimRules::TryLoadOptionalAsset<UMaterialInterface>(Model.MaterialPath))
+	bHasCachedMuzzleBoneOffset = false;
+	if (!Model.MuzzleBone.IsEmpty() && Model.MuzzleLocalPos.Num() == 3)
+	{
+		const FName MuzzleFName(*Model.MuzzleBone);
+		if (RealMesh->GetBoneIndex(MuzzleFName) != INDEX_NONE)
+		{
+			const FVector RestMuzzle(Model.MuzzleLocalPos[0], Model.MuzzleLocalPos[1], Model.MuzzleLocalPos[2]);
+			CachedMuzzleBoneLocalOffset = RealMesh->GetSocketTransform(MuzzleFName, RTS_Component).InverseTransformPosition(RestMuzzle);
+			bHasCachedMuzzleBoneOffset = true;
+		}
+	}
+	const FString& EffectiveMatPath = (bUsedFallbackMesh && !Model.FallbackMaterialPath.IsEmpty())
+		? Model.FallbackMaterialPath
+		: Model.MaterialPath;
+	if (UMaterialInterface* Mat = OutpostEnemyAnimRules::TryLoadOptionalAsset<UMaterialInterface>(EffectiveMatPath))
 	{
 		for (int32 Slot = 0; Slot < RealMesh->GetNumMaterials(); ++Slot)
 		{
@@ -522,7 +682,145 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 
 	BindBoneHitZones(true);
 	SyncBrokenPartsOnRealModel(0, FVector::UpVector);
+	ApplyVisualMorphVariant();
 	UpdateCapsulePointLight();
+}
+
+void AOutpostEnemy::SetVisualVariantForTest(uint8 InVariantIndex)
+{
+	const FOutpostEnemyState Old = State;
+	const int32 VariantCount = Def().Model.MorphVariants.Num();
+	State.VisualVariantIndex = VariantCount > 0 ? static_cast<uint8>(InVariantIndex % VariantCount) : 0;
+	ApplyVisualMorphVariant();
+	if (HasAuthority())
+	{
+		ForceNetUpdate();
+	}
+	(void)Old;
+}
+
+void AOutpostEnemy::ApplyVisualMorphVariant()
+{
+	const FOutpostEnemyDef& D = Def();
+	const FOutpostEnemyModelDef& Model = D.Model;
+	const FOutpostEnemyMorphVariantDef* Variant = Model.FindMorphVariant(State.VisualVariantIndex);
+	const float VariantScale = (Variant && Variant->VisualScale > 0.f) ? FMath::Clamp(Variant->VisualScale, 0.5f, 1.5f) : 1.f;
+	const FLinearColor DyeLinear = (Variant && Variant->DyeColor.Num() == 3)
+		? FLinearColor(Variant->DyeColor[0], Variant->DyeColor[1], Variant->DyeColor[2], 1.f)
+		: FLinearColor::White;
+
+	if (bUsingRealModel && RealMesh)
+	{
+		RealMesh->ClearMorphTargets();
+		if (Variant)
+		{
+			if (!Variant->MorphTargetName.IsEmpty() && Variant->MorphWeight > 0.f)
+			{
+				RealMesh->SetMorphTarget(FName(*Variant->MorphTargetName), Variant->MorphWeight, true);
+			}
+			for (const FOutpostMorphWeightDef& Extra : Variant->ExtraMorphs)
+			{
+				if (!Extra.Name.IsEmpty() && Extra.Weight > 0.f)
+				{
+					RealMesh->SetMorphTarget(FName(*Extra.Name), Extra.Weight, true);
+				}
+			}
+		}
+
+		// Visual-only scale: counter-scale attached BoneHitZones by 1/VariantScale so hit-zone sizes stay 100% identical across all 3 variants!
+		if (!Model.UseWorldMatrixPlacement)
+		{
+			const float BaseScale = Model.MeshScale > 0.f ? Model.MeshScale : 1.f;
+			const float QuestScaleRatio = (State.ScaleOverride > 0.f && D.Scale > 0.f) ? (State.ScaleOverride / D.Scale) : 1.f;
+			RealMesh->SetRelativeScale3D(FVector(BaseScale * QuestScaleRatio * VariantScale));
+			const float InvVariant = 1.f / FMath::Max(0.1f, VariantScale);
+			for (UCapsuleComponent* Zone : BoneHitZones)
+			{
+				if (Zone && Zone->GetAttachParent() == RealMesh)
+				{
+					Zone->SetRelativeScale3D(FVector(InvVariant));
+				}
+			}
+		}
+
+		// Apply linear RGB dye & arbitrary data-driven scalar/vector material overrides on clients.
+		if (GetNetMode() != NM_DedicatedServer && Variant
+			&& (Variant->DyeColor.Num() == 3 || !Variant->ScalarParams.IsEmpty() || !Variant->VectorParams.IsEmpty()))
+		{
+			const FName DyeParam = Model.DyeParameterName.IsEmpty() ? FName(TEXT("Dye")) : FName(*Model.DyeParameterName);
+			const int32 NumMats = RealMesh->GetNumMaterials();
+			for (int32 Slot = 0; Slot < NumMats; ++Slot)
+			{
+				UMaterialInterface* SlotMat = RealMesh->GetMaterial(Slot);
+				if (!SlotMat)
+				{
+					continue;
+				}
+				const FString MatName = SlotMat->GetName();
+				bool bShouldDye = Model.DyeMaterialSlots.IsEmpty();
+				for (const FString& Wanted : Model.DyeMaterialSlots)
+				{
+					if (!Wanted.IsEmpty() && MatName.Contains(Wanted, ESearchCase::IgnoreCase))
+					{
+						bShouldDye = true;
+						break;
+					}
+				}
+				const bool bHasExtraOverrides = !Variant->ScalarParams.IsEmpty() || !Variant->VectorParams.IsEmpty();
+				if (!bShouldDye && !bHasExtraOverrides)
+				{
+					continue;
+				}
+				if (UMaterialInstanceDynamic* Mid = Cast<UMaterialInstanceDynamic>(SlotMat)
+					? Cast<UMaterialInstanceDynamic>(SlotMat)
+					: RealMesh->CreateDynamicMaterialInstance(Slot, SlotMat))
+				{
+					if (bShouldDye && Variant->DyeColor.Num() == 3)
+					{
+						Mid->SetVectorParameterValue(DyeParam, DyeLinear);
+						if (DyeParam != FName(TEXT("Tint")))
+						{
+							Mid->SetVectorParameterValue(FName(TEXT("Tint")), DyeLinear);
+						}
+					}
+					for (const FOutpostMaterialScalarParam& Sp : Variant->ScalarParams)
+					{
+						if (!Sp.Name.IsEmpty()) { Mid->SetScalarParameterValue(FName(*Sp.Name), Sp.Value); }
+					}
+					for (const FOutpostMaterialVectorParam& Vp : Variant->VectorParams)
+					{
+						if (!Vp.Name.IsEmpty() && Vp.Value.Num() >= 3)
+						{
+							const float A = Vp.Value.Num() >= 4 ? Vp.Value[3] : 1.f;
+							Mid->SetVectorParameterValue(FName(*Vp.Name), FLinearColor(Vp.Value[0], Vp.Value[1], Vp.Value[2], A));
+						}
+					}
+				}
+			}
+		}
+		return;
+	}
+
+	// Placeholder mode: reflect visual scale & plate tint while keeping capsule & BoneHitZone sizes strictly identical!
+	if (Visual && (!Boss || !Boss->IsActiveBoss()))
+	{
+		Visual->SetRelativeScale3D(FVector(GetEffectiveScale() * VariantScale));
+	}
+	if (Variant && Variant->DyeColor.Num() == 3 && GetNetMode() != NM_DedicatedServer && (!Boss || !Boss->IsActiveBoss()))
+	{
+		const FLinearColor BasePlate = Color(D.PlateColor);
+		const FLinearColor TintedPlate(
+			FMath::Clamp(BasePlate.R * DyeLinear.R, 0.f, 1.f),
+			FMath::Clamp(BasePlate.G * DyeLinear.G, 0.f, 1.f),
+			FMath::Clamp(BasePlate.B * DyeLinear.B, 0.f, 1.f), 1.f);
+		for (int32 i = FirstPlate; i < FirstLeg && Parts.IsValidIndex(i); ++i)
+		{
+			if (Parts[i].Mesh)
+			{
+				OutpostShapes::SetColor(Parts[i].Mesh, TintedPlate);
+			}
+		}
+	}
 }
 
 void AOutpostEnemy::UpdateCapsulePointLight()
@@ -563,10 +861,45 @@ void AOutpostEnemy::UpdateCapsulePointLight()
 	const FLinearColor GlowColor = Model.CapsuleLightColor.Num() == 3
 		? Color(Model.CapsuleLightColor)
 		: Color(Def().AccentColor);
+	CapsulePointLight->SetIntensityUnits(ELightUnits::Lumens);
 	CapsulePointLight->SetLightColor(GlowColor);
-	CapsulePointLight->SetIntensity(FMath::Max(100.f, Model.CapsuleLightIntensity));
-	CapsulePointLight->SetAttenuationRadius(FMath::Max(80.f, Model.CapsuleLightRadiusCm));
+	CapsulePointLight->SetIntensity(FMath::Max(10.f, Model.CapsuleLightIntensity));
+	CapsulePointLight->SetAttenuationRadius(FMath::Max(60.f, Model.CapsuleLightRadiusCm));
+	CapsulePointLight->SetSourceRadius(FMath::Max(0.f, Model.CapsuleLightSourceRadiusCm));
+	CapsulePointLight->SetUseInverseSquaredFalloff(Model.CapsuleLightInverseSquared);
 	CapsulePointLight->SetVisibility(true);
+}
+
+void AOutpostEnemy::UpdateDistanceBasedSkeletalLod(double Now)
+{
+	if (!bUsingRealModel || !RealMesh || GetNetMode() == NM_DedicatedServer || Now < NextLodCheckTime)
+	{
+		return;
+	}
+	const FOutpostEnemyModelDef& Model = Def().Model;
+	if (Model.Lod1DistanceCm <= 0.f && Model.Lod2DistanceCm <= 0.f)
+	{
+		return;
+	}
+	NextLodCheckTime = Now + 0.25;
+	const UWorld* World = GetWorld();
+	const APlayerController* LocalPC = World ? World->GetFirstPlayerController() : nullptr;
+	if (!LocalPC)
+	{
+		return;
+	}
+	FVector ViewLoc = FVector::ZeroVector;
+	FRotator ViewRot = FRotator::ZeroRotator;
+	LocalPC->GetPlayerViewPoint(ViewLoc, ViewRot);
+	const float DistCm = FVector::Dist(ViewLoc, GetActorLocation());
+	const int32 DesiredLod = OutpostEnemyAnimRules::ComputeDesiredSkeletalLodIndex(
+		DistCm, Model.Lod1DistanceCm, Model.Lod2DistanceCm, RealMesh->GetNumLODs(), Model.Lod3DistanceCm);
+	const int32 ForcedArg = DesiredLod >= 0 ? (DesiredLod + 1) : 0;
+	if (ForcedArg != LastForcedLodArg)
+	{
+		LastForcedLodArg = ForcedArg;
+		RealMesh->SetForcedLOD(ForcedArg);
+	}
 }
 
 void AOutpostEnemy::ActivateBoneHitZonesForTest()
@@ -636,18 +969,26 @@ void AOutpostEnemy::SyncBrokenPartsOnRealModel(uint16 NewlyBrokenMask, const FVe
 
 void AOutpostEnemy::ThrowRealPart(int32 Part, const FVector& Direction, float Speed)
 {
-	if (GetNetMode() == NM_DedicatedServer || OutpostShapes::ReducedEffects())
+	if (GetNetMode() == NM_DedicatedServer)
 	{
 		return;
 	}
 	const FOutpostEnemyModelDef& Model = Def().Model;
 	const FOutpostEnemyBoneHitZoneDef* ZoneDef = Model.HitZones.FindByPredicate(
 		[Part](const FOutpostEnemyBoneHitZoneDef& Z) { return Z.Part == Part; });
-	if (!ZoneDef || ZoneDef->DetachedMeshPath.IsEmpty())
+	if (!ZoneDef || (ZoneDef->DetachedMeshPath.IsEmpty() && ZoneDef->FallbackDetachedMeshPath.IsEmpty()))
 	{
 		return;
 	}
-	UStaticMesh* DetachedMesh = OutpostEnemyAnimRules::TryLoadOptionalAsset<UStaticMesh>(ZoneDef->DetachedMeshPath);
+	bool bUsedFallbackPart = false;
+	UStaticMesh* DetachedMesh = !ZoneDef->DetachedMeshPath.IsEmpty()
+		? OutpostEnemyAnimRules::TryLoadOptionalAsset<UStaticMesh>(ZoneDef->DetachedMeshPath)
+		: nullptr;
+	if (!DetachedMesh && !ZoneDef->FallbackDetachedMeshPath.IsEmpty())
+	{
+		DetachedMesh = OutpostEnemyAnimRules::TryLoadOptionalAsset<UStaticMesh>(ZoneDef->FallbackDetachedMeshPath);
+		bUsedFallbackPart = DetachedMesh != nullptr;
+	}
 	UWorld* World = GetWorld();
 	if (!DetachedMesh || !World)
 	{
@@ -658,15 +999,81 @@ void AOutpostEnemy::ThrowRealPart(int32 Part, const FVector& Direction, float Sp
 	{
 		SpawnXform = RealMesh->GetSocketTransform(FName(*ZoneDef->BoneName), RTS_World);
 	}
-	UMaterialInterface* Mat = OutpostEnemyAnimRules::TryLoadOptionalAsset<UMaterialInterface>(Model.MaterialPath);
-	FActorSpawnParameters Params;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	if (AOutpostDetachedPartActor* Debris = World->SpawnActor<AOutpostDetachedPartActor>(
-		SpawnXform.GetLocation(), SpawnXform.Rotator(), Params))
+	const FString& EffectiveMatPath = (bUsedFallbackPart || bUsedFallbackRealMesh) && !Model.FallbackMaterialPath.IsEmpty()
+		? Model.FallbackMaterialPath
+		: Model.MaterialPath;
+	UMaterialInterface* Mat = OutpostEnemyAnimRules::TryLoadOptionalAsset<UMaterialInterface>(EffectiveMatPath);
+	const FOutpostEnemyMorphVariantDef* Variant = GetActiveMorphVariant();
+	const float VariantScale = (Variant && Variant->VisualScale > 0.f) ? Variant->VisualScale : 1.f;
+	const float BaseScale = RealMesh ? RealMesh->GetComponentScale().X : (GetEffectiveScale() * VariantScale);
+	AOutpostDetachedPartActor::SpawnCappedDebris(
+		World,
+		SpawnXform,
+		DetachedMesh,
+		Mat,
+		BaseScale,
+		Direction,
+		Speed,
+		Variant,
+		Model.DyeParameterName,
+		&Model.DyeMaterialSlots);
+}
+
+void AOutpostEnemy::BurstAllRemainingDebrisOnDeath(const FVector& Direction)
+{
+	if (GetNetMode() == NM_DedicatedServer || !bUsingRealModel || !RealMesh)
 	{
-		const float Scale = RealMesh ? RealMesh->GetComponentScale().X : GetEffectiveScale();
-		Debris->InitDetachedPart(DetachedMesh, Mat, Scale, Direction, Speed);
+		return;
 	}
+	const FOutpostEnemyModelDef& Model = Def().Model;
+	const int32 MaxPerDeath = OutpostShapes::ReducedEffects() ? 3 : 8;
+	int32 SpawnedThisDeath = 0;
+	for (const FOutpostEnemyBoneHitZoneDef& ZoneDef : Model.HitZones)
+	{
+		if (SpawnedThisDeath >= MaxPerDeath)
+		{
+			break;
+		}
+		if (!ZoneDef.Breakable || ZoneDef.Part < 0 || ZoneDef.Part >= PartCount)
+		{
+			continue;
+		}
+		if (ZoneDef.DetachedMeshPath.IsEmpty() && ZoneDef.FallbackDetachedMeshPath.IsEmpty())
+		{
+			continue;
+		}
+		const uint16 Bit = static_cast<uint16>(1u << ZoneDef.Part);
+		if ((RealHiddenPartsMask & Bit) != 0)
+		{
+			continue;
+		}
+		RealHiddenPartsMask |= Bit;
+		if (!ZoneDef.BoneName.IsEmpty())
+		{
+			RealMesh->HideBoneByName(FName(*ZoneDef.BoneName), PBO_None);
+		}
+		if (BoneHitZones.IsValidIndex(ZoneDef.Part) && BoneHitZones[ZoneDef.Part])
+		{
+			BoneHitZones[ZoneDef.Part]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		ThrowRealPart(ZoneDef.Part, Direction, 320.f);
+		SpawnedThisDeath++;
+	}
+}
+
+bool AOutpostEnemy::IsAlive() const
+{
+	if (State.bDead)
+	{
+		return false;
+	}
+	// Finding 1 (28441c8): Once Brood Mother releases from the ceiling (0.400 s), the encounter is won;
+	// report not-alive so wipe checks (OutpostQuest.cpp) never abort/destroy her mid-fall while the fall finishes.
+	if (Boss && Boss->IsCeilingFallVictoryLocked())
+	{
+		return false;
+	}
+	return true;
 }
 
 bool AOutpostEnemy::IsBoss() const
@@ -719,7 +1126,9 @@ void AOutpostEnemy::CompleteDeferredBossDeath()
 	}
 	State.Health = 0.f;
 	State.bDead = true;
+	State.bHatching = false;
 	State.bInvulnerable = false;
+	HatchEndServerTime = -1.0;
 	DeadSince = Now;
 	LastBiteTime = -100.0;
 	SetClaimedTarget(nullptr);
@@ -797,10 +1206,28 @@ bool AOutpostEnemy::ValidateReportedShotHit(
 		}
 	}
 
-	// 2. Verify ImpactPoint actually lies near the reported part's bounds/center (real-model BoneHitZones OR placeholder Parts).
+	// 2. Verify ImpactPoint actually lies near the reported part's bounds/center (BroodEgg02, real-model BoneHitZones OR placeholder Parts).
 	FVector ZoneCenter = GetActorLocation();
 	float ZoneRadius = 90.f * GetEffectiveScale();
-	if ((bUsingRealModel || bSyntheticBoneZonesActive) && BoneHitZones.IsValidIndex(ReportedPart) && BoneHitZones[ReportedPart])
+	if (IsBroodEgg() && ReportedPart == HeadPart && EggWeakspotZone)
+	{
+		if (EggWeakspotZone->GetCollisionEnabled() == ECollisionEnabled::NoCollision)
+		{
+			bZoneIntact = false;
+		}
+		ZoneCenter = EggWeakspotZone->GetComponentLocation();
+		ZoneRadius = FMath::Max(20.f, EggWeakspotZone->GetScaledCapsuleRadius() * 1.4f);
+	}
+	else if (IsBroodEgg() && ReportedPart == BodyPart && bEggUsingRealStaticMesh && EggStaticMesh)
+	{
+		if (!EggStaticMesh->IsVisible() || EggStaticMesh->GetCollisionEnabled() == ECollisionEnabled::NoCollision)
+		{
+			bZoneIntact = false;
+		}
+		ZoneCenter = EggStaticMesh->Bounds.Origin;
+		ZoneRadius = FMath::Max(50.f, static_cast<float>(EggStaticMesh->Bounds.SphereRadius));
+	}
+	else if ((bUsingRealModel || bSyntheticBoneZonesActive) && BoneHitZones.IsValidIndex(ReportedPart) && BoneHitZones[ReportedPart])
 	{
 		const UCapsuleComponent* Capsule = BoneHitZones[ReportedPart];
 		if (Capsule->GetCollisionEnabled() == ECollisionEnabled::NoCollision || IsRealPartBrokenOrHidden(ReportedPart))
@@ -854,6 +1281,8 @@ void AOutpostEnemy::ApplyBossEncounterReset(const FVector& ResetLocation)
 	State.bDead = false;
 	State.bDismembered = false;
 	State.bInvulnerable = false;
+	State.bHatching = false;
+	HatchEndServerTime = -1.0;
 	State.bAwake = false;
 	State.BrokenParts = 0;
 	State.HealRevision++;
@@ -1112,6 +1541,17 @@ int32 AOutpostEnemy::FindPart(const UPrimitiveComponent* Component) const
 	{
 		return INDEX_NONE;
 	}
+	if (IsBroodEgg())
+	{
+		if (Component == EggWeakspotZone.Get())
+		{
+			return HeadPart;
+		}
+		if (Component == EggStaticMesh.Get())
+		{
+			return BodyPart;
+		}
+	}
 	const int32 BoneZoneIdx = BoneHitZones.IndexOfByPredicate([Component](const TObjectPtr<UCapsuleComponent>& Z) { return Z.Get() == Component; });
 	if (BoneZoneIdx != INDEX_NONE)
 	{
@@ -1175,11 +1615,47 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	State.bDismembered = false;
 	State.bInvulnerable = false;
 	State.bAwake = false;
+	State.bHatching = false;
+	HatchEndServerTime = -1.0;
+	State.EggState = EOutpostEggState::Whole;
+	State.EggHatchServerTime = -1.0;
+	State.EggTerminalServerTime = -1.0;
+	bEggVisualInitialized = false;
+	bEggUsingRealStaticMesh = false;
+	LastEggFadeScale = 1.f;
+	LastEggEmission = 1.6f;
+	if (EggStaticMesh)
+	{
+		EggStaticMesh->SetVisibility(false);
+		EggStaticMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+	if (EggWeakspotZone)
+	{
+		EggWeakspotZone->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
 	State.BrokenParts = 0;
 	State.MaxHealthOverride = 0.f;
 	State.ScaleOverride = 0.f;
 	State.ReviveTarget = nullptr;
-	State.Health = UOutpostData::Get(this).Enemies()[DefIndex].Health;
+	const FOutpostEnemyDef& SpawnDef = UOutpostData::Get(this).Enemies()[DefIndex];
+	State.Health = SpawnDef.Health;
+	if (const FOutpostEnemyNamedClipDef* HatchClip = SpawnDef.Model.FindNamedClip(FName(TEXT("Hatch"))))
+	{
+		const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+		const float HatchSec = FMath::Max(0.1f, HatchClip->GetDurationSeconds());
+		State.bHatching = true;
+		State.bAwake = true;
+		HatchEndServerTime = Now + static_cast<double>(HatchSec);
+	}
+	if (SpawnDef.Model.MorphVariants.Num() > 0)
+	{
+		static uint32 GVariantSpawnSeq = 0;
+		State.VisualVariantIndex = OutpostEnemyAnimRules::SelectMixedVariantIndex(GVariantSpawnSeq++, SpawnDef.Model.MorphVariants.Num());
+	}
+	else
+	{
+		State.VisualVariantIndex = 0;
+	}
 	CorpseDamageTaken = 0.f;
 	ActiveReviver.Reset();
 	ReviveCount = 0;
@@ -1392,7 +1868,9 @@ void AOutpostEnemy::SilentDespawnStuckWaveEnemy()
 		return;
 	}
 	State.bDead = true;
+	State.bHatching = false;
 	State.bInvulnerable = false;
+	HatchEndServerTime = -1.0;
 	State.Health = 0.f;
 	SetClaimedTarget(nullptr);
 	DamageByPlayerAndWeapon.Reset();
@@ -1687,8 +2165,19 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 			Boss->OnBossDeath();
 		}
 		State.bDead = true;
-		const int32 BrokenLimbs = OutpostEnemyRules::CountBrokenLimbs(State.BrokenParts, FirstPlate, PartCount);
-		State.bDismembered = OutpostEnemyRules::ShouldDismemberOnDeath(-State.Health, BrokenLimbs, Def().DismemberDamage);
+		State.bHatching = false;
+		HatchEndServerTime = -1.0;
+		if (IsBroodEgg())
+		{
+			State.EggState = EOutpostEggState::Broken;
+			State.EggTerminalServerTime = GetSharedEnemyServerTime(GetWorld());
+			State.bDismembered = true;
+		}
+		else
+		{
+			const int32 BrokenLimbs = OutpostEnemyRules::CountBrokenLimbs(State.BrokenParts, FirstPlate, PartCount);
+			State.bDismembered = OutpostEnemyRules::ShouldDismemberOnDeath(-State.Health, BrokenLimbs, Def().DismemberDamage);
+		}
 		State.bInvulnerable = false;
 		DeadSince = Now;
 		LastBiteTime = -100.0;
@@ -1776,6 +2265,10 @@ void AOutpostEnemy::OnRep_State(const FOutpostEnemyState& Old)
 			Visual->SetRelativeScale3D(FVector(Scale));
 		}
 	}
+	else if (State.VisualVariantIndex != Old.VisualVariantIndex)
+	{
+		ApplyVisualMorphVariant();
+	}
 
 	if (bRespawned || bHealedReset || State.bInvulnerable || State.Health > Old.Health)
 	{
@@ -1789,6 +2282,7 @@ void AOutpostEnemy::OnRep_State(const FOutpostEnemyState& Old)
 	if (bRespawned || bHealedReset || State.bInvulnerable || State.bDead)
 	{
 		Windup = 0.f;
+		PendingMuzzleShotTime = -1.0;
 		if (UWorld* World = GetWorld())
 		{
 			World->GetTimerManager().ClearTimer(PendingBiteTimer);
@@ -1843,6 +2337,11 @@ void AOutpostEnemy::OnRep_State(const FOutpostEnemyState& Old)
 		const FVector ReviveOrigin = GetActorLocation();
 		UOutpostAudio::PlayCue(this, FName(TEXT("enemy_shepherd_revive")), &ReviveOrigin);
 	}
+	if (IsBroodEgg())
+	{
+		UpdateEggVisuals();
+		return;
+	}
 	if (State.bDead && (!Old.bDead || bRespawned))
 	{
 		if (!bRespawned)
@@ -1861,6 +2360,10 @@ void AOutpostEnemy::OnRep_State(const FOutpostEnemyState& Old)
 			if (UOutpostEnemyAnimInstance* AnimInst = GetEnemyAnimInstance())
 			{
 				AnimInst->TriggerActionClip(EOutpostEnemyActionClip::Death, true);
+			}
+			if (!bRespawned)
+			{
+				BurstAllRemainingDebrisOnDeath(Direction);
 			}
 			OutpostShapes::Splash(GetWorld(), GetActorLocation(), Direction, Color(Def().FleshColor), State.bDismembered ? 16 : 8, State.bDismembered ? 13.f : 9.f);
 		}
@@ -2420,6 +2923,15 @@ void AOutpostEnemy::RecoverFromStuck(const FVector& Goal, double Now)
 		*GetName(), StuckResetCount, bRecovered ? 1 : 0);
 }
 
+void AOutpostEnemy::TickHatchStateForTest(double SimulatedNow)
+{
+	if (State.bHatching && SimulatedNow >= HatchEndServerTime)
+	{
+		State.bHatching = false;
+		HatchEndServerTime = -1.0;
+	}
+}
+
 void AOutpostEnemy::Think(float DeltaSeconds)
 {
 	if (Boss && Boss->IsActiveBoss())
@@ -2433,6 +2945,20 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 	}
 	UWorld* World = GetWorld();
 	const double Now = World->GetTimeSeconds();
+	if (State.bHatching)
+	{
+		if (Now < HatchEndServerTime)
+		{
+			// Hatchling is already vulnerable to player fire during its 32-frame Hatch clip,
+			// but stays rooted and does not claim attack slots or attack until standing up.
+			SetClaimedTarget(nullptr);
+			ResetProgressTracker();
+			return;
+		}
+		State.bHatching = false;
+		HatchEndServerTime = -1.0;
+		ForceNetUpdate();
+	}
 	if (Now < StaggeredUntil)
 	{
 		ResetProgressTracker();
@@ -2915,6 +3441,12 @@ void AOutpostEnemy::SetShooterPhase(EShooterPhase NewPhase, double Now)
 	{
 		ShooterPhase = NewPhase;
 		ShooterPhaseEnteredTime = Now;
+		const bool bNowInCover = (NewPhase == EShooterPhase::InCoverWait);
+		if (HasAuthority() && State.bInCover != bNowInCover)
+		{
+			State.bInCover = bNowInCover;
+			ForceNetUpdate();
+		}
 	}
 }
 
@@ -3262,7 +3794,8 @@ uint32 AOutpostEnemy::TriggerDataAttack(const FOutpostAttackDef& AttackDef, AOut
 		}
 		const float EffectiveWarning = OutpostAttackRules::ComputeEffectiveWarningSeconds(AttackDef);
 		WindupLength = Windup = EffectiveWarning;
-		NextAttack = Now + static_cast<double>(FMath::Max(AttackDef.CooldownSeconds, EffectiveWarning));
+		const float MinCycleWithReload = EffectiveWarning + (Def().Model.ReloadSeconds > 0.f ? (0.4f + Def().Model.ReloadSeconds) : 0.f);
+		NextAttack = Now + static_cast<double>(FMath::Max(AttackDef.CooldownSeconds, MinCycleWithReload));
 		// C9: Client & ListenServer spit/attack animations are triggered in UOutpostAttackSubsystem::ReceiveAttackAnnouncement
 		// when the batched attack announcement arrives (works across dedicated server + clients with zero extra RPCs).
 	}
@@ -3326,6 +3859,226 @@ void AOutpostEnemy::ThinkDataDrivenRanged(
 	}
 }
 
+void AOutpostEnemy::ConfigureEggLifecycleOnServer(double InHatchServerTime)
+{
+	if (!HasAuthority() || !IsBroodEgg())
+	{
+		return;
+	}
+	const FOutpostEnemyState Old = State;
+	State.EggState = EOutpostEggState::Whole;
+	State.EggHatchServerTime = InHatchServerTime;
+	State.EggTerminalServerTime = -1.0;
+	State.bDead = false;
+	State.bDismembered = false;
+	State.bInvulnerable = false;
+	bEggVisualInitialized = false;
+	OnRep_State(Old);
+	ForceNetUpdate();
+}
+
+void AOutpostEnemy::SetEggPulsingOnServer()
+{
+	if (!HasAuthority() || !IsBroodEgg() || State.bDead || State.EggState != EOutpostEggState::Whole)
+	{
+		return;
+	}
+	const FOutpostEnemyState Old = State;
+	State.EggState = EOutpostEggState::Pulsing;
+	OnRep_State(Old);
+	ForceNetUpdate();
+}
+
+void AOutpostEnemy::TransitionEggToOpenOnServer(double ServerNow)
+{
+	if (!HasAuthority() || !IsBroodEgg())
+	{
+		return;
+	}
+	const FOutpostEnemyState Old = State;
+	State.EggState = EOutpostEggState::Open;
+	State.EggTerminalServerTime = ServerNow >= 0.0 ? ServerNow : GetSharedEnemyServerTime(GetWorld());
+	State.Health = 0.f;
+	State.bDead = true;
+	State.bDismembered = true;
+	State.bInvulnerable = false;
+	DeadSince = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	SetClaimedTarget(nullptr);
+	OnRep_State(Old);
+	ForceNetUpdate();
+}
+
+void AOutpostEnemy::ApplyReplicatedEggStateForLateJoinerForTest(const FOutpostEnemyState& ServerSnapshot, double SimulatedServerNow)
+{
+	State = ServerSnapshot;
+	bEggVisualInitialized = false;
+	UpdateEggVisuals(SimulatedServerNow);
+}
+
+void AOutpostEnemy::UpdateEggVisuals(double ServerNowOverride)
+{
+	if (!IsBroodEgg())
+	{
+		return;
+	}
+	const FOutpostEnemyModelDef& Model = Def().Model;
+	const float Scale = GetEffectiveScale();
+	const float CapsuleHalfH = GetCapsuleComponent() ? GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() : 60.f;
+	const float FloorOffsetZ = -CapsuleHalfH;
+	const double ServerNow = ServerNowOverride >= 0.0 ? ServerNowOverride : GetSharedEnemyServerTime(GetWorld());
+	const bool bTerminal = (State.EggState == EOutpostEggState::Open || State.EggState == EOutpostEggState::Broken || State.bDead);
+
+	// 1. Load static state mesh (SM_BroodEgg_Whole / Open / Broken) if imported; otherwise keep placeholder fallback.
+	if (!bEggVisualInitialized || LastAppliedEggVisualState != State.EggState)
+	{
+		bEggVisualInitialized = true;
+		LastAppliedEggVisualState = State.EggState;
+		const FString& MeshPath = (State.EggState == EOutpostEggState::Open)
+			? Model.EggMeshOpenPath
+			: ((State.EggState == EOutpostEggState::Broken) ? Model.EggMeshBrokenPath : Model.EggMeshWholePath);
+		UStaticMesh* LoadedEgg = !MeshPath.IsEmpty()
+			? OutpostEnemyAnimRules::TryLoadOptionalAsset<UStaticMesh>(MeshPath)
+			: nullptr;
+		bEggUsingRealStaticMesh = (LoadedEgg != nullptr && EggStaticMesh != nullptr);
+		if (bEggUsingRealStaticMesh)
+		{
+			EggStaticMesh->SetStaticMesh(LoadedEgg);
+			EggStaticMesh->SetRelativeLocationAndRotation(FVector(0.f, 0.f, FloorOffsetZ), FRotator::ZeroRotator);
+			EggStaticMesh->SetVisibility(GetNetMode() != NM_DedicatedServer);
+			SetPlaceholderVisualVisible(false);
+		}
+		else if (EggStaticMesh)
+		{
+			EggStaticMesh->SetVisibility(false);
+			EggStaticMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			SetPlaceholderVisualVisible(GetNetMode() != NM_DedicatedServer);
+		}
+	}
+
+	// 2. Terminal states (Open / Broken): strictly NoCollision on EVERY component + smooth fade-out over a few seconds!
+	if (bTerminal)
+	{
+		GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		GetCharacterMovement()->DisableMovement();
+		if (EggStaticMesh)
+		{
+			EggStaticMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		if (EggWeakspotZone)
+		{
+			EggWeakspotZone->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		for (FPart& P : Parts)
+		{
+			if (P.Mesh)
+			{
+				P.Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			}
+		}
+		const float Age = State.EggTerminalServerTime >= 0.0
+			? static_cast<float>(FMath::Max(0.0, ServerNow - State.EggTerminalServerTime))
+			: 0.f;
+		const float Fade = OutpostEnemyAnimRules::ComputeEggRemainsFadeScale(
+			Age, Model.EggRemainsLifetimeSeconds, Model.EggRemainsFadeSeconds);
+		LastEggFadeScale = Fade;
+		LastEggEmission = 0.f;
+		const bool bVisibleNow = GetNetMode() != NM_DedicatedServer && Age < Model.EggRemainsLifetimeSeconds;
+		if (bEggUsingRealStaticMesh && EggStaticMesh)
+		{
+			EggStaticMesh->SetRelativeLocation(FVector(0.f, 0.f, FloorOffsetZ));
+			EggStaticMesh->SetRelativeScale3D(FVector(Scale * Fade));
+			EggStaticMesh->SetVisibility(bVisibleNow);
+		}
+		else if (Visual)
+		{
+			// Recognizable placeholder fallback for Open (wide low empty rim) vs Broken (collapsed flat rubble).
+			const float ZSquash = (State.EggState == EOutpostEggState::Broken) ? 0.25f : 0.48f;
+			const float XYSpread = (State.EggState == EOutpostEggState::Open) ? 1.18f : 0.92f;
+			Visual->SetRelativeLocation(FVector(0.f, 0.f, FloorOffsetZ * (1.f - ZSquash * Fade)));
+			Visual->SetRelativeScale3D(FVector(Scale * XYSpread * Fade, Scale * XYSpread * Fade, Scale * ZSquash * Fade));
+			for (FPart& P : Parts)
+			{
+				if (P.Mesh)
+				{
+					P.Mesh->SetVisibility(bVisibleNow && (State.EggState == EOutpostEggState::Open || P.Mesh == Parts[BodyPart].Mesh));
+					OutpostShapes::SetColor(P.Mesh, State.EggState == EOutpostEggState::Open
+						? FLinearColor(0.32f, 0.28f, 0.20f)
+						: FLinearColor(0.18f, 0.16f, 0.14f));
+				}
+			}
+		}
+		return;
+	}
+
+	// 3. Whole / Pulsing: evaluate BroodEgg02's 24-frame (0.8 s) JSON pulse curve, accelerating right before hatch!
+	float ScaleXY = 1.f;
+	float ScaleZ = 1.f;
+	float Emission = Model.EggPulseKeys.Num() > 0 ? Model.EggPulseKeys[0].Emission : 1.6f;
+	float SpeedMult = 1.f;
+	if (State.EggState == EOutpostEggState::Pulsing && State.EggHatchServerTime >= 0.0)
+	{
+		const float TimeRem = static_cast<float>(FMath::Max(0.0, State.EggHatchServerTime - ServerNow));
+		OutpostEnemyAnimRules::EvaluateEggPulse(
+			Model.EggPulseKeys, Model.EggPulseFps, TimeRem, Model.EggPulseWindowSeconds,
+			ScaleXY, ScaleZ, Emission, SpeedMult);
+	}
+	LastEggFadeScale = 1.f;
+	LastEggEmission = Emission;
+
+	// Scale body & update M_Brood_Germ emission on static mesh (or placeholder glow).
+	if (bEggUsingRealStaticMesh && EggStaticMesh)
+	{
+		EggStaticMesh->SetRelativeLocation(FVector(0.f, 0.f, FloorOffsetZ));
+		EggStaticMesh->SetRelativeScale3D(FVector(Scale * ScaleXY, Scale * ScaleXY, Scale * ScaleZ));
+		EggStaticMesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		EggStaticMesh->SetVisibility(GetNetMode() != NM_DedicatedServer);
+		if (GetNetMode() != NM_DedicatedServer)
+		{
+			const FName EmissiveParam = Model.EggEmissionParamName.IsEmpty() ? FName(TEXT("Emission")) : FName(*Model.EggEmissionParamName);
+			for (int32 Slot = 0; Slot < EggStaticMesh->GetNumMaterials(); ++Slot)
+			{
+				UMaterialInterface* Mat = EggStaticMesh->GetMaterial(Slot);
+				if (Mat && (Model.EggGermMaterialSlot.IsEmpty() || Mat->GetName().Contains(Model.EggGermMaterialSlot, ESearchCase::IgnoreCase)))
+				{
+					UMaterialInstanceDynamic* Mid = Cast<UMaterialInstanceDynamic>(Mat);
+					if (!Mid)
+					{
+						Mid = EggStaticMesh->CreateDynamicMaterialInstance(Slot, Mat);
+					}
+					if (Mid)
+					{
+						Mid->SetScalarParameterValue(EmissiveParam, Emission);
+					}
+				}
+			}
+		}
+	}
+	else if (Visual)
+	{
+		Visual->SetRelativeLocation(FVector(0.f, 0.f, 0.f));
+		Visual->SetRelativeScale3D(FVector(Scale * ScaleXY, Scale * ScaleXY, Scale * ScaleZ));
+		if (GetNetMode() != NM_DedicatedServer && Parts.IsValidIndex(HeadPart) && Parts[HeadPart].Mesh)
+		{
+			const float GlowAlpha = FMath::Clamp((Emission - 1.6f) / 5.4f, 0.f, 1.f);
+			const FLinearColor CapColor = FMath::Lerp(FLinearColor(0.75f, 0.92f, 0.22f), FLinearColor(1.0f, 1.0f, 0.65f), GlowAlpha);
+			OutpostShapes::SetColor(Parts[HeadPart].Mesh, CapColor);
+		}
+	}
+
+	// 4. Weakspot hit zone at authored (0, 0, 73) cm, radius 13 cm BEFORE 1.5x scale — scales WITH the pulse (brut.md)!
+	if (EggWeakspotZone && Model.EggWeakspotLocalPos.Num() == 3 && Model.EggWeakspotRadiusCm > 0.f)
+	{
+		const FVector WeakLocal(
+			Model.EggWeakspotLocalPos[0] * Scale * ScaleXY,
+			Model.EggWeakspotLocalPos[1] * Scale * ScaleXY,
+			FloorOffsetZ + Model.EggWeakspotLocalPos[2] * Scale * ScaleZ);
+		const float ScaledR = Model.EggWeakspotRadiusCm * Scale * ScaleXY;
+		EggWeakspotZone->SetRelativeLocation(WeakLocal);
+		EggWeakspotZone->SetCapsuleSize(ScaledR, ScaledR);
+		EggWeakspotZone->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	}
+}
+
 void AOutpostEnemy::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -3335,10 +4088,20 @@ void AOutpostEnemy::Tick(float DeltaSeconds)
 		{
 			ReviveBeamMesh->SetVisibility(false);
 		}
+		if (IsBroodEgg())
+		{
+			UpdateEggVisuals();
+			return;
+		}
 		if (GetNetMode() != NM_DedicatedServer && Boss && Boss->IsActiveBoss() && Boss->GetBossAction() == EOutpostBossAction::CeilingFall)
 		{
 			Boss->UpdateBossVisuals(DeltaSeconds);
 		}
+		return;
+	}
+	if (IsBroodEgg())
+	{
+		UpdateEggVisuals();
 		return;
 	}
 	if (HasAuthority())
@@ -3354,7 +4117,21 @@ void AOutpostEnemy::Tick(float DeltaSeconds)
 		Boss->UpdateBossVisuals(DeltaSeconds);
 		return;
 	}
-	UpdateShepherdBeamVisual(GetWorld()->GetTimeSeconds());
+	const double Now = GetWorld()->GetTimeSeconds();
+	UpdateShepherdBeamVisual(Now);
+	UpdateDistanceBasedSkeletalLod(Now);
+	if (PendingMuzzleShotTime > 0.0 && Now >= PendingMuzzleShotTime)
+	{
+		PendingMuzzleShotTime = -1.0;
+		if (!Def().Model.AnimSpit.IsEmpty())
+		{
+			PlaySpitterMuzzleEffects();
+		}
+		else
+		{
+			PlayShooterMuzzleEffects();
+		}
+	}
 	if (bUsingRealModel)
 	{
 		return;

@@ -142,9 +142,17 @@ public:
 	/** True while the view sits at the sight of the weapon. */
 	bool IsLookingThroughSight() const { return bSightUp && EyeBlend > 0.8f; }
 
-	/** Quest/buff hooks (for Outpost.Buff.SpeakersMusic reload bonus & Player.Weapon.Patience unlock). */
+	/** Quest/buff hooks (for Outpost.Buff.SpeakersMusic / H2b repair bonuses & Player.Weapon.Patience unlock). */
+	float GetEffectiveReloadSecondsForSlot(int32 SlotIndex) const;
 	void SetReloadSpeedMultiplier(float InMultiplier);
 	float GetReloadSpeedMultiplier() const { return ReloadSpeedMultiplier; }
+	/** Heavy-weapon handling scales from weapons.json (strictly 1.0 for normal weapons so 7f5a804 feel stays identical). */
+	float GetActiveWeaponMoveSpeedScale() const;
+	float GetActiveWeaponTurnSpeedScale() const;
+	/** Awakened weapon soul & attachment modifiers (strictly 1.0 / 0.0 when no bonuses exist, preserving 7f5a804 base weapons). */
+	float GetWeaponDamageMultiplierForSlot(int32 SlotIndex) const;
+	float GetWeaponWeakspotBonusForSlot(int32 SlotIndex) const;
+	float GetWeaponReloadBonusMultiplierForSlot(int32 SlotIndex) const;
 	/** Quest unlock flag for Player.Weapon.Patience. */
 	void SetPatienceUnlocked(bool bUnlocked);
 	bool HasPatienceUnlocked() const { return bPatienceUnlocked; }
@@ -159,6 +167,24 @@ public:
 
 	/** Clears continuous fire, active reload and every held gameplay input (bound to UOutpostInputRouter::OnResetGameplayInput). */
 	void ResetHeldInputs();
+
+	/** Returns active story notch mark count for the equipped weapon (e.g. Patience: 7 on handover, 8 after H7 story beat). */
+	int32 GetActiveWeaponStoryMarkCount() const;
+
+	/** Seconds elapsed since the last visual shot on the active weapon (< 0 when idle). */
+	float GetVisualShotElapsedSeconds() const;
+
+	/** Reads live weapon-space bone displacement of ForegripBone (e.g. bolt on Door Opener / Schleuse) when a real skeletal mesh is active. */
+	bool GetActiveWeaponForegripLiveOffsetCm(FVector& OutDeltaCm) const;
+
+	/** Reads live weapon-space bone displacement of MagazineBone (e.g. moving Magazine on Schleuse/Patience) when a real skeletal mesh is active. */
+	bool GetActiveWeaponMagazineLiveOffsetCm(FVector& OutDeltaCm) const;
+
+	/** Returns all visual muzzle world positions (Muzzle_L & Muzzle_R for double-barrel weapons like Door Opener; central Muzzle otherwise). */
+	void GetVisualMuzzleLocations(TArray<FVector>& OutMuzzles) const;
+
+	/** Returns the world-space shell ejection port location from Eject socket data. */
+	FVector GetActiveWeaponEjectWorldLocation() const;
 
 	/** Synchronizes cached weapon magazine capacities with the active PlayerState inventory loadout. */
 	void SyncAmmoWithInventory();
@@ -198,12 +224,18 @@ public:
 	void ServerSelectWeaponForTest(uint8 Index, uint16 SwapSeq = 0) { ServerSelectWeapon_Implementation(Index, SwapSeq); }
 	void ServerShootForTest(uint8 Index, const FVector& End, uint16 SwapSeq = 0) { ServerShoot_Implementation(Index, SwapSeq, FVector_NetQuantize(End), nullptr, 0, 0); }
 	uint16 GetServerWeaponSwapSeqForTest() const { return ServerWeaponSwapSeq; }
+	uint16 GetClientWeaponSwapSeqForTest() const { return ClientWeaponSwapSeq; }
+	double GetServerWeaponSwapReadyTimeForTest() const { return ServerWeaponSwapReadyTime; }
 	bool HasPendingSwapShotForTest() const { return bHasPendingSwapShot; }
 	void SetAimForTest(bool bNewAim) { bAim = bNewAim; }
 	void UpdateSightAndCameraForTest(float DeltaSeconds);
+	void UpdateVisualsForTest(float DeltaSeconds) { UpdateVisuals(DeltaSeconds); }
 	float GetCameraFovForTest() const;
 	float GetEyeBlendForTest() const { return EyeBlend; }
 	bool IsSightUpForTest() const { return bSightUp; }
+	FVector GetHandRelativeLocationForTest() const { return Hand ? Hand->GetRelativeLocation() : FVector::ZeroVector; }
+	FVector GetBallisticMuzzleWorldForTest() const { return Muzzle(); }
+	static FVector ComputeAcceptedFirstPersonHandHold(float CameraFov, float InKick = 0.f, float InReload = 0.f, float InLandDip = 0.f);
 
 	/**
 	 * Server-side weapon-swap cooldown, sequence & slot validator (Findings 1 & 2):
@@ -245,7 +277,8 @@ private:
 	virtual void Landed(const FHitResult& Hit) override;
 	void BuildBody();
 	void TryBuildRealCharacterAndWeapons();
-	void UpdateRealCharacterAndWeaponVisuals(bool bOwnEyes, bool bRoll, bool bClimbing);
+	void EnsureRealWeaponModelForSlot(int32 SlotIndex);
+	void UpdateRealCharacterAndWeaponVisuals(bool bOwnEyes, bool bRoll, bool bClimbing, float FirstPersonAimed);
 	void RefreshCharacterArmorModules(const FString& ArmorSetId);
 	void PlayRealWeaponAnim(int32 SlotIndex, bool bReload);
 	void BindInputRouter();
@@ -259,6 +292,8 @@ private:
 	void OnRep_Health();
 	UFUNCTION()
 	void OnRep_RescueRepState();
+	UFUNCTION()
+	void OnRep_ServerWeaponSwapSeq();
 	void BindDeathUiDelegates();
 	void UnbindDeathUiDelegates();
 	void PushDeathUiState();
@@ -300,6 +335,7 @@ private:
 	void ResetBurstAndReloadForWeaponSwap();
 
 	void ApplyAuthoritativeWeaponSwap(uint8 Index, uint16 SwapSeq);
+	void AdvanceWeaponSwapStateForInventory(uint8 TargetSlot);
 	void ExecuteValidatedServerShot(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration);
 	void FlushPendingSwapShot();
 
@@ -337,6 +373,13 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UAnimSequence>> RealWeaponFireAnims;
 	UPROPERTY(Transient) TArray<TObjectPtr<UAnimSequence>> RealWeaponReloadAnims;
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> AmmoFillMaterials;
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> StoryMarksMaterials;
+	TArray<int32> StoryMarksMaterialOwnerSlot;
+	TArray<int32> EighthMarkSlotIndexPerWeapon;
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInterface>> EighthMarkVisibleMaterialPerWeapon;
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInterface>> EighthMarkHiddenMaterialPerWeapon;
+	TArray<FName> LoadedRealWeaponDefIds;
+	TArray<FName> LoadedAmmoFillParamNames;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> HealthFillMaterial;
 	bool bUsingRealCharacterModel = false;
 	bool bHasModularArmorMeshes = false;
@@ -379,7 +422,6 @@ private:
 	float BodyScale = 1.f;
 	/** 0 over the shoulder, 1 at the eyes. */
 	float EyeBlend = 0.f;
-	float AimBlend = 0.f;
 	float ShoulderArm = 310.f;
 	bool bSightUp = false;
 	mutable FOutpostSightDef ResolvedSightCache;
@@ -406,6 +448,10 @@ private:
 	FVector2D MoveInput = FVector2D::ZeroVector;
 	EOutpostHitMark HitMark = EOutpostHitMark::None;
 	double HitMarkTime = -100.0;
+	double LastVisualShotWorldTime = -100.0;
+	bool bPendingVisualEject = false;
+	double PendingVisualEjectTime = -100.0;
+	int32 PendingVisualEjectSlot = 0;
 	double HurtTime = -100.0;
 	FVector LastDamageOrigin = FVector::ZeroVector;
 	bool bHasLastDamageOrigin = false;
@@ -439,6 +485,7 @@ private:
 	uint8 ServerReloadWeaponIndex = 0;
 	double ServerReloadStartTime = -100.0;
 	uint16 ClientWeaponSwapSeq = 1;
+	UPROPERTY(ReplicatedUsing = OnRep_ServerWeaponSwapSeq)
 	uint16 ServerWeaponSwapSeq = 1;
 	double ServerWeaponSwapReadyTime = -100.0;
 	double ServerLastWeaponSwapTime = -100.0;

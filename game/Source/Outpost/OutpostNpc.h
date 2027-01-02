@@ -469,6 +469,8 @@ private:
 	AOutpostNpc* SpawnPatrolMember(const FOutpostPatrolSquadDef& SquadDef, const FOutpostPatrolMemberDef& MemberDef, const FOutpostPatrolRouteDef& RouteDef, int32 SlotIndex, uint8 RifleGen);
 	void TickPatrolReplacements(float DeltaSeconds, const UOutpostNpcData& Data, bool bAllowPatrols);
 	void TickAmbientDialog(float DeltaSeconds, const UOutpostNpcData& Data, const TArray<FVector>& PlayerLocations);
+	/** K1 props (24bbfc8): drives one-time work scene A2 (a2_welded) on proximity and repeatable non-persisted sky backdrop (overflight). */
+	void TickLivingWorldCoreEvents(float DeltaSeconds, EOutpostCourtyardState CurrentCourtyard, bool bWaveActive, const TArray<FVector>& PlayerLocations, UOutpostQuestSubsystem* QuestSys);
 	void HandleFallenPatrolMember(AOutpostNpc* Fallen, const UOutpostNpcData& Data);
 	/** Review a736475 Finding 10: preserves all metrics of a fallen/replaced NPC before Destroy(). */
 	void ArchiveNpcMetricsBeforeDestroy(const AOutpostNpc* Npc);
@@ -483,6 +485,9 @@ private:
 	bool bLastWaveActive = false;
 	bool bHasSyncedOnce = false;
 	float AmbientDialogCooldown = 120.f;
+	bool bA2WeldingStarted = false;
+	float A2WeldingRemainingSeconds = 12.f;
+	float OverflightCooldownSeconds = 150.f;
 	int32 AmbientDialogTriggeredCount = 0;
 	int32 TotalPatrolDeaths = 0;
 	int32 TotalPatrolReplacements = 0;

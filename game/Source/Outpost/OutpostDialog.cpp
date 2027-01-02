@@ -1187,6 +1187,117 @@ void UOutpostDialogSubsystem::EndConversationCleanlyForPlayer(const FString& Pla
 		*PlayerKey, *Reason.ToString());
 }
 
+bool UOutpostDialogSubsystem::RestartDialogFromLineForPlayer(
+	const FString& PlayerKey,
+	const FString& TriggerOrLineId,
+	FName ResumeFromLineId,
+	bool bStartAfterLine)
+{
+	if (PlayerKey.IsEmpty())
+	{
+		return false;
+	}
+	const UOutpostDialogData* Data = UOutpostDialogData::Find(this);
+	if (!Data || !Data->IsLoaded())
+	{
+		return false;
+	}
+
+	TArray<const FOutpostDialogLineDef*> Lines;
+	if (!TriggerOrLineId.IsEmpty())
+	{
+		Data->FindLinesByTrigger(TriggerOrLineId, Lines);
+	}
+	if (Lines.IsEmpty() && !ResumeFromLineId.IsNone())
+	{
+		Data->FindLinesByTrigger(ResumeFromLineId.ToString(), Lines);
+	}
+	if (Lines.IsEmpty())
+	{
+		return false;
+	}
+
+	int32 StartIdx = 0;
+	if (!ResumeFromLineId.IsNone())
+	{
+		for (int32 i = 0; i < Lines.Num(); ++i)
+		{
+			if (Lines[i] && Lines[i]->Id == ResumeFromLineId)
+			{
+				StartIdx = bStartAfterLine ? (i + 1) : i;
+				break;
+			}
+		}
+		if (StartIdx >= Lines.Num())
+		{
+			// If ResumeFromLineId was already the final line and is not marked finished yet, replay that final line.
+			const FOutpostDialogLineDef* LastLine = Lines.Last();
+			if (LastLine && !HasLineFinishedForPlayer(PlayerKey, LastLine->Id))
+			{
+				StartIdx = Lines.Num() - 1;
+			}
+			else
+			{
+				return false;
+			}
+		}
+	}
+
+	FPlayerDialogChannel& Channel = PlayerChannels.FindOrAdd(PlayerKey);
+
+	// Preserve any already-queued timed world switches (e.g. horizon beacons) before resetting stalled state.
+	if (!Channel.PendingSwitches.IsEmpty())
+	{
+		TArray<FPendingSwitchCue> Due = MoveTemp(Channel.PendingSwitches);
+		Channel.PendingSwitches.Reset();
+		for (const FPendingSwitchCue& P : Due)
+		{
+			ExecuteSwitchCueNow(P.Cue, P.StepIndex);
+		}
+	}
+
+	Channel.bLogOpenPaused = false;
+	Channel.bPausedByConversation = false;
+	Channel.bAutoAdvance = true;
+	Channel.bWaitingForChoice = false;
+	Channel.bWaitingForManualAdvance = false;
+	Channel.bWaitingAutoDelay = false;
+	Channel.AutoDelayRemainingSeconds = 0.f;
+	Channel.PostFinishHoldRemainingSeconds = 0.f;
+	Channel.PendingQueue.Reset();
+	Channel.ActiveSubtitle = FOutpostDialogActiveSubtitle();
+	Channel.ActiveLineDef = FOutpostDialogLineDef();
+	Channel.bHasActiveLineDef = false;
+
+	bool bStartedAny = false;
+	int32 QueuedCount = 0;
+	for (int32 i = StartIdx; i < Lines.Num(); ++i)
+	{
+		const FOutpostDialogLineDef* Line = Lines[i];
+		if (!Line)
+		{
+			continue;
+		}
+		if (!bStartedAny)
+		{
+			StartLineForPlayer(PlayerKey, Channel, *Line, false);
+			bStartedAny = true;
+		}
+		else
+		{
+			Channel.PendingQueue.Add({ *Line, false });
+		}
+		QueuedCount++;
+	}
+
+	if (bStartedAny)
+	{
+		UE_LOG(LogTemp, Display, TEXT("outpost.Dialog [%s]: restarted '%s' from line '%s' (%d lines)"),
+			*PlayerKey, *TriggerOrLineId, *Channel.ActiveSubtitle.LineId.ToString(), QueuedCount);
+	}
+	return bStartedAny;
+}
+
 bool UOutpostDialogSubsystem::IsPlayerInSafeConversation(const FString& PlayerKey) const
 {
 	const FPlayerDialogChannel* Channel = PlayerChannels.Find(PlayerKey);

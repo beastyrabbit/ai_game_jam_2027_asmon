@@ -149,6 +149,7 @@ public:
 	/** Switches between Offline and Online save profiles, acquires the exclusive profile lock, and loads from disk. */
 	void SetActiveProfile(EOutpostProfileMode Mode);
 	EOutpostProfileMode GetActiveProfile() const { return ActiveProfileMode; }
+	bool HasLoadedAnyProfile() const { return bHasLoadedAnyProfile; }
 
 	/** Loads the given profile from disk (or initializes a clean default profile if none exists). */
 	bool LoadProfile(EOutpostProfileMode Mode);
