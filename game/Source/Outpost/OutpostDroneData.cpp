@@ -8,6 +8,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/PackageName.h"
 #include "Misc/Paths.h"
+#include "OutpostInventory.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -153,6 +154,111 @@ namespace OutpostDroneRules
 			return false;
 		}
 		return DoesUnrealAssetPackageExist(Model.FrameMeshPath);
+	}
+
+	bool IsBlueprintModelInstalled(const UOutpostDroneDatabase& Db, const FOutpostDroneBlueprintDef& Blueprint)
+	{
+		if (Db.AllowUnimportedModelsForTests() || Db.HasSimulatedInstalledModelForTests(Blueprint.Id))
+		{
+			return true;
+		}
+		return IsModelPackageAvailable(Blueprint.Model, false);
+	}
+
+	bool IsSwapPartModelAvailable(
+		const UOutpostDroneDatabase& Db,
+		const FOutpostDroneBlueprintDef& Blueprint,
+		FName SlotId,
+		FName PartId)
+	{
+		const FOutpostDroneSwapSlotDef* Slot = Blueprint.FindSwapSlot(SlotId);
+		if (!Slot || !Slot->AllowedPartIds.Contains(PartId))
+		{
+			return false;
+		}
+		if (Db.HasSimulatedInstalledPartModelForTests(Blueprint.Id, PartId))
+		{
+			return true;
+		}
+
+		FString VariantPath;
+		if (const FString* BpVarPath = Blueprint.Model.VariantMeshPaths.Find(PartId); BpVarPath && !BpVarPath->IsEmpty())
+		{
+			VariantPath = *BpVarPath;
+		}
+		else if (const FOutpostDronePartDef* PartDef = Db.FindPart(PartId); PartDef && !PartDef->MeshAssetPath.IsEmpty())
+		{
+			VariantPath = PartDef->MeshAssetPath;
+		}
+
+		if (!VariantPath.IsEmpty())
+		{
+			if (Db.AllowUnimportedModelsForTests() || Db.HasSimulatedInstalledModelForTests(Blueprint.Id))
+			{
+				return true;
+			}
+			return DoesUnrealAssetPackageExist(VariantPath);
+		}
+
+		// Default part without a separate variant mesh belongs to the blueprint's base Frame model.
+		if (PartId == Slot->DefaultPartId)
+		{
+			return IsBlueprintModelInstalled(Db, Blueprint);
+		}
+
+		// Alternate swap parts without an installed 3D mesh are strictly unavailable in live play.
+		return Db.AllowUnmodeledSwapPartsForTests();
+	}
+
+	TArray<FName> GetAvailableSwapPartsForSlot(
+		const UOutpostDroneDatabase& Db,
+		const FOutpostDroneBlueprintDef& Blueprint,
+		FName SlotId,
+		bool bIncludeMissingModels)
+	{
+		TArray<FName> Out;
+		const FOutpostDroneSwapSlotDef* Slot = Blueprint.FindSwapSlot(SlotId);
+		if (!Slot)
+		{
+			return Out;
+		}
+		for (FName PartId : Slot->AllowedPartIds)
+		{
+			if (bIncludeMissingModels || IsSwapPartModelAvailable(Db, Blueprint, SlotId, PartId))
+			{
+				Out.Add(PartId);
+			}
+		}
+		return Out;
+	}
+
+	int32 SyncStoryBlueprintUnlocks(
+		UOutpostInventoryComponent& Inventory,
+		bool bPorterDefeated,
+		bool bGreatWaveCompleted)
+	{
+		int32 NewlyUnlocked = 0;
+		auto UnlockOnce = [&Inventory, &NewlyUnlocked](FName PlanId)
+		{
+			if (!Inventory.HasUnlockedDroneBlueprint(PlanId) && Inventory.ServerUnlockDroneBlueprint(PlanId))
+			{
+				NewlyUnlocked++;
+			}
+		};
+
+		// Mote (D01) is always available at Bodkin's workbench from the beginning.
+		UnlockOnce(FName(TEXT("D01")));
+		// Gleaner (D14) drops guaranteed from The Porter (and catches up late-joiners who are past Porter).
+		if (bPorterDefeated)
+		{
+			UnlockOnce(FName(TEXT("D14")));
+		}
+		// Watchbill (D12) unlocks after the Great Wave H7 (and catches up late-joiners who are past H7).
+		if (bGreatWaveCompleted)
+		{
+			UnlockOnce(FName(TEXT("D12")));
+		}
+		return NewlyUnlocked;
 	}
 
 	FOutpostDroneValidationResult ValidateConfiguration(
@@ -397,12 +503,29 @@ namespace OutpostDroneRules
 			}
 		}
 
-		if (bRequireModelInstalled && !IsModelPackageAvailable(Bp->Model, bAllowUnimportedModelsForTests))
+		if (bRequireModelInstalled)
 		{
-			Res.Error = EOutpostDroneValidationError::ModelNotAvailable;
-			Res.ReasonEn = TEXT("3D model not installed yet — cannot build without model.");
-			Res.ReasonDe = TEXT("3D-Modell fehlt noch — ohne Modell nicht baubar.");
-			return Res;
+			const bool bBlueprintOk = bAllowUnimportedModelsForTests || IsBlueprintModelInstalled(Db, *Bp);
+			if (!bBlueprintOk)
+			{
+				Res.Error = EOutpostDroneValidationError::ModelNotAvailable;
+				Res.ReasonEn = TEXT("Blueprint is currently unavailable.");
+				Res.ReasonDe = TEXT("Bauplan ist derzeit nicht verfügbar.");
+				return Res;
+			}
+			for (const FOutpostDroneSwapSlotDef& SlotDef : Bp->SwapSlots)
+			{
+				const FName PartId = ChosenBySlot[SlotDef.SlotId];
+				if (!IsSwapPartModelAvailable(Db, *Bp, SlotDef.SlotId, PartId))
+				{
+					Res.Error = EOutpostDroneValidationError::ModelNotAvailable;
+					Res.OffendingSlotId = SlotDef.SlotId;
+					Res.OffendingPartId = PartId;
+					Res.ReasonEn = TEXT("Selected part variant is not available.");
+					Res.ReasonDe = TEXT("Gewählte Teile-Variante ist nicht verfügbar.");
+					return Res;
+				}
+			}
 		}
 
 		Res.bValid = true;
@@ -668,6 +791,8 @@ bool UOutpostDroneDatabase::LoadFromFile(const FString& FilePath, FString* OutEr
 		if (Obj.TryGetNumberField(TEXT("cooldownSeconds"), CooldownD)) { Bp.CooldownSeconds = static_cast<float>(CooldownD); }
 		FString UnlockStr;
 		if (Obj.TryGetStringField(TEXT("unlockSource"), UnlockStr)) { Bp.UnlockSource = FName(*UnlockStr); }
+		Obj.TryGetStringField(TEXT("unlockHintEn"), Bp.UnlockHintEn);
+		Obj.TryGetStringField(TEXT("unlockHintDe"), Bp.UnlockHintDe);
 
 		const TArray<TSharedPtr<FJsonValue>>* AnchorsArr = nullptr;
 		if (Obj.TryGetArrayField(TEXT("driveAnchorsCm"), AnchorsArr) && AnchorsArr)
@@ -778,6 +903,19 @@ bool UOutpostDroneDatabase::LoadFromFile(const FString& FilePath, FString* OutEr
 					if (Pair.Value.IsValid() && Pair.Value->TryGetString(PathStr) && !PathStr.IsEmpty())
 					{
 						Bp.Model.PartMeshPaths.Add(FName(*Pair.Key), PathStr);
+					}
+				}
+			}
+
+			const TSharedPtr<FJsonObject>* VarMeshesObj = nullptr;
+			if (MObj.TryGetObjectField(TEXT("variantMeshPaths"), VarMeshesObj) && VarMeshesObj && VarMeshesObj->IsValid())
+			{
+				for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : (*VarMeshesObj)->Values)
+				{
+					FString PathStr;
+					if (Pair.Value.IsValid() && Pair.Value->TryGetString(PathStr) && !PathStr.IsEmpty())
+					{
+						Bp.Model.VariantMeshPaths.Add(FName(*Pair.Key), PathStr);
 					}
 				}
 			}

@@ -104,11 +104,19 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerSetConversationProtected(bool bProtected);
 
+	/** Authoritative server-to-client RPC: opens the drone workbench ONLY when no quest, conversation or ammo crate took priority on E. */
+	UFUNCTION(Client, Reliable)
+	void ClientOpenDroneWorkbench();
+
 	/** Direct server-side helper callable by tests without needing a live net connection. */
 	bool ExecuteInteractOnServer();
 
+	/** Test helper: true when the last ExecuteInteractOnServer() fell through to opening the drone workbench. */
+	bool WasDroneWorkbenchOpenRequestedForTest() const { return bWorkbenchOpenedLastInteractForTest; }
+
 private:
 	bool bDirectInputBindingEnabled = false;
+	bool bWorkbenchOpenedLastInteractForTest = false;
 	FDelegateHandle UseActionHandle;
 };
 

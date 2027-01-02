@@ -7,6 +7,7 @@
 #include "OutpostCharacter.h"
 #include "OutpostDialog.h"
 #include "OutpostDroneBench.h"
+#include "OutpostDroneData.h"
 #include "OutpostInputRouter.h"
 #include "OutpostQuest.h"
 
@@ -104,39 +105,12 @@ void UOutpostQuestControllerComponent::RequestInteract()
 	}
 	if (GetOwnerRole() == ROLE_Authority)
 	{
-		if (!ExecuteInteractOnServer())
-		{
-			if (const APlayerController* PC = Cast<APlayerController>(GetOwner()); PC && PC->IsLocalController())
-			{
-				if (const AOutpostCharacter* Pawn = Cast<AOutpostCharacter>(PC->GetPawn()); Pawn && Pawn->IsAlive())
-				{
-					if (OutpostDroneBenchRules::IsNearDroneWorkbench(GetWorld(), Pawn->GetActorLocation()))
-					{
-						if (UOutpostDroneBenchSubsystem* BenchUi = UOutpostDroneBenchSubsystem::Get(this))
-						{
-							BenchUi->OpenBench();
-						}
-					}
-				}
-			}
-		}
+		ExecuteInteractOnServer();
 	}
 	else
 	{
-		if (const APlayerController* PC = Cast<APlayerController>(GetOwner()); PC && PC->IsLocalController())
-		{
-			if (const AOutpostCharacter* Pawn = Cast<AOutpostCharacter>(PC->GetPawn()); Pawn && Pawn->IsAlive())
-			{
-				if (OutpostDroneBenchRules::IsNearDroneWorkbench(GetWorld(), Pawn->GetActorLocation()))
-				{
-					if (UOutpostDroneBenchSubsystem* BenchUi = UOutpostDroneBenchSubsystem::Get(this))
-					{
-						BenchUi->OpenBench();
-						return;
-					}
-				}
-			}
-		}
+		// Never open the drone workbench locally before the server evaluates quests & conversations:
+		// quests and conversations always take priority identically in solo and multiplayer.
 		ServerRequestInteract();
 	}
 }
@@ -348,8 +322,17 @@ void UOutpostQuestControllerComponent::ServerSetConversationProtected_Implementa
 	Pawn->SetConversationProtected(bAllowed);
 }
 
+void UOutpostQuestControllerComponent::ClientOpenDroneWorkbench_Implementation()
+{
+	if (UOutpostDroneBenchSubsystem* BenchUi = UOutpostDroneBenchSubsystem::Get(this))
+	{
+		BenchUi->OpenBench();
+	}
+}
+
 bool UOutpostQuestControllerComponent::ExecuteInteractOnServer()
 {
+	bWorkbenchOpenedLastInteractForTest = false;
 	if (GetOwnerRole() != ROLE_Authority)
 	{
 		return false;
@@ -365,18 +348,42 @@ bool UOutpostQuestControllerComponent::ExecuteInteractOnServer()
 	{
 		return false;
 	}
+	// Conversations always take priority over the drone workbench.
+	const FString PlayerKey = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
+	if (const UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(this))
+	{
+		if (DialogSys->IsPlayerInSafeConversation(PlayerKey))
+		{
+			return false;
+		}
+	}
 	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this);
 	if (!QuestSys)
 	{
 		return false;
 	}
-	// Server validates actual pawn position against the active objective radius; clients cannot spoof coordinates.
+	// 1. Server validates actual pawn position against active quest/talk objectives first (identical in solo and co-op).
 	if (QuestSys->NotifyPlayerInteract(Pawn, NAME_None))
 	{
 		return true;
 	}
-	// Fallback on shared Use (E) key: interact with a nearby boss arena ammo supply crate on the server.
-	return UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(GetWorld(), Pawn);
+	// 2. Fallback on shared Use (E) key: interact with a nearby boss arena ammo supply crate on the server.
+	if (UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(GetWorld(), Pawn))
+	{
+		return true;
+	}
+	// 3. Final fallback: open the drone workbench near Bodkin ONLY if at least one drone model exists in the game.
+	if (OutpostDroneBenchRules::IsNearDroneWorkbench(GetWorld(), Pawn->GetActorLocation()))
+	{
+		const UOutpostDroneDatabase* DroneDb = UOutpostDroneDatabase::Find(this);
+		if (DroneDb && OutpostDroneBenchRules::IsWorkbenchAvailableInGame(*DroneDb, OutpostDroneBenchRules::ShouldShowFullDevCatalog()))
+		{
+			bWorkbenchOpenedLastInteractForTest = true;
+			ClientOpenDroneWorkbench();
+			return true;
+		}
+	}
+	return false;
 }
 
 AOutpostPlayerController::AOutpostPlayerController()

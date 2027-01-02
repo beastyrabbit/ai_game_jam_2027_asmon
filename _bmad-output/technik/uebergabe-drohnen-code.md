@@ -1,6 +1,6 @@
 # Übergabe Auftrag D1: Eigene Drohnen (`jam/drohnen-code`)
 
-Stand: **2. Januar 2027**, Branch `jam/drohnen-code` (Basis `origin/jam/spiel` `0b494ba2`). Statisch geprüft (Klammer-Lexer, Enums/Typen, JSON, Includes, `gitleaks`: 0 Funde), **noch nicht auf dem Bau-PC kompiliert oder im Editor/Spiel gelaufen**.
+Stand: **2. Januar 2027**, Branch `jam/drohnen-code` (eingearbeiteter Stand `origin/jam/spiel` `827ac658`). Statisch geprüft (Klammer-Lexer, Enums/Typen, JSON, Includes, Clang/UE-5.8-Fallenprüfung, `gitleaks`: 0 Funde), **noch nicht auf dem Bau-PC kompiliert oder im Editor/Spiel gelaufen**.
 
 ---
 
@@ -12,7 +12,8 @@ Stand: **2. Januar 2027**, Branch `jam/drohnen-code` (Basis `origin/jam/spiel` `
 - **`OutpostRescue.*`:** Unverändert genutzt für `IsDowned()` / Tod & Aufstehen; Begleiterdrohne bleibt strikt getrennt von `AOutpostRescueDrone` und trägt `OutpostEnemyRules::RescueDroneTag`.
 - **`OutpostAmbientDrones.*`:** Unverändert (Kulissenverkehr bleibt getrennt; `drones.json` referenziert dieselben `/Game/Drones/...`-Pfade aus `import_manifest.json`).
 - **`OutpostHud.h/.cpp`:** Kleiner Anschluss im bestehenden Geräteplatz (`G`) von „Linie“ (`gadget_drone`-Vektoricon, Weiterleitung von `TriggerDevice()` an `UOutpostCompanionDroneSubsystem`).
-- **`OutpostMenu.h/.cpp`, `OutpostInputRouter.h/.cpp`, `OutpostQuestController.cpp`:** Fokus-Schicht `EOutpostUiLayer::DroneBench` (Esc-Kette, Eingabesperre/Reset) und `E`-Zugriff bei Bodkin (`bodkin` in `npcs.json`).
+- **`OutpostMenu.h/.cpp`, `OutpostInputRouter.h/.cpp`, `OutpostQuestController.h/.cpp`:** Fokus-Schicht `EOutpostUiLayer::DroneBench` (Esc-Kette, Eingabesperre/Reset) und serverseitig priorisierter `E`-Zugriff bei Bodkin (`ClientOpenDroneWorkbench` erst nach Leiter, Gespräch, Questziel und Boss-Munitionskiste — identisch allein und im Koop).
+- **`OutpostQuest.cpp` & `OutpostEnemy.cpp`:** Garantierte Freischaltung von `D14` (Gleaner) beim Tod von The Porter sowie Nachzügler-/Fortschritts-Sync in `SyncCharacterQuestBuffs()` (`D01` Mote ab Start, `D14` Gleaner ab Porter/`Vorposten`, `D12` Watchbill ab Großer Welle `H7`/`Fertig`, jeweils streng einmalig je Spieler).
 - **`OutpostCharacterAnim.*`, `OutpostTraffic.*`, Waffenlogik in `OutpostCharacter.*`, `OutpostScene.*`:** **Unberührt.**
 
 ### Neue eigene Dateien
@@ -34,24 +35,20 @@ Stand: **2. Januar 2027**, Branch `jam/drohnen-code` (Basis `origin/jam/spiel` `
 | **D14 Gleaner** | **fertig (statisch geprüft)** | Sammelt serverseitig periodisch **ausschließlich eigene** nahe `FOutpostPersonalLootDrop`-Einträge (`Drop.OwnerPlayerId == OwnerPlayerId`) über `ServerClaimPersonalLootByDrone`, niemals fremde Beute und nie im besiegten Zustand. 0 echte Lichter. |
 | **D12 Watchbill** | **fertig (statisch geprüft)** | Greift serverseitig **ausschließlich** lebende, wache, verwundbare Gegner an, denen der Besitzer selbst bereits Schaden zugefügt hat (`Enemy->HasDamageContributionFrom(OwnerChar)`) und bei freier Sichtlinie (`ECC_Visibility`). Spielt 3D-Begleiter-Schussklang (`EOutpostShotSourceKind::Companion`) + Tracer; 0 echte Lichter. |
 | **Gemeinsame Regeln** | **fertig (statisch geprüft)** | Genau 1 aktiver Begleiter im `EOutpostEquipSlot::Device`-Platz, Server entscheidet, Schulterflug außerhalb Kamera/Visier (`ComputeShoulderHoverLocation` + `IsOutsideAimSightline`), 0 Kollision/Kugelfang, Parken bei Tod getrennt von `AOutpostRescueDrone`, Pause gilt über Gerätewechsel weiter, Speichern/Laden über `UOutpostInventoryComponent`-Snapshot (`drone` + `dronePlans`). |
-| **Werkbank-Fenster (`OutpostDroneBench.*`)** | **fertig (statisch geprüft)** | Im Stil des freigegebenen Waffenumbaus: 30-Bauplan-Liste (Alle/Freigeschaltet/Baubar), dreh- und zoombare Vorschau (On-Demand-3D-Capture bei vorhandenem Modell, sonst schlichtes Vektor-Schema ohne gesperrte Bilder), 2–4 Tauschplätze mit Vor-/Nachteil und Live-Sperrgrund, Bauen **streng gesperrt ohne installiertes 3D-Modell** (`DroneModelMissing`, nie Platzhalter). |
+| **Werkbank-Fenster (`OutpostDroneBench.*`)** | **fertig (statisch geprüft)** | Im Stil des freigegebenen Waffenumbaus: Im fertigen Spiel erscheinen **ausschließlich** Baupläne und Tauschteile mit vorhandenem 3D-Modell (kein `"NO 3D"`, kein `"LOCK"`, kein `"All (30)"`, keine Hinweise auf fehlende Modelle). Nicht freigeschaltete Pläne mit Modell zeigen ihren Fundort (`unlockHintEn`/`De`). Fehlt jedes Modell, erscheint die Werkbank gar nicht. Vollständige 30er-Liste nur außerhalb von Shipping (`outpost.DroneBenchShowAll 1`). |
 
 ---
 
-## 3. Offene Vorschläge zu Preisen und Beute (bis Berufe landen)
+## 3. Preise und Freischaltungen (von Main abgenommen)
 
-Die Originalzutaten aus `spieldetails/drohnen.md` sind vollständig in `drones.json` unter `originalIngredients` hinterlegt. Solange Bergbau, Analyse und Engineering noch nicht im Spiel sind, verwendet `provisionalCost` ausschließlich vorhandene `items.json`-Materialien (aus dem Schredder und Vorräten):
+Die Originalzutaten aus `spieldetails/drohnen.md` sind vollständig in `drones.json` unter `originalIngredients` hinterlegt. Die vorläufigen Kosten (`provisionalCost`) aus bestehenden Schrott-/Vorratsteilen wurden von Main abgenommen; die Freischaltungen der drei Start-Begleiter sind fest umgesetzt:
 
-| Bauplan | Vorschlag vorläufiger Preis (`provisionalCost`) | Vorschlag Bauplan-Freischaltung (`unlockSource`) |
+| Bauplan | Vorläufiger Preis (`provisionalCost`) | Freischaltung (umgesetzt inkl. Nachzügler-Sync) |
 | --- | --- | --- |
-| **D01 Mote** | 2× `eisen`, 2× `kupfer` | Standard-Startbauplan bei Bodkin (`defaultUnlockedBlueprints: ["D01"]`) |
-| **D14 Gleaner** | 4× `eisen`, 4× `kupfer` | Nebenquest am Vorposten oder Beute von Gegnern ab Stufe 4 (`ServerUnlockDroneBlueprint("D14")`) |
-| **D12 Watchbill** | 6× `eisen`, 5× `kupfer`, 2× `munition` | Nach der Großen Welle (`H7`) oder als Boss-Beute (`ServerUnlockDroneBlueprint("D12")`) |
-| **Übrige D02–D30** | Gestaffelt 2–14× `eisen`, 2–12× `kupfer` (+ 1–2× `verband`/`munition` bei Versorgern) | Über Bodkin (D02–D03), Quests (D06–D07, D10, D15) und Beute (Rest); erst baubar, sobald Modell + Verhalten vorliegen |
-
-**Offen zur Entscheidung durch Main/User:**
-- Sollen `D14 Gleaner` und `D12 Watchbill` schon direkt über eine feste Quest-Belohnung in `quests.json` (z. B. nach H2b bzw. H7) freigeschaltet werden, oder über dropbare Bauplan-Beute in `OutpostEnemy`?
-- Sind die vorläufigen Schrottpreise (`eisen`/`kupfer`) für die Jam-Spielzeit (~15–30 min) niedrig genug, damit ein Spieler Mote nach ~2–3 geschredderten grauen Teilen bauen kann?
+| **D01 Mote** | 2× `eisen`, 2× `kupfer` | Von Anfang an bei Bodkin freigeschaltet (`defaultUnlockedBlueprints: ["D01"]`) |
+| **D14 Gleaner** | 4× `eisen`, 4× `kupfer` | Garantierter Drop von **The Porter** (`OutpostEnemy.cpp`) + automatischer einmaliger Nachzügler-Abgleich in `OutpostQuest.cpp` (ab Porter/`Vorposten`) |
+| **D12 Watchbill** | 6× `eisen`, 5× `kupfer`, 2× `munition` | Freigeschaltet nach der **Großen Welle (H7)** + automatischer einmaliger Nachzügler-Abgleich in `OutpostQuest.cpp` (`World.H7.WaveDefeated` / `h7_great_wave` / `Fertig`) |
+| **Übrige D02–D30** | Gestaffelt 2–14× `eisen`, 2–12× `kupfer` (+ 1–2× `verband`/`munition` bei Versorgern) | Erst im fertigen Spiel sichtbar und baubar, sobald Modell + Freischaltung vorliegen |
 
 ---
 
@@ -73,20 +70,31 @@ Im fertigen Spiel gilt strikt: **ohne importiertes 3D-Modell-Paket unter `/Game/
 
 ## 5. Automatisierte Tests
 
-**6 neue Automation-Tests** in `game/Source/Outpost/Tests/OutpostDroneTests.cpp` (Gesamtzahl eindeutiger Automation-Tests im Projekt: **174**):
+**8 neue Automation-Tests** in `game/Source/Outpost/Tests/OutpostDroneTests.cpp` (Gesamtzahl eindeutiger Automation-Tests im Projekt: **176**):
 
 1. `Outpost.Drones.DataAndCombinationRules` — 30 Baupläne, 100 Teile (inkl. `R01`–`R10`-Antriebe), alle 30 Standardkombinationen valid, Build-Code Roundtrip, alle Sperrgründe (fester Rumpf `K`, Flügel auf Rotorplan, Schubdüse auf Flügelplan, Größenklasse, falsche Reihe, unzulässiges Teil, leerer Pflichtplatz, fehlendes 3D-Modell sperrt `RequestCraftDrone`).
 2. `Outpost.Drones.DeviceSlotCraftingAndSaveLoad` — genau 1 Geräteplatz (`EOutpostEquipSlot::Device`), Materialverbrauch, automatisches Anlegen, Wechsel Mote → Gleaner → Laterne, anhaltende Abklingzeit beim Wechsel, Speichern & Neuladen (`SaveToProfile` / `LoadFromProfile` erhält Baupläne + `DroneBuildCode`), HUD-Anzeige (`gadget_drone`).
 3. `Outpost.Drones.PeerVisibilityLightSightlineAndDeathParking` — Mitspieler-Replikation (`ApplyReplicatedStateForPeerTest`), max. 1 echtes Licht (Mote = 1, Watchbill = 0), Schulterflug außerhalb Kamera/Visier (Hüfte & Zielen, klein & groß), Tod -> Parken & Licht aus, Rettungsdrohne bleibt getrennt, Aufstehen -> Weiterflug & Licht an.
 4. `Outpost.Drones.GleanerPersonalLootOwnership` — Gleaner sammelt nur eigene nahe Beute, lässt ferne eigene Beute und **fremde Beute** eines Mitspielers unangetastet (auch direkter Fremdzugriff wird mit `LootNotOwnedByPlayer` abgewiesen).
 5. `Outpost.Drones.WatchbillEngagedTargetOnly` — Watchbill feuert 0 Schüsse auf unbeteiligte Gegner und 0 Schüsse auf Gegner, die nur ein anderer Spieler bekämpft; feuert erst und ausschließlich auf den vom Besitzer bereits bekämpften Gegner und stoppt sofort beim Tod des Besitzers.
-6. `Outpost.Drones.WorkbenchUiConfigAndReadiness` — striktes Laden von `drone_bench_ui.json` (0 unbekannte Felder, 0 Nullwerte, kein LFS-Zeiger, keine gesperrten Bilder), Filter Alle/Freigeschaltet/Baubar, Teiletausch, Orbit/Zoom, Modell-Sperre.
+6. `Outpost.Drones.WorkbenchUiConfigAndReadiness` — striktes Laden von `drone_bench_ui.json` (0 unbekannte Felder, 0 Nullwerte, kein LFS-Zeiger, keine gesperrten Bilder, kein `"All (30)"`/`"NO 3D"`/`"3D-Modell"`), 0 Modelle -> Werkbank erscheint gar nicht, Teilbestand -> nur Pläne & Tauschteile mit Modell sichtbar/wählbar/baubar, gesperrte Pläne mit Modell zeigen Fundort.
+7. `Outpost.Drones.InteractPriorityQuestsAndCoop` — serverautoritative `E`-Priorität bei Bodkin (allein & im Koop identisch): aktives Questziel gewinnt vor Werkbank; erst ohne Quest/Gespräch öffnet `ClientOpenDroneWorkbench`; bei 0 Modellen öffnet sie gar nicht.
+8. `Outpost.Drones.StoryUnlocksPorterH7AndLateJoin` — Mote ab Start, Gleaner garantiert einmalig bei Porter-Tod, Watchbill nach Großer Welle H7 (`Fertig`), sowie einmaliger Nachzügler-Abgleich ohne Duplikate.
 
 Zusätzlich scannen `Outpost.JamRules.NoForbiddenDemoWording` jetzt auch `Data/drones.json` und `Data/drone_bench_ui.json`.
 
 ---
 
-## 6. Was erst der echte Bau auf dem Bau-PC zeigen kann
+## 6. Nachbesserung (über `origin/jam/spiel` `827ac658`)
+
+- `origin/jam/spiel` `827ac658` (5 Clang/UE-5.8-Probebau-Korrekturen) eingearbeitet und eigenen Code geprüft (`::IsValid(Ptr.Get())` statt `IsValid(TObjectPtr)`, keine `*_Implementation` im Header, kein `OutpostPlayerState.h`, keine verschachtelten `/*` in Blockkommentaren, keine unerreichbaren `++It`-Schleifen).
+- Koop-Interaktionsfehler in `OutpostQuestController.cpp` behoben: kein vorgezogenes lokales Werkbank-Öffnen auf dem Client mehr; Server prüft Leiter -> Gespräch -> Quest -> Boss-Munitionskiste -> Werkbank (`ClientOpenDroneWorkbench`).
+- Shipping-/Live-Filterung für Baupläne und Tauschteile umgesetzt: nur Inhalte mit vorhandenem 3D-Modell erscheinen; 0 Modelle -> Werkbank bleibt vollständig verborgen; vollständiger 30er-Katalog nur außerhalb von Shipping (`outpost.DroneBenchShowAll 1`).
+- Story-Freischaltungen (Mote ab Start, Gleaner von The Porter, Watchbill nach H7) inklusive einmaliger Nachzügler-Vergabe umgesetzt und getestet.
+
+---
+
+## 7. Was erst der echte Bau auf dem Bau-PC zeigen kann
 
 1. **UBT / UHT / MSVC-Kompilierung (Unity & Non-Unity):** Erstes echtes Übersetzen der neuen USTRUCT/UCLASS/RPC-Deklarationen (`OutpostDroneData.*`, `OutpostCompanionDrone.*`, `OutpostDroneBench.*`, `ServerCraftDrone`, `AOutpostCompanionDrone`) und Durchlauf von `Automation RunTests Outpost.Drones`.
 2. **Importierte Drohnen-Meshes & Leader-Pose:** Echter Sichtabgleich von `SK_MT_Frame_LOD0` + 4 Folgeteilen (`Mote`) und `SK_WB_Frame_LOD0` + 4 Folgeteilen + echter `SK_Patience` am `payload`-Socket (`Watchbill`) inkl. Animationen `AS_*_Hover`/`Land`, Maßstab und `M_I6`-Materialien.

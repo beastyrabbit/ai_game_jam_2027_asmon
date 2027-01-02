@@ -3101,8 +3101,16 @@
         "skyMeshPath": "/Game/Drones/Mote/SM_MT_Sky.SM_MT_Sky",
         "lightSocketBone": "tool",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {
+          "F01": "/Game/Drones/Mote/Parts/SK_MT_Face_LOD0.SK_MT_Face_LOD0",
+          "A01": "/Game/Drones/Mote/Parts/SK_MT_Antenna_LOD0.SK_MT_Antenna_LOD0",
+          "R05": "/Game/Drones/Mote/Parts/SK_MT_Drive_LOD0.SK_MT_Drive_LOD0",
+          "G01": "/Game/Drones/Mote/Parts/SK_MT_Tool_LOD0.SK_MT_Tool_LOD0"
+        }
+      },
+      "unlockHintEn": "Available at Bodkin's bench",
+      "unlockHintDe": "Ab Beginn an Bodkins Werkbank"
     },
     {
       "id": "D02",
@@ -3208,8 +3216,16 @@
         "skyMeshPath": "/Game/Drones/Telltale/SM_TT_Sky.SM_TT_Sky",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {
+          "F02": "/Game/Drones/Telltale/Parts/SK_TT_Face_LOD0.SK_TT_Face_LOD0",
+          "A02": "/Game/Drones/Telltale/Parts/SK_TT_Antenna_LOD0.SK_TT_Antenna_LOD0",
+          "R08": "/Game/Drones/Telltale/Parts/SK_TT_Drive_LOD0.SK_TT_Drive_LOD0",
+          "G02": "/Game/Drones/Telltale/Parts/SK_TT_Tool_LOD0.SK_TT_Tool_LOD0"
+        }
+      },
+      "unlockHintEn": "Available from Bodkin",
+      "unlockHintDe": "Bei Bodkin erhältlich"
     },
     {
       "id": "D03",
@@ -3309,8 +3325,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Available from Bodkin",
+      "unlockHintDe": "Bei Bodkin erhältlich"
     },
     {
       "id": "D04",
@@ -3418,8 +3437,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D05",
@@ -3527,8 +3549,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D06",
@@ -3628,8 +3653,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D07",
@@ -3752,8 +3780,15 @@
         "skyMeshPath": "/Game/Drones/Sextant/SM_SX_Sky.SM_SX_Sky",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {
+          "F04": "/Game/Drones/Sextant/Parts/SK_SX_Face_LOD0.SK_SX_Face_LOD0",
+          "A04": "/Game/Drones/Sextant/Parts/SK_SX_Antenna_LOD0.SK_SX_Antenna_LOD0",
+          "R02": "/Game/Drones/Sextant/Parts/SK_SX_Drive_LOD0.SK_SX_Drive_LOD0"
+        }
+      },
+      "unlockHintEn": "Survey quest reward",
+      "unlockHintDe": "Belohnung einer Analyse-Aufgabe"
     },
     {
       "id": "D08",
@@ -3857,8 +3892,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D09",
@@ -3962,8 +4000,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D10",
@@ -4079,8 +4120,15 @@
         "skyMeshPath": "/Game/Drones/Skim/SM_SKM_Sky.SM_SKM_Sky",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {
+          "F03": "/Game/Drones/Skim/Parts/SK_SKM_Face_LOD0.SK_SKM_Face_LOD0",
+          "T02": "/Game/Drones/Skim/Parts/SK_SKM_Wing_LOD0.SK_SKM_Wing_LOD0",
+          "R03": "/Game/Drones/Skim/Parts/SK_SKM_Drive_LOD0.SK_SKM_Drive_LOD0"
+        }
+      },
+      "unlockHintEn": "Outpost quest reward",
+      "unlockHintDe": "Belohnung einer Außenposten-Aufgabe"
     },
     {
       "id": "D11",
@@ -4192,8 +4240,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D12",
@@ -4251,7 +4302,7 @@
       "hasRealLight": false,
       "maxRealLights": 0,
       "cooldownSeconds": 25.0,
-      "unlockSource": "quest_h7_or_boss",
+      "unlockSource": "quest_h7_great_wave",
       "swapSlots": [
         {
           "slotId": "nose",
@@ -4337,8 +4388,16 @@
         "skyMeshPath": "/Game/Drones/Watchbill/SM_WB_Sky.SM_WB_Sky",
         "lightSocketBone": "",
         "muzzleSocketBone": "payload",
-        "weaponMeshPath": "/Game/Weapons/Patience/SK_Patience.SK_Patience"
-      }
+        "weaponMeshPath": "/Game/Weapons/Patience/SK_Patience.SK_Patience",
+        "variantMeshPaths": {
+          "F06": "/Game/Drones/Watchbill/Parts/SK_WB_Face_LOD0.SK_WB_Face_LOD0",
+          "A06": "/Game/Drones/Watchbill/Parts/SK_WB_Antenna_LOD0.SK_WB_Antenna_LOD0",
+          "R01": "/Game/Drones/Watchbill/Parts/SK_WB_Drive_LOD0.SK_WB_Drive_LOD0",
+          "W01": "/Game/Weapons/Patience/SK_Patience.SK_Patience"
+        }
+      },
+      "unlockHintEn": "Unlocked after the Great Wave (H7)",
+      "unlockHintDe": "Nach der Großen Welle (H7)"
     },
     {
       "id": "D13",
@@ -4438,8 +4497,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D14",
@@ -4481,7 +4543,7 @@
       "hasRealLight": false,
       "maxRealLights": 0,
       "cooldownSeconds": 20.0,
-      "unlockSource": "quest_or_loot",
+      "unlockSource": "boss_porter",
       "swapSlots": [
         {
           "slotId": "nose",
@@ -4543,8 +4605,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Dropped by The Porter",
+      "unlockHintDe": "Garantierte Beute von The Porter"
     },
     {
       "id": "D15",
@@ -4677,8 +4742,16 @@
         "skyMeshPath": "/Game/Drones/Towline/SM_TW_Sky.SM_TW_Sky",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {
+          "F02": "/Game/Drones/Towline/Parts/SK_TW_Face_LOD0.SK_TW_Face_LOD0",
+          "A02": "/Game/Drones/Towline/Parts/SK_TW_Antenna_LOD0.SK_TW_Antenna_LOD0",
+          "R04": "/Game/Drones/Towline/Parts/SK_TW_Drive_LOD0.SK_TW_Drive_LOD0",
+          "L05": "/Game/Drones/Towline/Parts/SK_TW_Cargo_LOD0.SK_TW_Cargo_LOD0"
+        }
+      },
+      "unlockHintEn": "Outpost transport reward",
+      "unlockHintDe": "Belohnung einer Vorposten-Aufgabe"
     },
     {
       "id": "D16",
@@ -4782,8 +4855,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D17",
@@ -4895,8 +4971,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D18",
@@ -5016,8 +5095,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D19",
@@ -5129,8 +5211,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D20",
@@ -5238,8 +5323,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D21",
@@ -5359,8 +5447,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D22",
@@ -5476,8 +5567,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D23",
@@ -5593,8 +5687,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D24",
@@ -5714,8 +5811,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D25",
@@ -5839,8 +5939,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D26",
@@ -5944,8 +6047,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D27",
@@ -6057,8 +6163,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D28",
@@ -6170,8 +6279,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D29",
@@ -6283,8 +6395,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     },
     {
       "id": "D30",
@@ -6388,8 +6503,11 @@
         "skyMeshPath": "",
         "lightSocketBone": "",
         "muzzleSocketBone": "",
-        "weaponMeshPath": ""
-      }
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
     }
   ]
 }

@@ -103,6 +103,12 @@ namespace
 		Indices.Add(Base + 0); Indices.Add(Base + 2); Indices.Add(Base + 3);
 	}
 
+#if !UE_BUILD_SHIPPING
+	static TAutoConsoleVariable<int32> CVarDroneBenchShowAll(
+		TEXT("outpost.DroneBenchShowAll"),
+		0,
+		TEXT("Non-shipping dev toggle: show all 30 drone blueprints and unmodeled parts in the workbench."));
+
 	FAutoConsoleCommandWithWorld GOutpostDroneBenchCmd(
 		TEXT("outpost.DroneBench"),
 		TEXT("Toggles the Drone Workbench window."),
@@ -113,10 +119,39 @@ namespace
 				Sub->ToggleBench();
 			}
 		}));
+#endif
 }
 
 namespace OutpostDroneBenchRules
 {
+	bool ShouldShowFullDevCatalog()
+	{
+#if UE_BUILD_SHIPPING
+		return false;
+#else
+		return CVarDroneBenchShowAll.GetValueOnGameThread() != 0;
+#endif
+	}
+
+	bool IsWorkbenchAvailableInGame(const UOutpostDroneDatabase& DroneDb, bool bIncludeMissingModels)
+	{
+		if (!DroneDb.IsLoaded())
+		{
+			return false;
+		}
+		if (bIncludeMissingModels)
+		{
+			return DroneDb.BlueprintCount() > 0;
+		}
+		for (const FOutpostDroneBlueprintDef& Bp : DroneDb.Blueprints())
+		{
+			if (OutpostDroneRules::IsBlueprintModelInstalled(DroneDb, Bp))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
 	bool LoadConfigFromFile(const FString& FilePath, FOutpostDroneBenchUiConfig& OutConfig, FString* OutError)
 	{
 		FString JsonText;
@@ -200,7 +235,18 @@ namespace OutpostDroneBenchRules
 		R.Validation = OutpostDroneRules::ValidateConfiguration(
 			DroneDb, PlanId, Selections, false, DroneDb.AllowUnimportedModelsForTests());
 		R.bConfigurationValid = R.Validation.bValid;
-		R.bModelAvailable = OutpostDroneRules::IsModelPackageAvailable(Bp->Model, DroneDb.AllowUnimportedModelsForTests());
+		R.bModelAvailable = OutpostDroneRules::IsBlueprintModelInstalled(DroneDb, *Bp);
+		if (R.bModelAvailable)
+		{
+			for (const FOutpostDroneSlotSelection& Sel : Selections)
+			{
+				if (!OutpostDroneRules::IsSwapPartModelAvailable(DroneDb, *Bp, Sel.SlotId, Sel.PartId))
+				{
+					R.bModelAvailable = false;
+					break;
+				}
+			}
+		}
 
 		R.bHasMaterials = true;
 		for (const FOutpostDroneProvisionalCostDef& Cost : Bp->ProvisionalCost)
@@ -221,14 +267,18 @@ namespace OutpostDroneBenchRules
 		}
 		if (!R.bBlueprintUnlocked)
 		{
-			R.BlockedReasonEn = TEXT("Blueprint locked — find it via Bodkin, quests or loot.");
-			R.BlockedReasonDe = TEXT("Bauplan gesperrt — über Bodkin, Aufträge oder Beute freischalten.");
+			R.BlockedReasonEn = !Bp->UnlockHintEn.IsEmpty()
+				? Bp->UnlockHintEn
+				: TEXT("Blueprint not yet unlocked.");
+			R.BlockedReasonDe = !Bp->UnlockHintDe.IsEmpty()
+				? Bp->UnlockHintDe
+				: TEXT("Bauplan noch nicht freigeschaltet.");
 			return R;
 		}
 		if (!R.bModelAvailable)
 		{
-			R.BlockedReasonEn = TEXT("3D model not installed yet — cannot build without model.");
-			R.BlockedReasonDe = TEXT("3D-Modell fehlt noch — ohne Modell nicht baubar.");
+			R.BlockedReasonEn = TEXT("Not available.");
+			R.BlockedReasonDe = TEXT("Nicht verfügbar.");
 			return R;
 		}
 		if (!R.bHasMaterials)
@@ -247,11 +297,17 @@ namespace OutpostDroneBenchRules
 	TArray<FName> FilterBlueprints(
 		const UOutpostDroneDatabase& DroneDb,
 		const UOutpostInventoryComponent* Inventory,
-		EOutpostDroneBenchFilter Filter)
+		EOutpostDroneBenchFilter Filter,
+		bool bIncludeMissingModels)
 	{
 		TArray<FName> Out;
 		for (const FOutpostDroneBlueprintDef& Bp : DroneDb.Blueprints())
 		{
+			// In the finished game, only blueprints whose 3D model exists appear in the workbench.
+			if (!bIncludeMissingModels && !OutpostDroneRules::IsBlueprintModelInstalled(DroneDb, Bp))
+			{
+				continue;
+			}
 			if (Filter == EOutpostDroneBenchFilter::All)
 			{
 				Out.Add(Bp.Id);
@@ -664,10 +720,11 @@ public:
 		const float RightX = CenterX + CenterW + Pad;
 
 		// --- LEFT PANEL: Filter tabs + Blueprint list ---
+		const bool bShowFullDev = Sub->IsShowingFullDevCatalog();
 		const float TabH = 28.f * S;
 		const float TabW = (LeftW - 8.f * S) / 3.f;
 		const TCHAR* TabKeys[3] = { TEXT("TabAll"), TEXT("TabUnlocked"), TEXT("TabReady") };
-		const TCHAR* TabFallbacks[3] = { TEXT("All (30)"), TEXT("Unlocked"), TEXT("Ready") };
+		const TCHAR* TabFallbacks[3] = { TEXT("All"), TEXT("Unlocked"), TEXT("Ready") };
 		for (int32 i = 0; i < 3; ++i)
 		{
 			const float TX = LeftX + i * (TabW + 4.f * S);
@@ -683,7 +740,7 @@ public:
 		CachedListRect = FBenchRect{ LeftX, ListTop, LeftX + LeftW, ListTop + ListH };
 		DrawBox(LeftX, ListTop, LeftW, ListH, SlotBg, BorderCol, 1.f);
 
-		const TArray<FName> FilteredIds = OutpostDroneBenchRules::FilterBlueprints(*DroneDb, Inv, Sub->GetFilter());
+		const TArray<FName> FilteredIds = OutpostDroneBenchRules::FilterBlueprints(*DroneDb, Inv, Sub->GetFilter(), bShowFullDev);
 		const float RowH = 38.f * S;
 		const int32 MaxVisibleRows = FMath::Max(1, FMath::FloorToInt((ListH - 8.f * S) / RowH));
 		const int32 MaxScroll = FMath::Max(0, FilteredIds.Num() - MaxVisibleRows);
@@ -701,7 +758,6 @@ public:
 			const float RY = ListTop + 4.f * S + Vis * RowH;
 			const bool bSelected = Bp->Id == Sub->GetSelectedPlanId();
 			const bool bUnlocked = Inv ? Inv->HasUnlockedDroneBlueprint(Bp->Id) : DroneDb->DefaultUnlockedBlueprints().Contains(Bp->Id);
-			const bool bModelOk = OutpostDroneRules::IsModelPackageAvailable(Bp->Model, DroneDb->AllowUnimportedModelsForTests());
 
 			DrawBox(LeftX + 4.f * S, RY, LeftW - 8.f * S, RowH - 3.f * S,
 				bSelected ? HeaderBg : PanelBg, bSelected ? GoldCol : BorderCol, bSelected ? 1.5f : 1.f);
@@ -709,10 +765,10 @@ public:
 			const FString RowTitle = FString::Printf(TEXT("%s  %s"), *Bp->Id.ToString(), *Bp->Name);
 			DrawText(RowTitle, LeftX + 12.f * S, RY + 4.f * S, BodyFontInfo, bSelected ? GoldCol : (bUnlocked ? InkBright : DimCol));
 
-			const FString RowMeta = FString::Printf(TEXT("Lv %d · %s · %d cm · %s"),
-				Bp->Level, *OutpostDroneRules::FormatDriveBadge(*Bp), Bp->SizeCm,
-				bModelOk ? (bUnlocked ? TEXT("OK") : TEXT("LOCK")) : TEXT("NO 3D"));
-			DrawText(RowMeta, LeftX + 12.f * S, RY + 20.f * S, SmallFont, bModelOk ? DimCol : WorseCol);
+			const FString RowMeta = bUnlocked
+				? FString::Printf(TEXT("Lv %d · %s · %d cm"), Bp->Level, *OutpostDroneRules::FormatDriveBadge(*Bp), Bp->SizeCm)
+				: (bGerman ? Bp->UnlockHintDe : Bp->UnlockHintEn);
+			DrawText(RowMeta, LeftX + 12.f * S, RY + 20.f * S, SmallFont, DimCol);
 
 			CachedHitRegions.Add({ FBenchRect{ LeftX + 4.f * S, RY, LeftX + LeftW - 4.f * S, RY + RowH - 3.f * S }, EHitKind::BlueprintRow, Bp->Id, NAME_None, 0 });
 		}
@@ -783,9 +839,6 @@ public:
 				const FSlateResourceHandle ResHandle = FSlateApplication::Get().GetRenderer()->GetResourceHandle(*WhiteBrush);
 				FSlateDrawElement::MakeCustomVerts(OutDrawElements, LayerId + 3, ResHandle, LineVerts, LineIndices, nullptr, 0, 0, ESlateDrawEffect::None);
 			}
-
-			DrawText(OutpostDroneBenchRules::GetLocalizedText(TEXT("SchematicOnlyNote"), TEXT("Blueprint schematic (3D model not installed)")).ToString(),
-				CenterX + 14.f * S, ContentTop + StageH - 46.f * S, SmallFont, DimCol);
 		}
 
 		DrawText(OutpostDroneBenchRules::GetLocalizedText(TEXT("RotateHint"), TEXT("Drag: rotate · Wheel: zoom · Esc: close")).ToString(),
@@ -843,27 +896,33 @@ public:
 		{
 			for (const FOutpostDroneSwapSlotDef& Slot : SelectedBp->SwapSlots)
 			{
+				const TArray<FName> OfferedParts = OutpostDroneRules::GetAvailableSwapPartsForSlot(
+					*DroneDb, *SelectedBp, Slot.SlotId, bShowFullDev);
+				if (OfferedParts.IsEmpty())
+				{
+					continue;
+				}
 				DrawText(OutpostDroneBenchRules::GetSlotDisplayName(Slot.SlotId).ToString(),
 					RightX + 14.f * S, CurY, SmallFont, DimCol);
 				CurY += 18.f * S;
 
-				FName ActivePartId = Slot.DefaultPartId;
+				FName ActivePartId = OfferedParts[0];
 				for (const FOutpostDroneSlotSelection& Sel : Sub->GetSelectedParts())
 				{
-					if (Sel.SlotId == Slot.SlotId)
+					if (Sel.SlotId == Slot.SlotId && OfferedParts.Contains(Sel.PartId))
 					{
 						ActivePartId = Sel.PartId;
 						break;
 					}
 				}
 
-				const int32 NumOpts = FMath::Max(1, Slot.AllowedPartIds.Num());
+				const int32 NumOpts = FMath::Max(1, OfferedParts.Num());
 				const float BtnGap = 6.f * S;
 				const float BtnW = (RightW - 28.f * S - BtnGap * (NumOpts - 1)) / static_cast<float>(NumOpts);
 				const float BtnH = 30.f * S;
-				for (int32 OptIdx = 0; OptIdx < Slot.AllowedPartIds.Num(); ++OptIdx)
+				for (int32 OptIdx = 0; OptIdx < OfferedParts.Num(); ++OptIdx)
 				{
-					const FName PartId = Slot.AllowedPartIds[OptIdx];
+					const FName PartId = OfferedParts[OptIdx];
 					const FOutpostDronePartDef* Part = DroneDb->FindPart(PartId);
 					const bool bChosen = (PartId == ActivePartId);
 					const float BX = RightX + 14.f * S + OptIdx * (BtnW + BtnGap);
@@ -1226,8 +1285,35 @@ void UOutpostDroneBenchSubsystem::Tick(float DeltaTime)
 	}
 }
 
+bool UOutpostDroneBenchSubsystem::IsShowingFullDevCatalog() const
+{
+#if UE_BUILD_SHIPPING
+	return false;
+#else
+	return bHasDevCatalogOverrideForTests ? bShowFullDevCatalogOverrideForTests : OutpostDroneBenchRules::ShouldShowFullDevCatalog();
+#endif
+}
+
+void UOutpostDroneBenchSubsystem::SetShowFullDevCatalogForTests(bool bShow)
+{
+#if !UE_BUILD_SHIPPING
+	bHasDevCatalogOverrideForTests = true;
+	bShowFullDevCatalogOverrideForTests = bShow;
+#else
+	(void)bShow;
+#endif
+}
+
 void UOutpostDroneBenchSubsystem::OpenBench(FName InitialPlanId)
 {
+	const UOutpostDroneDatabase* Db = GetDroneDatabase();
+	const bool bShowFullDev = IsShowingFullDevCatalog();
+	// If no drone model exists in the finished game, the workbench never appears.
+	if (!Db || !OutpostDroneBenchRules::IsWorkbenchAvailableInGame(*Db, bShowFullDev))
+	{
+		return;
+	}
+
 	if (UGameInstance* GI = GetGameInstance())
 	{
 		if (UOutpostMenuSubsystem* Menu = GI->GetSubsystem<UOutpostMenuSubsystem>())
@@ -1239,13 +1325,18 @@ void UOutpostDroneBenchSubsystem::OpenBench(FName InitialPlanId)
 		}
 	}
 
-	if (!InitialPlanId.IsNone())
+	const TArray<FName> VisiblePlans = OutpostDroneBenchRules::FilterBlueprints(*Db, GetInventory(), EOutpostDroneBenchFilter::All, bShowFullDev);
+	if (VisiblePlans.IsEmpty())
+	{
+		return;
+	}
+	if (!InitialPlanId.IsNone() && VisiblePlans.Contains(InitialPlanId))
 	{
 		SelectBlueprint(InitialPlanId);
 	}
-	else if (SelectedPlanId.IsNone())
+	else if (SelectedPlanId.IsNone() || !VisiblePlans.Contains(SelectedPlanId))
 	{
-		SelectBlueprint(FName(TEXT("D01")));
+		SelectBlueprint(VisiblePlans[0]);
 	}
 
 	bBenchOpen = true;
@@ -1332,6 +1423,10 @@ bool UOutpostDroneBenchSubsystem::SelectPartForSlot(FName SlotId, FName PartId)
 	}
 	const FOutpostDroneBlueprintDef* Bp = Db->FindBlueprint(SelectedPlanId);
 	if (!Bp || !Bp->FindSwapSlot(SlotId))
+	{
+		return false;
+	}
+	if (!IsShowingFullDevCatalog() && !OutpostDroneRules::IsSwapPartModelAvailable(*Db, *Bp, SlotId, PartId))
 	{
 		return false;
 	}
@@ -1448,15 +1543,15 @@ void UOutpostDroneBenchSubsystem::HandleInventoryOpCompleted(uint32 ClientReques
 		StatusNoticeExpireTime = FPlatformTime::Seconds() + 3.5;
 		UOutpostAudio::PlayUi(this, FName(TEXT("ui_bag_reject")));
 	}
-	else if (Result == EOutpostInventoryOpResult::DroneModelMissing)
+	else if (Result == EOutpostInventoryOpResult::DroneModelMissing || Result == EOutpostInventoryOpResult::InvalidDroneConfiguration)
 	{
-		StatusNoticeText = OutpostDroneBenchRules::GetLocalizedText(TEXT("ModelMissingBadge"), TEXT("3D model pending — not buildable")).ToString();
+		StatusNoticeText = OutpostDroneBenchRules::GetLocalizedText(TEXT("CraftUnavailable"), TEXT("Cannot build this configuration.")).ToString();
 		StatusNoticeExpireTime = FPlatformTime::Seconds() + 3.5;
 		UOutpostAudio::PlayUi(this, FName(TEXT("ui_bag_reject")));
 	}
 	else if (Result == EOutpostInventoryOpResult::BlueprintLocked)
 	{
-		StatusNoticeText = OutpostDroneBenchRules::GetLocalizedText(TEXT("BlueprintLockedBadge"), TEXT("Blueprint locked")).ToString();
+		StatusNoticeText = OutpostDroneBenchRules::GetLocalizedText(TEXT("BlueprintLockedBadge"), TEXT("Blueprint not yet unlocked")).ToString();
 		StatusNoticeExpireTime = FPlatformTime::Seconds() + 3.5;
 		UOutpostAudio::PlayUi(this, FName(TEXT("ui_bag_reject")));
 	}
@@ -1661,7 +1756,7 @@ bool UOutpostDroneBenchSubsystem::HandlePreKeyDown(const FKeyEvent& KeyEvent)
 	{
 		if (const UOutpostDroneDatabase* Db = GetDroneDatabase())
 		{
-			const TArray<FName> List = OutpostDroneBenchRules::FilterBlueprints(*Db, GetInventory(), ActiveFilter);
+			const TArray<FName> List = OutpostDroneBenchRules::FilterBlueprints(*Db, GetInventory(), ActiveFilter, IsShowingFullDevCatalog());
 			const int32 CurIdx = List.IndexOfByKey(SelectedPlanId);
 			if (CurIdx > 0)
 			{
@@ -1674,7 +1769,7 @@ bool UOutpostDroneBenchSubsystem::HandlePreKeyDown(const FKeyEvent& KeyEvent)
 	{
 		if (const UOutpostDroneDatabase* Db = GetDroneDatabase())
 		{
-			const TArray<FName> List = OutpostDroneBenchRules::FilterBlueprints(*Db, GetInventory(), ActiveFilter);
+			const TArray<FName> List = OutpostDroneBenchRules::FilterBlueprints(*Db, GetInventory(), ActiveFilter, IsShowingFullDevCatalog());
 			const int32 CurIdx = List.IndexOfByKey(SelectedPlanId);
 			if (CurIdx != INDEX_NONE && CurIdx + 1 < List.Num())
 			{

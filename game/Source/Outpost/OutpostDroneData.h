@@ -117,6 +117,8 @@ struct FOutpostDroneModelDef
 	bool bModelExported = false;
 	FString FrameMeshPath;
 	TMap<FName, FString> PartMeshPaths;
+	/** Optional per-part-ID SkeletalMesh paths (e.g. "F01" -> "/Game/Drones/Mote/Parts/SK_MT_Face_LOD0..."). */
+	TMap<FName, FString> VariantMeshPaths;
 	TMap<FName, FString> ClipPaths;
 	FString SkyMeshPath;
 	FName LightSocketBone = NAME_None;
@@ -150,6 +152,8 @@ struct FOutpostDroneBlueprintDef
 	int32 MaxRealLights = 0;
 	float CooldownSeconds = 20.f;
 	FName UnlockSource = NAME_None;
+	FString UnlockHintEn;
+	FString UnlockHintDe;
 	TArray<FOutpostDroneSwapSlotDef> SwapSlots;
 	TArray<FOutpostDroneIngredientDef> OriginalIngredients;
 	TArray<FOutpostDroneProvisionalCostDef> ProvisionalCost;
@@ -191,6 +195,7 @@ struct FOutpostDroneValidationResult
 };
 
 class UOutpostDroneDatabase;
+class UOutpostInventoryComponent;
 
 /** Pure, unit-testable blueprint validation, mass/CoM balance, build-code and model-availability rules. */
 namespace OutpostDroneRules
@@ -206,6 +211,37 @@ namespace OutpostDroneRules
 
 	/** Returns true when a blueprint has a real imported 3D model package on disk (no placeholders in live game). */
 	bool IsModelPackageAvailable(const FOutpostDroneModelDef& Model, bool bAllowUnimportedModelsForTests = false);
+
+	/** Database-aware check for whether Blueprint's 3D model is installed (honors test simulation hooks cleanly). */
+	bool IsBlueprintModelInstalled(const UOutpostDroneDatabase& Db, const FOutpostDroneBlueprintDef& Blueprint);
+
+	/**
+	 * Returns true iff PartId has an installed 3D model for Blueprint/SlotId.
+	 * Alternate (non-default) swap parts without an installed 3D mesh are strictly hidden and unbuildable in live play.
+	 */
+	bool IsSwapPartModelAvailable(
+		const UOutpostDroneDatabase& Db,
+		const FOutpostDroneBlueprintDef& Blueprint,
+		FName SlotId,
+		FName PartId);
+
+	/** Returns all parts for SlotId that may be offered (in shipping/live play strictly filtered to modeled parts). */
+	TArray<FName> GetAvailableSwapPartsForSlot(
+		const UOutpostDroneDatabase& Db,
+		const FOutpostDroneBlueprintDef& Blueprint,
+		FName SlotId,
+		bool bIncludeMissingModels = false);
+
+	/**
+	 * Ensures story-driven blueprint unlocks on the server (idempotent, works for direct kills AND late-joiners):
+	 * - D01 Mote: always unlocked at Bodkin's bench
+	 * - D14 Gleaner: guaranteed after The Porter is defeated
+	 * - D12 Watchbill: unlocked after the Great Wave (H7)
+	 */
+	int32 SyncStoryBlueprintUnlocks(
+		UOutpostInventoryComponent& Inventory,
+		bool bPorterDefeated,
+		bool bGreatWaveCompleted);
 
 	/**
 	 * Validates Blueprint + Selections against all drohnen.md & baukasten.md rules:
@@ -261,14 +297,32 @@ public:
 
 	/**
 	 * Strictly false in gameplay & Shipping so drones without real imported UE packages cannot be crafted.
-	 * Automation tests without cooked .uasset files may toggle this explicitly to test Mote/Gleaner/Watchbill behavior.
+	 * Automation tests without cooked .uasset files may toggle these explicitly to test companion & filtering rules.
 	 */
 	void SetAllowUnimportedModelsForTests(bool bAllow) { bAllowUnimportedModelsForTests = bAllow; }
 	bool AllowUnimportedModelsForTests() const { return bAllowUnimportedModelsForTests; }
+	void SetAllowUnmodeledSwapPartsForTests(bool bAllow) { bAllowUnmodeledSwapPartsForTests = bAllow; }
+	bool AllowUnmodeledSwapPartsForTests() const { return bAllowUnmodeledSwapPartsForTests; }
+	void SetSimulatedInstalledModelPlansForTests(const TSet<FName>& PlanIds) { SimulatedInstalledModelPlansForTests = PlanIds; }
+	bool HasSimulatedInstalledModelForTests(FName PlanId) const { return SimulatedInstalledModelPlansForTests.Contains(PlanId); }
+	void SetSimulatedInstalledPartModelsForTests(FName PlanId, const TSet<FName>& PartIds) { SimulatedInstalledPartsByPlanForTests.Add(PlanId, PartIds); }
+	bool HasSimulatedInstalledPartModelForTests(FName PlanId, FName PartId) const
+	{
+		const TSet<FName>* Found = SimulatedInstalledPartsByPlanForTests.Find(PlanId);
+		return Found != nullptr && Found->Contains(PartId);
+	}
+	void ClearSimulatedModelsForTests()
+	{
+		SimulatedInstalledModelPlansForTests.Reset();
+		SimulatedInstalledPartsByPlanForTests.Reset();
+	}
 
 private:
 	bool bLoaded = false;
 	bool bAllowUnimportedModelsForTests = false;
+	bool bAllowUnmodeledSwapPartsForTests = false;
+	TSet<FName> SimulatedInstalledModelPlansForTests;
+	TMap<FName, TSet<FName>> SimulatedInstalledPartsByPlanForTests;
 	float MaxMassLiftRatioValue = 0.80f;
 	int32 MaxRealLightsValue = 1;
 

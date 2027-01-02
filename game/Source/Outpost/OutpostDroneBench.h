@@ -109,6 +109,12 @@ namespace OutpostDroneBenchRules
 	FText GetLocalizedText(const FString& Key, const FString& FallbackEnglish);
 	FText GetSlotDisplayName(FName SlotId);
 
+	/** True ONLY in non-shipping developer builds when outpost.DroneBenchShowAll is enabled. Always false in Shipping. */
+	bool ShouldShowFullDevCatalog();
+
+	/** True iff the workbench may appear in game (at least one blueprint has an installed 3D model, or dev catalog active). */
+	bool IsWorkbenchAvailableInGame(const UOutpostDroneDatabase& DroneDb, bool bIncludeMissingModels = false);
+
 	/** Evaluates unlock status, part combination rules, live 3D model presence and material counts. */
 	FOutpostDroneCraftReadiness EvaluateCraftReadiness(
 		const UOutpostDroneDatabase& DroneDb,
@@ -116,11 +122,12 @@ namespace OutpostDroneBenchRules
 		FName PlanId,
 		const TArray<FOutpostDroneSlotSelection>& Selections);
 
-	/** Filters the 30 blueprints for the left workbench list (All / Unlocked / Ready). */
+	/** Filters blueprints for the left workbench list. In shipping/live play strictly hides blueprints without a 3D model. */
 	TArray<FName> FilterBlueprints(
 		const UOutpostDroneDatabase& DroneDb,
 		const UOutpostInventoryComponent* Inventory,
-		EOutpostDroneBenchFilter Filter);
+		EOutpostDroneBenchFilter Filter,
+		bool bIncludeMissingModels = false);
 
 	/** Checks whether PawnLocation is near Bodkin / his Post Relief workshop for E-key bench access. */
 	bool IsNearDroneWorkbench(const UWorld* World, const FVector& PawnLocation);
@@ -218,6 +225,10 @@ public:
 	/** Submits a server-authoritative craft request for the currently selected blueprint & parts. */
 	EOutpostInventoryOpResult RequestCraftSelected(bool bAutoEquipIfSlotEmpty = true, int64* OutCraftedInstanceId = nullptr);
 
+	/** True when this workbench instance is showing the non-shipping full developer catalog. */
+	bool IsShowingFullDevCatalog() const;
+	void SetShowFullDevCatalogForTests(bool bShow);
+
 	const FOutpostDroneBenchUiConfig& GetConfig() const { return Config; }
 	const UOutpostDroneDatabase* GetDroneDatabase() const;
 	UOutpostInventoryComponent* GetInventory() const;
@@ -253,6 +264,8 @@ private:
 	TSharedPtr<FOutpostDroneBenchInputProcessor> InputProcessor;
 
 	bool bBenchOpen = false;
+	bool bShowFullDevCatalogOverrideForTests = false;
+	bool bHasDevCatalogOverrideForTests = false;
 	bool bLastInputWasGamepad = false;
 	bool bInputLockApplied = false;
 	TWeakObjectPtr<APlayerController> LockedPC;

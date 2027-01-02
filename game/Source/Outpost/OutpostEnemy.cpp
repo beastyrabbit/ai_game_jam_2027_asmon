@@ -21,7 +21,9 @@
 #include "Net/UnrealNetwork.h"
 #include "OutpostAttack.h"
 #include "OutpostAudio.h"
+#include "OutpostBoss.h"
 #include "OutpostCharacter.h"
+#include "OutpostDroneData.h"
 #include "OutpostEnemyAnim.h"
 #include "OutpostGraybox.h"
 #include "OutpostInventory.h"
@@ -2245,6 +2247,16 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 							}
 						}
 						PS->NotifyEnemyKilledWithWeapon(BestWeaponId, EnemyLevel, RarityBonus, DropPos, SoulGrant);
+						// Auftrag D1: D14 Gleaner blueprint drops guaranteed from The Porter (once per player).
+						const bool bIsPorter = QuestEnemyTag == FName(TEXT("Enemy.Miniboss.Porter"))
+							|| (Boss && Boss->GetBossKind() == EOutpostBossKind::Porter);
+						if (bIsPorter)
+						{
+							if (UOutpostInventoryComponent* Inv = PS->GetInventory())
+							{
+								Inv->ServerUnlockDroneBlueprint(FName(TEXT("D14")));
+							}
+						}
 					}
 				}
 			}

@@ -925,9 +925,9 @@ void UOutpostCompanionDroneSubsystem::Tick(float DeltaTime)
 	// Clean up drones whose owners vanished.
 	for (auto It = ActiveDronesByCharacter.CreateIterator(); It; ++It)
 	{
-		if (!It.Key().IsValid() || !IsValid(It.Value()))
+		if (!It.Key().IsValid() || !::IsValid(It.Value().Get()))
 		{
-			if (IsValid(It.Value()))
+			if (::IsValid(It.Value().Get()))
 			{
 				It.Value()->Destroy();
 			}
@@ -964,7 +964,7 @@ void UOutpostCompanionDroneSubsystem::SyncAndStepAllForTest(float DeltaSeconds, 
 	}
 	for (TPair<TWeakObjectPtr<AOutpostCharacter>, TObjectPtr<AOutpostCompanionDrone>>& Pair : ActiveDronesByCharacter)
 	{
-		if (IsValid(Pair.Value))
+		if (::IsValid(Pair.Value.Get()))
 		{
 			Pair.Value->StepCompanionOnServer(DeltaSeconds, Now);
 		}
@@ -979,7 +979,7 @@ AOutpostCompanionDrone* UOutpostCompanionDroneSubsystem::FindCompanionForCharact
 	}
 	if (const TObjectPtr<AOutpostCompanionDrone>* Found = ActiveDronesByCharacter.Find(const_cast<AOutpostCharacter*>(Character)))
 	{
-		if (IsValid(*Found))
+		if (::IsValid(Found->Get()))
 		{
 			return Found->Get();
 		}
@@ -1058,7 +1058,7 @@ void UOutpostCompanionDroneSubsystem::DestroyCompanionForCharacter(const AOutpos
 	TObjectPtr<AOutpostCompanionDrone> Existing;
 	if (ActiveDronesByCharacter.RemoveAndCopyValue(const_cast<AOutpostCharacter*>(Character), Existing))
 	{
-		if (IsValid(Existing))
+		if (::IsValid(Existing.Get()))
 		{
 			Existing->Destroy();
 		}
@@ -1091,7 +1091,7 @@ void UOutpostCompanionDroneSubsystem::SyncCompanionForCharacterOnServer(AOutpost
 	}
 
 	// Never spawn a live placeholder drone if the 3D model package is missing in gameplay.
-	if (!OutpostDroneRules::IsModelPackageAvailable(Bp->Model, DroneDb->AllowUnimportedModelsForTests()))
+	if (!OutpostDroneRules::IsBlueprintModelInstalled(*DroneDb, *Bp))
 	{
 		DestroyCompanionForCharacter(Character);
 		return;

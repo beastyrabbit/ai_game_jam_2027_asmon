@@ -24,7 +24,7 @@
 	},
 	"localization": [
 		{ "key": "BenchTitle", "en": "Drone Workbench", "de": "Drohnen-Werkbank" },
-		{ "key": "TabAll", "en": "All (30)", "de": "Alle (30)" },
+		{ "key": "TabAll", "en": "All", "de": "Alle" },
 		{ "key": "TabUnlocked", "en": "Unlocked", "de": "Freigeschaltet" },
 		{ "key": "TabReady", "en": "Ready", "de": "Baubar" },
 		{ "key": "SwapSlotsHeading", "en": "Modular Slots", "de": "Tauschplätze" },
@@ -34,8 +34,7 @@
 		{ "key": "BuildButton", "en": "Build Drone", "de": "Drohne bauen" },
 		{ "key": "ResetPartsButton", "en": "Reset parts", "de": "Teile zurücksetzen" },
 		{ "key": "RotateHint", "en": "Drag: rotate · Wheel: zoom · Esc: close", "de": "Ziehen: drehen · Rad: Zoom · Esc: schließen" },
-		{ "key": "ModelMissingBadge", "en": "3D model pending — not buildable", "de": "3D-Modell fehlt — nicht baubar" },
-		{ "key": "BlueprintLockedBadge", "en": "Blueprint locked", "de": "Bauplan gesperrt" },
+		{ "key": "BlueprintLockedBadge", "en": "Blueprint not yet unlocked", "de": "Bauplan noch nicht freigeschaltet" },
 		{ "key": "MaterialsMissingBadge", "en": "Missing materials", "de": "Fehlende Bauteile" },
 		{ "key": "ReadyToBuildBadge", "en": "Ready to build", "de": "Bereit zum Bau" },
 		{ "key": "MassLiftLabel", "en": "Mass / Lift", "de": "Masse / Hubkraft" },
@@ -53,6 +52,6 @@
 		{ "key": "CraftSuccessEquipped", "en": "Drone built and equipped in Device slot.", "de": "Drohne gebaut und am Geräteplatz angelegt." },
 		{ "key": "CraftFailedCombat", "en": "Cannot build while in combat.", "de": "Im Kampf nicht baubar." },
 		{ "key": "CraftFailedSpace", "en": "Not enough bag space.", "de": "Kein Platz in der Tasche." },
-		{ "key": "SchematicOnlyNote", "en": "Blueprint schematic (3D model not installed)", "de": "Bauplan-Schema (3D-Modell nicht installiert)" }
+		{ "key": "CraftUnavailable", "en": "Cannot build this configuration.", "de": "Diese Zusammenstellung ist nicht baubar." }
 	]
 }

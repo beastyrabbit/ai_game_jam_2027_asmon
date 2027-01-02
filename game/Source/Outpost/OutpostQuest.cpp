@@ -27,6 +27,7 @@
 #include "OutpostBoss.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
+#include "OutpostDroneData.h"
 #include "OutpostEnemy.h"
 #include "OutpostEvents.h"
 #include "OutpostGameMode.h"
@@ -5173,8 +5174,13 @@ void UOutpostQuestSubsystem::SyncCharacterQuestBuffs()
 	const FGameplayTag PatienceTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Player.Weapon.Patience")), false);
 	const FGameplayTag SpeakersMusicTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Outpost.Buff.SpeakersMusic")), false);
 	const FGameplayTag RepairSpeakersTag = FGameplayTag::RequestGameplayTag(FName(TEXT("Outpost.Repair.Speakers")), false);
+	const FGameplayTag WaveDefeatedTag = FGameplayTag::RequestGameplayTag(FName(TEXT("World.H7.WaveDefeated")), false);
 
 	const bool bSpeakersRepaired = RepairSpeakersTag.IsValid() && WorldTags.HasTag(RepairSpeakersTag);
+	const EOutpostCourtyardState Courtyard = AOutpostScene::GetCourtyardState(World);
+	const bool bWorldWaveDone = (WaveDefeatedTag.IsValid() && WorldTags.HasTag(WaveDefeatedTag))
+		|| Courtyard >= EOutpostCourtyardState::Fertig;
+	const bool bWorldPorterDone = bWorldWaveDone || Courtyard >= EOutpostCourtyardState::Vorposten;
 
 	// H2b repair bonuses (game-design.md:156):
 	// - Only while the military song plays during the Great Wave (Outpost.Repair.Speakers + Outpost.Buff.SpeakersMusic),
@@ -5197,6 +5203,41 @@ void UOutpostQuestSubsystem::SyncCharacterQuestBuffs()
 		if (!FMath::IsNearlyEqual(Char->GetReloadSpeedMultiplier(), ReloadMult, 0.005f))
 		{
 			Char->SetReloadSpeedMultiplier(ReloadMult);
+		}
+
+		// Auftrag D1: sync story drone blueprint unlocks (Mote always, Gleaner after Porter, Watchbill after H7),
+		// including late-joining players who join a world/save already past those milestones.
+		if (UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(Char))
+		{
+			bool bPorterObjDone = false;
+			if (Progress)
+			{
+				if (Progress->EarlyKillsByTag.FindRef(FName(TEXT("Enemy.Miniboss.Porter"))) > 0)
+				{
+					bPorterObjDone = true;
+				}
+				for (const FActiveQuestInstance& AQ : Progress->ActiveQuests)
+				{
+					if (AQ.QuestId == FName(TEXT("h2_lower_level")))
+					{
+						for (const FObjectiveProgress& Obj : AQ.Objectives)
+						{
+							if (Obj.ObjectiveId == FName(TEXT("h2_kill_porter")) && Obj.bCompleted)
+							{
+								bPorterObjDone = true;
+								break;
+							}
+						}
+					}
+				}
+			}
+			const bool bPlayerWaveDone = bWorldWaveDone || (Progress && (Progress->bCampaignEnded
+				|| Progress->CompletedQuests.Contains(FName(TEXT("h7_great_wave")))
+				|| Progress->CompletedQuests.Contains(FName(TEXT("h8_down_into_nest")))
+				|| Progress->CompletedQuests.Contains(FName(TEXT("h9_report")))));
+			const bool bPlayerPorterDone = bWorldPorterDone || bPlayerWaveDone || bPorterObjDone
+				|| (Progress && Progress->CompletedQuests.Contains(FName(TEXT("h2_lower_level"))));
+			OutpostDroneRules::SyncStoryBlueprintUnlocks(*Inv, bPlayerPorterDone, bPlayerWaveDone);
 		}
 	}
 }

@@ -23,11 +23,17 @@
 #include "OutpostDroneData.h"
 #include "OutpostEnemy.h"
 #include "OutpostEnemyRules.h"
+#include "OutpostGameMode.h"
 #include "OutpostHud.h"
 #include "OutpostInventory.h"
 #include "OutpostItems.h"
+#include "OutpostMenu.h"
+#include "OutpostNpc.h"
+#include "OutpostQuest.h"
+#include "OutpostQuestController.h"
 #include "OutpostRescue.h"
 #include "OutpostSave.h"
+#include "OutpostScene.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 
@@ -89,6 +95,12 @@ namespace
 			WC.SetCurrentWorld(World);
 			World->InitializeActorsForPlay(FURL());
 
+			if (UOutpostMenuSubsystem* Menu = GI->GetSubsystem<UOutpostMenuSubsystem>())
+			{
+				Menu->SetForceAutoOpenMainMenuForTests(false);
+				Menu->CloseMenu();
+			}
+
 			SaveSys = GI->GetSubsystem<UOutpostSaveSubsystem>();
 			if (SaveSys)
 			{
@@ -101,6 +113,7 @@ namespace
 			if (DroneDb)
 			{
 				DroneDb->SetAllowUnimportedModelsForTests(bAllowUnimportedModels);
+				DroneDb->SetAllowUnmodeledSwapPartsForTests(bAllowUnimportedModels);
 			}
 			DroneSys = World->GetSubsystem<UOutpostCompanionDroneSubsystem>();
 			RescueSys = World->GetSubsystem<UOutpostRescueSubsystem>();
@@ -802,6 +815,12 @@ bool FOutpostDroneBenchUiTest::RunTest(const FString&)
 	TestTrue(FString::Printf(TEXT("drone_bench_ui.json strict parse ok (%s)"), *FailReason.ToString()), bStrictOk);
 	TestEqual(TEXT("drone_bench_ui.json zero unknown keys"), Diags.Num(), 0);
 
+	// Verify no forbidden shipping UI strings ("NO 3D", "LOCK", "All (30)", missing-model notices) in drone_bench_ui.json.
+	TestFalse(TEXT("drone_bench_ui.json has no 'All (30)'"), JsonText.Contains(TEXT("All (30)"), ESearchCase::IgnoreCase));
+	TestFalse(TEXT("drone_bench_ui.json has no 'NO 3D'"), JsonText.Contains(TEXT("NO 3D"), ESearchCase::IgnoreCase));
+	TestFalse(TEXT("drone_bench_ui.json has no '3D model' text"), JsonText.Contains(TEXT("3D model"), ESearchCase::IgnoreCase));
+	TestFalse(TEXT("drone_bench_ui.json has no '3D-Modell' text"), JsonText.Contains(TEXT("3D-Modell"), ESearchCase::IgnoreCase));
+
 	// Verify stage background image exists and is not a Git LFS pointer (no locked prototype art referenced).
 	const FString BgPath = FPaths::ProjectContentDir() / Cfg.StageBackgroundImage;
 	TArray<uint8> Bytes;
@@ -815,7 +834,7 @@ bool FOutpostDroneBenchUiTest::RunTest(const FString&)
 			Cfg.StageBackgroundImage.Contains(TEXT("ansehen/teile"), ESearchCase::IgnoreCase));
 	}
 
-	// Verify workbench subsystem state: blueprint selection, part swap, orbit/zoom, filter and readiness checks.
+	// Verify workbench subsystem state: strict model-only filtering in live/shipping mode + non-shipping dev catalog.
 	FOutpostDroneTestRig Rig;
 	if (!TestTrue(TEXT("Setup rig for workbench"), Rig.Setup(TEXT("DroneBenchWorld"), false)))
 	{
@@ -828,41 +847,263 @@ bool FOutpostDroneBenchUiTest::RunTest(const FString&)
 		Rig.Teardown();
 		return false;
 	}
+	Bench->SetShowFullDevCatalogForTests(false);
 
-	TestEqual(TEXT("Filter All returns 30 blueprints"),
-		OutpostDroneBenchRules::FilterBlueprints(*Rig.DroneDb, nullptr, EOutpostDroneBenchFilter::All).Num(), 30);
-	TestEqual(TEXT("Filter Unlocked defaults to 1 (D01)"),
-		OutpostDroneBenchRules::FilterBlueprints(*Rig.DroneDb, nullptr, EOutpostDroneBenchFilter::Unlocked).Num(), 1);
+	// 1. With ZERO installed models, the workbench MUST NOT appear at all in the finished game!
+	TestFalse(TEXT("With 0 models installed, workbench is unavailable"), OutpostDroneBenchRules::IsWorkbenchAvailableInGame(*Rig.DroneDb, false));
+	TestEqual(TEXT("Filter All (live mode) returns 0 when 0 models exist"),
+		OutpostDroneBenchRules::FilterBlueprints(*Rig.DroneDb, nullptr, EOutpostDroneBenchFilter::All, false).Num(), 0);
+	Bench->OpenBench();
+	TestFalse(TEXT("OpenBench refuses to open when 0 models exist"), Bench->IsBenchOpen());
 
-	TestTrue(TEXT("Select D12 Watchbill"), Bench->SelectBlueprint(FName(TEXT("D12"))));
-	TestEqual(TEXT("Selected plan is D12"), Bench->GetSelectedPlanId(), FName(TEXT("D12")));
-	TestEqual(TEXT("Watchbill has 4 swap slots"), Bench->GetSelectedParts().Num(), 4);
-	TestTrue(TEXT("Swap Watchbill weapon slot to W05"), Bench->SelectPartForSlot(FName(TEXT("belly")), FName(TEXT("W05"))));
+	// Non-shipping dev catalog still allows viewing all 30 plans when explicitly enabled.
+	TestEqual(TEXT("Dev catalog Filter All returns 30 blueprints"),
+		OutpostDroneBenchRules::FilterBlueprints(*Rig.DroneDb, nullptr, EOutpostDroneBenchFilter::All, true).Num(), 30);
+
+	// 2. Simulate ONLY D01 Mote and D12 Watchbill having installed 3D models, and ONLY F03 as an extra modeled nose variant on D01.
+	Rig.DroneDb->SetSimulatedInstalledModelPlansForTests({ FName(TEXT("D01")), FName(TEXT("D12")) });
+	Rig.DroneDb->SetSimulatedInstalledPartModelsForTests(FName(TEXT("D01")), { FName(TEXT("F03")) });
+
+	TestTrue(TEXT("Workbench available once at least one model exists"), OutpostDroneBenchRules::IsWorkbenchAvailableInGame(*Rig.DroneDb, false));
+	const TArray<FName> LiveList = OutpostDroneBenchRules::FilterBlueprints(*Rig.DroneDb, nullptr, EOutpostDroneBenchFilter::All, false);
+	TestEqual(TEXT("Live workbench shows ONLY the 2 modeled blueprints"), LiveList.Num(), 2);
+	TestTrue(TEXT("D01 Mote visible"), LiveList.Contains(FName(TEXT("D01"))));
+	TestTrue(TEXT("D12 Watchbill (locked, modeled) visible"), LiveList.Contains(FName(TEXT("D12"))));
+	TestFalse(TEXT("D14 Gleaner (no model) hidden"), LiveList.Contains(FName(TEXT("D14"))));
+
+	// Locked D12 with model displays its concrete unlock location (H7 / Great Wave) instead of a generic LOCK code.
+	AOutpostPlayerState* PS = nullptr;
+	UOutpostInventoryComponent* Inv = nullptr;
+	Rig.SpawnPlayerWithInventory(FVector::ZeroVector, TEXT("bench_tester"), PS, Inv, false);
+	Inv->ServerGrantItem(FName(TEXT("eisen")), 1, 0, 20, false);
+	Inv->ServerGrantItem(FName(TEXT("kupfer")), 1, 0, 20, false);
+
+	const FOutpostDroneBlueprintDef* BpMote = Rig.DroneDb->FindBlueprint(FName(TEXT("D01")));
+	const FOutpostDroneBlueprintDef* BpWatchbill = Rig.DroneDb->FindBlueprint(FName(TEXT("D12")));
+	if (TestNotNull(TEXT("D01 blueprint"), BpMote) && TestNotNull(TEXT("D12 blueprint"), BpWatchbill))
+	{
+		const FOutpostDroneCraftReadiness LockedWb = OutpostDroneBenchRules::EvaluateCraftReadiness(
+			*Rig.DroneDb, Inv, FName(TEXT("D12")), OutpostDroneRules::BuildDefaultSelections(*BpWatchbill));
+		TestFalse(TEXT("Locked D12 cannot be built yet"), LockedWb.bCanBuild);
+		TestTrue(TEXT("D12 unlock hint names Great Wave / H7 (EN)"), LockedWb.BlockedReasonEn.Contains(TEXT("H7")));
+		TestTrue(TEXT("D12 unlock hint names Große Welle / H7 (DE)"), LockedWb.BlockedReasonDe.Contains(TEXT("H7")));
+
+		// 3. Swap parts filtering: D01 nose offers ONLY F01 (base) and F03 (modeled) — NEVER unmodeled F09!
+		const TArray<FName> NoseParts = OutpostDroneRules::GetAvailableSwapPartsForSlot(*Rig.DroneDb, *BpMote, FName(TEXT("nose")), false);
+		TestEqual(TEXT("D01 nose offers only 2 modeled parts"), NoseParts.Num(), 2);
+		TestTrue(TEXT("F01 base part offered"), NoseParts.Contains(FName(TEXT("F01"))));
+		TestTrue(TEXT("F03 modeled variant offered"), NoseParts.Contains(FName(TEXT("F03"))));
+		TestFalse(TEXT("F09 unmodeled variant NOT offered"), NoseParts.Contains(FName(TEXT("F09"))));
+
+		TestTrue(TEXT("Select D01 Mote in bench"), Bench->SelectBlueprint(FName(TEXT("D01"))));
+		TestTrue(TEXT("Modeled F03 selectable on bench"), Bench->SelectPartForSlot(FName(TEXT("nose")), FName(TEXT("F03"))));
+		TestFalse(TEXT("Unmodeled F09 rejected on bench"), Bench->SelectPartForSlot(FName(TEXT("nose")), FName(TEXT("F09"))));
+
+		// Server also rejects crafting with an unmodeled swap part (F09), while accepting modeled F03!
+		TestEqual(TEXT("Server rejects unmodeled swap part F09"),
+			static_cast<uint8>(Inv->RequestCraftDrone(FName(TEXT("D01")), TEXT("D01|back=A01;foot=B01;nose=F09"), false, Inv->GetTransactionSeq())),
+			static_cast<uint8>(EOutpostInventoryOpResult::DroneModelMissing));
+		TestEqual(TEXT("Server accepts modeled swap part F03"),
+			static_cast<uint8>(Inv->RequestCraftDrone(FName(TEXT("D01")), TEXT("D01|back=A01;foot=B01;nose=F03"), false, Inv->GetTransactionSeq())),
+			static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	}
 
 	Bench->SetOrbitAndZoom(45.f, -20.f, 1.5f);
 	TestEqual(TEXT("Preview yaw updated"), Bench->GetPreviewYawDegrees(), 45.f);
 	TestEqual(TEXT("Preview pitch updated"), Bench->GetPreviewPitchDegrees(), -20.f);
 	TestEqual(TEXT("Preview zoom updated"), Bench->GetPreviewZoom(), 1.5f);
 
-	// Readiness without installed 3D model package blocks building with clear reason.
-	AOutpostPlayerState* PS = nullptr;
-	UOutpostInventoryComponent* Inv = nullptr;
-	Rig.SpawnPlayerWithInventory(FVector::ZeroVector, TEXT("bench_tester"), PS, Inv, false);
-	Inv->ServerGrantItem(FName(TEXT("eisen")), 1, 0, 10, false);
-	Inv->ServerGrantItem(FName(TEXT("kupfer")), 1, 0, 10, false);
+	Rig.Teardown();
+	return true;
+}
 
-	const FOutpostDroneCraftReadiness BlockedNoModel = OutpostDroneBenchRules::EvaluateCraftReadiness(
-		*Rig.DroneDb, Inv, FName(TEXT("D01")), OutpostDroneRules::BuildDefaultSelections(*Rig.DroneDb->FindBlueprint(FName(TEXT("D01")))));
-	TestFalse(TEXT("Without installed model, D01 is not buildable"), BlockedNoModel.bCanBuild);
-	TestFalse(TEXT("bModelAvailable is false"), BlockedNoModel.bModelAvailable);
-	TestTrue(TEXT("bBlueprintUnlocked is true"), BlockedNoModel.bBlueprintUnlocked);
-	TestTrue(TEXT("bHasMaterials is true"), BlockedNoModel.bHasMaterials);
+// ---------------------------------------------------------------------------
+// 7. Multiplayer & solo interact priority: quests and conversations beat the drone workbench
+// ---------------------------------------------------------------------------
 
-	// Once model is available, readiness flips to bCanBuild == true.
-	Rig.DroneDb->SetAllowUnimportedModelsForTests(true);
-	const FOutpostDroneCraftReadiness ReadyWithModel = OutpostDroneBenchRules::EvaluateCraftReadiness(
-		*Rig.DroneDb, Inv, FName(TEXT("D01")), OutpostDroneRules::BuildDefaultSelections(*Rig.DroneDb->FindBlueprint(FName(TEXT("D01")))));
-	TestTrue(TEXT("With model available and materials present, D01 is ready to build"), ReadyWithModel.bCanBuild);
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostDroneInteractPriorityTest,
+	"Outpost.Drones.InteractPriorityQuestsAndCoop",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostDroneInteractPriorityTest::RunTest(const FString&)
+{
+	FOutpostDroneTestRig Rig;
+	if (!TestTrue(TEXT("Setup rig for interact priority"), Rig.Setup(TEXT("DroneInteractPriorityWorld"), false)))
+	{
+		return false;
+	}
+
+	// Simulate at least one drone model available so the workbench is active.
+	Rig.DroneDb->SetSimulatedInstalledModelPlansForTests({ FName(TEXT("D01")) });
+	UOutpostDroneBenchSubsystem* Bench = UOutpostDroneBenchSubsystem::Get(Rig.GI);
+	if (Bench)
+	{
+		Bench->SetShowFullDevCatalogForTests(false);
+	}
+
+	// Spawn player controller (with UOutpostQuestControllerComponent) + pawn right at h1_take_rifle (-3800, -21200, 800)
+	// AND place Bodkin right next to the same spot to test strict quest/conversation priority over the workbench!
+	const FVector QuestSpot(-3800.f, -21200.f, 800.f);
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+
+	AOutpostPlayerController* PC = Rig.World->SpawnActor<AOutpostPlayerController>(QuestSpot, FRotator::ZeroRotator, Params);
+	AOutpostPlayerState* PS = Rig.World->SpawnActor<AOutpostPlayerState>(QuestSpot, FRotator::ZeroRotator, Params);
+	AOutpostCharacter* Char = Rig.World->SpawnActor<AOutpostCharacter>(QuestSpot, FRotator::ZeroRotator, Params);
+	AOutpostNpc* Bodkin = Rig.World->SpawnActor<AOutpostNpc>(QuestSpot + FVector(80.f, 0.f, 0.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("AOutpostPlayerController"), PC)
+		|| !TestNotNull(TEXT("AOutpostPlayerState"), PS)
+		|| !TestNotNull(TEXT("AOutpostCharacter"), Char)
+		|| !TestNotNull(TEXT("Bodkin NPC"), Bodkin))
+	{
+		Rig.Teardown();
+		return false;
+	}
+
+	PC->PlayerState = PS;
+	Char->SetPlayerState(PS);
+	PC->Possess(Char);
+	PS->GetInventory()->InitializeLoadout(TEXT("coop_priority_player"), false);
+
+	FOutpostNpcDef BodkinDef;
+	BodkinDef.Id = FName(TEXT("bodkin"));
+	BodkinDef.DisplayName = TEXT("Bodkin");
+	Bodkin->InitializeWorker(BodkinDef, nullptr);
+	Bodkin->SetActorLocation(QuestSpot + FVector(80.f, 0.f, 0.f));
+
+	TestTrue(TEXT("Player is within workbench range of Bodkin"), OutpostDroneBenchRules::IsNearDroneWorkbench(Rig.World, Char->GetActorLocation()));
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(Rig.World);
+	UOutpostQuestControllerComponent* QuestCtrl = PC->GetQuestControllerComponent();
+	if (!TestNotNull(TEXT("QuestSubsystem"), QuestSys) || !TestNotNull(TEXT("QuestControllerComponent"), QuestCtrl))
+	{
+		Rig.Teardown();
+		return false;
+	}
+
+	const FString PlayerKey = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
+	QuestSys->RegisterOrRestorePlayer(PlayerKey, 0);
+
+	// 1. Active quest objective (h1_take_rifle) at same spot as Bodkin: quest MUST take priority over workbench!
+	const bool bFirstInteract = QuestCtrl->ExecuteInteractOnServer();
+	TestTrue(TEXT("First E press near Bodkin triggers the active quest objective"), bFirstInteract);
+	TestFalse(TEXT("Workbench was NOT opened while quest objective took priority"), QuestCtrl->WasDroneWorkbenchOpenRequestedForTest());
+	if (Bench)
+	{
+		TestFalse(TEXT("Workbench UI remains closed when quest takes priority"), Bench->IsBenchOpen());
+	}
+
+	// 2. Now h1_take_rifle is done (no quest interact at QuestSpot anymore): E near Bodkin falls through to the workbench!
+	const bool bSecondInteract = QuestCtrl->ExecuteInteractOnServer();
+	TestTrue(TEXT("Second E press near Bodkin (no quest/dialog) opens workbench"), bSecondInteract);
+	TestTrue(TEXT("Server requested ClientOpenDroneWorkbench fallback"), QuestCtrl->WasDroneWorkbenchOpenRequestedForTest());
+	if (Bench)
+	{
+		Bench->CloseBench();
+	}
+
+	// 3. When ZERO drone models are installed, E near Bodkin must NOT open the workbench!
+	Rig.DroneDb->ClearSimulatedModelsForTests();
+	const bool bNoModelInteract = QuestCtrl->ExecuteInteractOnServer();
+	TestFalse(TEXT("With 0 drone models, E near Bodkin does not open workbench"), bNoModelInteract);
+	TestFalse(TEXT("Workbench open not requested when 0 models exist"), QuestCtrl->WasDroneWorkbenchOpenRequestedForTest());
+
+	Rig.Teardown();
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// 8. Story blueprint unlocks: Mote at Bodkin, Gleaner guaranteed from Porter, Watchbill after H7 + late-joiners
+// ---------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostDroneStoryUnlocksTest,
+	"Outpost.Drones.StoryUnlocksPorterH7AndLateJoin",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostDroneStoryUnlocksTest::RunTest(const FString&)
+{
+	FOutpostDroneTestRig Rig;
+	if (!TestTrue(TEXT("Setup rig for story unlocks"), Rig.Setup(TEXT("DroneStoryUnlocksWorld"), true)))
+	{
+		return false;
+	}
+
+	AOutpostPlayerState* PSA = nullptr;
+	UOutpostInventoryComponent* InvA = nullptr;
+	AOutpostCharacter* CharA = Rig.SpawnPlayerWithInventory(FVector(0.f, 0.f, 100.f), TEXT("story_player_a"), PSA, InvA, false);
+	if (!TestNotNull(TEXT("CharA"), CharA) || !TestNotNull(TEXT("InvA"), InvA))
+	{
+		Rig.Teardown();
+		return false;
+	}
+
+	// 1. Mote (D01) unlocked from the start; Gleaner (D14) and Watchbill (D12) start locked.
+	TestTrue(TEXT("Mote D01 unlocked from the start"), InvA->HasUnlockedDroneBlueprint(FName(TEXT("D01"))));
+	TestFalse(TEXT("Gleaner D14 starts locked"), InvA->HasUnlockedDroneBlueprint(FName(TEXT("D14"))));
+	TestFalse(TEXT("Watchbill D12 starts locked"), InvA->HasUnlockedDroneBlueprint(FName(TEXT("D12"))));
+
+	// 2. Defeating The Porter guarantees D14 Gleaner blueprint drop for participating player (strictly once).
+	FActorSpawnParameters EnemyParams;
+	EnemyParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostEnemy* Porter = Rig.World->SpawnActor<AOutpostEnemy>(FVector(400.f, 0.f, 100.f), FRotator::ZeroRotator, EnemyParams);
+	if (TestNotNull(TEXT("Spawned The Porter"), Porter))
+	{
+		Porter->Activate(0, FVector(400.f, 0.f, 100.f));
+		Porter->SetQuestEnemyTag(FName(TEXT("Enemy.Miniboss.Porter")));
+		Porter->ApplyStatOverrides(100.f, 1.9f, 0.f, 20.f, 200.f);
+		const bool bKilled = Porter->ApplyHit(AOutpostEnemy::BodyPart, 150.f, FVector::ForwardVector, 0.f, CharA, 0);
+		TestTrue(TEXT("The Porter defeated by Player A"), bKilled);
+		TestTrue(TEXT("D14 Gleaner guaranteed unlocked on Porter death"), InvA->HasUnlockedDroneBlueprint(FName(TEXT("D14"))));
+		TestFalse(TEXT("D12 Watchbill still locked before H7"), InvA->HasUnlockedDroneBlueprint(FName(TEXT("D12"))));
+	}
+
+	// 3. Late-joining Player B joins after Porter (Vorposten state / SyncStoryBlueprintUnlocks): gets D14 once!
+	AOutpostPlayerState* PSB = nullptr;
+	UOutpostInventoryComponent* InvB = nullptr;
+	AOutpostCharacter* CharB = Rig.SpawnPlayerWithInventory(FVector(120.f, 0.f, 100.f), TEXT("story_late_b"), PSB, InvB, false);
+	if (TestNotNull(TEXT("CharB"), CharB) && TestNotNull(TEXT("InvB"), InvB))
+	{
+		TestFalse(TEXT("Late-joiner B starts without D14 before sync"), InvB->HasUnlockedDroneBlueprint(FName(TEXT("D14"))));
+		const int32 UnlockedB1 = OutpostDroneRules::SyncStoryBlueprintUnlocks(*InvB, true, false);
+		TestEqual(TEXT("Late-joiner B gets exactly 1 new plan (D14)"), UnlockedB1, 1);
+		TestTrue(TEXT("Late-joiner B now has D14 Gleaner"), InvB->HasUnlockedDroneBlueprint(FName(TEXT("D14"))));
+		TestFalse(TEXT("Late-joiner B does not have D12 before H7"), InvB->HasUnlockedDroneBlueprint(FName(TEXT("D12"))));
+		// Idempotent: second sync adds 0 duplicates!
+		TestEqual(TEXT("Second sync adds 0 duplicates for Player B"), OutpostDroneRules::SyncStoryBlueprintUnlocks(*InvB, true, false), 0);
+		int32 D14Count = 0;
+		for (FName Id : InvB->GetUnlockedDroneBlueprints())
+		{
+			if (Id == FName(TEXT("D14"))) { D14Count++; }
+		}
+		TestEqual(TEXT("D14 appears strictly once in UnlockedDroneBlueprints"), D14Count, 1);
+	}
+
+	// 4. After Great Wave H7: Player A gets D12 Watchbill, and late-joining Player C (joining past H7) gets BOTH D14 & D12 once!
+	AOutpostPlayerState* PSC = nullptr;
+	UOutpostInventoryComponent* InvC = nullptr;
+	AOutpostCharacter* CharC = Rig.SpawnPlayerWithInventory(FVector(240.f, 0.f, 100.f), TEXT("story_late_c"), PSC, InvC, false);
+	if (TestNotNull(TEXT("CharC"), CharC) && TestNotNull(TEXT("InvC"), InvC))
+	{
+		// Spawn AOutpostGameState so AOutpostScene::SetCourtyardStateOnServer updates live Fertig (post-H7) world state.
+		FActorSpawnParameters GsParams;
+		GsParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		if (AOutpostGameState* GS = Rig.World->SpawnActor<AOutpostGameState>(FVector::ZeroVector, FRotator::ZeroRotator, GsParams))
+		{
+			Rig.World->SetGameState(GS);
+		}
+		if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(Rig.World))
+		{
+			TestTrue(TEXT("CourtyardState set to Fertig (post-H7)"), AOutpostScene::SetCourtyardStateOnServer(Rig.World, EOutpostCourtyardState::Fertig));
+			QuestSys->SyncPlayerWeaponUnlocks();
+		}
+		TestTrue(TEXT("Player A unlocked D12 Watchbill after H7"), InvA->HasUnlockedDroneBlueprint(FName(TEXT("D12"))));
+		TestTrue(TEXT("Late-joiner C got D01 Mote"), InvC->HasUnlockedDroneBlueprint(FName(TEXT("D01"))));
+		TestTrue(TEXT("Late-joiner C caught up to D14 Gleaner"), InvC->HasUnlockedDroneBlueprint(FName(TEXT("D14"))));
+		TestTrue(TEXT("Late-joiner C caught up to D12 Watchbill"), InvC->HasUnlockedDroneBlueprint(FName(TEXT("D12"))));
+		TestEqual(TEXT("Post-H7 sync is idempotent for Player C"), OutpostDroneRules::SyncStoryBlueprintUnlocks(*InvC, true, true), 0);
+	}
 
 	Rig.Teardown();
 	return true;
