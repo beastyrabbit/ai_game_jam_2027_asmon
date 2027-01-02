@@ -9,34 +9,44 @@
   "radius_cm": 13,
   "meshes": {
     "SM_BroodEgg_Whole.fbx": {
-      "triangles": 6816,
-      "bytes": 263036
+      "triangles": 8408,
+      "bytes": 349196
     },
     "SM_BroodEgg_Whole_LOD1.fbx": {
-      "triangles": 1424,
-      "bytes": 69948
+      "triangles": 2144,
+      "bytes": 105340
     },
     "SM_BroodEgg_Open.fbx": {
-      "triangles": 6816,
-      "bytes": 276172
+      "triangles": 8096,
+      "bytes": 365292
     },
     "SM_BroodEgg_Open_LOD1.fbx": {
-      "triangles": 1472,
-      "bytes": 73692
+      "triangles": 2128,
+      "bytes": 109468
     },
     "SM_BroodEgg_Broken.fbx": {
-      "triangles": 3584,
-      "bytes": 158140
+      "triangles": 3840,
+      "bytes": 187692
     },
     "SM_BroodEgg_Broken_LOD1.fbx": {
-      "triangles": 960,
-      "bytes": 53980
+      "triangles": 1216,
+      "bytes": 68268
     }
   },
   "materials": {
+    "M_Brood_Silk": {
+      "map": "Resin",
+      "emission": 0.04,
+      "normal": 0.58
+    },
+    "M_Brood_Lining": {
+      "map": "Resin",
+      "emission": 0.08,
+      "normal": 0.58
+    },
     "M_Brood_Membrane": {
       "map": "Resin",
-      "emission": 0.13
+      "emission": 0.37
     },
     "M_Brood_Germ": {
       "map": "Resin",

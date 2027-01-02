@@ -14,16 +14,25 @@ out = Path(args[0]).resolve()
 out.mkdir(parents=True, exist_ok=True)
 sc = bk.reset()
 with bpy.data.libraries.load(str(here / "Runner02.blend")) as (src, dst):
-    dst.materials = ["M_Husk_Ivory", "M_Husk_Resin", "M_Husk_Lining"]
+    dst.materials = ["M_Husk_Resin"]
 for im in bpy.data.images:
     if im.packed_file:
         im.filepath_raw = "//" + Path(im.filepath_raw).name
         for packed in im.packed_files:
             packed.filepath = im.filepath_raw
-ivory, resin, lining = dst.materials
+(resin,) = dst.materials
+ivory = resin.copy()
+ivory.name = "M_Brood_Silk"
+lining = resin.copy()
+lining.name = "M_Brood_Lining"
+for mat, energy in [(ivory, 0.04), (lining, 0.08)]:
+    mat.node_tree.nodes["Principled BSDF"].inputs[
+        "Emission Strength"
+    ].default_value = energy
+    mat.node_tree.nodes["Normal Map"].inputs["Strength"].default_value = 0.58
 wet = resin.copy()
 wet.name = "M_Brood_Membrane"
-wet.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 0.13
+wet.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 0.37
 core = resin.copy()
 core.name = "M_Brood_Germ"
 light = core.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
@@ -40,15 +49,15 @@ eggs = [
 def build(state, lod):
     pts = []
     faces = []
-    uv = []
+
     cols = []
     slots = []
     starts = []
     for i, (cx, cy, r, h) in enumerate(eggs):
-        n = [56, 24][lod] if not i else [28, 12][lod]
-        m = [25, 12][lod] if not i else [13, 7][lod]
+        n = [64, 28][lod] if not i else [28, 12][lod]
+        m = [28, 13][lod] if not i else [14, 8][lod]
         if state != "Whole":
-            m = max(3, m // (2 if state == "Open" else 3))
+            m = max(4, m // (2 if state == "Open" else 3) - 1)
         offset = len(pts)
         starts.append((offset, n, m))
         broken = state == "Broken"
@@ -62,14 +71,14 @@ def build(state, lod):
                 0.5 + 0.5 * cos(13 * a + 9 * t + 0.8 * sin(9 * a - 15 * t) + i)
             ) ** 5
             patch = 0.75 + 0.19 * sin(4 * a + 11 * t + i) + 0.12 * sin(15 * a - 18 * t)
-            q = t
+            q = 0.5 - 0.5 * cos(pi * t)
             if not alive:
                 fracture = (
-                    0.54
-                    + 0.12 * sin(5 * a + i)
+                    0.48
+                    + 0.087 * sin(5 * a + i)
                     + 0.064 * cos(9 * a + i)
-                    + 0.082 * sin(19 * a + 0.6 * i)
-                    + 0.055 * cos(27 * a)
+                    + 0.032 * sin(19 * a + 0.6 * i)
+                    + 0.024 * cos(27 * a)
                 )
                 if broken:
                     fracture = 0.17 + 0.085 * sin(6 * a + i) + 0.052 * cos(17 * a - i)
@@ -78,12 +87,12 @@ def build(state, lod):
             rad = r * max(0, sin(pi * q)) ** 0.48 * (1.12 - 0.29 * q)
             rad *= (
                 1
-                + (0.104 if alive else 0.05) * rib
-                + 0.019 * lace
-                + 0.024 * cos(3 * a + i + q * 4)
+                + (0.012 if alive else 0.023) * rib
+                + 0.005 * lace
+                + 0.008 * cos(3 * a + i + q * 4)
             )
             if not alive:
-                rad += r * t**5 * (0.08 + 0.07 * cos(5 * a + i))
+                rad += r * t**5 * (0.041 + 0.03 * cos(5 * a + i))
                 if broken:
                     rad = r * (
                         0.84 * t**0.56
@@ -92,37 +101,63 @@ def build(state, lod):
                     )
                     height *= 0.72
                 if inner:
-                    rad *= 0.812 if lod else 0.898
+                    rad *= 0.88 if lod else 0.944
                     height += (
                         (0.082 if lod else 0.049)
                         * h
                         * (1 - t)
                         * (0.26 if broken else 1)
                     )
+            if not alive and not broken:
+                # The last band rolls out, exposing the moist inner edge.
+                curl = max(0, (t - 0.77) / 0.23)
+                rad += r * 0.098 * curl**2
+                height -= h * 0.049 * curl**3
+                if inner:
+                    height += 0.015 * h * curl
             if t == 0 or (t == 1 and alive):
                 rad = 0
             x = cx + rad * cos(a)
             y = cy + rad * sin(a)
             if inner:
-                tint = np.array([0.205, 0.075, 0.016]) * (0.45 + 0.47 * t + 0.35 * lace)
+                tint = np.array([0.46, 0.175, 0.048]) * (0.45 + 0.47 * t + 0.35 * lace)
                 if t > 0.96:
                     tint = np.array([0.76, 0.49, 0.21])
             elif not alive:
                 tint = np.array(
-                    [0.32, 0.19, 0.085] if broken else [0.67, 0.386, 0.134]
+                    [0.32, 0.19, 0.085] if broken else [0.85, 0.49, 0.236]
                 ) * (0.34 + rib + 0.54 * patch + 0.23 * lace)
                 if t > 0.965:
-                    tint = np.array([0.87, 0.67, 0.34])
+                    tint = np.array([0.975, 0.77, 0.46])
             else:
-                tint = np.array([0.95, 0.32, 0.034]) * (
-                    0.54 + 0.58 * patch - 0.31 * lace
-                )
-                if q < 0.24 + 0.19 * rib:
-                    tint = np.array([0.57, 0.356, 0.153]) * (
-                        0.22 + 0.78 * rib + 0.31 * patch
+                # Project the curled brood and yolk into the opaque vertex colour.
+                u = sin(a - 0.51 + i * 1.94) * rad / r
+                v = (q - 0.44) * 2.8
+                angle = 0.13 + 0.33 * sin(i * 1.41)
+                u, v = u * cos(angle) - v * sin(angle), u * sin(angle) + v * cos(angle)
+                yolk = exp(-((u + 0.13) ** 2 + (0.89 * v + 0.071) ** 2) / 0.124)
+                theta = np.arctan2(v - 0.018, u)
+                turn = (2.18 - theta) % (2 * pi)
+                width = 0.08 + 0.15 * max(0, 1 - turn / 4.29)
+                arc = (
+                    abs(
+                        np.hypot(u, v) - (0.545 + 0.039 * cos(5 * theta) - 0.021 * turn)
                     )
-                elif q < 0.7:
-                    tint += np.array([0.23, 0.31, 0.25]) * rib
+                    / width
+                )
+                head = np.hypot(u + 0.274, v - 0.354) / 0.288
+                shade = exp(-(min(head, arc if turn < 4.39 else 9) ** 3))
+                tint = (
+                    np.array([0.63, 0.163, 0.016]) + np.array([0.47, 0.56, 0.11]) * yolk
+                ) * (0.93 + 0.15 * patch)
+                tint = (
+                    tint * (1 - 0.937 * shade) + np.array([0.032, 0.009, 0.002]) * shade
+                )
+                tint += np.array([0.046, 0.028, 0.012]) * (rib + 0.48 * lace)
+                if q < 0.13 + 0.10 * rib:
+                    tint = np.array([0.49, 0.21, 0.048]) * (
+                        0.48 + 0.38 * rib + 0.14 * patch
+                    )
                 if not i:
                     seam = 0.729 + 0.032 * cos(7 * a + 0.8)
                     if q > seam - 0.071:
@@ -155,37 +190,21 @@ def build(state, lod):
                 for j in range(n):
                     jj = (j + 1) % n
                     ids = [prev + j, prev + jj, start + jj, start + j]
-                    u = j / n
-                    v = (j + 1) / n
-                    a = (k - 1) / m
-                    b = k / m
-                    st = [(u, a), (v, a), (v, b), (u, b)]
                     if k == 1:
                         ids = [offset, start + jj, start + j]
-                        st = [((u + v) / 2, a), (v, b), (u, b)]
                     if count == 1:
                         ids = [prev + j, prev + jj, start]
-                        st = [(u, a), (v, a), ((u + v) / 2, b)]
                     slot = 0
                     if alive:
-                        if k > m * 0.25:
+                        if k > m * 0.20:
                             slot = 1
-                        if not i and k > m * 0.74:
+                        if not i and k > m * 0.665:
                             slot = 2
                     elif inner and k > m + 1:
                         slot = 1
                     # Triangulate before export so cracks have the same edges in the game and test.
                     for tri in [(0, 1, 2)] if len(ids) == 3 else [(0, 1, 2), (0, 2, 3)]:
                         faces.append(tuple(ids[l] for l in tri))
-                        uv.extend(
-                            [
-                                (
-                                    st[l][0] * (2 + i % 2) + i * 0.23,
-                                    st[l][1] + i * 0.124,
-                                )
-                                for l in tri
-                            ]
-                        )
                         slots.append(slot)
             prev = start
     # Silk anchors meet shell vertices. Reject strands that would cross the clutch.
@@ -195,8 +214,12 @@ def build(state, lod):
             direction = np.array(eggs[i][:2], float)
             direction /= np.linalg.norm(direction)
             side = np.array([-direction[1], direction[0], 0.0])
-            for j in range(2 if lod else 9):
-                t = j / (1 if lod else 8)
+            links = 2 if lod else 6
+            roots = 3 if lod else 7
+            attached = 0
+            for j in range(links + roots):
+                root = j >= links
+                t = j / (links - 1)
                 level = (
                     (0.44 if j == 0 else 0.13 + 0.17 * rng.random())
                     if state == "Whole"
@@ -215,10 +238,25 @@ def build(state, lod):
 
                 a = anchor(0, 1, (t - 0.5) * 1.25, level)
                 b = anchor(i, -1, (t - 0.5) * 1.77, 0.35 + rng.random() * 0.22)
+                if root:
+                    phi = ((j - links) / (roots - 1) - 0.5) * 3.58
+                    a = anchor(i, 1, phi, 0.29 if alive else 0.34)
+                    angle = np.arctan2(direction[1], direction[0]) + phi
+                    radius = eggs[i][2] * (1.45 + 0.53 * rng.random())
+                    end = np.array(
+                        [
+                            eggs[i][0] + radius * cos(angle),
+                            eggs[i][1] + radius * sin(angle),
+                            0,
+                        ]
+                    )
+                    b = len(pts)
+                    pts.append(tuple(end))
+                    side = np.array([-sin(angle), cos(angle), 0.0])
                 begin, end = np.array(pts[a]), np.array(pts[b])
                 if np.linalg.norm(begin - end) < 3:
                     continue
-                old = len(pts)
+                old = len(pts) - int(root)
                 tris = []
                 last = [a] * 4
                 sag = min(begin[2], end[2]) * 0.45
@@ -230,6 +268,14 @@ def build(state, lod):
                         thickness = (0.46 if j % 3 else 0.96) * (
                             0.44 + 2.6 * (k - 0.5) ** 2
                         )
+                        if root:
+                            center = (
+                                begin * (1 - k)
+                                + end * k
+                                + side * 1.54 * sin(k * pi * 2 + i)
+                            )
+                            center[2] = begin[2] * (1 - k) ** 2 + 0.12
+                            thickness = (1 - k) * 1.47 + 0.13
                         ring = []
                         for h1 in range(4):
                             ang = pi * 0.5 * h1
@@ -237,7 +283,12 @@ def build(state, lod):
                             pts.append(
                                 tuple(
                                     center
-                                    + thickness * (side * cos(ang) + [0, 0, sin(ang)])
+                                    + thickness * side * cos(ang)
+                                    + [
+                                        0,
+                                        0,
+                                        min(center[2] * 0.94, thickness) * sin(ang),
+                                    ]
                                 )
                             )
                     for s in range(4):
@@ -257,10 +308,25 @@ def build(state, lod):
                 ):
                     del pts[old:]
                     continue
-                cols.extend([(0.63, 0.39, 0.18, 1)] * (len(pts) - old))
+                if root:
+                    attached += 1
+                cols.extend(
+                    [(0.34, 0.123, 0.021, 1) if root else (0.89, 0.65, 0.31, 1)]
+                    * (len(pts) - old)
+                )
                 faces.extend(tris)
                 slots.extend([0] * len(tris))
-                uv.extend([(0, 0), (0.09, 0), (0.08, 0.14)] * len(tris))
+
+            assert attached > 0, (i, state, lod)
+    # Dominant-axis projection keeps the texture scale uniform, including the poles.
+    triangles = np.asarray(pts)[np.asarray(faces)]
+    normals = np.cross(
+        triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0]
+    )
+    axes = np.argmax(abs(normals), axis=1)
+    uv = np.empty((len(faces), 3, 2))
+    for axis in range(3):
+        uv[axes == axis] = np.delete(triangles[axes == axis], axis, axis=2) / 31
     name = "SM_BroodEgg_" + state + ("_LOD1" if lod else "")
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(pts, [], faces)
@@ -308,7 +374,9 @@ report = dict(
     radius_cm=13,
     meshes={},
     materials={
-        wet.name: dict(map="Resin", emission=0.13),
+        ivory.name: dict(map="Resin", emission=0.04, normal=0.58),
+        lining.name: dict(map="Resin", emission=0.08, normal=0.58),
+        wet.name: dict(map="Resin", emission=0.37),
         core.name: dict(map="Resin", emission=1.6),
     },
     pulse=[],
@@ -320,12 +388,15 @@ for state in ["Whole", "Open", "Broken"]:
         obj = build(state, lod)
         path = out / (obj.name + ".fbx")
         n = audit(obj.data)
+        assert n <= 9000, n
         delivery.fbx(str(path), [obj], {"MESH"})
         report["meshes"][path.name] = dict(triangles=n, bytes=path.stat().st_size)
         obj.hide_render = bool(lod or state != "Whole")
         obj.hide_set(obj.hide_render)
         if not lod:
             objects[state] = obj
+if "test" in args:
+    sys.exit(0)
 live = objects["Whole"]
 for f in range(25):
     q = (0.5 - 0.5 * cos(2 * pi * f / 24)) ** 2
