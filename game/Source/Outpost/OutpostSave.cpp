@@ -415,6 +415,7 @@ void UOutpostSaveSubsystem::SetStorageDirectoryOverrideForTests(const FString& I
 	bProfileLockedByOtherInstance = false;
 	bLoadedWhileLocked = false;
 	bHasLoadedAnyProfile = false;
+	ProfileFileRevision++;
 	StorageWarning = FText::GetEmpty();
 }
 
@@ -697,6 +698,7 @@ bool UOutpostSaveSubsystem::WriteActiveProfileBytes(bool bRotateBackup)
 	}
 
 	bStorageReadOnly = false;
+	ProfileFileRevision++;
 	return true;
 }
 
@@ -774,6 +776,7 @@ bool UOutpostSaveSubsystem::DeleteProfile(EOutpostProfileMode Mode)
 		ActiveSave->SchemaVersion = UOutpostSaveGame::CurrentSchemaVersion;
 		ActiveSave->ProfileMode = Mode;
 	}
+	ProfileFileRevision++;
 	return true;
 }
 
@@ -793,7 +796,22 @@ bool UOutpostSaveSubsystem::ArchiveProfileForNewGame(EOutpostProfileMode Mode, F
 	}
 	const FString TargetLock = FPaths::ConvertRelativePathToFull(GetProfileLockFilePath(Mode));
 	const bool bAlreadyOwnLock = ActiveProfileLockHandle.IsValid() && ActiveProfileLockPath == TargetLock;
-	TUniquePtr<IFileHandle> TempLock;
+
+	// HW1 Nachtrag P13: Always release and remove any temporary lock file on EVERY exit path.
+	struct FTempArchiveLockGuard
+	{
+		TUniquePtr<IFileHandle> Handle;
+		FString LockPath;
+		~FTempArchiveLockGuard()
+		{
+			if (Handle.IsValid())
+			{
+				Handle.Reset();
+				IFileManager::Get().Delete(*LockPath, false, true, true);
+			}
+		}
+	};
+	FTempArchiveLockGuard TempLock;
 	if (!bAlreadyOwnLock)
 	{
 		{
@@ -810,36 +828,57 @@ bool UOutpostSaveSubsystem::ArchiveProfileForNewGame(EOutpostProfileMode Mode, F
 		{
 			return false;
 		}
-		TempLock.Reset(Handle);
+		TempLock.Handle.Reset(Handle);
+		TempLock.LockPath = TargetLock;
 	}
 
 	const FString FilePath = GetProfileFilePath(Mode);
 	const FString BakPath = FilePath + TEXT(".bak");
 	IFileManager& FM = IFileManager::Get();
 
-	const FString Stamp = FDateTime::UtcNow().ToString(TEXT("%Y%m%d_%H%M%S"));
-	FString ArchivePath = FString::Printf(TEXT("%s.before_new_game.%s.bak"), *FilePath, *Stamp);
-	for (int32 Suffix = 1; FM.FileExists(*ArchivePath) && Suffix < 100; ++Suffix)
+	auto MakeUniqueArchivePath = [&FM](const FString& BasePath, const FString& Stamp) -> FString
 	{
-		ArchivePath = FString::Printf(TEXT("%s.before_new_game.%s_%d.bak"), *FilePath, *Stamp, Suffix);
-	}
+		FString Candidate = FString::Printf(TEXT("%s.before_new_game.%s.bak"), *BasePath, *Stamp);
+		for (int32 Suffix = 1; FM.FileExists(*Candidate) && Suffix < 10000; ++Suffix)
+		{
+			Candidate = FString::Printf(TEXT("%s.before_new_game.%s_%d.bak"), *BasePath, *Stamp, Suffix);
+		}
+		while (FM.FileExists(*Candidate))
+		{
+			Candidate = FString::Printf(TEXT("%s.before_new_game.%s_%s.bak"),
+				*BasePath, *Stamp, *FGuid::NewGuid().ToString(EGuidFormats::Digits));
+		}
+		return Candidate;
+	};
+
+	const FString Stamp = FDateTime::UtcNow().ToString(TEXT("%Y%m%d_%H%M%S"));
+	const FString ArchivePath = MakeUniqueArchivePath(FilePath, Stamp);
 
 	bool bArchived = false;
 	if (FM.FileExists(*FilePath))
 	{
-		if (!FM.Move(*ArchivePath, *FilePath, true, true, false, false))
+		// bReplace = false guarantees an older backup can NEVER be overwritten.
+		if (!FM.Move(*ArchivePath, *FilePath, /*bReplace=*/false, /*bEvenIfReadOnly=*/true, false, false))
 		{
 			return false;
 		}
 		bArchived = true;
 		if (FM.FileExists(*BakPath))
 		{
-			FM.Move(*(ArchivePath + TEXT(".prev")), *BakPath, true, true, false, false);
+			FString PrevPath = ArchivePath + TEXT(".prev");
+			for (int32 Suffix = 1; FM.FileExists(*PrevPath) && Suffix < 10000; ++Suffix)
+			{
+				PrevPath = FString::Printf(TEXT("%s.prev_%d"), *ArchivePath, Suffix);
+			}
+			if (!FM.FileExists(*PrevPath))
+			{
+				FM.Move(*PrevPath, *BakPath, /*bReplace=*/false, /*bEvenIfReadOnly=*/true, false, false);
+			}
 		}
 	}
 	else if (FM.FileExists(*BakPath))
 	{
-		if (!FM.Move(*ArchivePath, *BakPath, true, true, false, false))
+		if (!FM.Move(*ArchivePath, *BakPath, /*bReplace=*/false, /*bEvenIfReadOnly=*/true, false, false))
 		{
 			return false;
 		}
@@ -851,12 +890,6 @@ bool UOutpostSaveSubsystem::ArchiveProfileForNewGame(EOutpostProfileMode Mode, F
 		*OutBackupPath = ArchivePath;
 	}
 
-	if (TempLock.IsValid())
-	{
-		TempLock.Reset();
-		FM.Delete(*TargetLock, false, true, true);
-	}
-
 	if (ActiveProfileMode == Mode)
 	{
 		ActiveSave = NewObject<UOutpostSaveGame>(this);
@@ -864,6 +897,7 @@ bool UOutpostSaveSubsystem::ArchiveProfileForNewGame(EOutpostProfileMode Mode, F
 		ActiveSave->ProfileMode = Mode;
 		bHasLoadedAnyProfile = false;
 	}
+	ProfileFileRevision++;
 	return true;
 }
 

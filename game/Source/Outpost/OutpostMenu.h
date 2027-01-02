@@ -520,6 +520,9 @@ public:
 	void PlayRequested();
 	void PlayOfflineRequested();
 	bool HasExistingSaveForMainMenu() const;
+	void RefreshMainMenuSaveCache() const;
+	int32 GetMainMenuSaveDiskCheckCountForTests() const { return MainMenuSaveDiskCheckCount; }
+	const FString& GetLastStatusNoticeForTests() const { return LastStatusNotice; }
 	bool NewGameRequested(FString* OutArchivedBackupPath = nullptr);
 	void CancelSessionRequested();
 	void ReturnToMainMenuRequested();
@@ -586,6 +589,11 @@ private:
 	bool bMenuInputLockApplied = false;
 	TWeakObjectPtr<APlayerController> LockedPlayerController;
 	double LastLocalUnstuckTime = -1000.0;
+	mutable bool bCachedHasExistingSave = false;
+	mutable bool bMainMenuSaveCacheValid = false;
+	mutable uint64 CachedProfileFileRevision = 0;
+	mutable int32 MainMenuSaveDiskCheckCount = 0;
+	FString LastStatusNotice;
 
 	TSharedPtr<SOutpostMenuWidget> MenuWidget;
 	TSharedPtr<FOutpostMenuInputProcessor> InputProcessor;

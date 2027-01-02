@@ -318,6 +318,7 @@
 		{ "key": "SessionReconnectTimedOutFallback", "en": "Server unreachable. Continue offline?", "de": "Server nicht erreichbar. Offline weiterspielen?" },
 		{ "key": "SessionModeOnline", "en": "Online", "de": "Online" },
 		{ "key": "SessionModeOffline", "en": "Offline", "de": "Offline" },
+		{ "key": "NewGameFailed", "en": "Could not back up the old save.", "de": "Alter Spielstand konnte nicht gesichert werden." },
 		{ "key": "HintCameraShakeF4", "en": "Quick toggle in-game with F4", "de": "Im Spiel schnell umschaltbar mit F4" },
 		{ "key": "VideoConfirmTitle", "en": "Keep display settings?", "de": "Anzeigeeinstellungen behalten?" },
 		{ "key": "VideoConfirmBody", "en": "Reverting automatically in {0} s.", "de": "Automatisches Zurücksetzen in {0} s." },

@@ -34,6 +34,7 @@
 #include "OutpostDeathUi.h"
 #include "OutpostDialog.h"
 #include "OutpostEndingUi.h"
+#include "OutpostGameMode.h"
 #include "OutpostHud.h"
 #include "OutpostInventory.h"
 #include "OutpostInventoryUi.h"
@@ -4806,6 +4807,7 @@ void UOutpostMenuSubsystem::ApplyInputModeForScreen()
 void UOutpostMenuSubsystem::OpenMainMenu()
 {
 	EnsureWidgetAttached();
+	RefreshMainMenuSaveCache();
 	if (UOutpostSettings* Settings = GetSettings())
 	{
 		Settings->SyncCameraShakeFromCVar();
@@ -4868,11 +4870,25 @@ void UOutpostMenuSubsystem::PlayRequested()
 	CloseMenu();
 }
 
+void UOutpostMenuSubsystem::RefreshMainMenuSaveCache() const
+{
+	bMainMenuSaveCacheValid = false;
+	(void)HasExistingSaveForMainMenu();
+}
+
 bool UOutpostMenuSubsystem::HasExistingSaveForMainMenu() const
 {
 	if (const UOutpostSaveSubsystem* Save = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSaveSubsystem>() : nullptr)
 	{
-		return Save->HasSavedProfile(EOutpostProfileMode::Offline);
+		const uint64 Rev = Save->GetProfileFileRevision();
+		if (!bMainMenuSaveCacheValid || CachedProfileFileRevision != Rev)
+		{
+			bCachedHasExistingSave = Save->HasSavedProfile(EOutpostProfileMode::Offline);
+			CachedProfileFileRevision = Rev;
+			bMainMenuSaveCacheValid = true;
+			MainMenuSaveDiskCheckCount++;
+		}
+		return bCachedHasExistingSave;
 	}
 	return false;
 }
@@ -4882,7 +4898,27 @@ bool UOutpostMenuSubsystem::NewGameRequested(FString* OutArchivedBackupPath)
 	UOutpostSaveSubsystem* Save = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSaveSubsystem>() : nullptr;
 	if (Save && !Save->ArchiveProfileForNewGame(EOutpostProfileMode::Offline, OutArchivedBackupPath))
 	{
+		LastStatusNotice = OutpostMenuRules::GetLocalizedText(
+			TEXT("NewGameFailed"),
+			TEXT("Could not back up the old save.")).ToString();
+		if (MenuWidget.IsValid())
+		{
+			MenuWidget->SetStatus(LastStatusNotice, 6.f);
+		}
+		RefreshMainMenuSaveCache();
 		return false;
+	}
+	LastStatusNotice.Empty();
+
+	// HW1 Nachtrag P1: Activate the fresh empty Offline profile BEFORE re-initializing inventory & world state,
+	// so UOutpostInventoryComponent::InitializeLoadout(..., true) keeps bPersistenceEnabled = true and binds OnBeforeSave.
+	if (GetSession())
+	{
+		PlayOfflineRequested();
+	}
+	else if (Save)
+	{
+		Save->SetActiveProfile(EOutpostProfileMode::Offline);
 	}
 
 	if (UWorld* World = GetTickableGameObjectWorld())
@@ -4901,26 +4937,54 @@ bool UOutpostMenuSubsystem::NewGameRequested(FString* OutArchivedBackupPath)
 			{
 				QuestSys->ResetAllProgress();
 			}
-			if (APlayerController* PC = World->GetFirstPlayerController())
+
+			APlayerController* PC = World->GetFirstPlayerController();
+			AOutpostCharacter* Char = PC ? Cast<AOutpostCharacter>(PC->GetPawn()) : nullptr;
+			if (!Char)
 			{
-				if (AOutpostCharacter* Char = Cast<AOutpostCharacter>(PC->GetPawn()))
+				for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
 				{
-					Char->SetPatienceUnlocked(false);
-					if (UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(Char))
+					Char = *It;
+					break;
+				}
+			}
+			if (Char)
+			{
+				Char->SetPatienceUnlocked(false);
+				if (UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(Char))
+				{
+					const FString OwnerId = Inv->GetOwnerPlayerId().IsEmpty() ? TEXT("local") : Inv->GetOwnerPlayerId();
+					Inv->InitializeLoadout(OwnerId, /*bLoadFromSaveSubsystem=*/true);
+				}
+				const FVector StartFallback = UOutpostQuestData::ResolveLocation(World, TEXT("Deck"), FVector(-3800.f, -21200.f, 900.f));
+				if (!Char->IsAlive())
+				{
+					Char->CompleteReviveAtLocation(StartFallback, 1.f, 0.f, false);
+				}
+				if (AOutpostGameMode* GM = World->GetAuthGameMode<AOutpostGameMode>(); GM && PC)
+				{
+					GM->TeleportPlayerToSafeSpawn(PC, 0);
+				}
+				else
+				{
+					Char->SetActorLocationAndRotation(StartFallback, FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics);
+					if (PC)
 					{
-						const FString OwnerId = Inv->GetOwnerPlayerId().IsEmpty() ? TEXT("local") : Inv->GetOwnerPlayerId();
-						Inv->InitializeLoadout(OwnerId, false);
-					}
-					if (!Char->IsAlive())
-					{
-						Char->CompleteReviveAtLocation(Char->GetActorLocation(), 1.f, 0.f, false);
+						PC->SetControlRotation(FRotator::ZeroRotator);
 					}
 				}
+			}
+
+			// In live standalone play, reload the map cleanly after in-memory reset so every actor/crate/enemy is pristine
+			// and nothing during map unload can write old progress into the fresh profile.
+			if (!GIsAutomationTesting)
+			{
+				UGameplayStatics::OpenLevel(World, TEXT("/Engine/Maps/Entry"), true, TEXT("room=graybox"));
 			}
 		}
 	}
 
-	PlayOfflineRequested();
+	RefreshMainMenuSaveCache();
 	CloseMenu();
 	return true;
 }
