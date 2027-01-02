@@ -145,3 +145,5 @@ Für die [Militärstraßen und Tierpfade](zufahrt.md) nutzte OpenAI Codex (GPT-6
 Für die Pfad- und Hangvegetation nutzte OpenAI Codex (GPT-6.3-Astra) Blender 5.3.1, Python, NumPy und Pillow für Standortwahl, Abstandsmessung, Export und Bildkontrolle. Wiederverwendet sind die bestehenden Waldpflanzen, darunter die oben dokumentierten Farnmodelle fern_02. Keine neuen Drittinhalte.
 
 Für das [Bodenmaterial](bodenmaterial.md) hat OpenAI Codex (GPT-6.3-Astra) den Blender-Shader mit HLSL, Python, NumPy und Pillow nachgebildet und mit glslangValidator und SPIR-V Tools geprüft. Grundlage sind die zuvor dokumentierten Bodenkarten aus Ufer.blend, die Geländegewichte von jam/welt und T_Wegstein aus dem Wegeprojekt. Keine neuen Drittinhalte.
+
+Für die [Modulprobe](modulprobe.md) testete OpenAI Codex (GPT-6.3-Astra) wiederverwendbare Wegteile in Blender und verglich die Renderbilder mit Python, NumPy und Pillow. Verwendet wurden ausschließlich bestehende Geometrie, Texturen und Kameras des Wegeprojekts. Die getestete Vereinfachung wurde verworfen.
