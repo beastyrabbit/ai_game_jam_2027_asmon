@@ -30,6 +30,7 @@
 #include "OutpostCharacter.h"
 #include "OutpostGraybox.h"
 #include "OutpostAudio.h"
+#include "OutpostCompanionDrone.h"
 #include "OutpostConversationUi.h"
 #include "OutpostDeathUi.h"
 #include "OutpostDialog.h"
@@ -4829,6 +4830,10 @@ void UOutpostMenuSubsystem::ApplyInputModeForScreen()
 
 void UOutpostMenuSubsystem::OpenMainMenu()
 {
+	if (UOutpostDroneBenchSubsystem* Bench = UOutpostDroneBenchSubsystem::Get(GetGameInstance()))
+	{
+		Bench->CloseBench();
+	}
 	EnsureWidgetAttached();
 	RefreshMainMenuSaveCache();
 	if (UOutpostSettings* Settings = GetSettings())
@@ -4848,6 +4853,10 @@ void UOutpostMenuSubsystem::OpenMainMenu()
 
 void UOutpostMenuSubsystem::OpenEscapeMenu()
 {
+	if (UOutpostDroneBenchSubsystem* Bench = UOutpostDroneBenchSubsystem::Get(GetGameInstance()))
+	{
+		Bench->CloseBench();
+	}
 	EnsureWidgetAttached();
 	if (UOutpostSettings* Settings = GetSettings())
 	{
@@ -4948,6 +4957,14 @@ bool UOutpostMenuSubsystem::NewGameRequested(FString* OutArchivedBackupPath)
 	{
 		if (World->IsGameWorld() && World->GetNetMode() == NM_Standalone)
 		{
+			if (UOutpostDroneBenchSubsystem* Bench = UOutpostDroneBenchSubsystem::Get(GetGameInstance()))
+			{
+				Bench->CloseBench();
+			}
+			if (UOutpostCompanionDroneSubsystem* DroneSys = UOutpostCompanionDroneSubsystem::Find(World))
+			{
+				DroneSys->ResetAllCompanionsAndCooldowns();
+			}
 			if (UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World))
 			{
 				DialogSys->ResetDialogState();

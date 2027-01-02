@@ -1382,3 +1382,17 @@ void UOutpostCompanionDroneSubsystem::SyncCompanionForCharacterOnServer(AOutpost
 		ActiveDrones.Add(NewDrone);
 	}
 }
+
+void UOutpostCompanionDroneSubsystem::ResetAllCompanionsAndCooldowns()
+{
+	for (TObjectPtr<AOutpostCompanionDrone>& DronePtr : ActiveDrones)
+	{
+		if (AOutpostCompanionDrone* Drone = DronePtr.Get(); ::IsValid(Drone))
+		{
+			Drone->Destroy();
+		}
+	}
+	ActiveDrones.Reset();
+	CooldownEndByPlayerKey.Reset();
+	SyncAccumulator = 0.25f;
+}

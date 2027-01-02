@@ -322,6 +322,8 @@ public:
 	/** Records/reads persistent per-player device cooldown timestamp on the server. */
 	void SetCooldownEndForPlayer(const FString& PlayerKey, double EndServerTime);
 	double GetCooldownEndForPlayer(const FString& PlayerKey) const;
+	/** Stand8 P7: Clears all active companion drones and device cooldowns (e.g. on New Game). */
+	void ResetAllCompanionsAndCooldowns();
 
 	/** Deterministic headless sync + step helper for automated tests. */
 	void SyncAndStepAllForTest(float DeltaSeconds, double ExplicitServerNow = -1.0);

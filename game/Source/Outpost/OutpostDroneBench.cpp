@@ -1398,7 +1398,11 @@ void UOutpostDroneBenchSubsystem::Tick(float DeltaTime)
 		if (const UOutpostMenuSubsystem* Menu = GI->GetSubsystem<UOutpostMenuSubsystem>())
 		{
 			const EOutpostUiLayer Top = Menu->GetTopUiLayer();
-			if (Top == EOutpostUiLayer::DeathScreen || Top == EOutpostUiLayer::Dialogue || Top == EOutpostUiLayer::EndingScreen)
+			if (Menu->IsMenuOpen()
+				|| Top == EOutpostUiLayer::MainOrEscapeMenu
+				|| Top == EOutpostUiLayer::DeathScreen
+				|| Top == EOutpostUiLayer::Dialogue
+				|| Top == EOutpostUiLayer::EndingScreen)
 			{
 				CloseBench();
 				return;
