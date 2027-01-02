@@ -5,9 +5,21 @@
 ## Eingesetzte KI-Werkzeuge
 
 - **OpenAI Codex (GPT-6.3 Astra)** (Phase 0, Vorbereitung Passprobe): Projektunterlagen, JSON-Daten und Prüfskripte ausgewertet, erste 88 reale Fotos auf Kontaktstellen untersucht und das Prüfprotokoll geschrieben.
-- **Gemini Neon (High)** (Phase 1, ab 2. Januar 2027 · Modellwechsel laut Vorgabe der 3D-Leitung): Fehlende Fotostudie um 30 einzeln gesichtete Echtfotos ergänzt (gesamt 118 Fotos), offene Ansichten und Aufbauplan (`aufbauplan.md`) ausgearbeitet, Blender-Blockmodell (`art-source/soldiers/a01_v2/blockmodell.py`) inkl. Rev.-2- und Rev.-3-Korrektur (streng nach `trupp-06.png`, Umriss- und Seitenvergleich) erstellt. Keine Bildgenerierung, keine KI-Testläufe, kein Hochmodell, kein 4K-Backen und keine Änderungen an `art-source/export/spare/` oder `Shoulder_R`.
+- **Gemini Neon (High)** (Phase 1 & Phase 2, ab 2. Januar 2027 · Modellwechsel laut Vorgabe der 3D-Leitung): Fehlende Fotostudie um 30 einzeln gesichtete Echtfotos ergänzt (gesamt 118 Fotos), Aufbauplan (`aufbauplan.md`) ausgearbeitet, Blender-Blockmodell (`art-source/soldiers/a01_v2/blockmodell.py`, Rev. 1–5 bis zur Abnahme `f84a6ef3`) sowie das ungebackene 4-Slot-Hochmodell (`art-source/soldiers/a01_v2/hochmodell.py`, Rev. 1 mit Pflicht-Halt vor UV/Backen) erstellt. Keine Bildgenerierung, keine KI-Testläufe, noch kein UV/Backen und keine Änderungen an `art-source/export/spare/` oder `Shoulder_R`.
 
-**Bestand und Rechte.** Die projektinternen Vorlagen und technischen Proben sind in der Übergabe benannt. Für die früheren Modelle gilt das Protokoll `_bmad-output/modelle/ki-und-assets.md` auf dem Modellzweig. Keine fremden Assets, Scans, Bilddateien oder Codeübernahmen in dieser Lieferung. Alle verlinkten Fotos wurden ausschließlich im Browser angesehen, nie gespeichert, hochgeladen oder nachgezeichnet. Urheber und jeweilige Lizenz stehen auf den Dateiseiten. Keine Lizenz zur Verwendung im Spiel vorausgesetzt. [Jam-Regeln](https://joinaigamejam.com/#/rules) zu KI, Rechten und Wiederverwendung am 2. Januar geprüft.
+**Bestand und Rechte.** Die projektinternen Vorlagen und technischen Proben sind in der Übergabe benannt. Für die früheren Modelle gilt das Protokoll `_bmad-output/modelle/ki-und-assets.md` auf dem Modellzweig. Alle verlinkten Fotos wurden ausschließlich im Browser angesehen, nie gespeichert, hochgeladen oder nachgezeichnet. Urheber und jeweilige Lizenz stehen auf den Dateiseiten. Keine Lizenz zur Verwendung im Spiel vorausgesetzt. [Jam-Regeln](https://joinaigamejam.com/#/rules) zu KI, Rechten und Wiederverwendung am 2. Januar geprüft.
+
+## Eingesetzte Drittanbieter-Scans & HDRI (CC0 1.0 Universal, lokal außerhalb des Repos)
+
+Für die realistische Materialtrennung, Mikro-Rauheit/Verdrängung und HDRI-Prüfbeleuchtung im ungebackenen Hochmodell (sowie das anschließende Backen nach Freigabe) werden fünf gemeinfreie CC0-Materialien von Poly Haven verwendet (lokal vorgehalten, nicht ins Repo eingecheckt):
+
+| Asset | Quelle | Lizenz | Verwendung |
+| --- | --- | --- | --- |
+| `cloth_denim_fabric` (`Rough`, `Displacement`) | [Poly Haven · Denim Fabric](https://polyhaven.com/a/denim_fabric) | CC0 1.0 | Mikro-Gewebestruktur und matte Rauheit für Unteranzug, Cordura-Träger und Taschen |
+| `leather_brown_leather` (`Rough`, `Displacement`) | [Poly Haven · Brown Leather](https://polyhaven.com/a/brown_leather) | CC0 1.0 | Narbung und Rauheit für schwere Stiefelschäfte |
+| `metal_blue_metal_plate` (`Rough`, `Displacement`) | [Poly Haven · Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate) | CC0 1.0 | Feine Bürstung/Mikrokratzer für Beschläge, Schrauben, Schnallen, Kapselringe und Visier |
+| `plaster_blue_plaster_weathered` (`Rough`, `Displacement`) | [Poly Haven · Blue Plaster Weathered](https://polyhaven.com/a/blue_plaster_weathered) | CC0 1.0 | Matte Poren- und Rauheitsvariation für Keramik-/Verbundplatten, Oxidrot und Sohlenrand |
+| `kloofendal_48d_partly_cloudy_puresky_2k.hdr` | [Poly Haven · Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | CC0 1.0 | Realistische HDRI-Prüfbeleuchtung in Cycles (2K) |
 
 ## Anleitungen und Fachquellen
 

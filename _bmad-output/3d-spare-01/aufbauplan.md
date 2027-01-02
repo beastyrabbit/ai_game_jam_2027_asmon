@@ -4,11 +4,11 @@
 
 Dieser Aufbauplan leitet alle fehlenden Ansichten (Seite, Rücken, Draufsicht, Kragenunterseite, Plattenhalter, Gurtführung, Stiefelsohlen) für **A01 Mittel** (`Helmet`, `Chest`, `Legs`, `Boots`) aus den bestätigten Frontvorlagen ([trupp-06.png](../concept-art-figuren/trupp-06.png) ganz links, [vergleich-v3-1.webp](../concept-art-figuren/varianten/vergleich-v3-1.webp) Spalte 1 / Reihe 2) und der erweiterten Fotostudie (118 Echtfotos) ab. Zielmaßstab ist moderner Realismus auf Niveau **Helldivers 2** mit vollständig eigenen Formen.
 
-## Verbindliche Abgrenzung (Phase 1)
+## Verbindliche Abgrenzung (Phase 1 & 2)
 
-- **Kein Gesicht, keine bloßen Hände, keine Haut:** Kommen laut Main-Bestätigung geschlossen aus Ovids Grundlage.
-- **Handschuhe (`Gloves`) zurückgestellt:** Die endgültige Innenpassung, Fingergewichte und Griffpose warten auf Ovids Hand. Das Blockmodell umfasst daher gezielt die vier eigenständigen Slots **`Helmet`, `Chest`, `Legs` und `Boots`**.
-- **Unveränderte Bestände:** `art-source/export/spare/`, `Shoulder_R` (`(16, 26, 166)` in Unreal), Skelett (70 Knochen), 20-Punkte-Nahtringe (`interfaces.json`) und Hüllgrenzen (`envelopes.json`) bleiben vollständig unangetastet.
+- **Kein Gesicht, keine bloßen Hände, keine Haut:** Liegen außerhalb der vier Rüstungs-Slots.
+- **Handschuhe (`Gloves`) separat nach Körpermaß (`12c2a4a`):** Laut MetaHuman-Entscheidung warten `Gloves` nicht mehr auf Ovids Hand, sondern richten sich später nach dem vorhandenen Körpermaß. Das aktuelle Hochmodell umfasst gezielt die vier freigegebenen Rüstungs-Slots **`Helmet`, `Chest`, `Legs` und `Boots`**.
+- **Unveränderte Bestände:** `art-source/export/spare/`, `Shoulder_R` (`(16, 26, 166)` in Unreal), Skelett (70 Knochen), 20-Punkte-Nahtringe (`interfaces.json`) und Hüllgrenzen (`envelopes.json`) bleiben bis zur finalen Abnahme vollständig unangetastet.
 
 ## Grundprinzipien aus Fotostudie und Artikulations-Leitfaden
 
@@ -32,7 +32,7 @@ Dieser Aufbauplan leitet alle fehlenden Ansichten (Seite, Rücken, Draufsicht, K
   - **Kurzes, kantiges Stirn-Vordach** nur über dem vorderen Visier (`±42°`, X bis 18,93 cm, kein umlaufender Ring/Wulst).
   - **Schmaleres, tief eingelassenes Visier** (Z 173,5–178,8 cm) im Schatten des kurzen Vordachs.
   - **Nach vorn gezogener, gestufter Kinnschutz** (Z 164,4–173,2 cm) mit abgesetzter Oberlippe und tiefer dunkler Atemkerbe ganz unten.
-  - **Seitliche Kapseln:** Auf der **linken Seite** die große kantige Kieferkapsel (`|Y| = 15,94 cm`, `2,10 cm ≥ 2,0 cm` Reserve zur Schulter) und die kleinere Ohrkapsel klar sichtbar darüber (Z 173,4–178,6 cm, verbunden über das seitliche Kabel); auf der **rechten Seite** nach `7a702c77` bewusst klein und schlank gehalten (`|Y| = 12,16 cm`) für den freien Waffenanschlag.
+  - **Dicke, runde, weit herausragende Trommel-Gehäuse:** Auf der **linken Seite** das große runde Kiefergehäuse (`|Y| = 15,79 cm`, `2,61 cm ≥ 2,0 cm` Reserve zur Schulter) mit metallischem Außenring und dunklem Membrankern plus das runde obere Ohrgehäuse darüber (`Z 176,4 cm`, verbunden über das seitliche Kabel mit Metallklemmen); auf der **rechten Seite** (`7a702c77`) **nur die runde obere Ohrkapsel** oberhalb des Schaftkontakts (`Z ≥ 174 cm`), während die untere rechte Anschlagwange schlank und frei bleibt (`|Y| = 11,40 cm`) und klare Plattenfugen, eine bündige Ohrmulde sowie zwei Sechskantschrauben trägt.
 - **Rücken & Unterseite:**
   - Der Hinterhelm zieht tief herunter (Z ≥ 164,2 cm, Nackenbogen mittig frei für `head Y −20°` und `±35°` Kopfdrehen) und schließt bündig an den 20-Punkte-Halsring (`(0, 0, 165)`, Radius 7,2 cm, Tiefe +4 cm) an.
 - **Draufsicht:**
@@ -40,9 +40,9 @@ Dieser Aufbauplan leitet alle fehlenden Ansichten (Seite, Rücken, Draufsicht, K
 
 ### 2. Brust, Kragen, Schultern und Rücken (`Chest` · `pelvis`, `spine_01..05`, `neck_01`, `neck_02`, `clavicle`, `upperarm`, `lowerarm`)
 
-- **Hals verdecken: Hoher schräger Kragen + gerippter Cordura-Schulterträger (Fotos 9–12, 101–106; Vorgabe `7a702c77` `(12 / 6 / 162)` cm UE):**
-  - **Hohe schräge helle Kragenplatten:** Ziehen innen am Hals hoch bis `Z = 162,4 cm` (`|Y| ≤ 5,6 cm`, direkt unter das Kinn -> kein dünner Hals sichtbar!) und laufen ab `|Y| ≥ 5,8 cm` schräg unter `Z = 155,5 cm` nach außen.
-  - **Gerippter Cordura-Schulterträger (`7a702c77` Variante B):** Plastisch geripptes Schulterpolster bis `Z = 162,7 cm` direkt bis an den Helm (statt glatter schwarzer Quader!), mit exakt ebener vorderer Schaftauflage bei **`UE Y ∈ [6; 12] cm`**, **`Z ∈ [156; 166] cm`**, **`X = 12,54 cm`** (Normale ~2,3° zu `+X`, streng `≤ 10°`), **`0` Kragen-Hindernissen** und Schulterpolster (`clavicle`) erst ab `|Y| ≥ 18,04 cm > 14 cm`.
+- **Breiter schräger Kragen ohne sichtbaren Hals + gerippter Cordura-Schulterträger (Fotos 9–12, 101–106; Vorgabe `7a702c77` `(12 / 6 / 162)` cm UE):**
+  - **Zwei breite, flache helle Kragenplatten (symmetrisch links & rechts):** Steigen schräg nach außen zu den Schultern an (`Z 151,4 → 162,8 cm`) und rahmen eine dunkle V-Kehlkerbe samt kräftiger gerippter Hals-Dichtungsmanschette (`Z 153,5–165,5 cm`) ohne sichtbaren Hals ein.
+  - **Bündiger gerippter Cordura-Schulterträger (`7a702c77` Variante B):** Mit exakt ebener vorderer Schaftauflage bei **`UE Y ∈ [6; 12] cm`**, **`Z ∈ [156; 166] cm`**, **`X = 12,43…12,47 cm`** (Normale ~2,3° zu `+X`, streng `≤ 10°`), **`0` Kragen-Hindernissen** und Schulterpolster (`clavicle`) erst ab `|Y| ≥ 18,41 cm > 14 cm`.
 - **Front (streng nach `trupp-06.png` – kürzere, plastisch geknickte Brust, kein Fass-Bauch!):**
   - **Kürzere, plastisch geknickte V-Brust:** Zwei geknickte cremeweiße Brustplatten (`Z 133,6–152,4 cm`) mit abgeschrägter Oberkante, kräftiger nach vorn herausgearbeiteter Brust-Knickkante und V-Spitze über einer dicken **oxidroten V-Unterlage** (`Z 128,8–150,6 cm`).
   - **Schlanker dunkler Bauch statt Fass-Platten:** Unter dem kurzen V-Brustpanzer zeigt sich der athletisch taillierte, quer-gerippte dunkle Unteranzug mit schmaler dunkler Rippen-Spange bis zur dichten, unterschiedlich großen Gürteltaschenreihe samt großer rechter Hüfttasche.
