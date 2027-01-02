@@ -709,6 +709,16 @@ bool FOutpostSessionSoloFirstStartRestoresSavedPositionTest::RunTest(const FStri
 			{
 				SeedSave->SetStorageDirectoryOverrideForTests(TempDir);
 				SeedSave->SetActiveProfile(EOutpostProfileMode::Offline);
+				if (!bExpectLiftTopExit)
+				{
+					// HW1 P12: raum4_innenhof lies behind sperre_untere_ebene; seed H2-completed progress so the gate opens on restore.
+					FOutpostQuestProgressSave Progress;
+					Progress.CompletedQuests.Add(FName(TEXT("h1_impact")));
+					Progress.CompletedQuests.Add(FName(TEXT("h2_lower_level")));
+					Progress.ActiveQuestId = FName(TEXT("h2b_clock"));
+					Progress.CourtyardState = 1;
+					SeedSave->SaveQuestProgress(Progress);
+				}
 				TestTrue(FString::Printf(TEXT("%s: seed saved world place"), CaseLabel),
 					SeedSave->SaveWorldPlace(SavedPos, SavedYaw, SavedZone));
 			}
@@ -828,6 +838,13 @@ bool FOutpostDirectStartWithoutMenuRestoresSavedPositionTest::RunTest(const FStr
 			{
 				SeedSave->SetStorageDirectoryOverrideForTests(TempDir);
 				SeedSave->SetActiveProfile(EOutpostProfileMode::Offline);
+				// HW1 P12: raum4_innenhof lies behind sperre_untere_ebene; seed H2-completed progress so the gate opens on restore.
+				FOutpostQuestProgressSave Progress;
+				Progress.CompletedQuests.Add(FName(TEXT("h1_impact")));
+				Progress.CompletedQuests.Add(FName(TEXT("h2_lower_level")));
+				Progress.ActiveQuestId = FName(TEXT("h2b_clock"));
+				Progress.CourtyardState = 1;
+				SeedSave->SaveQuestProgress(Progress);
 				TestTrue(FString::Printf(TEXT("%s: seed saved world place"), CaseLabel),
 					SeedSave->SaveWorldPlace(SavedPos, SavedYaw, SavedZone));
 			}
