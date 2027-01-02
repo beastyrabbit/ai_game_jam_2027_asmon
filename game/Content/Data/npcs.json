@@ -224,7 +224,7 @@
       "accentColor": [0.74, 0.34, 0.18],
       "dialogLineIds": ["R-02"],
       "schedule": [
-        { "workplace": "Wache_Nord", "activity": "wache", "durationSeconds": 45.0 },
+        { "workplace": "Nordtor_Wache", "activity": "wache", "durationSeconds": 45.0 },
         { "workplace": "Hof_Rast", "activity": "rasten", "durationSeconds": 20.0 }
       ]
     },
