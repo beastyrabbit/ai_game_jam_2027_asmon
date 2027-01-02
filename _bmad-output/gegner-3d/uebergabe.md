@@ -149,3 +149,15 @@ Die Angaben in diesem Abschnitt gelten für die Fassung im Importordner. Vor der
 Die aktuelle Vorgabe gilt für alle Gegner. Neue Varianten nutzen denselben Kartensatz. Masken, Farbe, Abnutzung, Größe und Anbauteile bringen Abwechslung. Die kachelnden Details für Panzer, Haut, Horn und Metall werden gemeinsam genutzt. Kopf, Maul und Augen behalten die volle Auflösung. Vorhandene Inhalte bleiben vollständig erhalten.
 
 Erst nach bestandener Kopfform folgt der Vergleich des ganzen Läufers. Bei identischer Kamera und Beleuchtung werden die heutigen Karten den geteilten Details mit nach Körperteilgröße abgestuften Karten gegenübergestellt. Aus zwei Metern darf kein Unterschied erkennbar sein, aus 50 Zentimetern müssen die Oberflächen weiterhin überzeugen. Der aktuelle Vergleich 04, Hochmodell 06 und Spielkopf 06 beantwortet diese Frage noch nicht.
+
+## Abnahme Läuferkopf 06f, Unreal-Testpaket & Läuferkörper 07 (Blockmodell)
+
+Urteil der Projektleitung (Main) zur Spielfassung `RunnerHead06f` (`9f613d7c`, 2. Januar 2027) im Wortlaut:
+
+> Von 11,4 Millionen auf 80.000 Dreiecke, und man sieht kaum einen Unterschied. Das ist ab jetzt der Maßstab für alle Figuren und Gegner.
+
+- **Unreal-5.9-Testpaket (`art-source/export/enemies/RunnerHead06f/`):** Komplett importfertig mit `SM_RunnerHead06f.fbx` (`LOD0`–`LOD2`), 2K `Color` (sRGB), 2K `Normal` (**DirectX `-Y`**), 2K `ARCT` (Linear mit Alpha), gemeinsamen 512px-Detail-Höhenkarten (`Mineral`/`Hide`), `materials.json`, `check.json` und der neuen Schritt-für-Schritt-Einbauanleitung [UNREAL_IMPORT.md](../../art-source/export/enemies/RunnerHead06f/UNREAL_IMPORT.md) (inkl. Augen-Clear-Coat, Nässe, Detail-Maskierung und Prüfcheckliste).
+- **Läuferkörper `07` · Blockmodell & Umrissprüfung (`art-source/enemies/block07.py`):**
+  - Montiert den abgenommenen Kopf `SM_RunnerHead06f.fbx` auf das **unveränderte 51-Knochen-Skelett** (`runner.skeleton()` / `Beetle_Runner.json`, alle 13 Clips und 8 abbrechbaren Teile kompatibel; Ausdehnung in Ruhe `302,8 × 265,0 × 175,5 cm`).
+  - [Umriss- & Schwarz-Silhouettenvergleich neben `a1/vorlage.webp`](laeufer-07-umriss-vergleich.webp) · [Vier Ansichten (`Seite`, `Vorn`, `Oben`, `Hinten`)](laeufer-07-ansichten.webp) · [Halsansatz nah](laeufer-07-hals-nah.webp).
+  - **Nächster Schritt:** Nach Umriss-Freigabe durch die 3D-Leitung Start des Körper-Hochmodells `07` (nahtloser Halsübergang, Sumpf-Schlamm unten, Kalk + dynamisches Moos oben, Gesamtbudget `<= 150.000` Tris in LOD0, Fall-3-Karten `2048` Kopf / `1024` Körper + 512er Detailkarten, sowie Bildvergleich Fall 1 gegen Fall 3 aus 50 cm und 2 m). Heavy-Bakes über `/tmp/jam-blender-run.sh solo`.
