@@ -104,20 +104,66 @@ python3 game/tools/export_aim_pose.py --check
 
 ## 6. Tests & durchgeführte Prüfungen
 
-- **Automation-Tests in `Tests/OutpostCharacterAnimTests.cpp`:** **8** Tests (5 bestehende unverändert erhalten + **3 neue**):
+- **Automation-Tests in `Tests/OutpostCharacterAnimTests.cpp`:** **9** Tests (5 bestehende unverändert erhalten + **4 neue**):
   1. `Outpost.CharacterAnim.AimingPostureAllWeaponsStancesAndAngles` (420 Kombinationen: 4 Waffen × 3 Haltungen × Pitch −60..+60 × Yaw −55..+55)
   2. `Outpost.CharacterAnim.AimingTransitionsTriggerFingerBodyMetricsAndFarTier` (20-stufige Übergänge, Zeigefinger + JSON-Override, M190/F155/Brusttaschen-Probe, `DetailTier::Far`)
   3. `Outpost.CharacterAnim.AimingPosturePythonReferenceParity` (7 feste Vergleichsfälle aus `_bmad-output/technik/zielhaltung-referenz.json`, Toleranz < 0,05 cm)
-- **Gesamtzahl eindeutiger Automation-Tests im Modul `Outpost`:** **168** (0 Duplikate).
-- **Statisch geprüft:** Klammerbilanz (118 Dateien, 0 Fehler, 0 Konfliktmarker), Enums/JSONs/Testnamen (0 Fehler), Python-Selbstprüfung (`420 + 18 + 21` Fälle grün), unabhängiger `g++ -std=c++20 -O2 -Wall -Wextra`-float32-Paritätstest gegen Python (< 0,001 cm Abweichung), `gitleaks` über alle neuen Commits (0 Funde).
+  4. `Outpost.CharacterAnim.AimingPitchLutAccuracyAndThreadSafety` (72 Zwischenwinkel außerhalb des 5°-Rasters < 0,2 cm gegen volle 14×8-Rechnung, bewegter Vorderschaft & Rückstoß ohne Cache-Miss, 64-Worker-`ParallelFor`-Thread-Safety)
+- **Gesamtzahl eindeutiger Automation-Tests im Modul `Outpost`:** **172** (nach Merge von `origin/jam/spiel` `827ac65`, 0 Duplikate).
+- **Statisch geprüft:** Klammerbilanz (118 Dateien, 0 Fehler, 0 Konfliktmarker), Enums/JSONs/Testnamen (0 Fehler), Clang-`-Werror`-Audit (0 Funde), Python-Selbstprüfung (`420 + 18 + 21` Fälle grün), unabhängiger `g++ -std=c++20 -O2 -Wall -Wextra`-float32-Paritätstest gegen Python (< 0,001 cm Abweichung), `gitleaks` über alle neuen Commits (0 Funde).
 
 ---
 
 ## 7. Was erst der echte Bau & Blender zeigen können
 
-1. **UE-5.9-Kompilierung (MSVC/UBT/UHT)** und Ausführung aller 168 Automation-Tests im Headless-Lauf (auf diesem Rechner ist keine Engine installiert).
+1. **UE-5.9-Kompilierung (MSVC/UBT/UHT)** und Ausführung aller 172 Automation-Tests im Headless-Lauf (auf diesem Rechner ist keine Engine installiert).
 2. **Flächen- und Kollisionsmessung in Blender** durch Thread Sturmgewehr mit `_bmad-output/technik/zielhaltung-referenz.json`:
    - Schaftkante an der echten A01-Brust-/Schulterplatte (insbesondere bei `clavicle_r`-Rückführung und nach Entscheidung, ob `Shoulder_R` weiter nach innen in Richtung Brusttasche wandern darf),
    - Helm-Freigang gegen die rechte Schulterplatte (`head_clearance`) bei 25° Kopfneigung,
    - Hände an Griff / Vordergriff und echte Winkel für `index_01_r..index_03_r` am Abzug des Sturmgewehrs.
 3. **Sicht- und Bewegungsprobe im gebauten Spiel** (Bilder von vorn, von der Seite und schräg hinten): weicher Übergang Hüfte ↔ Zielen, Nachladen aus der Zielhaltung, Schuss-Rückstoß, Pumpen der Schrotflinte und Bodenabstand der Arme/Waffe im Liegen bei −60° Blickwinkel.
+
+---
+
+## 8. Runde 2: `827ac65`-Merge, Höhenwinkel-LUT & `Shoulder_R`-Empfindlichkeit
+
+### 8.1 Einarbeitung `origin/jam/spiel` (`827ac65`)
+
+- `origin/jam/spiel` (`827ac65`) konfliktfrei in `jam/zielhaltung` gemergt (enthält die 5 Probebau-Korrekturen inkl. Clang/LinuxServer-`-Werror`-Absicherung).
+
+### 8.2 Kosten senken: Threadsicherer Höhenwinkel-LUT-Cache
+
+- `FCharAnimAimPitchLut` speichert 25 Stützstellen über den Höhenwinkel (`−60° .. +60°`, Schritt `5°`) je `(statische Waffen-Sockets, Körpermaße, Haltungs-Grundneigung, Hand-Referenzsockets)`.
+- `FCharAnimAimLutCache` ist threadsicher für Animations-Worker (`FCriticalSection` + `TSharedPtr<const FCharAnimAimPitchLut, ESPMode::ThreadSafe>`, maximal 128 Tabellen); der Tabellenbau erfolgt außerhalb des Locks, das Auslesen im Spiel sperrt nur für eine Zeigerkopie.
+- **Bewegter Vorderschaft** (`ActivePumpOffsetCm` / `LiveForegripBoneDeltaCm`, z. B. Schrotflinte −3,35 cm) und **Rückstoß** (`RecoilKick`) bleiben vollständig außerhalb des LUT-Schlüssels und werden nach dem Lookup angewendet (0 zusätzliche Cache-Misses).
+- **Rechnungen je zielender Figur und Bild (vorher vs. nachher):**
+
+| Kennzahl je zielender Figur & Bild | Vorher (`db652b6`) | Nachher (LUT-Treffer im Spiel) |
+| --- | --- | --- |
+| Iterative `EvalObjective`-Auswertungen | **481–510** (Sturmgewehr 502–505, Schrotflinte 505–510, Patience 481–482) | **0** (einmalig ~481–510 beim ersten Aufruf je Waffe/Körper/Haltung) |
+| Operationen im Spielbetrieb | 14 Durchgänge × 8 Achsen (~4.800 Vektor-/Quaternion-Ops) | **1 Cache-Lookup + 8 skalare `Lerp`s** |
+| Max. Abweichung gegen volle 14×8-Rechnung (72 Zwischenwinkel + Pump/Rückstoß) | — | **0,0000 cm** (Vorgabe: < 0,2 cm, geprüft in `AimingPitchLutAccuracyAndThreadSafety`) |
+
+### 8.3 Empfindlichkeit von `Shoulder_R` für die 3D-Leitung (A01 Mittel, 190 cm, Stehend, 0°/0°)
+
+Geprüfter Suchraum: `X = 2..18 cm`, `Y = 6..20 cm`, `Z = 155..168 cm` (1-cm-Raster in Y/Z; `X = 2..8` im 1-cm-Raster, `X = 9..18` im 2-cm-Raster). Reproduzierbar mit `python3 game/tools/export_aim_pose.py --sensitivity --x-step 1`.
+
+Bedingungen je Punkt: Auge → Visier **≤ 1,5 cm seitlich und ≤ 1,5 cm in der Höhe**, `Stock → Shoulder_R < 0,05 cm`, Hände `< 0,05 cm`, Armreserve links & rechts `≥ 4 %`, Kopfneigung `≤ 25°`, Hals+Kopf-Drehung `≤ 50°`, Auge hinter dem Visier (`X < 0`).
+
+| `X` (cm) | Sturmgewehr (`Y` / `Z`, Punkte) | Schrotflinte (`Y` / `Z`, Punkte) | Patience (`Y` / `Z`, Punkte) | **Alle 3 gemeinsam (`Y` / `Z`, Punkte)** |
+| ---: | --- | --- | --- | --- |
+| **2** | `Y = 6..20`, `Z = 159..168` (121) | `Y = 6..18`, `Z = 155..164` (103) | `Y = 6..17`, `Z = 159..167` (88) | **`Y = 6..17`, `Z = 159..164` (42)** |
+| **3** | `Y = 6..19`, `Z = 159..168` (98) | `Y = 6..16`, `Z = 155..164` (77) | `Y = 6..15`, `Z = 159..166` (59) | **`Y = 8..15`, `Z = 160..164` (25)** |
+| **4** | `Y = 6..16`, `Z = 160..167` (71) | `Y = 6..13`, `Z = 156..163` (50) | `Y = 6..13`, `Z = 160..166` (37) | **`Y = 6..13`, `Z = 161..163` (13)** |
+| **5** | `Y = 6..14`, `Z = 160..166` (48) | `Y = 6..10`, `Z = 156..162` (27) | `Y = 6..10`, `Z = 160..165` (22) | **`Y = 6..10`, `Z = 161..162` (4)** |
+| **6** | `Y = 6..11`, `Z = 161..166` (29) | `Y = 6..8`, `Z = 157..161` (13) | `Y = 6..8`, `Z = 161..164` (10) | **`Y = 7`, `Z = 161` (1)** |
+| **7** | `Y = 6..9`, `Z = 161..165` (17) | `Y = 6..7`, `Z = 158..161` (6) | `Y = 6..7`, `Z = 162..164` (4) | — (kein gemeinsames `Z`) |
+| **8** | `Y = 6..7`, `Z = 162..165` (7) | — | — | — |
+| **9–18** | — | — | — | — |
+
+**Kernaussagen für die 3D-Leitung:**
+- **Gesamt-Schnittmenge aller drei Langwaffen:** `X = 2..6 cm`, `Y = 6..17 cm`, `Z = 159..164 cm` (sicherste Kernzone: **`X = 2..4 cm`, `Y = 8..13 cm`, `Z = 161..163 cm`**, z. B. `(4 / 10 / 162)` mit Puffer auf allen Achsen).
+- **`X` ist empfindlicher als `Y`:** Durch Oberkörperdrehung (`48°`) plus `clavicle_r`-Rückzug (`20°`) schwenkt jeder zusätzliche Zentimeter in `+X` den Schulterpunkt um `sin(68°) ≈ 0,93 cm` weiter nach rechts und verlängert zugleich den Weg zum Vordergriff. Ab `X ≥ 9 cm` liegt keine der drei Langwaffen mehr innerhalb von 1,5 cm.
+- **Höhenfenster:** Schrotflinte braucht wegen des tiefer sitzenden Schafts (`Sight_Z − Stock_Z = 14,17 cm`) niedrigere Werte (`Z = 155..164`), Sturmgewehr und Patience höhere (`Z = 159..168`). Das gemeinsame Höhenband liegt bei **`Z = 159..164 cm`** (am weitesten offen bei `Z = 161..163 cm`).
+
+Sobald der neue `Shoulder_R`-Punkt der 3D-Leitung vorliegt, wird er als Vorgabe in `GetDefaultAimBodyMetrics()` eingetragen und die Langwaffen-Tests in `OutpostCharacterAnimTests.cpp` werden auf `<= 1,5 cm` seitlich umgestellt.

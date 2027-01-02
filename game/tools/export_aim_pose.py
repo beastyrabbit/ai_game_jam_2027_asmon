@@ -933,6 +933,48 @@ def run_self_check():
     print("SELF-CHECK OK: 420 aim sweep cases + 18 legacy stances + 21 blend steps passed.")
 
 
+def run_sensitivity_table(x_step=1):
+    """Computes Shoulder_R points (X=2..18, Y=6..20, Z=155..168 cm) achieving <= 1.5 cm eye-to-sight."""
+    weapons = ("assault_rifle", "schrotflinte", "patience")
+    print("X  | Sturmgewehr             | Schrotflinte            | Patience                | Alle 3 gemeinsam")
+    print("---+-------------------------+-------------------------+-------------------------+-------------------------")
+    for x in range(2, 19, x_step):
+        sets = {}
+        for wid in weapons:
+            valid = set()
+            for y in range(6, 21):
+                for z in range(155, 169):
+                    bm = {
+                        "name": "sensitivity_probe",
+                        "height_cm": 190.0,
+                        "shoulder_r_ref_cm": (float(x), float(y), float(z)),
+                        "eye_ref_cm": DEFAULT_BODY_METRICS["eye_ref_cm"],
+                    }
+                    m = solve_procedural_pose(weapon_id=wid, state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=1.0, body_metrics=bm)["metrics"]
+                    if (
+                        abs(m["eye_to_sight_lateral_cm"]) <= AIM_EYE_TOLERANCE_CM
+                        and abs(m["eye_to_sight_vertical_cm"]) <= AIM_EYE_TOLERANCE_CM
+                        and m["stock_to_shoulder_r_cm"] < 0.05
+                        and m["right_hand_to_grip_cm"] < 0.05
+                        and m["left_palm_to_foregrip_cm"] < 0.05
+                        and m["left_arm_reserve_pct"] >= 4.0
+                        and m["right_arm_reserve_pct"] >= 4.0
+                        and m["eye_to_sight_along_x_cm"] < 0.0
+                    ):
+                        valid.add((y, z))
+            sets[wid] = valid
+        shared = sets["assault_rifle"] & sets["schrotflinte"] & sets["patience"]
+
+        def fmt(s):
+            if not s:
+                return "--"
+            ys = sorted({p[0] for p in s})
+            zs = sorted({p[1] for p in s})
+            return f"Y={ys[0]}..{ys[-1]}, Z={zs[0]}..{zs[-1]} ({len(s)})"
+
+        print(f"{x:2d} | {fmt(sets['assault_rifle']):23s} | {fmt(sets['schrotflinte']):23s} | {fmt(sets['patience']):23s} | {fmt(shared)}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Export OutpostCharacterAnim aiming poses to JSON for Blender verification.")
     parser.add_argument(
@@ -941,10 +983,15 @@ def main():
         help="Output JSON path (default: _bmad-output/technik/zielhaltung-referenz.json)",
     )
     parser.add_argument("--check", action="store_true", help="Run full 420-case + legacy + transition self-check")
+    parser.add_argument("--sensitivity", action="store_true", help="Print Shoulder_R sensitivity table (X=2..18, Y=6..20, Z=155..168)")
+    parser.add_argument("--x-step", type=int, default=2, help="X step in cm for --sensitivity (default: 2)")
     args = parser.parse_args()
 
     if args.check:
         run_self_check()
+    if args.sensitivity:
+        run_sensitivity_table(x_step=max(1, args.x_step))
+        return
 
     doc = build_reference_document()
     out_path = Path(args.out)
