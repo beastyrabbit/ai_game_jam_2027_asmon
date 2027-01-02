@@ -16,3 +16,22 @@ Aus derselben Prüfung wie [auftrag-hauptweg.md](auftrag-hauptweg.md). **Zu zwei
 8. **Gastgeber im eigenen Spiel** (`OutpostSession.cpp:42–56`) erscheint nie. Wir bieten das im Menü nicht an. Nur den kleinen Fehler beheben, keine Funktion daraus machen.
 
 Server-Adresse und Schlüssel der Spieler kommen nie in Logs, Oberfläche oder Repo. Tests mit Server und zwei Clients, wo es der Testaufbau hergibt: gemeinsam, getrennt, einer stirbt, geht, kommt wieder, Neustart des Servers an jeder Hauptquest.
+
+## Nachbesserung nach der Gegenprüfung von df6db3c
+
+Gegenprüfung durch einen zweiten Neon-Thread. Die Punkte 1 bis 4, 6 und 8 hat Main am Code bestätigt. **Der Zweig darf noch nicht in `jam/spiel`.** Aufzug, Hinweise "E", Patience und Gastgeber sind in Ordnung. Zeilen gelten für df6db3c.
+
+1. **Gesprächsprotokoll schließt nicht mehr** (`OutpostConversationUi.cpp:1842–1850`), auch beim Spielen allein. Escape und B am Controller müssen es auf dem Server genauso schließen wie H.
+2. **Spielstände vergiften die Welt** (`OutpostQuest.cpp:3137, 3186–3204, 3428–3490, 3813–3823`). Die Datei eines Spielers auf dem Server enthält nur seinen eigenen Fortschritt. Hof, Tore, Ereignisse und Weltmarken leitet der Server beim Laden aus diesem Fortschritt ab.
+3. **Ende H9 für Nachzügler** (`OutpostEndingUi.cpp:1748–1759`, `OutpostQuest.cpp:5703–5749`). Die Lichter am Horizont gelten je Spieler und erst nach dessen eigenem H9-11.
+4. **Einladungen** (`OutpostQuest.cpp:2498–2609`): Eine offene Einladung wird nie von einer anderen ersetzt, die Antwort nennt die Einladung, auf die sie sich bezieht. Nach Ablehnen 60 Sekunden Pause für denselben Absender. Beide müssen leben, eine Figur haben, nah sein und sich sehen. Im Menü lässt sich "Einladungen ablehnen" einschalten.
+5. **Bedienung:** Eingeladen wird **nicht mehr mit E**. Dafür eine eigene Aktion, die es auch am Controller gibt, mit Hinweis nur, wenn man jemanden länger als eine halbe Sekunde ansieht. Annehmen und Ablehnen ebenfalls am Controller. Keine dieser Tasten wirkt, solange ein Fenster oder Gespräch offen ist. Tasten über `OutpostInputRouter`, umbelegbar, keine doppelte Belegung.
+6. **Große Welle** (`6513–6604`): Fortschritt bekommt nur, wer verbunden, in der Nähe und mit aktivem Wellenziel dabei ist. Unbeteiligte zählen nicht als Teilnehmer.
+7. **Später dazukommen** (`3336–3355`): Der Hofzustand steht in `E.Target`, nicht in `StringValue`. Ein neuer Spieler darf die laufende Nacht nie auf Tag stellen.
+8. **Netzlast** (`7590–7598, 8103–8264`): Nur bei echten Änderungen übertragen. Eigene Ziele, Gruppe und Einladungen gehen nur an den Spieler selbst und seine Gruppe, nicht an alle.
+9. **Kennungen:** `PlayerKey` geht nicht an andere Clients und steht nicht in Logs. Namen im HUD laufen immer durch den vorhandenen Filter.
+10. Kaputte Sicherungsdatei mit in Quarantäne. Auf dem Server den Ort zusammen mit dem Questfortschritt sichern.
+11. Untertitel H9-12 bis H9-14 bleiben stehen, bis weitergeschaltet wird.
+12. **Tests mit echtem Server und zwei Clients**, soweit Unreal das ohne Fenster erlaubt. Geht es nicht, sagen warum, und einen festen Ablauf für einen Test von Hand mit zwei gestarteten Spielen schreiben.
+
+**Nur untersuchen, nicht bauen:** Was geschieht, wenn auf einem Server ein neuer Spieler in H1 und ein fertiger in H9 zusammen sind? Liste je Ort und Quest, was für den Neuen kaputt oder verwirrend ist: Tore, Hof, Nacht, Bosse, Figuren. Geplant sind dafür getrennte Phasen (`game-design.md`). Dazu zwei Vorschläge mit Aufwand, als `technik/phasen-analyse.md`. Entschieden wird danach.
