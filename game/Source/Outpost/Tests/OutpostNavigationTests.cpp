@@ -56,6 +56,11 @@ namespace
 			TargetFloorPoint + FVector(0.f, 0.f, 100.f),
 			FRotator::ZeroRotator,
 			SpawnParams);
+		if (Target)
+		{
+			// Keep the stationary pathing target alive so early-arriving runners do not kill it and halt remaining runners.
+			Target->SetCanBeDamaged(false);
+		}
 
 		auto MeasureRemaining = [World](AOutpostEnemy* Enemy, const FVector& GoalPos) -> float
 		{
