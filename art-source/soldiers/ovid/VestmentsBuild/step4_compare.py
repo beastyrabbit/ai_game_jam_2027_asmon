@@ -88,19 +88,6 @@ def wire_vestment_materials(obs, doc):
                 nd.image.colorspace_settings.name = "sRGB" if srgb else "Non-Color"
                 return nd
 
-            bc = load_img(v["maps"]["Base"], srgb=True)
-            nor = load_img(v["maps"]["Normal"], srgb=False)
-            orm = load_img(v["maps"]["ORM"], srgb=False)
-            sep = add("ShaderNodeSeparateColor"); lnk(orm.outputs[0], sep.inputs[0])
-
-            # Flip DirectX -Y green channel (1 - G) ONCE for Blender Cycles OpenGL tangent normal map
-            nsep = add("ShaderNodeSeparateColor"); lnk(nor.outputs[0], nsep.inputs[0])
-            inv_g = add("ShaderNodeMath"); inv_g.operation = "SUBTRACT"
-            inv_g.inputs[0].default_value = 1.0; lnk(nsep.outputs[1], inv_g.inputs[1])
-            ncomb = add("ShaderNodeCombineColor")
-            lnk(nsep.outputs[0], ncomb.inputs[0]); lnk(inv_g.outputs[0], ncomb.inputs[1]); lnk(nsep.outputs[2], ncomb.inputs[2])
-            nmap = add("ShaderNodeNormalMap"); lnk(ncomb.outputs[0], nmap.inputs["Color"])
-
             dt = v["detail_tile"]
             tc = add("ShaderNodeTexCoord")
             sc_v = add("ShaderNodeVectorMath"); sc_v.operation = "SCALE"
@@ -109,27 +96,70 @@ def wire_vestment_materials(obs, doc):
             dtex.projection = "BOX"; dtex.projection_blend = 0.32
             lnk(sc_v.outputs[0], dtex.inputs[0])
 
-            bump = add("ShaderNodeBump")
-            bump.inputs["Distance"].default_value = dt["bump_cm"]
-            bump.inputs["Strength"].default_value = 0.72
-            lnk(dtex.outputs[0], bump.inputs["Height"])
-            lnk(nmap.outputs[0], bump.inputs["Normal"])
-            lnk(bump.outputs[0], bs.inputs["Normal"])
-
             sub = add("ShaderNodeMath"); sub.operation = "SUBTRACT"
             lnk(dtex.outputs[0], sub.inputs[0]); sub.inputs[1].default_value = 0.5
             mc = add("ShaderNodeMath"); mc.operation = "MULTIPLY_ADD"
             lnk(sub.outputs[0], mc.inputs[0]); mc.inputs[1].default_value = dt["albedo_contrast"]; mc.inputs[2].default_value = 1.0
-            mixc = add("ShaderNodeMixRGB"); mixc.blend_type = "MULTIPLY"
-            mixc.inputs[0].default_value = 1.0; lnk(bc.outputs[0], mixc.inputs[1]); lnk(mc.outputs[0], mixc.inputs[2])
-            lnk(mixc.outputs[0], bs.inputs["Base Color"])
 
             mr = add("ShaderNodeMath"); mr.operation = "MULTIPLY"
-            lnk(sub.outputs[0], mr.inputs[0]); mr.inputs[1].default_value = -0.14
-            add_r = add("ShaderNodeMath"); add_r.operation = "ADD"; add_r.use_clamp = True
-            lnk(sep.outputs[1], add_r.inputs[0]); lnk(mr.outputs[0], add_r.inputs[1])
-            lnk(add_r.outputs[0], bs.inputs["Roughness"])
-            lnk(sep.outputs[2], bs.inputs["Metallic"])
+            lnk(sub.outputs[0], mr.inputs[0]); mr.inputs[1].default_value = dt.get("roughness_delta", -0.14)
+
+            if not v.get("use_baked_base", True):
+                # Dedicated gap-free constant metallic gold material (M_Ovid_Gilt / M_Ovid_Couching) + shared micro-detail + gentle AO
+                orm = load_img(v["maps"]["ORM"], srgb=False)
+                sep = add("ShaderNodeSeparateColor"); lnk(orm.outputs[0], sep.inputs[0])
+                ao_m = add("ShaderNodeMapRange")
+                ao_m.inputs[1].default_value = 0.0; ao_m.inputs[2].default_value = 1.0
+                ao_m.inputs[3].default_value = 0.68; ao_m.inputs[4].default_value = 1.0
+                lnk(sep.outputs[0], ao_m.inputs[0])
+                mul_a = add("ShaderNodeMath"); mul_a.operation = "MULTIPLY"
+                lnk(mc.outputs[0], mul_a.inputs[0]); lnk(ao_m.outputs[0], mul_a.inputs[1])
+                mixc = add("ShaderNodeMixRGB"); mixc.blend_type = "MULTIPLY"
+                mixc.inputs[0].default_value = 1.0
+                mixc.inputs[1].default_value = tuple(v["base_color_linear"]) + (1.0,)
+                lnk(mul_a.outputs[0], mixc.inputs[2])
+                lnk(mixc.outputs[0], bs.inputs["Base Color"])
+
+                bump = add("ShaderNodeBump")
+                bump.inputs["Distance"].default_value = dt["bump_cm"]
+                bump.inputs["Strength"].default_value = 0.72
+                lnk(dtex.outputs[0], bump.inputs["Height"])
+                lnk(bump.outputs[0], bs.inputs["Normal"])
+
+                add_r = add("ShaderNodeMath"); add_r.operation = "ADD"; add_r.use_clamp = True
+                add_r.inputs[0].default_value = v["roughness_default"]
+                lnk(mr.outputs[0], add_r.inputs[1])
+                lnk(add_r.outputs[0], bs.inputs["Roughness"])
+                bs.inputs["Metallic"].default_value = v["metallic_default"]
+            else:
+                bc = load_img(v["maps"]["Base"], srgb=True)
+                nor = load_img(v["maps"]["Normal"], srgb=False)
+                orm = load_img(v["maps"]["ORM"], srgb=False)
+                sep = add("ShaderNodeSeparateColor"); lnk(orm.outputs[0], sep.inputs[0])
+
+                # Flip DirectX -Y green channel (1 - G) ONCE for Blender Cycles OpenGL tangent normal map
+                nsep = add("ShaderNodeSeparateColor"); lnk(nor.outputs[0], nsep.inputs[0])
+                inv_g = add("ShaderNodeMath"); inv_g.operation = "SUBTRACT"
+                inv_g.inputs[0].default_value = 1.0; lnk(nsep.outputs[1], inv_g.inputs[1])
+                ncomb = add("ShaderNodeCombineColor")
+                lnk(nsep.outputs[0], ncomb.inputs[0]); lnk(inv_g.outputs[0], ncomb.inputs[1]); lnk(nsep.outputs[2], ncomb.inputs[2])
+                nmap = add("ShaderNodeNormalMap"); lnk(ncomb.outputs[0], nmap.inputs["Color"])
+
+                bump = add("ShaderNodeBump")
+                bump.inputs["Distance"].default_value = dt["bump_cm"]
+                bump.inputs["Strength"].default_value = 0.75
+                lnk(dtex.outputs[0], bump.inputs["Height"])
+                lnk(nmap.outputs[0], bump.inputs["Normal"])
+                lnk(bump.outputs[0], bs.inputs["Normal"])
+
+                mixc = add("ShaderNodeMixRGB"); mixc.blend_type = "MULTIPLY"
+                mixc.inputs[0].default_value = 1.0; lnk(bc.outputs[0], mixc.inputs[1]); lnk(mc.outputs[0], mixc.inputs[2])
+                lnk(mixc.outputs[0], bs.inputs["Base Color"])
+
+                add_r = add("ShaderNodeMath"); add_r.operation = "ADD"; add_r.use_clamp = True
+                lnk(sep.outputs[1], add_r.inputs[0]); lnk(mr.outputs[0], add_r.inputs[1])
+                lnk(add_r.outputs[0], bs.inputs["Roughness"])
+                lnk(sep.outputs[2], bs.inputs["Metallic"])
 
             bs.inputs["Sheen Weight"].default_value = v["sheen_weight"]
             bs.inputs["Sheen Roughness"].default_value = v["sheen_roughness"]

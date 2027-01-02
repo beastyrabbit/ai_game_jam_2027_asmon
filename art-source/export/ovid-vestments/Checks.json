@@ -1,8 +1,8 @@
 {
-  "triangles_total": 109774,
+  "triangles_total": 113172,
   "cross_mesh_uv_overlaps": 0,
   "max_reimport_error": 0.0,
-  "max_tangent_ortho_error": 3.2e-06,
+  "max_tangent_ortho_error": 2.7e-06,
   "surface_deviation_mm": {
     "Vestments": {
       "samples": 64984,
@@ -12,9 +12,9 @@
     },
     "Collar": {
       "samples": 405,
-      "p50_mm": 0.055,
-      "p95_mm": 0.182,
-      "max_mm": 0.297
+      "p50_mm": 0.031,
+      "p95_mm": 0.097,
+      "max_mm": 0.161
     },
     "Cuffs": {
       "samples": 2510,
@@ -24,9 +24,9 @@
     },
     "Crown": {
       "samples": 2871,
-      "p50_mm": 0.018,
-      "p95_mm": 0.298,
-      "max_mm": 1.862
+      "p50_mm": 0.005,
+      "p95_mm": 0.232,
+      "max_mm": 0.934
     },
     "Pouch": {
       "samples": 3244,
@@ -43,56 +43,62 @@
   },
   "unreal_packed_estimate_bc_mips_deflate9": {
     "budget_cap_mb": 8.0,
-    "compact_mesh_raw_bytes": 6160522,
-    "compact_mesh_deflate9_bytes": 3033747,
-    "compact_mesh_deflate9_mb": 3.034,
-    "ovid_unique_maps_plus_mesh_mb": 6.13,
-    "ovid_total_including_all_5_shared_tiles_mb": 6.99,
-    "shared_5x512_bc4_total_mb": 0.86,
+    "compact_mesh_raw_bytes": 6351960,
+    "compact_mesh_deflate9_bytes": 3131244,
+    "compact_mesh_deflate9_mb": 3.131,
+    "ovid_unique_maps_plus_mesh_mb": 6.21,
+    "ovid_total_including_all_shared_tiles_mb": 7.24,
+    "shared_6x512_bc4_total_mb": 1.03,
     "variants_including_mesh_and_shared_tiles_mb": {
-      "1024_all_bc": 5.92,
-      "chosen_2048_base_1024_normal_orm_bc": 6.99,
-      "2048_all_bc": 11.25
+      "1024_all_bc": 6.17,
+      "chosen_2048_base_1024_normal_orm_bc": 7.24,
+      "2048_all_bc": 11.5
     },
     "maps": {
       "Ovid_Vestments_Base_2048": {
         "format": "BC1",
         "mips_raw_bytes": 2796216,
-        "mips_deflate9_bytes": 1503301,
-        "mips_deflate9_mb": 1.503
+        "mips_deflate9_bytes": 1499574,
+        "mips_deflate9_mb": 1.5
       },
       "Ovid_Vestments_Normal_1024": {
         "format": "BC5",
         "mips_raw_bytes": 1398128,
-        "mips_deflate9_bytes": 1108409,
-        "mips_deflate9_mb": 1.108
+        "mips_deflate9_bytes": 1110304,
+        "mips_deflate9_mb": 1.11
       },
       "Ovid_Vestments_ORM_1024": {
         "format": "BC1",
         "mips_raw_bytes": 699064,
-        "mips_deflate9_bytes": 481368,
-        "mips_deflate9_mb": 0.481
+        "mips_deflate9_bytes": 470421,
+        "mips_deflate9_mb": 0.47
       },
       "bench_Base_1024": {
         "format": "BC1",
         "mips_raw_bytes": 699064,
-        "mips_deflate9_bytes": 430446,
-        "mips_deflate9_mb": 0.43
+        "mips_deflate9_bytes": 430917,
+        "mips_deflate9_mb": 0.431
       },
       "bench_Normal_2048": {
         "format": "BC5",
         "mips_raw_bytes": 5592432,
-        "mips_deflate9_bytes": 4063549,
-        "mips_deflate9_mb": 4.064
+        "mips_deflate9_bytes": 4079591,
+        "mips_deflate9_mb": 4.08
       },
       "bench_ORM_2048": {
         "format": "BC1",
         "mips_raw_bytes": 2796216,
-        "mips_deflate9_bytes": 1790569,
-        "mips_deflate9_mb": 1.791
+        "mips_deflate9_bytes": 1754092,
+        "mips_deflate9_mb": 1.754
       }
     },
     "shared_tiles": {
+      "Brocade.png": {
+        "format": "BC4",
+        "mips_raw_bytes": 174776,
+        "mips_deflate9_bytes": 169489,
+        "mips_deflate9_mb": 0.169
+      },
       "Silk.png": {
         "format": "BC4",
         "mips_raw_bytes": 174776,
@@ -126,18 +132,19 @@
     }
   },
   "raw_export_source": {
-    "raw_total_bytes": 12728603,
-    "raw_total_mb": 12.73,
-    "deflate9_zip_mb": 12.42,
+    "raw_total_bytes": 12688349,
+    "raw_total_mb": 12.69,
+    "deflate9_zip_mb": 12.36,
     "files": {
       "Interfaces.json": 3714,
-      "Materials.json": 7948,
-      "Ovid_Vestments_Base.png": 4552042,
-      "Ovid_Vestments_Normal.png": 1174229,
-      "Ovid_Vestments_ORM.png": 1719420,
-      "SM_Ovid_Censer.fbx": 465116,
-      "SM_Ovid_Crown.fbx": 318748,
-      "SM_Ovid_Vestments.fbx": 3285324,
+      "Materials.json": 8698,
+      "Ovid_Vestments_Base.png": 4225690,
+      "Ovid_Vestments_Normal.png": 1126687,
+      "Ovid_Vestments_ORM.png": 1669707,
+      "SM_Ovid_Censer.fbx": 465004,
+      "SM_Ovid_Crown.fbx": 376140,
+      "SM_Ovid_Vestments.fbx": 3353068,
+      "shared/Brocade.png": 257579,
       "shared/Brush.png": 241853,
       "shared/Enamel.png": 223987,
       "shared/Hide.png": 237022,
@@ -147,54 +154,54 @@
   },
   "meshes": {
     "SM_Ovid_Vestments": {
-      "triangles": 88771,
+      "triangles": 90570,
       "dimensions_cm": [
         62.98,
         91.72,
         165.15
       ],
       "reimport_error": 0.0,
-      "tangent_ortho_error": 3.2e-06,
-      "fbx_bytes": 3285324,
+      "tangent_ortho_error": 2.7e-06,
+      "fbx_bytes": 3353068,
       "slots": {
         "M_Ovid_Pearl": {
-          "triangles": 21916,
+          "triangles": 22299,
           "flat_uv": 0,
           "flat_xyz": 0,
           "overlap": null,
-          "stretch_max": 1.786,
+          "stretch_max": 2.146,
           "stretch_p95": 1.6,
-          "coverage_cm2": 82797.07,
+          "coverage_cm2": 82796.97,
           "images": []
         },
         "M_Ovid_CalfLeather": {
-          "triangles": 1003,
+          "triangles": 1839,
+          "flat_uv": 0,
+          "flat_xyz": 0,
+          "overlap": null,
+          "stretch_max": 1.785,
+          "stretch_p95": 1.62,
+          "coverage_cm2": 207.58,
+          "images": []
+        },
+        "M_Ovid_Gilt": {
+          "triangles": 9502,
           "flat_uv": 0,
           "flat_xyz": 0,
           "overlap": null,
           "stretch_max": 1.786,
-          "stretch_p95": 1.6,
-          "coverage_cm2": 208.19,
-          "images": []
-        },
-        "M_Ovid_Gilt": {
-          "triangles": 9400,
-          "flat_uv": 0,
-          "flat_xyz": 0,
-          "overlap": null,
-          "stretch_max": 1.784,
           "stretch_p95": 1.65,
           "coverage_cm2": 630.84,
           "images": []
         },
         "M_Ovid_Couching": {
-          "triangles": 11388,
+          "triangles": 11866,
           "flat_uv": 0,
           "flat_xyz": 0,
           "overlap": null,
-          "stretch_max": 1.786,
+          "stretch_max": 1.785,
           "stretch_p95": 1.58,
-          "coverage_cm2": 1674.81,
+          "coverage_cm2": 1674.71,
           "images": []
         },
         "M_Ovid_Niello": {
@@ -202,7 +209,7 @@
           "flat_uv": 0,
           "flat_xyz": 0,
           "overlap": null,
-          "stretch_max": 1.788,
+          "stretch_max": 1.787,
           "stretch_p95": 1.68,
           "coverage_cm2": 2385.56,
           "images": []
@@ -232,7 +239,7 @@
           "flat_uv": 0,
           "flat_xyz": 0,
           "overlap": null,
-          "stretch_max": 1.875,
+          "stretch_max": 1.785,
           "stretch_p95": 1.62,
           "coverage_cm2": 29033.2,
           "images": []
@@ -242,7 +249,7 @@
           "flat_uv": 0,
           "flat_xyz": 0,
           "overlap": null,
-          "stretch_max": 1.785,
+          "stretch_max": 1.786,
           "stretch_p95": 1.63,
           "coverage_cm2": 5072.53,
           "images": []
@@ -262,7 +269,7 @@
           "flat_uv": 0,
           "flat_xyz": 0,
           "overlap": null,
-          "stretch_max": 1.786,
+          "stretch_max": 1.784,
           "stretch_p95": 1.65,
           "coverage_cm2": 245.72,
           "images": []
@@ -280,74 +287,74 @@
       }
     },
     "SM_Ovid_Crown": {
-      "triangles": 7418,
+      "triangles": 9017,
       "dimensions_cm": [
-        44.74,
-        96.16,
-        84.47
+        44.73,
+        96.13,
+        84.45
       ],
       "reimport_error": 0.0,
-      "tangent_ortho_error": 3e-07,
-      "fbx_bytes": 318748,
+      "tangent_ortho_error": 5e-07,
+      "fbx_bytes": 376140,
       "slots": {
         "M_Ovid_Pearl": {
-          "triangles": 956,
+          "triangles": 1332,
           "flat_uv": 0,
           "flat_xyz": 0,
           "overlap": null,
           "stretch_max": 1.781,
-          "stretch_p95": 1.43,
-          "coverage_cm2": 6661.99,
+          "stretch_p95": 1.41,
+          "coverage_cm2": 6660.33,
           "images": []
         },
         "M_Ovid_Braid": {
-          "triangles": 216,
+          "triangles": 327,
           "flat_uv": 0,
           "flat_xyz": 0,
           "overlap": null,
-          "stretch_max": 1.774,
-          "stretch_p95": 1.54,
-          "coverage_cm2": 459.75,
+          "stretch_max": 1.769,
+          "stretch_p95": 1.67,
+          "coverage_cm2": 463.37,
           "images": []
         },
         "M_Ovid_Gilt": {
-          "triangles": 1401,
+          "triangles": 1844,
           "flat_uv": 0,
           "flat_xyz": 0,
           "overlap": null,
-          "stretch_max": 1.781,
-          "stretch_p95": 1.54,
-          "coverage_cm2": 340.8,
+          "stretch_max": 1.786,
+          "stretch_p95": 1.55,
+          "coverage_cm2": 362.42,
           "images": []
         },
         "M_Ovid_Couching": {
-          "triangles": 2085,
+          "triangles": 2620,
+          "flat_uv": 0,
+          "flat_xyz": 0,
+          "overlap": null,
+          "stretch_max": 1.783,
+          "stretch_p95": 1.51,
+          "coverage_cm2": 617.15,
+          "images": []
+        },
+        "M_Ovid_Niello": {
+          "triangles": 149,
           "flat_uv": 0,
           "flat_xyz": 0,
           "overlap": null,
           "stretch_max": 1.775,
-          "stretch_p95": 1.41,
-          "coverage_cm2": 565.93,
-          "images": []
-        },
-        "M_Ovid_Niello": {
-          "triangles": 90,
-          "flat_uv": 0,
-          "flat_xyz": 0,
-          "overlap": null,
-          "stretch_max": 1.748,
-          "stretch_p95": 1.56,
-          "coverage_cm2": 3.39,
+          "stretch_p95": 1.65,
+          "coverage_cm2": 3.87,
           "images": []
         },
         "M_Ovid_Vermilion": {
-          "triangles": 128,
+          "triangles": 203,
           "flat_uv": 0,
           "flat_xyz": 0,
           "overlap": null,
-          "stretch_max": 1.407,
-          "stretch_p95": 1.25,
-          "coverage_cm2": 165.95,
+          "stretch_max": 1.661,
+          "stretch_p95": 1.3,
+          "coverage_cm2": 165.86,
           "images": []
         },
         "M_Ovid_Ink": {
@@ -391,7 +398,7 @@
       ],
       "reimport_error": 0.0,
       "tangent_ortho_error": 3e-07,
-      "fbx_bytes": 465116,
+      "fbx_bytes": 465004,
       "slots": {
         "M_Ovid_Gilt": {
           "triangles": 5740,

@@ -112,7 +112,9 @@ bpy.ops.object.select_all(action="DESELECT")
 garm.select_set(True)
 bpy.context.view_layer.objects.active = garm
 
-# Rewire Pattern UV, suppress sub-mm TEX_WAVE aliasing (shared 512 tiles provide micro-detail), calm Calf leather bump
+# Rewire Pattern UV, suppress sub-mm TEX_WAVE aliasing AND low-res baked quatrefoil damask (shared/Brocade.png delivers
+# razor-sharp woven damask scrolls in relief + gloss + tone!), and calm Calf leather bump
+brocade_src_img = bpy.data.images.get("quatrefoil_jacquard_fabric.jpg")
 for mat in gme.materials:
     if not mat or not mat.use_nodes:
         continue
@@ -120,8 +122,14 @@ for mat in gme.materials:
     uv_n = nt.nodes.new("ShaderNodeUVMap"); uv_n.uv_map = "Pattern"
     for nd in list(nt.nodes):
         if nd.type == "BUMP" and "Calf leather" in mat.name:
-            nd.inputs["Strength"].default_value = 0.22
+            nd.inputs["Strength"].default_value = 0.04
         if nd.type == "TEX_WAVE":
+            for lnk in list(nd.outputs[0].links):
+                dst = lnk.to_socket
+                nt.links.remove(lnk)
+                dst.default_value = (0.5, 0.5, 0.5, 1.0) if dst.type == "RGBA" else 0.5
+        if nd.type == "TEX_IMAGE" and nd.image and ("quatrefoil" in nd.image.name or "Jacquard" in nd.image.name):
+            # Replace low-res baked brocade pattern with neutral 0.5 so 512px shared/Brocade.png supplies crisp scrolls!
             for lnk in list(nd.outputs[0].links):
                 dst = lnk.to_socket
                 nt.links.remove(lnk)
@@ -163,16 +171,20 @@ bit = np.cross(cn, tan) * get(gme.loops, "bitangent_sign")[:, None]
 attr = np.column_stack([xyz[ix.ravel()], tan, bit, cn, ao_v[ix.ravel()], np.repeat(ids, 3)])
 
 names = [m.name if m else "M_Ovid_Pearl" for m in gme.materials]
-stitch_slot = np.array([any(k in nm for k in ("Pearl", "Linen", "Braid", "Ink", "Hide", "Calf leather")) for nm in names])
+# Project ONLY gold couching embroidery cords onto cloth (Pearl/Linen) — NEVER chunky sub-texel stitch blobs onto leather/braid!
+stitch_slot = np.array([any(k in nm for k in ("Pearl", "Linen")) for nm in names])
 
 paths_file = WORK_DIR / "stitch_paths.npy"
 kd = None
 if paths_file.exists():
-    paths = np.load(paths_file)
-    kd = KDTree(len(paths))
-    for j, row in enumerate(paths):
-        kd.insert(row[:3], j)
-    kd.balance()
+    paths_all = np.load(paths_file)
+    # Keep ONLY mat_id == 0 (gold couching cords on cloth capelets/shoulders)
+    paths = paths_all[paths_all[:, 5].astype(int) == 0]
+    if len(paths):
+        kd = KDTree(len(paths))
+        for j, row in enumerate(paths):
+            kd.insert(row[:3], j)
+        kd.balance()
 
 occ_g = np.ones((size, size), "f")
 mask_g = np.zeros((size, size), bool)
@@ -194,7 +206,7 @@ for (px, py), a in project(uv[valid_tri], attr.reshape(-1, 3, 14)[valid_tri], si
     if kd is not None:
         hit = np.flatnonzero(stitch_slot[m])
         if len(hit):
-            pairs = [(i, r) for i in hit if (r := kd.find_range(pos[i], 0.42))]
+            pairs = [(i, r) for i in hit if (r := kd.find_range(pos[i], 0.40))]
             if pairs:
                 hit = np.array([i for i, _ in pairs])
                 j = np.array([min(r, key=lambda e: e[2])[1] for _, r in pairs])
@@ -206,14 +218,9 @@ for (px, py), a in project(uv[valid_tri], attr.reshape(-1, 3, 14)[valid_tri], si
                 depth = (up * off).sum(1)
                 lat = -(side * off).sum(1)
                 mat_id = paths[j, 5].astype(int)
-                is_gold = mat_id == 0
-                # Gold cloth embroidery cords stay crisp (~2.6mm), while leather/braid saddle-stitches stay delicate (~1mm)!
-                rad = np.where(is_gold, np.maximum(paths[j, 3], 0.12), 0.042)
-                pad_w = np.where(is_gold, 0.055, 0.022)
-                max_d = np.where(is_gold, 0.38, 0.14)
-                alpha = np.clip((rad + pad_w - abs(lat)) / np.where(is_gold, 0.08, 0.035), 0, 1) * np.clip((max_d - abs(depth)) / 0.10, 0, 1)
-                alpha = np.where(is_gold, alpha, alpha * 0.65)
-                amt = (lat / np.maximum(rad, 0.045)).clip(-1, 1) * alpha
+                rad = np.maximum(paths[j, 3], 0.115)
+                alpha = np.clip((rad + 0.05 - abs(lat)) / 0.075, 0, 1) * np.clip((0.36 - abs(depth)) / 0.12, 0, 1)
+                amt = (lat / np.maximum(rad, 0.055)).clip(-1, 1) * alpha
                 qy, qx = py[hit], px[hit]
                 sewn += int((alpha > 0.2).sum())
                 g_base[qy, qx] = g_base[qy, qx] * (1 - alpha[:, None]) + ink_cols[mat_id] * alpha[:, None]
@@ -248,14 +255,16 @@ for mi, nm in enumerate(names):
     pts_uv = np.vstack([uv[sel_t].reshape(-1, 2), uv[sel_t].mean(1)])
     qx = np.clip((pts_uv[:, 0] * size).astype(int), 0, size - 1)
     qy = np.clip((pts_uv[:, 1] * size).astype(int), 0, size - 1)
-    dark = g_base[qy, qx].sum(1) < 0.004
+    # For Pearl/Linen/CalfLeather/Hide, also clean any rare dark bake speck (e.g. pinched fan crown pixel)
+    thresh = 0.06 if nm in ("M_Ovid_Pearl", "M_Ovid_Linen") else 0.004
+    dark = g_base[qy, qx].sum(1) < thresh
     if dark.any():
         dqx, dqy = qx[dark], qy[dark]
         for oy in (-1, 0, 1):
             for ox in (-1, 0, 1):
                 ny = np.clip(dqy + oy, 0, size - 1)
                 nx = np.clip(dqx + ox, 0, size - 1)
-                upd = g_base[ny, nx].sum(1) < 0.004
+                upd = g_base[ny, nx].sum(1) < thresh
                 if upd.any():
                     g_base[ny[upd], nx[upd]] = f_rgb
                     g_nor[ny[upd], nx[upd]] = [0.5, 0.5, 1.0]
@@ -304,11 +313,53 @@ write_png_rgb(WORK_DIR / "bench_Base_1024.png", base_1024_u8)
 write_png_rgb(WORK_DIR / "bench_Normal_2048.png", nor_2048_u8)
 write_png_rgb(WORK_DIR / "bench_ORM_2048.png", orm_2048_u8)
 
-# Copy 5 shared 512x512 detail height tiles (shared across all characters!)
+# Copy 5 shared 512x512 detail height tiles + generate seamless 512x512 Brocade.png from CC0 quatrefoil_jacquard_fabric.jpg
 ref_shared = LOCAL_STORE / "ovid-detail-259c523/shared"
 for tile_name in ("Silk.png", "Linen.png", "Hide.png", "Brush.png", "Enamel.png"):
     src = ref_shared / tile_name
     assert src.exists(), f"Missing shared tile {src}"
     shutil.copy2(src, SHARED_DIR / tile_name)
 
-print("Step 2 Vestments bake COMPLETE (2048 Base + 1024 DirectX-Y Normal + 1024 ORM + 5x512 shared tiles)!", flush=True)
+# Extract seamless 512x512 grayscale damask height/sheen tile from documented CC0 Poly Haven quatrefoil_jacquard_fabric.jpg
+if brocade_src_img is None:
+    with bpy.data.libraries.load(str(MASTER_BLEND), link=False) as (df, dt):
+        dt.images = [i for i in df.images if "quatrefoil" in i]
+    brocade_src_img = dt.images[0]
+bw, bh = brocade_src_img.size
+b_raw = np.empty((bh, bw, 4), "f")
+brocade_src_img.pixels.foreach_get(b_raw.ravel())
+# Luminance + smooth resize to 512x512 + gentle high-pass contrast balancing so tiling is 100% seamless & even
+lum = 0.299 * b_raw[:, :, 0] + 0.587 * b_raw[:, :, 1] + 0.114 * b_raw[:, :, 2]
+# Area-average resample to 512x512
+ys = np.linspace(0, bh, 513).astype(int)
+xs = np.linspace(0, bw, 513).astype(int)
+b512 = np.zeros((512, 512), "f")
+for iy in range(512):
+    row = lum[ys[iy]:max(ys[iy] + 1, ys[iy + 1])].mean(0)
+    for ix_c in range(512):
+        b512[iy, ix_c] = row[xs[ix_c]:max(xs[ix_c] + 1, xs[ix_c + 1])].mean()
+# Remove ultra-low-frequency lighting gradient via FFT high-pass (keep damask scrolls + fine weave!)
+F = np.fft.rfft2(b512)
+fy = np.fft.fftfreq(512)[:, None]
+fx = np.fft.rfftfreq(512)[None, :]
+r2 = fx * fx + fy * fy
+hp = 1.0 - np.exp(-r2 / (0.006 ** 2))
+b_hp = np.fft.irfft2(F * hp, s=(512, 512)).astype("f")
+p2, p98 = np.percentile(b_hp, [2, 98])
+b_norm = np.clip((b_hp - p2) / max(p98 - p2, 1e-5), 0.0, 1.0)
+b_u8 = np.clip(b_norm * 255.0 + 0.5, 0, 255).astype("uint8")
+# Write single-channel grayscale PNG (top-to-bottom)
+def write_png_gray_u8(path, g_u8):
+    def chunk(key, p):
+        return struct.pack(">I", len(p)) + key + p + struct.pack(">I", zlib.crc32(key + p))
+    h_, w_ = g_u8.shape
+    raw_ = np.pad(g_u8[::-1], ((0, 0), (1, 0)))
+    path.write_bytes(
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", w_, h_, 8, 0, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(raw_.tobytes(), 9))
+        + chunk(b"IEND", b"")
+    )
+write_png_gray_u8(SHARED_DIR / "Brocade.png", b_u8)
+print("Generated seamless 512x512 shared/Brocade.png from CC0 quatrefoil_jacquard_fabric.jpg", flush=True)
+print("Step 2 Vestments bake COMPLETE (2048 Base + 1024 DirectX-Y Normal + 1024 ORM + 6x512 shared tiles)!", flush=True)

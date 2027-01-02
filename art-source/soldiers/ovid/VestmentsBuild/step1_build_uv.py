@@ -289,7 +289,7 @@ TARGETS = {
     "Epaulette_L": 2800,
     "Ovid_Stole_R": 3000,
     "Ovid_Stole_L": 3000,
-    "Ovid_Collar": 2400,
+    "Ovid_Collar": 4200,
     "Ovid_Belt": 2400,
     "Ovid_Hands": 3400,
     "Cuff lining": 900,
@@ -311,7 +311,7 @@ TARGETS = {
     "Ovid_Boot_l": 432,
     "Ovid_Boot_r": 432,
     # Crown (~10k tris)
-    "Ovid_Fan": 2600,
+    "Ovid_Fan": 4200,
     "Ovid_Circlet": 2044,
     "Crown sweatband": 750,
     "Ovid_Ribbon_L": 700,

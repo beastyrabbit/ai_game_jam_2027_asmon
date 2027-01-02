@@ -18,9 +18,9 @@ Wörtliche Rückmeldungen in zeitlicher Folge:
 
 > Wir wollen richtig geile Charaktere haben. Wir wollen richtig geilen Stoff haben und wir wollen richtig geile Haut haben, und, und, und, und, und, alles.
 
-## Stand am 2. Januar 2027 · Modulares Gewand-Paket für MetaHuman (`Ovid_Vestments_Kit`, <= 8 MB · Gemini Neon)
+## Stand am 2. Januar 2027 · Abschlussübergabe · Modulares Gewand-Paket für MetaHuman (`Ovid_Vestments_Kit`, 7,24 MB · Gemini Neon)
 
-Auf Entscheidung des Users wurden alle Arbeiten an Ovids eigenem Gesicht, Haut, Haaren, Augen und Händen gestoppt (der bisherige Stand `57b9966` unter `art-source/export/ovid-game/` sowie das lokale `Ovid_Master.blend` bleiben unverändert erhalten). Der neue Kopf und die Hände kommen künftig über MetaHuman.
+**Status: Auftrag Ovid in diesem Thread abgeschlossen.** Der Zusammenbau mit dem MetaHuman-Körper (Kopf und Hände) läuft ab jetzt im Thread „Jam: MetaHuman für Ovid“. Der vorherige Vollfigur-Stand (`57b9966` unter `art-source/export/ovid-game/`) sowie das lokale Hochmodell `Ovid_Master.blend` bleiben unangetastet erhalten.
 
 ### 1. Modulare Aufteilung ohne verdeckten Körper (`art-source/export/ovid-vestments/`)
 
@@ -28,10 +28,10 @@ Erzeugt durch `art-source/soldiers/ovid/VestmentsBuild/` (`common.py`, `step1_bu
 
 | Modul-FBX | Inhalt | Dreiecke | Tangentenfehler | Formverlust `p50 / p95` |
 | --- | --- | ---: | ---: | --- |
-| `SM_Ovid_Vestments.fbx` | Robe, Stola, Stehkragen, Brustsonne, Gürtel, Werkzeugtasche + Werkzeuge, Manschetten, Stiefel | 88.771 | `3,16e-6` | Gewand `0,034 / 0,395 mm` · Kragen `0,055 / 0,182 mm` · Manschetten `0,058 / 0,258 mm` · Tasche `0,006 / 0,108 mm` |
-| `SM_Ovid_Crown.fbx` | Fächerkrone, Stirnreif, Schweißband, Nackenbänder (starr an MetaHuman `head`) | 7.418 | `3,28e-7` | Krone `0,018 / 0,298 mm` |
-| `SM_Ovid_Censer.fbx` | Messing-Rauchgefäß, Ketten, Quergriff mit Beschlägen (an MetaHuman `hand_r`) | 13.585 | `2,66e-7` | Rauchgefäß `0,034 / 0,218 mm` |
-| **Gesamt (1 gemeinsamer Atlas)** | **3 Module, 0 verdeckte Körperflächen** | **109.774** | **`<= 3,16e-6`** (`< 1e-4`) | **0 UV-Überlappungen über alle 3 Module**, `max_reimport_error = 0,0`, `stretch_max <= 1,875` |
+| `SM_Ovid_Vestments.fbx` | Robe, Stola, Stehkragen, Brustsonne, Gürtel, Werkzeugtasche + Werkzeuge, Manschetten, Stiefel | 90.570 | `2,68e-6` | Gewand `0,034 / 0,395 mm` · Kragen `0,031 / 0,097 mm` · Manschetten `0,058 / 0,258 mm` · Tasche `0,006 / 0,108 mm` |
+| `SM_Ovid_Crown.fbx` | Fächerkrone, Stirnreif, Schweißband, Nackenbänder (starr an MetaHuman `head`) | 9.017 | `4,77e-7` | Krone `0,005 / 0,232 mm` |
+| `SM_Ovid_Censer.fbx` | Messing-Rauchgefäß, Ketten, Quergriff mit Beschlägen (an MetaHuman `hand_r`) | 13.585 | `3,43e-7` | Rauchgefäß `0,034 / 0,218 mm` |
+| **Gesamt (1 gemeinsamer Atlas)** | **3 Module, 0 verdeckte Körperflächen** | **113.172** | **`<= 2,68e-6`** (`< 1e-4`) | **0 UV-Überlappungen über alle 3 Module**, `max_reimport_error = 0,0`, `stretch_max <= 2,146` |
 
 ### 2. Vermessene Anschlüsse für fremden Körper / MetaHuman (`art-source/export/ovid-vestments/Interfaces.json`)
 
@@ -48,29 +48,41 @@ Koordinatensystem: Zentimeter, `+X` vorn, `+Y` links der Figur, `+Z` oben, Boden
 
 ### 3. Karten-Layout & reale Unreal-Größenrechnung (`<= 8 MB`, BC1/BC4/BC5 + volle Mips + kompaktes Netz, Deflate-9)
 
-Alle 3 Module teilen einen einzigen Textursatz ohne separate `CT`-Karte; die Normalenkarte liegt direkt in **DirectX `-Y` (`MikkTSpace`, `invert_green_in_Unreal: false`)** vor. Alle Zahlen stehen reproduzierbar in `art-source/export/ovid-vestments/Checks.json`:
+Alle 3 Module teilen einen einzigen Textursatz ohne separate `CT`-Karte; die Normalenkarte liegt direkt in **DirectX `-Y` (`MikkTSpace`, `invert_green_in_Unreal: false`)** vor. Dünne 3D-Goldlinien (`M_Ovid_Gilt`, `M_Ovid_Couching`) nutzen eigene konstante Metallgold-Slots mit gebackener AO und Bürsten-/Seiden-Detailkarte, sodass sie frei von Back-Lücken bleiben. Alle Zahlen stehen reproduzierbar in `art-source/export/ovid-vestments/Checks.json`:
 
 | Bestandteil | Auflösung / Format | BC + volle Mips + Deflate-9 | Rohdateien im Repo |
 | --- | --- | ---: | ---: |
-| Kompaktes Netz (alle 3 Module, 109.774 Tris) | Pos f32, Nrm/Tan i8×4, UV f16×2, Idx u32 | **3,034 MB** | 4,07 MB (3 FBX) |
-| `Ovid_Vestments_Base.png` | 2048 × 2048 sRGB → **BC1** | **1,503 MB** | 4,55 MB |
-| `Ovid_Vestments_Normal.png` | 1024 × 1024 DirectX `-Y` → **BC5** | **1,108 MB** | 1,17 MB |
-| `Ovid_Vestments_ORM.png` | 1024 × 1024 (R=AO, G=Rough, B=Metal) → **BC1** | **0,481 MB** | 1,72 MB |
-| **Ovid-Anteil allein (Netz + 3 Karten)** | | **6,13 MB** | 11,51 MB |
-| 5 gemeinsame Detailkarten (`shared/*.png`) | je 512 × 512 linear Height → **BC4** (Seide, Leinen, Leder, Metall, Emaille – figurenübergreifend geteilt) | **0,860 MB** | 1,20 MB |
-| **Gesamt inkl. aller 5 geteilten Detailkarten** | **Limit <= 8,0 MB** | **6,99 MB** | **12,73 MB** |
+| Kompaktes Netz (alle 3 Module, 113.172 Tris) | Pos f32, Nrm/Tan i8×4, UV f16×2, Idx u32 | **3,131 MB** | 4,19 MB (3 FBX) |
+| `Ovid_Vestments_Base.png` | 2048 × 2048 sRGB → **BC1** | **1,500 MB** | 4,23 MB |
+| `Ovid_Vestments_Normal.png` | 1024 × 1024 DirectX `-Y` → **BC5** | **1,110 MB** | 1,13 MB |
+| `Ovid_Vestments_ORM.png` | 1024 × 1024 (R=AO, G=Rough, B=Metal) → **BC1** | **0,470 MB** | 1,67 MB |
+| **Ovid-Anteil allein (Netz + 3 Karten)** | | **6,21 MB** | 11,22 MB |
+| 6 gemeinsame Detailkarten (`shared/*.png`) | je 512 × 512 linear Height → **BC4** (`Brocade` 0,169 MB, `Silk`, `Linen`, `Hide`, `Brush`, `Enamel` – figurenübergreifend geteilt) | **1,030 MB** | 1,45 MB |
+| **Gesamt inkl. aller 6 geteilten Detailkarten** | **Limit <= 8,0 MB** | **7,24 MB** | **12,69 MB** |
 
-Variantenvergleich (inkl. Netz + aller 5 Detailkarten, real BC+Mips Deflate-9): `1024` komplett = **5,92 MB** · **gewählt (`2048 Base + 1024 Normal/ORM`) = 6,99 MB** · `2048` komplett = 11,25 MB.
+Variantenvergleich (inkl. Netz + aller 6 Detailkarten, real BC+Mips Deflate-9): `1024` komplett = **6,17 MB** · **gewählt (`2048 Base + 1024 Normal/ORM`) = 7,24 MB** · `2048` komplett = 11,50 MB.
 
-### 4. Vergleich Hochmodell (ohne Körper) vs. rückimportierte 3-Modul-Spielfassung (24 Samples, identisches Licht)
+### 4. Abschluss-Feinschliff (50 cm & 2 m, 24 Samples, identisches Licht)
 
-| Ansicht | Links: Hochmodell vs. Rechts: Spielfassung (Rückimport) | Ehrliche Restpunkte |
-| --- | --- | --- |
-| **50 cm Kragen & Brust** ([Vergleich](bilder/spare-ovid-vestments-50cm-kragen.webp)) | Offener Stehkragen, Goldborte, mattes Kalbsleder, Zickzackstickerei und Brustsonne sitzen sauber | Feines Damast-Muster auf dem kleinen Brustdreieck und Kanten der Leder-Schulterschließe wirken aus 50 cm etwas weicher als im 9-Mio.-Hochmodell |
-| **50 cm Krone & Reif** ([Vergleich](bilder/spare-ovid-vestments-50cm-krone.webp)) | Fächerkrone mit Patina, Goldbahnen, rote Flamme, Reifstreifen und offenes Schweißband nahezu 1:1 | — |
-| **50 cm Gürtel, Tasche & Griff** ([Vergleich](bilder/spare-ovid-vestments-50cm-tasche.webp)) | Dunkler Ledergürtel, Messingschnalle, volle Tasche, Werkzeuge, Ketten und Griff tragen sauber | Am unteren Taschenrand zeigt die eingebackene Ziernaht aus 50 cm einen minimal helleren Saum |
-| **2 m Oberkörper** ([Vergleich](bilder/spare-ovid-vestments-2m-koerper.webp)) | Aus 2 m praktisch ununterscheidbar | — |
-| **Einzelansichten** | [Ganzfigur ohne Körper](bilder/spare-ovid-vestments-figur.webp) · [Form in Grau](bilder/spare-ovid-vestments-grau.webp) · [Dreiecksgitter](bilder/spare-ovid-vestments-gitter.webp) | Rigging/Skinning der Robe auf das MetaHuman-Skelett folgt nach dem MetaHuman-Test in Unreal 5.9 |
+Alle Punkte der letzten Prüfungsrunde von Main und 3D-Leitung sind umgesetzt und in den Vergleichstafeln bestätigt:
+1. **Saubere Leder- und Borten-Kanten:** Sub-Texel-Nahtprojektion auf Leder, Schulterschließen, Stola-Borte, Werkzeugtasche und Manschetten entfernt – keine gelben/beigen Flecken mehr.
+2. **Durchgehende Goldlinien ohne schwarze Lücken:** Eigene konstante Metallgold-Slots (`M_Ovid_Gilt`, `M_Ovid_Couching`, `use_baked_base: false`) mit geteilter Detailkarte und sanfter AO.
+3. **Gewebtes Brokatmuster (`shared/Brocade.png`):** Nahtlose 512er Detailkarte aus der dokumentierten CC0-Vorlage `quatrefoil_jacquard_fabric.jpg` über dem weißen und dunklen Stoff mit Relief, leichtem Seidenglanz-Kontrast (`roughness_delta = -0,18`) und feiner Tiefe.
+4. **Straffer Kragenrand & makellose Krone:** `Ovid_Collar` (4.200 Tris) mit ruhigem Kalbsleder ohne Wellen und `Ovid_Fan` (4.200 Tris) ohne schwarzen Back-Punkt.
+
+| Ansicht | Links: Hochmodell vs. Rechts: Spielfassung (Rückimport) |
+| --- | --- |
+| **50 cm Kragen & Brust** ([Vergleich](bilder/spare-ovid-vestments-50cm-kragen.webp)) | Straffer dunkelbrauner Kragenrand, saubere dunkle Lederschließen, glatte Stola-Borte, durchgehendes Gold, gewebtes Brokatmuster |
+| **50 cm Krone & Reif** ([Vergleich](bilder/spare-ovid-vestments-50cm-krone.webp)) | Brokat-Fächerkrone ohne schwarzen Punkt, lückenlose Goldbahnen, rote Flamme, Reifstreifen und offenes Schweißband |
+| **50 cm Gürtel, Tasche & Griff** ([Vergleich](bilder/spare-ovid-vestments-50cm-tasche.webp)) | Sauberer dunkler Ledergürtel und volle Werkzeugtasche ohne Randbleed, lückenlose Stola-Goldlinien, Brokat-Rock |
+| **2 m Oberkörper** ([Vergleich](bilder/spare-ovid-vestments-2m-koerper.webp)) | Hochmodell und 7,24-MB-Spielfassung aus 2 m praktisch ununterscheidbar |
+| **Einzelansichten** | [Ganzfigur ohne Körper](bilder/spare-ovid-vestments-figur.webp) · [Form in Grau](bilder/spare-ovid-vestments-grau.webp) · [Dreiecksgitter](bilder/spare-ovid-vestments-gitter.webp) |
+
+### Übergabehinweis für „Jam: MetaHuman für Ovid“
+
+- **Dateien im Repo:** `art-source/export/ovid-vestments/` (`SM_Ovid_Vestments.fbx`, `SM_Ovid_Crown.fbx`, `SM_Ovid_Censer.fbx`, `Interfaces.json`, `Materials.json`, `Checks.json`, `Ovid_Vestments_{Base,Normal,ORM}.png`, `shared/{Brocade,Silk,Linen,Hide,Brush,Enamel}.png`).
+- **Unreal-5.9-Import:** `Ovid_Vestments_Normal.png` liegt bereits in **DirectX `-Y`** vor (`Flip Green Channel = false`). `M_Ovid_Gilt` und `M_Ovid_Couching` nutzen `base_color_linear` aus `Materials.json` plus `ORM.R` (AO) und triplanare Detailkachel ohne `Base`-Textur.
+- **Offen für die Unreal-Integration:** Einsetzen des MetaHuman-Kopfes und der Hände in Kragen, Kronenband und Ärmelöffnungen anhand `Interfaces.json`, Skinning der Robe auf das MetaHuman-Skelett und Anbinden von `SM_Ovid_Crown` (`head`) sowie `SM_Ovid_Censer` (`hand_r`).
 
 ## Stand am 2. Januar 2027 · Feinschliff Hochmodell & Unreal-5.9-Spielfassung (`SM_Ovid_Game` · Gemini Neon)
 

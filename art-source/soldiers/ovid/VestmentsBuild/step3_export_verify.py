@@ -131,42 +131,56 @@ total_tris = len(combined_uv)
 print(f"Combined 3-mesh shared atlas: total_tris={total_tris}, cross_mesh_uv_overlaps={combined_overlap}", flush=True)
 assert combined_overlap == 0, f"Cross-mesh UV overlap found: {combined_overlap}"
 
-# Build Unreal 5.9 Materials.json manifest (DirectX -Y normal, NO separate CT, 5 shared 512px detail tiles!)
+# Build Unreal 5.9 Materials.json manifest (DirectX -Y normal, NO separate CT, 6 shared 512px detail tiles incl. Brocade.png!)
+# (tile, repeat_cm, bump_cm, albedo_contrast, rough_delta, sheen, srough, aniso, metal, rough, constant_base_linear_or_None)
 DETAIL_MAP = {
-    "M_Ovid_Pearl": ("shared/Silk.png", 8.35, 0.026, 0.24, 0.28, 0.46, 0.31, 0.0, 0.62),
-    "M_Ovid_Ink": ("shared/Silk.png", 6.90, 0.023, 0.22, 0.28, 0.46, 0.31, 0.0, 0.68),
-    "M_Ovid_Linen": ("shared/Linen.png", 6.40, 0.044, 0.16, 0.16, 0.72, 0.11, 0.0, 0.80),
-    "M_Ovid_CalfLeather": ("shared/Hide.png", 4.60, 0.012, 0.08, 0.0, 0.50, 0.0, 0.0, 0.56),
-    "M_Ovid_Hide": ("shared/Hide.png", 5.60, 0.038, 0.20, 0.0, 0.50, 0.0, 0.0, 0.52),
-    "M_Ovid_Braid": ("shared/Hide.png", 5.20, 0.030, 0.18, 0.04, 0.50, 0.0, 0.09, 0.55),
-    "M_Ovid_Gilt": ("shared/Brush.png", 6.90, 0.017, 0.14, 0.0, 0.50, 0.38, 0.95, 0.29),
-    "M_Ovid_OiledBrass": ("shared/Brush.png", 6.90, 0.017, 0.18, 0.0, 0.50, 0.38, 0.88, 0.34),
-    "M_Ovid_Steel": ("shared/Brush.png", 6.90, 0.016, 0.14, 0.0, 0.50, 0.38, 0.91, 0.31),
-    "M_Ovid_Couching": ("shared/Silk.png", 4.50, 0.018, 0.14, 0.32, 0.46, 0.58, 0.48, 0.46),
-    "M_Ovid_Niello": ("shared/Enamel.png", 4.90, 0.015, 0.09, 0.0, 0.50, 0.0, 0.51, 0.31),
-    "M_Ovid_Vermilion": ("shared/Enamel.png", 5.20, 0.010, 0.08, 0.0, 0.50, 0.0, 0.06, 0.42),
+    "M_Ovid_Pearl":      ("shared/Brocade.png", 14.50, 0.026, 0.24, -0.18, 0.30, 0.44, 0.32, 0.0,  0.62, None),
+    "M_Ovid_Ink":        ("shared/Brocade.png", 13.50, 0.018, 0.16, -0.14, 0.28, 0.46, 0.30, 0.0,  0.68, None),
+    "M_Ovid_Linen":      ("shared/Linen.png",    6.40, 0.044, 0.16, -0.12, 0.16, 0.72, 0.11, 0.0,  0.80, None),
+    "M_Ovid_CalfLeather":("shared/Hide.png",     4.60, 0.012, 0.08, -0.10, 0.0,  0.50, 0.0,  0.0,  0.56, None),
+    "M_Ovid_Hide":       ("shared/Hide.png",     5.60, 0.036, 0.18, -0.12, 0.0,  0.50, 0.0,  0.0,  0.52, None),
+    "M_Ovid_Braid":      ("shared/Hide.png",     5.20, 0.028, 0.16, -0.12, 0.04, 0.50, 0.0,  0.09, 0.55, None),
+    # Dedicated constant-gold material slots so thin 3D gold circuit lines on crown & stole NEVER have baked ray-miss gaps!
+    "M_Ovid_Gilt":       ("shared/Brush.png",    6.90, 0.016, 0.14, -0.10, 0.0,  0.50, 0.38, 0.95, 0.29, [0.78, 0.52, 0.17]),
+    "M_Ovid_Couching":   ("shared/Silk.png",     4.50, 0.018, 0.14, -0.12, 0.32, 0.46, 0.58, 0.52, 0.42, [0.66, 0.40, 0.13]),
+    "M_Ovid_OiledBrass": ("shared/Brush.png",    6.90, 0.017, 0.18, -0.12, 0.0,  0.50, 0.38, 0.88, 0.34, None),
+    "M_Ovid_Steel":      ("shared/Brush.png",    6.90, 0.016, 0.14, -0.10, 0.0,  0.50, 0.38, 0.91, 0.31, None),
+    "M_Ovid_Niello":     ("shared/Enamel.png",   4.90, 0.015, 0.09, -0.10, 0.0,  0.50, 0.0,  0.51, 0.31, None),
+    "M_Ovid_Vermilion":  ("shared/Enamel.png",   5.20, 0.010, 0.08, -0.08, 0.0,  0.50, 0.0,  0.06, 0.42, None),
 }
 
 slots_doc = {}
 for name in all_slot_names:
-    dtile, dcm, ddepth, dcon, sheen, srough, aniso, metal, rough = DETAIL_MAP.get(
-        name, ("shared/Silk.png", 6.5, 0.025, 0.20, 0.20, 0.50, 0.0, 0.0, 0.60)
+    dtile, dcm, ddepth, dcon, rdel, sheen, srough, aniso, metal, rough, const_base = DETAIL_MAP.get(
+        name, ("shared/Silk.png", 6.5, 0.025, 0.20, -0.12, 0.20, 0.50, 0.0, 0.0, 0.60, None)
     )
-    slots_doc[name] = {
+    entry = {
         "domain": "Opaque",
         "two_sided": True,
+        "use_baked_base": const_base is None,
         "maps": {
             "Base": "Ovid_Vestments_Base.png",
             "Normal": "Ovid_Vestments_Normal.png",
             "ORM": "Ovid_Vestments_ORM.png",
         },
-        "detail_tile": {"file": dtile, "repeat_cm": dcm, "bump_cm": ddepth, "albedo_contrast": dcon, "projection": "triplanar_object"},
+        "detail_tile": {
+            "file": dtile,
+            "repeat_cm": dcm,
+            "bump_cm": ddepth,
+            "albedo_contrast": dcon,
+            "roughness_delta": rdel,
+            "projection": "triplanar_object",
+        },
         "sheen_weight": sheen,
         "sheen_roughness": srough,
         "anisotropy": aniso,
         "metallic_default": metal,
         "roughness_default": rough,
     }
+    if const_base is not None:
+        entry["base_color_linear"] = const_base
+        entry["maps"] = {"ORM": "Ovid_Vestments_ORM.png"}
+    slots_doc[name] = entry
 
 manifest = {
     "asset": "Ovid_Vestments_Kit",
@@ -217,7 +231,7 @@ for label, path, fmt in [
 
 shared_bc = {}
 shared_comp_total = 0
-for tile_name in ("Silk.png", "Linen.png", "Hide.png", "Brush.png", "Enamel.png"):
+for tile_name in ("Brocade.png", "Silk.png", "Linen.png", "Hide.png", "Brush.png", "Enamel.png"):
     r_b, c_b = estimate_bc_mips_deflate9(load_u8(SHARED_DIR / tile_name), "BC4")
     shared_bc[tile_name] = {"format": "BC4", "mips_raw_bytes": r_b, "mips_deflate9_bytes": c_b, "mips_deflate9_mb": round(c_b / 1e6, 3)}
     shared_comp_total += c_b
@@ -267,8 +281,8 @@ checks = {
         "compact_mesh_deflate9_bytes": mesh_comp,
         "compact_mesh_deflate9_mb": round(mesh_comp / 1e6, 3),
         "ovid_unique_maps_plus_mesh_mb": round(ovid_own_bc_bytes / 1e6, 2),
-        "ovid_total_including_all_5_shared_tiles_mb": round(ovid_with_shared_bc_bytes / 1e6, 2),
-        "shared_5x512_bc4_total_mb": round(shared_comp_total / 1e6, 2),
+        "ovid_total_including_all_shared_tiles_mb": round(ovid_with_shared_bc_bytes / 1e6, 2),
+        "shared_6x512_bc4_total_mb": round(shared_comp_total / 1e6, 2),
         "variants_including_mesh_and_shared_tiles_mb": {
             "1024_all_bc": round(alt_1024_all_bytes / 1e6, 2),
             "chosen_2048_base_1024_normal_orm_bc": round(ovid_with_shared_bc_bytes / 1e6, 2),
@@ -291,8 +305,8 @@ est = checks["unreal_packed_estimate_bc_mips_deflate9"]
 print(f"=== UNREAL BC+MIPS+COMPACT MESH (DEFLATE-9) ===", flush=True)
 print(f"  Compact Mesh ({total_tris} tris): {est['compact_mesh_deflate9_mb']:.3f} MB", flush=True)
 print(f"  Ovid unique (mesh + 2048 Base + 1024 Normal + 1024 ORM): {est['ovid_unique_maps_plus_mesh_mb']:.2f} MB", flush=True)
-print(f"  Ovid TOTAL incl. all 5 shared 512px tiles: {est['ovid_total_including_all_5_shared_tiles_mb']:.2f} MB (cap <= 8.0 MB)", flush=True)
+print(f"  Ovid TOTAL incl. all 6 shared 512px tiles (incl. Brocade): {est['ovid_total_including_all_shared_tiles_mb']:.2f} MB (cap <= 8.0 MB)", flush=True)
 print(f"  Variants incl. shared: 1024_all={est['variants_including_mesh_and_shared_tiles_mb']['1024_all_bc']} MB | chosen={est['variants_including_mesh_and_shared_tiles_mb']['chosen_2048_base_1024_normal_orm_bc']} MB | 2048_all={est['variants_including_mesh_and_shared_tiles_mb']['2048_all_bc']} MB", flush=True)
 print(f"  Raw source FBX+PNG total: {checks['raw_export_source']['raw_total_mb']} MB (raw zip {checks['raw_export_source']['deflate9_zip_mb']} MB)", flush=True)
-assert est["ovid_total_including_all_5_shared_tiles_mb"] <= 8.0, "Exceeded 8.0 MB BC+Mips cap!"
+assert est["ovid_total_including_all_shared_tiles_mb"] <= 8.0, "Exceeded 8.0 MB BC+Mips cap!"
 print("Step 3 Vestments export & strict verification PASSED!", flush=True)
