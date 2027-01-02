@@ -302,6 +302,10 @@ struct FOutpostSolvedCharacterPose
 	float RightIndexFingerSpreadDeg = 8.0f;
 
 	bool bUsedSimplifiedFarPose = false;
+	/** True when long-gun aiming parameters came from the thread-safe pitch LUT cache rather than running the 14x8 search live. */
+	bool bUsedAimPoseLut = false;
+	/** Number of iterative aiming objective evaluations executed on this frame (0 on LUT cache hit). */
+	int32 AimSolverEvalCount = 0;
 
 	float ActivePumpTravelOffsetCm = 0.f;
 	float RightHandToGripErrorCm = 0.f;
@@ -412,15 +416,39 @@ namespace OutpostCharacterAnimRules
 		FVector& OutMidPos,
 		FVector& OutEndPos);
 
+	/** Thread-safe statistics for the per-(weapon, body, stance) aiming pitch LUT cache. */
+	struct FOutpostAimLutStats
+	{
+		int32 CachedTableCount = 0;
+		int64 CacheHits = 0;
+		int64 CacheMisses = 0;
+	};
+
 	/**
 	 * Evaluates complete procedural Spare pose (breathing, 360-deg non-sliding gait, crouch, prone, slide,
 	 * jump/land, dodge roll, climb, downed/standup, aim spine distribution, right-hand weapon mount,
 	 * stand.md left-hand foregrip/reload IK, and grounded foot IK).
+	 * Uses the thread-safe aiming pitch LUT cache for long guns (0 iterative solver evals per frame on cache hit).
 	 */
 	FOutpostSolvedCharacterPose SolveProceduralPose(
 		const FOutpostCharacterAnimSnapshot& Snapshot,
 		const FTransform& WeaponRLocalToHandR,
 		const FTransform& PalmLLocalToHandL);
+
+	/**
+	 * Evaluates the same procedural pose bypassing the aiming pitch LUT cache (runs the full 14x8 solver directly).
+	 * Used by automation tests to verify LUT interpolation stays within < 0.2 cm of the full solve.
+	 */
+	FOutpostSolvedCharacterPose SolveProceduralPoseUncached(
+		const FOutpostCharacterAnimSnapshot& Snapshot,
+		const FTransform& WeaponRLocalToHandR,
+		const FTransform& PalmLLocalToHandL);
+
+	/** Returns current thread-safe aim pitch LUT cache statistics. */
+	FOutpostAimLutStats GetAimPoseLutStats();
+
+	/** Clears the aiming pitch LUT cache and resets hit/miss counters (intended for unit tests). */
+	void ResetAimPoseLutCache();
 
 	/** Selects distance-based animation compute tier (0 on Dedicated Server, cheaper on distant players/NPCs). */
 	EOutpostCharacterAnimDetailTier ComputeAnimDetailTier(float DistanceToCameraCm, bool bIsLocalPlayer, bool bIsDedicatedServer);

@@ -1,5 +1,7 @@
 #include "CoreMinimal.h"
+#include "Async/ParallelFor.h"
 #include "Engine/EngineTypes.h"
+#include <atomic>
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
 #include "HAL/FileManager.h"
@@ -1185,6 +1187,211 @@ bool FOutpostCharacterAnimPythonParityTest::RunTest(const FString&)
 			FMath::IsNearlyEqual(Pose.HeadRollDeg, G.ExpectedHeadRollDeg, 0.1f));
 		TestTrue(*FString::Printf(TEXT("%s: NeckHeadYawVsTorsoDeg matches Python (%.2f vs %.2f)"), G.Name, Pose.NeckHeadYawVsTorsoDeg, G.ExpectedNeckYawDeg),
 			FMath::IsNearlyEqual(Pose.NeckHeadYawVsTorsoDeg, G.ExpectedNeckYawDeg, 0.15f));
+	}
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostCharacterAnimPitchLutAccuracyAndThreadSafetyTest,
+	"Outpost.CharacterAnim.AimingPitchLutAccuracyAndThreadSafety",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostCharacterAnimPitchLutAccuracyAndThreadSafetyTest::RunTest(const FString&)
+{
+	using namespace OutpostCharacterAnimRules;
+
+	const FTransform WeaponRLocal = ComputeSocketLocalToBone(GetSpareWeaponRRefCS(), GetSpareRestHandRCS());
+	const FTransform PalmLLocal = ComputeSocketLocalToBone(GetSparePalmLRefCS(), GetSpareRestHandLCS());
+
+	auto MakeLongGun = [](const TCHAR* Id, const FTransform& Foregrip, const FTransform& Stock, float PumpCm) -> FOutpostWeaponPoseParams
+	{
+		FOutpostWeaponPoseParams P;
+		P.bHasExplicitData = true;
+		P.ForegripLocal = Foregrip;
+		P.bHasStock = true;
+		P.StockLocal = Stock;
+		P.SightLocal = GetWeaponSightLocal(FString(Id), false);
+		P.bHasExplicitSight = true;
+		P.PumpTravelCm = PumpCm;
+		P.FireClipSeconds = (PumpCm > 0.f) ? 0.60f : 0.133f;
+		P.FireEjectSeconds = (PumpCm > 0.f) ? 0.30f : 0.f;
+		P.TriggerFinger = GetDefaultTriggerFingerConfig(false);
+		P.MagTargetLocal = GetWeaponMagTargetLocal(false);
+		P.MagazineLocal = P.MagTargetLocal;
+		return P;
+	};
+
+	struct FLutWeaponCase
+	{
+		const TCHAR* Name;
+		FOutpostWeaponPoseParams Pose;
+	};
+	const FLutWeaponCase LongGuns[] = {
+		{
+			TEXT("Rifle"),
+			MakeLongGun(
+				TEXT("assault_rifle"),
+				FTransform(FQuat::Identity, FVector(29.54, 0.0, -1.37)),
+				FTransform(FQuat::Identity, FVector(-30.7814, -2.1, 2.775)),
+				0.f)
+		},
+		{
+			TEXT("Schleuse"),
+			MakeLongGun(
+				TEXT("schrotflinte"),
+				FTransform(FQuat::Identity, FVector(26.25, 2.44, -2.02)),
+				FTransform(FQuat(0.0, 0.0, 0.06104855, 0.99813479).GetNormalized(), FVector(-33.54, -2.38, -4.25)),
+				3.35f)
+		},
+		{
+			TEXT("Patience"),
+			MakeLongGun(
+				TEXT("patience"),
+				FTransform(FQuat(-0.27563733, 0.0, 0.0, 0.96126175).GetNormalized(), FVector(39.47, -1.3, -2.276)),
+				FTransform(FQuat(0.0, 0.0, 0.05233602, 0.99862957).GetNormalized(), FVector(-22.44, -3.38, 3.5)),
+				0.f)
+		},
+	};
+
+	const EOutpostCharacterLocomotionState Stances[] = {
+		EOutpostCharacterLocomotionState::Idle,
+		EOutpostCharacterLocomotionState::CrouchIdle,
+		EOutpostCharacterLocomotionState::Prone,
+	};
+	// Off-grid pitches between the 5-degree LUT samples (-60 .. +60)
+	const float OffGridPitches[] = { -57.3f, -41.8f, -22.5f, -7.2f, 0.0f, 13.4f, 37.9f, 58.6f };
+
+	ResetAimPoseLutCache();
+	const FOutpostAimLutStats EmptyStats = GetAimPoseLutStats();
+	TestEqual(TEXT("ResetAimPoseLutCache clears tables"), EmptyStats.CachedTableCount, 0);
+
+	float MaxPosDiffCm = 0.f;
+	for (const FLutWeaponCase& W : LongGuns)
+	{
+		for (EOutpostCharacterLocomotionState St : Stances)
+		{
+			for (int32 pIdx = 0; pIdx < UE_ARRAY_COUNT(OffGridPitches); ++pIdx)
+			{
+				FOutpostCharacterAnimSnapshot Snap;
+				Snap.WorldTime = 0.0;
+				Snap.State = St;
+				Snap.DetailTier = EOutpostCharacterAnimDetailTier::Full;
+				Snap.bHasWeapon = true;
+				Snap.bUsingSidearm = false;
+				Snap.bAiming = true;
+				Snap.AimBlend01 = 1.f;
+				Snap.AimPitchDeg = OffGridPitches[pIdx];
+				Snap.AimYawDeltaDeg = (pIdx % 2 == 0) ? 18.5f : -27.2f;
+				Snap.WeaponPose = W.Pose;
+				Snap.BodyMetrics = GetDefaultAimBodyMetrics();
+
+				const FOutpostSolvedCharacterPose Cached = SolveProceduralPose(Snap, WeaponRLocal, PalmLLocal);
+				const FOutpostSolvedCharacterPose Full = SolveProceduralPoseUncached(Snap, WeaponRLocal, PalmLLocal);
+
+				TestTrue(TEXT("Cached pose uses pitch LUT"), Cached.bUsedAimPoseLut);
+				TestFalse(TEXT("Uncached pose bypasses pitch LUT"), Full.bUsedAimPoseLut);
+				TestTrue(TEXT("Full uncached solve runs >= 400 objective evaluations"), Full.AimSolverEvalCount >= 400);
+				if (pIdx > 0)
+				{
+					TestEqual(TEXT("LUT cache hit executes 0 iterative objective evaluations"), Cached.AimSolverEvalCount, 0);
+				}
+
+				const float CaseMaxDiff = FMath::Max3(
+					static_cast<float>(FVector::Dist(Cached.EyePosCS, Full.EyePosCS)),
+					static_cast<float>(FVector::Dist(Cached.WeaponSightCS, Full.WeaponSightCS)),
+					static_cast<float>(FVector::Dist(Cached.WeaponStockCS, Full.WeaponStockCS)));
+				const float HandDiff = FMath::Max(
+					static_cast<float>(FVector::Dist(Cached.HandPos[0], Full.HandPos[0])),
+					static_cast<float>(FVector::Dist(Cached.HandPos[1], Full.HandPos[1])));
+				const float TotalDiff = FMath::Max(CaseMaxDiff, HandDiff);
+				MaxPosDiffCm = FMath::Max(MaxPosDiffCm, TotalDiff);
+				TestTrue(*FString::Printf(TEXT("%s st=%d p=%.1f: LUT vs full diff < 0.2 cm (actual %.4f cm)"),
+						W.Name, static_cast<int32>(St), OffGridPitches[pIdx], TotalDiff),
+					TotalDiff < 0.2f);
+			}
+		}
+	}
+
+	TestTrue(*FString::Printf(TEXT("Worst LUT vs full pose diff across all 72 off-grid cases < 0.2 cm (actual %.4f cm)"), MaxPosDiffCm),
+		MaxPosDiffCm < 0.2f);
+
+	const FOutpostAimLutStats AfterSweep = GetAimPoseLutStats();
+	TestEqual(TEXT("3 weapons x 3 stances built exactly 9 cached pitch tables"), AfterSweep.CachedTableCount, 9);
+	TestEqual(TEXT("Exactly 9 cache misses during sweep"), AfterSweep.CacheMisses, static_cast<int64>(9));
+	TestEqual(TEXT("All remaining 63 off-grid lookups hit the LUT"), AfterSweep.CacheHits, static_cast<int64>(63));
+
+	// Moving foregrip (Schleuse -3.35 cm pump) and recoil kick stay OUTSIDE the LUT (no cache miss, < 0.2 cm diff vs full)
+	{
+		FOutpostCharacterAnimSnapshot BaseSnap;
+		BaseSnap.WorldTime = 0.0;
+		BaseSnap.State = EOutpostCharacterLocomotionState::Idle;
+		BaseSnap.DetailTier = EOutpostCharacterAnimDetailTier::Full;
+		BaseSnap.bHasWeapon = true;
+		BaseSnap.bAiming = true;
+		BaseSnap.AimBlend01 = 1.f;
+		BaseSnap.AimPitchDeg = 12.5f;
+		BaseSnap.WeaponPose = LongGuns[1].Pose; // Schleuse
+		BaseSnap.BodyMetrics = GetDefaultAimBodyMetrics();
+
+		const FOutpostSolvedCharacterPose StillCached = SolveProceduralPose(BaseSnap, WeaponRLocal, PalmLLocal);
+
+		FOutpostCharacterAnimSnapshot PumpRecoilSnap = BaseSnap;
+		PumpRecoilSnap.FireElapsedSeconds = 0.30f; // -3.35 cm pump peak
+		PumpRecoilSnap.RecoilKick = 0.75f;         // -2.10 cm recoil kickback
+		const FOutpostSolvedCharacterPose PumpCached = SolveProceduralPose(PumpRecoilSnap, WeaponRLocal, PalmLLocal);
+		const FOutpostSolvedCharacterPose PumpFull = SolveProceduralPoseUncached(PumpRecoilSnap, WeaponRLocal, PalmLLocal);
+
+		const FOutpostAimLutStats AfterPump = GetAimPoseLutStats();
+		TestEqual(TEXT("Moving foregrip and recoil cause 0 extra LUT cache misses"), AfterPump.CacheMisses, AfterSweep.CacheMisses);
+		TestEqual(TEXT("Moving foregrip and recoil evaluate 0 solver iterations on cache hit"), PumpCached.AimSolverEvalCount, 0);
+		TestTrue(TEXT("Pump + recoil LUT matches full solve within < 0.2 cm"),
+			FVector::Dist(PumpCached.EyePosCS, PumpFull.EyePosCS) < 0.2
+			&& FVector::Dist(PumpCached.WeaponSightCS, PumpFull.WeaponSightCS) < 0.2
+			&& FVector::Dist(PumpCached.HandPos[0], PumpFull.HandPos[0]) < 0.2
+			&& FVector::Dist(PumpCached.HandPos[1], PumpFull.HandPos[1]) < 0.2);
+		TestTrue(TEXT("Moving foregrip still shifts left hand outside LUT (~3.35 cm + recoil)"),
+			FVector::Dist(StillCached.WeaponForegripLCS.GetLocation(), PumpCached.WeaponForegripLCS.GetLocation()) > 4.5);
+		TestTrue(TEXT("Recoil kick still shifts weapon rearward outside LUT (~2.1 cm)"),
+			FVector::Dist(StillCached.WeaponTransformCS.GetLocation(), PumpCached.WeaponTransformCS.GetLocation()) > 1.8);
+	}
+
+	// Concurrent AnimWorker thread-safety check via UE ParallelFor
+	{
+		ResetAimPoseLutCache();
+		std::atomic<int32> WorkerFailures(0);
+		ParallelFor(64, [&](int32 WorkerIdx)
+		{
+			const FLutWeaponCase& W = LongGuns[WorkerIdx % 3];
+			const EOutpostCharacterLocomotionState St = Stances[(WorkerIdx / 3) % 3];
+			FOutpostCharacterAnimSnapshot Snap;
+			Snap.WorldTime = 0.0;
+			Snap.State = St;
+			Snap.DetailTier = EOutpostCharacterAnimDetailTier::Full;
+			Snap.bHasWeapon = true;
+			Snap.bUsingSidearm = false;
+			Snap.bAiming = true;
+			Snap.AimBlend01 = 1.f;
+			Snap.AimPitchDeg = -60.f + (120.f * static_cast<float>(WorkerIdx) / 63.f);
+			Snap.AimYawDeltaDeg = -40.f + (80.f * static_cast<float>(WorkerIdx % 8) / 7.f);
+			Snap.WeaponPose = W.Pose;
+			Snap.BodyMetrics = GetDefaultAimBodyMetrics();
+
+			const FOutpostSolvedCharacterPose Pose = SolveProceduralPose(Snap, WeaponRLocal, PalmLLocal);
+			if (!Pose.bUsedAimPoseLut
+				|| Pose.StockToShoulderErrorCm >= 0.05f
+				|| Pose.RightHandToGripErrorCm >= 0.05f
+				|| Pose.LeftPalmToForegripErrorCm >= 0.05f
+				|| Pose.LeftArmReachReservePct < 4.0f
+				|| FMath::Abs(Pose.AimEyeVerticalErrorCm) > AimEyeToleranceCm)
+			{
+				WorkerFailures.fetch_add(1);
+			}
+		});
+		TestEqual(TEXT("ParallelFor 64-worker concurrent LUT evaluation had 0 failures"), WorkerFailures.load(), 0);
+		const FOutpostAimLutStats ConcurrentStats = GetAimPoseLutStats();
+		TestTrue(TEXT("Concurrent workers shared cached tables cleanly (hits > 0, tables <= 9)"),
+			ConcurrentStats.CacheHits > 0 && ConcurrentStats.CachedTableCount <= 9);
 	}
 
 	return true;

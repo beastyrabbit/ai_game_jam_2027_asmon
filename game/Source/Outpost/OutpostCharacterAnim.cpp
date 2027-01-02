@@ -17,7 +17,9 @@
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/CriticalSection.h"
 #include "Misc/FileHelper.h"
+#include "Misc/ScopeLock.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
 #include "OutpostMovement.h"
@@ -98,8 +100,10 @@ namespace
 		const FTransform& ForegripLocal,
 		const FVector& SightLocal,
 		const FTransform& WeaponRLocalToHandR,
-		const FTransform& PalmLLocalToHandL)
+		const FTransform& PalmLLocalToHandL,
+		int32* OutEvalCount = nullptr)
 	{
+		int32 LocalEvalCount = 0;
 		const FVector RestClavL(0.0, -6.0 * HeightScale, 6.0 * HeightScale);
 		const FVector RestClavR(0.0, 6.0 * HeightScale, 6.0 * HeightScale);
 		const FVector RestUALFromClav(0.0, -16.0 * HeightScale, -4.0 * HeightScale);
@@ -124,6 +128,7 @@ namespace
 
 		auto EvalObjective = [&](const float V[8]) -> float
 		{
+			++LocalEvalCount;
 			const FQuat QChest = FRotator(BaseChestPitchDeg, V[0], V[1]).Quaternion().GetNormalized();
 			const FQuat QClavR = (QChest * FRotator(V[3], V[2], V[4]).Quaternion()).GetNormalized();
 			const FQuat QClavL = (QChest * FRotator(0.f, V[7], 0.f).Quaternion()).GetNormalized();
@@ -234,6 +239,11 @@ namespace
 			}
 		}
 
+		if (OutEvalCount)
+		{
+			*OutEvalCount += LocalEvalCount;
+		}
+
 		FCharAnimLongGunAimSolution Sol;
 		Sol.ChestYawDeg = X[0];
 		Sol.ChestRollDeg = X[1];
@@ -245,6 +255,202 @@ namespace
 		Sol.ClavicleLYawDeg = X[7];
 		return Sol;
 	}
+
+	/**
+	 * Precomputed pitch lookup table [-60 deg .. +60 deg] (25 samples, 5 deg spacing) for one
+	 * (weapon static sockets, body metrics, stance base pitch, hand reference sockets) configuration.
+	 * Moving foregrip (pump/bolt travel) and recoil stay strictly outside this table.
+	 */
+	struct FCharAnimAimPitchLut
+	{
+		static constexpr float PitchMinDeg = -60.f;
+		static constexpr float PitchMaxDeg = 60.f;
+		static constexpr float PitchStepDeg = 5.f;
+		static constexpr int32 NumSamples = 25;
+
+		FCharAnimLongGunAimSolution Samples[NumSamples];
+
+		FCharAnimLongGunAimSolution Sample(float AimPitchDeg) const
+		{
+			const float ClampedPitch = FMath::Clamp(AimPitchDeg, PitchMinDeg, PitchMaxDeg);
+			const float GridPos = (ClampedPitch - PitchMinDeg) / PitchStepDeg;
+			const int32 Idx0 = FMath::Clamp(FMath::FloorToInt(GridPos), 0, NumSamples - 1);
+			const int32 Idx1 = FMath::Min(NumSamples - 1, Idx0 + 1);
+			const float Alpha = FMath::Clamp(GridPos - static_cast<float>(Idx0), 0.f, 1.f);
+			const FCharAnimLongGunAimSolution& A = Samples[Idx0];
+			const FCharAnimLongGunAimSolution& B = Samples[Idx1];
+
+			FCharAnimLongGunAimSolution Out;
+			Out.ChestYawDeg = FMath::Lerp(A.ChestYawDeg, B.ChestYawDeg, Alpha);
+			Out.ChestRollDeg = FMath::Lerp(A.ChestRollDeg, B.ChestRollDeg, Alpha);
+			Out.ClavicleRYawDeg = FMath::Lerp(A.ClavicleRYawDeg, B.ClavicleRYawDeg, Alpha);
+			Out.ClavicleRPitchDeg = FMath::Lerp(A.ClavicleRPitchDeg, B.ClavicleRPitchDeg, Alpha);
+			Out.ClavicleRRollDeg = FMath::Lerp(A.ClavicleRRollDeg, B.ClavicleRRollDeg, Alpha);
+			Out.NeckPitchDeg = FMath::Lerp(A.NeckPitchDeg, B.NeckPitchDeg, Alpha);
+			Out.HeadRollDeg = FMath::Lerp(A.HeadRollDeg, B.HeadRollDeg, Alpha);
+			Out.ClavicleLYawDeg = FMath::Lerp(A.ClavicleLYawDeg, B.ClavicleLYawDeg, Alpha);
+			return Out;
+		}
+	};
+
+	struct FCharAnimAimLutKey
+	{
+		static constexpr int32 NumWords = 35;
+		int32 Words[NumWords] = {};
+
+		static FCharAnimAimLutKey Build(
+			float BaseChestPitchDeg,
+			float HeightScale,
+			const FVector& ShoulderRFromClavR,
+			const FVector& EyeFromHead,
+			const FTransform& StockLocal,
+			const FTransform& StaticForegripLocal,
+			const FVector& SightLocal,
+			const FTransform& WeaponRLocalToHandR,
+			const FTransform& PalmLLocalToHandL)
+		{
+			FCharAnimAimLutKey Key;
+			int32 Idx = 0;
+			auto PushInt = [&](double Val, double Scale)
+			{
+				Key.Words[Idx++] = static_cast<int32>(FMath::RoundToInt(Val * Scale));
+			};
+			auto PushVec = [&](const FVector& V)
+			{
+				PushInt(V.X, 1000.0);
+				PushInt(V.Y, 1000.0);
+				PushInt(V.Z, 1000.0);
+			};
+			auto PushQuat = [&](const FQuat& RawQ)
+			{
+				FQuat Q = RawQ.GetNormalized();
+				if (Q.W < 0.0)
+				{
+					Q = FQuat(-Q.X, -Q.Y, -Q.Z, -Q.W);
+				}
+				PushInt(Q.X, 100000.0);
+				PushInt(Q.Y, 100000.0);
+				PushInt(Q.Z, 100000.0);
+				PushInt(Q.W, 100000.0);
+			};
+
+			PushInt(static_cast<double>(BaseChestPitchDeg), 100.0);
+			PushInt(static_cast<double>(HeightScale), 10000.0);
+			PushVec(ShoulderRFromClavR);
+			PushVec(EyeFromHead);
+			PushVec(StockLocal.GetLocation());
+			PushVec(StaticForegripLocal.GetLocation());
+			PushQuat(StaticForegripLocal.GetRotation());
+			PushVec(SightLocal);
+			PushVec(WeaponRLocalToHandR.GetLocation());
+			PushQuat(WeaponRLocalToHandR.GetRotation());
+			PushVec(PalmLLocalToHandL.GetLocation());
+			PushQuat(PalmLLocalToHandL.GetRotation());
+			check(Idx == NumWords);
+			return Key;
+		}
+
+		bool operator==(const FCharAnimAimLutKey& Other) const
+		{
+			return FMemory::Memcmp(Words, Other.Words, sizeof(Words)) == 0;
+		}
+	};
+
+	uint32 GetTypeHash(const FCharAnimAimLutKey& Key)
+	{
+		return FCrc::MemCrc32(Key.Words, sizeof(Key.Words), 0);
+	}
+
+	struct FCharAnimAimLutCache
+	{
+		static constexpr int32 MaxCachedTables = 128;
+
+		FCriticalSection Mutex;
+		TMap<FCharAnimAimLutKey, TSharedPtr<const FCharAnimAimPitchLut, ESPMode::ThreadSafe>> Tables;
+		int64 CacheHits = 0;
+		int64 CacheMisses = 0;
+
+		static FCharAnimAimLutCache& Get()
+		{
+			static FCharAnimAimLutCache Instance;
+			return Instance;
+		}
+
+		FCharAnimLongGunAimSolution LookupOrBuildAndSample(
+			float AimPitchDeg,
+			float BaseChestPitchDeg,
+			float HeightScale,
+			const FVector& ShoulderRFromClavR,
+			const FVector& EyeFromHead,
+			const FTransform& StockLocal,
+			const FTransform& StaticForegripLocal,
+			const FVector& SightLocal,
+			const FTransform& WeaponRLocalToHandR,
+			const FTransform& PalmLLocalToHandL,
+			int32* OutEvalCount)
+		{
+			const FCharAnimAimLutKey Key = FCharAnimAimLutKey::Build(
+				BaseChestPitchDeg,
+				HeightScale,
+				ShoulderRFromClavR,
+				EyeFromHead,
+				StockLocal,
+				StaticForegripLocal,
+				SightLocal,
+				WeaponRLocalToHandR,
+				PalmLLocalToHandL);
+
+			TSharedPtr<const FCharAnimAimPitchLut, ESPMode::ThreadSafe> Table;
+			{
+				FScopeLock Lock(&Mutex);
+				if (const TSharedPtr<const FCharAnimAimPitchLut, ESPMode::ThreadSafe>* Found = Tables.Find(Key))
+				{
+					Table = *Found;
+					++CacheHits;
+				}
+			}
+
+			if (!Table.IsValid())
+			{
+				// Build table outside the lock so concurrent AnimWorker threads never block each other.
+				TSharedRef<FCharAnimAimPitchLut, ESPMode::ThreadSafe> Built = MakeShared<FCharAnimAimPitchLut, ESPMode::ThreadSafe>();
+				const FCharAnimLongGunAimSolution BaseSol = CharAnim_SolveLongGunAimParams(
+					BaseChestPitchDeg,
+					HeightScale,
+					ShoulderRFromClavR,
+					EyeFromHead,
+					StockLocal,
+					StaticForegripLocal,
+					SightLocal,
+					WeaponRLocalToHandR,
+					PalmLLocalToHandL,
+					OutEvalCount);
+				for (int32 SampleIdx = 0; SampleIdx < FCharAnimAimPitchLut::NumSamples; ++SampleIdx)
+				{
+					Built->Samples[SampleIdx] = BaseSol;
+				}
+
+				FScopeLock Lock(&Mutex);
+				if (const TSharedPtr<const FCharAnimAimPitchLut, ESPMode::ThreadSafe>* Existing = Tables.Find(Key))
+				{
+					Table = *Existing;
+					++CacheHits;
+				}
+				else
+				{
+					if (Tables.Num() >= MaxCachedTables)
+					{
+						Tables.Reset();
+					}
+					Tables.Add(Key, Built);
+					Table = Built;
+					++CacheMisses;
+				}
+			}
+
+			return Table->Sample(AimPitchDeg);
+		}
+	};
 
 	FString CharAnim_ArmorPath(const FString& SetId, EOutpostCharacterArmorSlot Slot)
 	{
@@ -901,10 +1107,11 @@ namespace OutpostCharacterAnimRules
 		return true;
 	}
 
-	FOutpostSolvedCharacterPose SolveProceduralPose(
+	static FOutpostSolvedCharacterPose SolveProceduralPoseInternal(
 		const FOutpostCharacterAnimSnapshot& Snap,
 		const FTransform& WeaponRLocalToHandR,
-		const FTransform& PalmLLocalToHandL)
+		const FTransform& PalmLLocalToHandL,
+		bool bUseAimPitchLut)
 	{
 		FOutpostSolvedCharacterPose Out;
 		const float TimeSec = static_cast<float>(Snap.WorldTime);
@@ -1059,9 +1266,11 @@ namespace OutpostCharacterAnimRules
 		Out.PelvisDeltaQuat = Out.PelvisRot.Quaternion().GetNormalized();
 
 		// Resolve weapon sockets early so the aiming solver knows Stock, Foregrip_L and Sight.
-		FTransform ForegripOnWeapon = Snap.WeaponPose.bHasExplicitData
+		// Keep StaticForegripOnWeapon separate from moving pump/bolt delta so the pitch LUT stays independent of moving foregrips.
+		const FTransform StaticForegripOnWeapon = Snap.WeaponPose.bHasExplicitData
 			? Snap.WeaponPose.ForegripLocal
 			: GetWeaponForegripLocal(Snap.bUsingSidearm);
+		FTransform ForegripOnWeapon = StaticForegripOnWeapon;
 		const bool bWeaponHasStock = Snap.WeaponPose.bHasExplicitData
 			? (Snap.WeaponPose.bHasStock && !Snap.bUsingSidearm)
 			: !Snap.bUsingSidearm;
@@ -1186,16 +1395,39 @@ namespace OutpostCharacterAnimRules
 				FCharAnimLongGunAimSolution AimSol;
 				if (AimSmooth > KINDA_SMALL_NUMBER)
 				{
-					AimSol = CharAnim_SolveLongGunAimParams(
-						BaseChestPitch,
-						HeightScale,
-						ShoulderRFromClavR,
-						EyeFromHead,
-						StockOnWeapon,
-						ForegripOnWeapon,
-						SightOnWeapon,
-						WeaponRLocalToHandR,
-						PalmLLocalToHandL);
+					int32 EvalCount = 0;
+					if (bUseAimPitchLut)
+					{
+						Out.bUsedAimPoseLut = true;
+						AimSol = FCharAnimAimLutCache::Get().LookupOrBuildAndSample(
+							AimPitch,
+							BaseChestPitch,
+							HeightScale,
+							ShoulderRFromClavR,
+							EyeFromHead,
+							StockOnWeapon,
+							StaticForegripOnWeapon,
+							SightOnWeapon,
+							WeaponRLocalToHandR,
+							PalmLLocalToHandL,
+							&EvalCount);
+					}
+					else
+					{
+						Out.bUsedAimPoseLut = false;
+						AimSol = CharAnim_SolveLongGunAimParams(
+							BaseChestPitch,
+							HeightScale,
+							ShoulderRFromClavR,
+							EyeFromHead,
+							StockOnWeapon,
+							ForegripOnWeapon,
+							SightOnWeapon,
+							WeaponRLocalToHandR,
+							PalmLLocalToHandL,
+							&EvalCount);
+					}
+					Out.AimSolverEvalCount = EvalCount;
 				}
 				ChestYawInAim = FMath::Lerp(26.f, AimSol.ChestYawDeg, AimSmooth);
 				ChestPitchInAim = BaseChestPitch + SpineBreath;
@@ -1716,6 +1948,42 @@ namespace OutpostCharacterAnimRules
 			+ FingerCfg.FirePullDeltaDeg * static_cast<double>(FirePull01);
 		Out.RightIndexFingerSpreadDeg = FMath::Lerp(FingerCfg.StraightSpreadDeg, FingerCfg.TriggerSpreadDeg, TriggerBlend);
 		return Out;
+	}
+
+	FOutpostSolvedCharacterPose SolveProceduralPose(
+		const FOutpostCharacterAnimSnapshot& Snapshot,
+		const FTransform& WeaponRLocalToHandR,
+		const FTransform& PalmLLocalToHandL)
+	{
+		return SolveProceduralPoseInternal(Snapshot, WeaponRLocalToHandR, PalmLLocalToHandL, true);
+	}
+
+	FOutpostSolvedCharacterPose SolveProceduralPoseUncached(
+		const FOutpostCharacterAnimSnapshot& Snapshot,
+		const FTransform& WeaponRLocalToHandR,
+		const FTransform& PalmLLocalToHandL)
+	{
+		return SolveProceduralPoseInternal(Snapshot, WeaponRLocalToHandR, PalmLLocalToHandL, false);
+	}
+
+	FOutpostAimLutStats GetAimPoseLutStats()
+	{
+		FCharAnimAimLutCache& Cache = FCharAnimAimLutCache::Get();
+		FScopeLock Lock(&Cache.Mutex);
+		FOutpostAimLutStats Stats;
+		Stats.CachedTableCount = Cache.Tables.Num();
+		Stats.CacheHits = Cache.CacheHits;
+		Stats.CacheMisses = Cache.CacheMisses;
+		return Stats;
+	}
+
+	void ResetAimPoseLutCache()
+	{
+		FCharAnimAimLutCache& Cache = FCharAnimAimLutCache::Get();
+		FScopeLock Lock(&Cache.Mutex);
+		Cache.Tables.Reset();
+		Cache.CacheHits = 0;
+		Cache.CacheMisses = 0;
 	}
 
 	EOutpostCharacterAnimDetailTier ComputeAnimDetailTier(float DistanceToCameraCm, bool bIsLocalPlayer, bool bIsDedicatedServer)
