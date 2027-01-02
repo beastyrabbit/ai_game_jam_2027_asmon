@@ -3449,6 +3449,36 @@ def ue_build_combined_plant_species(
     return True, disk_b, errors
 
 
+def resolve_external_python_cmd() -> list[str]:
+    """Resolves a real Python 3 command for child scripts (never UnrealEditor-Cmd.exe).
+    Prefers OUTPOST_PYTHON_EXE (passed by import.ps1 / --python-exe), then engine-bundled Python3, then PATH."""
+    env_exe = os.environ.get("OUTPOST_PYTHON_EXE", "").strip()
+    env_args = [a for a in os.environ.get("OUTPOST_PYTHON_ARGS", "").split() if a]
+    if env_exe and pathlib.Path(env_exe).is_file() and "unreal" not in pathlib.Path(env_exe).name.lower():
+        return [env_exe, *env_args]
+
+    sys_exe = sys.executable or ""
+    if sys_exe and pathlib.Path(sys_exe).is_file():
+        sys_p = pathlib.Path(sys_exe)
+        if "python" in sys_p.name.lower() and "unreal" not in sys_p.name.lower():
+            return [str(sys_p)]
+        # Inside Engine/Binaries/Win64/UnrealEditor-Cmd.exe -> probe Engine/Binaries/ThirdParty/Python3
+        binaries_dir = sys_p.parent.parent
+        for rel in (
+            pathlib.Path("ThirdParty/Python3/3.13/Win64/python.exe"),
+            pathlib.Path("ThirdParty/Python3/Win64/python.exe"),
+        ):
+            cand = binaries_dir / rel
+            if cand.is_file():
+                return [str(cand)]
+
+    for name in ("python", "python3"):
+        found = shutil.which(name)
+        if found and "unreal" not in pathlib.Path(found).name.lower():
+            return [found]
+    return ["python"]
+
+
 def process_world_bundle_entry(
     entry: dict[str, Any],
     staging_root: pathlib.Path,
@@ -3727,10 +3757,10 @@ def process_world_bundle_entry(
             core_out_dir = staging_root / entry_id / "_core_install_out"
             if core_out_dir.exists():
                 shutil.rmtree(core_out_dir)
-            py_exe = sys.executable or "python"
+            py_cmd = resolve_external_python_cmd()
             try:
                 res = subprocess.run(
-                    [py_exe, str(core_script_path), str(core_out_dir), *core_kits],
+                    [*py_cmd, str(core_script_path), str(core_out_dir), *core_kits],
                     capture_output=True,
                     text=True,
                     check=True,
@@ -4380,26 +4410,48 @@ def _collect_expected_import_targets(
     return targets
 
 
+def _record_game_ref(
+    raw_ref: str,
+    source_file: str,
+    active_refs: dict[str, set[str]],
+    fallback_refs: dict[str, set[str]],
+    object_mismatches: dict[tuple[str, str, str, bool], set[str]],
+    in_fallback: bool,
+    prefix_refs: dict[str, set[str]] | None = None,
+) -> None:
+    """Splits '/Game/Path/Asset.Object', validates Object == Asset when present, and records the package path."""
+    last_seg = raw_ref.rsplit("/", 1)[-1]
+    pkg_path = raw_ref
+    if "." in last_seg:
+        pkg_path, obj_name = raw_ref.split(".", 1)
+        expected_obj = pkg_path.rsplit("/", 1)[-1]
+        # Ignore format placeholders or empty trailing dot (e.g. from C++ string fragments)
+        if obj_name and "%" not in obj_name and expected_obj and obj_name != expected_obj:
+            object_mismatches.setdefault((raw_ref, pkg_path, obj_name, in_fallback), set()).add(source_file)
+    if prefix_refs is not None and (pkg_path.endswith("/") or pkg_path.endswith("_")):
+        prefix_refs.setdefault(pkg_path, set()).add(source_file)
+    else:
+        bucket = fallback_refs if in_fallback else active_refs
+        bucket.setdefault(pkg_path, set()).add(source_file)
+
+
 def _extract_game_refs_from_json_obj(
     obj: Any,
     source_file: str,
     active_refs: dict[str, set[str]],
     fallback_refs: dict[str, set[str]],
+    object_mismatches: dict[tuple[str, str, str, bool], set[str]],
     in_fallback: bool = False,
 ) -> None:
     if isinstance(obj, dict):
         for k, v in obj.items():
             is_fb = in_fallback or str(k).lower().startswith("fallback")
-            _extract_game_refs_from_json_obj(v, source_file, active_refs, fallback_refs, is_fb)
+            _extract_game_refs_from_json_obj(v, source_file, active_refs, fallback_refs, object_mismatches, is_fb)
     elif isinstance(obj, list):
         for item in obj:
-            _extract_game_refs_from_json_obj(item, source_file, active_refs, fallback_refs, in_fallback)
+            _extract_game_refs_from_json_obj(item, source_file, active_refs, fallback_refs, object_mismatches, in_fallback)
     elif isinstance(obj, str) and obj.startswith("/Game/"):
-        p = obj
-        if "." in p.rsplit("/", 1)[-1]:
-            p = p.split(".", 1)[0]
-        bucket = fallback_refs if in_fallback else active_refs
-        bucket.setdefault(p, set()).add(source_file)
+        _record_game_ref(obj, source_file, active_refs, fallback_refs, object_mismatches, in_fallback)
 
 
 def audit_game_asset_paths(
@@ -4465,23 +4517,18 @@ def audit_game_asset_paths(
     active_refs: dict[str, set[str]] = {}
     fallback_refs: dict[str, set[str]] = {}
     prefix_refs: dict[str, set[str]] = {}
+    raw_obj_mismatches: dict[tuple[str, str, str, bool], set[str]] = {}
 
     for rel, txt in sorted(file_texts.items()):
         if rel.endswith(".json"):
             try:
                 doc = json.loads(txt)
-                _extract_game_refs_from_json_obj(doc, rel, active_refs, fallback_refs, False)
+                _extract_game_refs_from_json_obj(doc, rel, active_refs, fallback_refs, raw_obj_mismatches, False)
             except Exception:
                 pass
         else:
             for m in re.finditer(r'(/Game/[A-Za-z0-9_/\-\.]+)', txt):
-                p = m.group(1)
-                if "." in p.rsplit("/", 1)[-1]:
-                    p = p.split(".", 1)[0]
-                if p.endswith("/") or p.endswith("_"):
-                    prefix_refs.setdefault(p, set()).add(rel)
-                else:
-                    active_refs.setdefault(p, set()).add(rel)
+                _record_game_ref(m.group(1), rel, active_refs, fallback_refs, raw_obj_mismatches, False, prefix_refs)
 
     matched_target_lowers: set[str] = set()
     missing_active: list[dict[str, Any]] = []
@@ -4525,6 +4572,21 @@ def audit_game_asset_paths(
         for eid in eids:
             unused_by_entry.setdefault(eid, []).append(exact_t)
 
+    object_name_mismatches_active: list[dict[str, Any]] = []
+    object_name_mismatches_fallback: list[dict[str, Any]] = []
+    for (raw_ref, pkg_path, actual_obj, is_fb), srcs in sorted(raw_obj_mismatches.items()):
+        item = {
+            "raw": raw_ref,
+            "package": pkg_path,
+            "expected_object": pkg_path.rsplit("/", 1)[-1],
+            "actual_object": actual_obj,
+            "sources": sorted(srcs),
+        }
+        if is_fb:
+            object_name_mismatches_fallback.append(item)
+        else:
+            object_name_mismatches_active.append(item)
+
     return {
         "audit_sources": git_refs if git_refs else ["working_tree"],
         "active_refs_count": len(active_refs),
@@ -4533,6 +4595,8 @@ def audit_game_asset_paths(
         "import_targets_count": len(targets),
         "missing_active": missing_active,
         "missing_fallback": missing_fallback,
+        "object_name_mismatches_active": object_name_mismatches_active,
+        "object_name_mismatches_fallback": object_name_mismatches_fallback,
         "case_warnings": case_warnings,
         "unused_by_entry": unused_by_entry,
     }
@@ -4552,11 +4616,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--audit-paths", action="store_true", help="Verify all /Game/... references in game JSONs & C++ against import targets")
     parser.add_argument("--audit-git-refs", default="", help="Comma-separated Git refs (base,overlay,...) to audit /Game/... paths against")
     parser.add_argument("--print-lfs-includes", action="store_true", help="Print minimal selective git lfs pull --include commands and exit without pulling LFS")
+    parser.add_argument("--python-exe", default=os.environ.get("OUTPOST_PYTHON_EXE", ""), help="Explicit Python 3 executable for child scripts (avoids UnrealEditor-Cmd.exe)")
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
+    if args.python_exe:
+        os.environ["OUTPOST_PYTHON_EXE"] = args.python_exe
     script_dir = pathlib.Path(__file__).resolve().parent
     project_dir = script_dir.parent
     repo_root = project_dir.parent
@@ -4664,6 +4731,7 @@ def main() -> int:
             f"- Aktive Referenzen: **{path_audit['active_refs_count']}** (+ {path_audit['prefix_refs_count']} Praefixe, {path_audit['fallback_refs_count']} optionale Fallbacks)",
             f"- Importziele gesamt: **{path_audit['import_targets_count']}**",
             f"- Fehlende aktive Ziele: **{len(path_audit['missing_active'])}**",
+            f"- Falsche Objektnamen hinter dem Punkt (aktiv): **{len(path_audit.get('object_name_mismatches_active', []))}**",
             f"- Fehlende optionale Fallback-Ziele: **{len(path_audit['missing_fallback'])}**",
             f"- Gross-/Kleinschreibung-Hinweise: **{len(path_audit['case_warnings'])}**",
             f"- Nie benutzte Importziele (Eintraege): **{sum(len(v) for v in path_audit['unused_by_entry'].values())}**",
@@ -4672,6 +4740,12 @@ def main() -> int:
             audit_lines.extend(["", "### Fehlende aktive Ziele (FEHLER)", ""])
             for item in path_audit["missing_active"]:
                 audit_lines.append(f"- `{item['path']}` (referenziert in {', '.join(item['sources'])})")
+        if path_audit.get("object_name_mismatches_active"):
+            audit_lines.extend(["", "### Falsche Objektnamen hinter dem Punkt (FEHLER)", ""])
+            for item in path_audit["object_name_mismatches_active"]:
+                audit_lines.append(
+                    f"- `{item['raw']}` (erwartet `.{item['expected_object']}`, ist `.{item['actual_object']}` in {', '.join(item['sources'])})"
+                )
         if path_audit["missing_fallback"]:
             audit_lines.extend(["", "### Fehlende optionale Fallback-Pfade", ""])
             for item in path_audit["missing_fallback"]:
@@ -4694,13 +4768,15 @@ def main() -> int:
 
     total_mismatches = sum(len(r["mismatches"]) for r in results)
     missing_active_count = len(path_audit["missing_active"]) if path_audit else 0
+    bad_obj_count = len(path_audit.get("object_name_mismatches_active", [])) if path_audit else 0
     total_changed = sum(int(r["changed_assets"]) for r in results)
     print(
         f"Importtest abgeschlossen ({mode_label}): {len(results)} Eintraege, {total_changed} geaenderte Assets, "
-        f"{total_mismatches} Import-Abweichungen, {missing_active_count} fehlende Spiel-Pfade."
+        f"{total_mismatches} Import-Abweichungen, {missing_active_count} fehlende Spiel-Pfade, "
+        f"{bad_obj_count} falsche Objektnamen."
     )
     print(f"Bericht: {report_path}")
-    return 1 if (total_mismatches > 0 or missing_active_count > 0) else 0
+    return 1 if (total_mismatches > 0 or missing_active_count > 0 or bad_obj_count > 0) else 0
 
 
 if __name__ == "__main__":

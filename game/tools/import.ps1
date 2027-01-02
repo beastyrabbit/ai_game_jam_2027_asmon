@@ -46,14 +46,15 @@ function Resolve-PythonCommand {
     throw 'No Python 3 interpreter found (checked python, py -3, and Engine Python3).'
 }
 
+$pythonCmd = @(Resolve-PythonCommand)
+$pythonExe = $pythonCmd[0]
+$pythonBaseArgs = if ($pythonCmd.Length -gt 1) { @($pythonCmd[1..($pythonCmd.Length - 1)]) } else { @() }
+if (-not (Test-Path $pythonExe)) {
+    throw "Resolved Python executable does not exist: $pythonExe"
+}
+
 if (-not $SkipStage) {
-    $pythonCmd = Resolve-PythonCommand
-    $pythonExe = $pythonCmd[0]
-    $pythonArgs = @()
-    if ($pythonCmd.Length -gt 1) {
-        $pythonArgs += $pythonCmd[1..($pythonCmd.Length - 1)]
-    }
-    $pythonArgs += @(
+    $pythonArgs = @($pythonBaseArgs) + @(
         $pyScript,
         '--stage-only',
         '--resolve-lfs',
@@ -61,7 +62,7 @@ if (-not $SkipStage) {
         '--staging', $stagingRoot,
         '--entry', $Entry
     )
-    Write-Host ("=== Staging source assets via import_models.py (entry={0}) ===" -f $Entry)
+    Write-Host ("=== Staging source assets via import_models.py (entry={0}, python={1}) ===" -f $Entry, $pythonExe)
     & $pythonExe @pythonArgs
     if ($LASTEXITCODE -ne 0) {
         throw "Staging via import_models.py failed with exit code $LASTEXITCODE"
@@ -77,6 +78,8 @@ function Invoke-UnrealImport {
     $env:OUTPOST_IMPORT_REPORT = $reportPath
     $env:OUTPOST_IMPORT_ENTRY = $Entry
     $env:OUTPOST_IMPORT_FORCE = if ($ForceRun) { '1' } else { '0' }
+    $env:OUTPOST_PYTHON_EXE = $pythonExe
+    $env:OUTPOST_PYTHON_ARGS = ($pythonBaseArgs -join ' ')
 
     # -RenderOffscreen (instead of -nullrhi) is mandatory in UE 5.9 so MaterialEditingLibrary::RecompileMaterial can compile shaders.
     $argLine = "`"$project`" -ExecutePythonScript=`"$pyScript`" -unattended -RenderOffscreen -nosound -nop4 -nosplash -log"
