@@ -78,3 +78,14 @@ Das Sturmgewehr hat Variante B (bb9062e) in Blender an den echten Flächen gemes
 4. Neue Referenz als JSON schreiben, das Sturmgewehr stellt sie noch einmal in Blender nach.
 
 Der Helm berührt beim alten Modell den Schaft. Das löst das neue Modell von Spare 01, nicht der Code.
+
+## Sechste Runde, nach der Nachmessung von bbc0b49
+
+Nachgestellt in Blender, `jam/3d-sturmgewehr` 402a84b, `3d-sturmgewehr/uebergabe.md` Abschnitt 12. **Stehen und Hocken sind abgenommen.** Alle Finger liegen richtig, die Schrotflinte ist auch beim Pumpen frei. bbc0b49 kann in den gemeinsamen Stand. Offen:
+
+1. **Liegen sieht falsch aus.** Die Figur stützt sich wie bei einem Liegestütz auf, Brust und Ellbogen hängen in der Luft. Richtig: Becken, Bauch und Oberschenkel liegen auf dem Boden, die Brust ist leicht angehoben, **beide Ellbogen stehen auf dem Boden**, Beine leicht gespreizt, Füße flach nach außen. Vorher Fotos vom liegenden Anschlag mit Schutzweste ansehen, nur ansehen. Gilt auch beim Kriechen, mit der Pistole und auf Distanz.
+   - Zuerst messen: Wie hoch liegen im Spiel Kamera, Mündung und Kollisionskörper beim Liegen? Passt die Höhe nicht zu einer liegenden Figur, **nichts davon ändern**, sondern Werte und Vorschlag an Main melden.
+   - Die Genauigkeit von Auge und Schaft darf im Liegen bis 4 cm in der Höhe nachgeben. Der Bodenkontakt geht vor.
+2. **Linke Stulpe am Magazin** bei Sturmgewehr und Patience: Den linken Ellbogen etwas weiter nach außen drehen, bis Handgelenk und Unterarm frei sind. Die Hand bleibt, wo sie ist. Reicht das nicht, so lassen, die neuen Modelle bekommen mehr Platz.
+
+Danach wieder eine Referenz als JSON für Blender.
