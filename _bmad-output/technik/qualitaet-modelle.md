@@ -81,6 +81,7 @@ Rohdaten vor dem Packen, wenn nichts anderes dabeisteht. Was davon im ZIP landet
 | Dasselbe | alle Karten getrennt, je Boss zweimal 4096 | rund 470 MB |
 | Figuren: Ovid, Spare mit drei Rüstungen, fünf vom Trupp | 2048, jede Figur mit eigenen Karten | rund 189 MiB, mit 4096 rund 364 MiB |
 | Figuren und Waffen mit gemeinsamen Detailkarten | Ovid mit 1024, zwei Grundköpfe samt Haaren, acht Waffen, drei Rüstungen, die sich Spare und der Trupp teilen | **rund 72 MB geschätzt, mit Deflate gepackt**, `modelle/ovid-standtest.md` auf `jam/modelle` 3595bb7. Mit Ovid in 2048 oder fünf eigenen Köpfen zusätzlich nur zwei Rüstungen |
+| Sechs Räume des Kerns | wie die Werkstattprobe, `welt-modelle/werkstatt.md` auf `jam/welt` 7f156ab | **rund 62 MB, als ZIP gepackt**, mit drei Nestbereichen 80 MB |
 | Kernwald mit 8 Pflanzenarten und 3 Baumfamilien | 4 Kartensätze 4096, 24 mit 2048, Detailstufen ohne Nanite | 936 bis 1.040 MiB, davon allein Texturen nach BC-Kompression rund 533 MiB. **Passt nicht ins ZIP** |
 | Derselbe Wald mit Mischauflösung, dazu Gelände und Straßen | Boden und Borke 2048, Blätter 1024, Kleinteile 512, gemeinsame Detailkarten | **116 MB, schon mit Deflate gepackt**, `pflanzen/bruchstelle-budget.md` auf `jam/pflanzen` c02cbd8. Fünf Pflanzen und die Kronen darin sind noch alte Modelle |
 
