@@ -17,31 +17,39 @@
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformMisc.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/DateTime.h"
 #include "Misc/FileHelper.h"
+#include "Misc/OutputDeviceRedirector.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Misc/ScopeLock.h"
 #include "NavMesh/NavMeshBoundsVolume.h"
 #include "NavigationData.h"
 #include "NavigationPath.h"
 #include "NavigationSystem.h"
+#include "OutpostBoss.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
+#include "OutpostDialog.h"
 #include "OutpostEnemy.h"
 #include "OutpostGameMode.h"
 #include "OutpostGraybox.h"
 #include "OutpostInputRouter.h"
 #include "OutpostInventory.h"
+#include "OutpostLadder.h"
 #include "OutpostLift.h"
 #include "OutpostMenu.h"
 #include "OutpostQuest.h"
+#include "OutpostQuestController.h"
 #include "OutpostRescue.h"
 #include "OutpostSave.h"
 #include "OutpostSession.h"
 #include "OutpostSettings.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "UnrealClient.h"
 
 namespace
 {
@@ -144,7 +152,7 @@ namespace
 		{
 			if (!FOutpostPlaytestBotConfig::ParseVariantName(Args[0], Variant))
 			{
-				UE_LOG(LogTemp, Warning, TEXT("outpost.PlaytestBot: unknown variant '%s' (expected: normal, poor, reload, coop75)."), *Args[0]);
+				UE_LOG(LogTemp, Warning, TEXT("outpost.PlaytestBot: unknown variant '%s' (expected: normal, volltest/audit, poor/schlecht, reload/speichern, coop75/zu_zweit)."), *Args[0]);
 				return;
 			}
 		}
@@ -198,7 +206,7 @@ namespace
 
 	FAutoConsoleCommandWithWorldAndArgs GCmdPlaytestBot(
 		TEXT("outpost.PlaytestBot"),
-		TEXT("Starts the real-input story playtest bot: outpost.PlaytestBot [normal|poor|reload|coop75] [seed] [hitRate] [speedScale] [reportPath]"),
+		TEXT("Starts the real-input story playtest bot: outpost.PlaytestBot [normal|volltest|poor|reload|coop75] [seed] [hitRate=0.45] [speedScale] [reportPath]"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&CmdStartPlaytestBot));
 
 	FAutoConsoleCommandWithWorldAndArgs GCmdPlaytestBotStop(
@@ -229,9 +237,9 @@ FOutpostPlaytestBotConfig FOutpostPlaytestBotConfig::MakePreset(EOutpostPlaytest
 		Cfg.MoveSpeedScale = 0.92f;
 		Cfg.SprintDistanceThresholdCm = 1150.f;
 		Cfg.TurnSpeedDegPerSec = 135.f;
-		Cfg.TargetHitRate = 0.48f;
-		Cfg.AimJitterDegrees = 2.6f;
-		Cfg.MissOffsetDegrees = 6.5f;
+		Cfg.TargetHitRate = 0.45f; // Honest human baseline: 45% accuracy (never inflate numbers)
+		Cfg.AimJitterDegrees = 2.8f;
+		Cfg.MissOffsetDegrees = 6.8f;
 		Cfg.FireConeDegrees = 8.5f;
 		Cfg.ReactionDelaySeconds = 0.24f;
 		Cfg.DodgeChance = 0.72f;
@@ -242,6 +250,16 @@ FOutpostPlaytestBotConfig FOutpostPlaytestBotConfig::MakePreset(EOutpostPlaytest
 		Cfg.BurstPauseSeconds = 0.22f;
 		Cfg.HesitationChancePerSec = 0.015f;
 		Cfg.AimLeadSeconds = 0.14f;
+		break;
+
+	case EOutpostPlaytestVariant::FullCampaignAudit:
+		Cfg = MakePreset(EOutpostPlaytestVariant::Normal, InSeed, InSlot);
+		Cfg.Variant = EOutpostPlaytestVariant::FullCampaignAudit;
+		Cfg.TargetHitRate = 0.45f;
+		Cfg.bTestDeathPerQuest = true;
+		Cfg.bTestReloadPerQuest = true;
+		Cfg.bTestLoseEachBoss = true;
+		Cfg.MaxRunDurationSeconds = 3600.0f; // 60 min hard cap including per-quest reloads & boss losses
 		break;
 
 	case EOutpostPlaytestVariant::PoorPlayer:
@@ -305,6 +323,11 @@ bool FOutpostPlaytestBotConfig::ParseVariantName(const FString& Name, EOutpostPl
 		OutVariant = EOutpostPlaytestVariant::Coop75ms;
 		return true;
 	}
+	if (Lower == TEXT("audit") || Lower == TEXT("volltest") || Lower == TEXT("full") || Lower == TEXT("kampagne") || Lower == TEXT("campaign"))
+	{
+		OutVariant = EOutpostPlaytestVariant::FullCampaignAudit;
+		return true;
+	}
 	return false;
 }
 
@@ -316,6 +339,7 @@ FString FOutpostPlaytestBotConfig::VariantToString(EOutpostPlaytestVariant InVar
 	case EOutpostPlaytestVariant::PoorPlayer: return TEXT("poor");
 	case EOutpostPlaytestVariant::MidRunSaveReload: return TEXT("reload");
 	case EOutpostPlaytestVariant::Coop75ms: return TEXT("coop75");
+	case EOutpostPlaytestVariant::FullCampaignAudit: return TEXT("volltest");
 	default: return TEXT("normal");
 	}
 }
@@ -408,6 +432,18 @@ bool FOutpostPlaytestBotConfig::ParseFromCommandLine(const TCHAR* CmdLine, FOutp
 	{
 		OutConfig.bAutoDismissMenu = false;
 	}
+	if (FParse::Param(CmdLine, TEXT("BotDeathPerQuest")))
+	{
+		OutConfig.bTestDeathPerQuest = true;
+	}
+	if (FParse::Param(CmdLine, TEXT("BotReloadPerQuest")))
+	{
+		OutConfig.bTestReloadPerQuest = true;
+	}
+	if (FParse::Param(CmdLine, TEXT("BotLoseEachBoss")))
+	{
+		OutConfig.bTestLoseEachBoss = true;
+	}
 
 	return true;
 }
@@ -416,12 +452,36 @@ bool FOutpostPlaytestBotConfig::ParseFromCommandLine(const TCHAR* CmdLine, FOutp
 // FOutpostPlaytestBotReport
 // ---------------------------------------------------------------------------
 
+void FOutpostPlaytestBotReport::EvaluateGoals()
+{
+	NetPlaytimeSeconds = FMath::Max(0.0, TotalPlaytimeSeconds - BotPauseOverheadSeconds);
+	// Honest Jam evaluation: requires BOTH full H1-H9 completion AND >= 15:00 net playtime without bot pauses!
+	bMeetsJam15MinRule = bCompletedCampaign && (NetPlaytimeSeconds >= 900.0);
+
+	bMeetsPorter2MinGoal = false;
+	bMeetsBroodMother3MinGoal = false;
+	for (FOutpostBotBossFightRecord& Boss : BossFights)
+	{
+		Boss.bMeetsDurationGoal = Boss.bCompleted && (Boss.WinningAttemptSeconds >= Boss.TargetMinSeconds);
+		if (Boss.BossId.Equals(TEXT("porter"), ESearchCase::IgnoreCase))
+		{
+			bMeetsPorter2MinGoal = Boss.bMeetsDurationGoal;
+		}
+		else if (Boss.BossId.Equals(TEXT("broodmother"), ESearchCase::IgnoreCase))
+		{
+			bMeetsBroodMother3MinGoal = Boss.bMeetsDurationGoal;
+		}
+	}
+}
+
 FString FOutpostPlaytestBotReport::ToJsonString() const
 {
 	TSharedRef<FJsonObject> Root = MakeShared<FJsonObject>();
 	Root->SetStringField(TEXT("verdict"), Verdict);
 	Root->SetBoolField(TEXT("completedCampaign"), bCompletedCampaign);
 	Root->SetBoolField(TEXT("meetsJam15MinRule"), bMeetsJam15MinRule);
+	Root->SetBoolField(TEXT("meetsPorter2MinGoal"), bMeetsPorter2MinGoal);
+	Root->SetBoolField(TEXT("meetsBroodMother3MinGoal"), bMeetsBroodMother3MinGoal);
 	Root->SetStringField(TEXT("variant"), FOutpostPlaytestBotConfig::VariantToString(Config.Variant));
 	Root->SetNumberField(TEXT("seed"), Config.Seed);
 	Root->SetNumberField(TEXT("effectiveSeed"), FOutpostPlaytestBot::ComputeEffectiveSeed(Config.Seed, Config.PlayerSlotIndex));
@@ -431,8 +491,13 @@ FString FOutpostPlaytestBotReport::ToJsonString() const
 	Root->SetStringField(TEXT("finishedAtUtc"), FinishedAtUtc);
 	Root->SetNumberField(TEXT("totalPlaytimeSeconds"), FMath::RoundToDouble(TotalPlaytimeSeconds * 100.0) / 100.0);
 	Root->SetStringField(TEXT("totalPlaytimeFormatted"), FormatDurationMMSS(TotalPlaytimeSeconds));
+	Root->SetNumberField(TEXT("botPauseOverheadSeconds"), FMath::RoundToDouble(BotPauseOverheadSeconds * 100.0) / 100.0);
+	Root->SetNumberField(TEXT("netPlaytimeSeconds"), FMath::RoundToDouble(NetPlaytimeSeconds * 100.0) / 100.0);
+	Root->SetStringField(TEXT("netPlaytimeFormatted"), FormatDurationMMSS(NetPlaytimeSeconds));
 	Root->SetNumberField(TEXT("completedQuests"), CompletedQuests);
 	Root->SetNumberField(TEXT("totalQuests"), TotalQuests);
+	Root->SetNumberField(TEXT("totalLogErrors"), TotalLogErrors);
+	Root->SetNumberField(TEXT("totalLogWarnings"), TotalLogWarnings);
 	if (!StuckQuestId.IsNone())
 	{
 		Root->SetStringField(TEXT("stuckQuestId"), StuckQuestId.ToString());
@@ -445,6 +510,10 @@ FString FOutpostPlaytestBotReport::ToJsonString() const
 	{
 		Root->SetStringField(TEXT("abortReason"), AbortReason);
 	}
+	if (!StuckScreenshotPath.IsEmpty())
+	{
+		Root->SetStringField(TEXT("stuckScreenshotPath"), StuckScreenshotPath);
+	}
 
 	// Config block
 	TSharedRef<FJsonObject> CfgObj = MakeShared<FJsonObject>();
@@ -456,6 +525,9 @@ FString FOutpostPlaytestBotReport::ToJsonString() const
 	CfgObj->SetNumberField(TEXT("stuckAlertThresholdSeconds"), Config.StuckAlertThresholdSeconds);
 	CfgObj->SetBoolField(TEXT("saveAndReloadMidRun"), Config.bSaveAndReloadMidRun);
 	CfgObj->SetNumberField(TEXT("reloadAfterCompletedObjectives"), Config.ReloadAfterCompletedObjectives);
+	CfgObj->SetBoolField(TEXT("testDeathPerQuest"), Config.bTestDeathPerQuest);
+	CfgObj->SetBoolField(TEXT("testReloadPerQuest"), Config.bTestReloadPerQuest);
+	CfgObj->SetBoolField(TEXT("testLoseEachBoss"), Config.bTestLoseEachBoss);
 	Root->SetObjectField(TEXT("config"), CfgObj);
 
 	// Ammo & combat block
@@ -475,6 +547,26 @@ FString FOutpostPlaytestBotReport::ToJsonString() const
 	AmmoObj->SetNumberField(TEXT("endingReserve"), Ammo.EndingReserve);
 	Root->SetObjectField(TEXT("ammo"), AmmoObj);
 
+	// Quests array (time per quest)
+	TArray<TSharedPtr<FJsonValue>> QuestArr;
+	for (const FOutpostBotQuestRecord& Q : Quests)
+	{
+		TSharedRef<FJsonObject> QO = MakeShared<FJsonObject>();
+		QO->SetStringField(TEXT("questId"), Q.QuestId.ToString());
+		QO->SetStringField(TEXT("titleEn"), Q.TitleEn);
+		QO->SetNumberField(TEXT("startSeconds"), FMath::RoundToDouble(Q.StartSeconds * 100.0) / 100.0);
+		QO->SetNumberField(TEXT("endSeconds"), FMath::RoundToDouble(Q.EndSeconds * 100.0) / 100.0);
+		QO->SetNumberField(TEXT("grossDurationSeconds"), FMath::RoundToDouble(Q.GrossDurationSeconds * 100.0) / 100.0);
+		QO->SetNumberField(TEXT("netDurationSeconds"), FMath::RoundToDouble(Q.NetDurationSeconds * 100.0) / 100.0);
+		QO->SetBoolField(TEXT("completed"), Q.bCompleted);
+		QO->SetNumberField(TEXT("deathsDuring"), Q.DeathsDuring);
+		QO->SetNumberField(TEXT("reloadsDuring"), Q.ReloadsDuring);
+		QO->SetBoolField(TEXT("intentionalDeathTested"), Q.bIntentionalDeathTested);
+		QO->SetBoolField(TEXT("reloadTested"), Q.bReloadTested);
+		QuestArr.Add(MakeShared<FJsonValueObject>(QO));
+	}
+	Root->SetArrayField(TEXT("quests"), QuestArr);
+
 	// Objectives array
 	TArray<TSharedPtr<FJsonValue>> ObjArr;
 	for (const FOutpostBotObjectiveRecord& Rec : Objectives)
@@ -487,6 +579,7 @@ FString FOutpostPlaytestBotReport::ToJsonString() const
 		O->SetNumberField(TEXT("startSeconds"), FMath::RoundToDouble(Rec.StartSeconds * 100.0) / 100.0);
 		O->SetNumberField(TEXT("endSeconds"), FMath::RoundToDouble(Rec.EndSeconds * 100.0) / 100.0);
 		O->SetNumberField(TEXT("durationSeconds"), FMath::RoundToDouble(Rec.DurationSeconds * 100.0) / 100.0);
+		O->SetNumberField(TEXT("netDurationSeconds"), FMath::RoundToDouble(Rec.NetDurationSeconds * 100.0) / 100.0);
 		O->SetBoolField(TEXT("completed"), Rec.bCompleted);
 		O->SetNumberField(TEXT("deathsDuring"), Rec.DeathsDuring);
 		O->SetNumberField(TEXT("shotsFiredDuring"), Rec.ShotsFiredDuring);
@@ -495,6 +588,48 @@ FString FOutpostPlaytestBotReport::ToJsonString() const
 		ObjArr.Add(MakeShared<FJsonValueObject>(O));
 	}
 	Root->SetArrayField(TEXT("objectives"), ObjArr);
+
+	// Boss fights array (Porter >= 2 min, Brood Mother >= 3 min)
+	TArray<TSharedPtr<FJsonValue>> BossArr;
+	for (const FOutpostBotBossFightRecord& B : BossFights)
+	{
+		TSharedRef<FJsonObject> BO = MakeShared<FJsonObject>();
+		BO->SetStringField(TEXT("bossId"), B.BossId);
+		BO->SetStringField(TEXT("displayName"), B.DisplayName);
+		BO->SetStringField(TEXT("questId"), B.QuestId.ToString());
+		BO->SetStringField(TEXT("objectiveId"), B.ObjectiveId.ToString());
+		BO->SetNumberField(TEXT("targetMinSeconds"), B.TargetMinSeconds);
+		BO->SetNumberField(TEXT("winningAttemptSeconds"), FMath::RoundToDouble(B.WinningAttemptSeconds * 100.0) / 100.0);
+		BO->SetNumberField(TEXT("totalFightSeconds"), FMath::RoundToDouble(B.TotalFightSeconds * 100.0) / 100.0);
+		BO->SetNumberField(TEXT("attempts"), B.Attempts);
+		BO->SetNumberField(TEXT("losses"), B.Losses);
+		BO->SetBoolField(TEXT("intentionalLossTested"), B.bIntentionalLossTested);
+		BO->SetBoolField(TEXT("completed"), B.bCompleted);
+		BO->SetBoolField(TEXT("meetsDurationGoal"), B.bMeetsDurationGoal);
+		BO->SetNumberField(TEXT("endMagazine"), B.EndMagazine);
+		BO->SetNumberField(TEXT("endReserve"), B.EndReserve);
+		BossArr.Add(MakeShared<FJsonValueObject>(BO));
+	}
+	Root->SetArrayField(TEXT("bossFights"), BossArr);
+
+	// Combat end ammo array
+	TArray<TSharedPtr<FJsonValue>> CombatAmmoArr;
+	for (const FOutpostBotCombatAmmoRecord& C : CombatEndAmmo)
+	{
+		TSharedRef<FJsonObject> CO = MakeShared<FJsonObject>();
+		CO->SetNumberField(TEXT("timeSeconds"), FMath::RoundToDouble(C.TimeSeconds * 100.0) / 100.0);
+		CO->SetStringField(TEXT("questId"), C.QuestId.ToString());
+		CO->SetStringField(TEXT("objectiveId"), C.ObjectiveId.ToString());
+		CO->SetStringField(TEXT("context"), C.ContextLabel);
+		CO->SetNumberField(TEXT("activeWeaponIndex"), C.ActiveWeaponIndex);
+		CO->SetStringField(TEXT("activeWeaponId"), C.ActiveWeaponId);
+		CO->SetNumberField(TEXT("magazine"), C.Magazine);
+		CO->SetNumberField(TEXT("reserve"), C.Reserve);
+		CO->SetNumberField(TEXT("shotsFiredInFight"), C.ShotsFiredInFight);
+		CO->SetNumberField(TEXT("reloadsInFight"), C.ReloadsInFight);
+		CombatAmmoArr.Add(MakeShared<FJsonValueObject>(CO));
+	}
+	Root->SetArrayField(TEXT("combatEndAmmo"), CombatAmmoArr);
 
 	// Deaths array
 	TArray<TSharedPtr<FJsonValue>> DeathArr;
@@ -506,6 +641,7 @@ FString FOutpostPlaytestBotReport::ToJsonString() const
 		DO->SetStringField(TEXT("questId"), D.QuestId.ToString());
 		DO->SetStringField(TEXT("objectiveId"), D.ObjectiveId.ToString());
 		DO->SetStringField(TEXT("cause"), D.Cause);
+		DO->SetBoolField(TEXT("intentionalTestDeath"), D.bIntentionalTestDeath);
 		DeathArr.Add(MakeShared<FJsonValueObject>(DO));
 	}
 	Root->SetArrayField(TEXT("deaths"), DeathArr);
@@ -546,6 +682,20 @@ FString FOutpostPlaytestBotReport::ToJsonString() const
 	}
 	Root->SetArrayField(TEXT("reloads"), ReloadArr);
 
+	// Captured log errors & warnings
+	TArray<TSharedPtr<FJsonValue>> LogArr;
+	for (const FOutpostBotLogEntry& L : LogErrorsAndWarnings)
+	{
+		TSharedRef<FJsonObject> LO = MakeShared<FJsonObject>();
+		LO->SetNumberField(TEXT("firstTimeSeconds"), FMath::RoundToDouble(L.FirstTimeSeconds * 100.0) / 100.0);
+		LO->SetStringField(TEXT("verbosity"), L.Verbosity);
+		LO->SetStringField(TEXT("category"), L.Category);
+		LO->SetStringField(TEXT("message"), L.Message);
+		LO->SetNumberField(TEXT("count"), L.Count);
+		LogArr.Add(MakeShared<FJsonValueObject>(LO));
+	}
+	Root->SetArrayField(TEXT("logErrorsAndWarnings"), LogArr);
+
 	FString Output;
 	TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Output);
 	FJsonSerializer::Serialize(Root, Writer);
@@ -554,28 +704,71 @@ FString FOutpostPlaytestBotReport::ToJsonString() const
 
 FString FOutpostPlaytestBotReport::ToMarkdownString() const
 {
+	const double EffectiveNetSec = (NetPlaytimeSeconds > 0.0 || BotPauseOverheadSeconds > 0.0)
+		? NetPlaytimeSeconds
+		: TotalPlaytimeSeconds;
 	FString Md;
 	Md += TEXT("# Spiel-Bot-Bericht (Auftrag Q2)\n\n");
 	Md += FString::Printf(TEXT("- **Ergebnis:** `%s`\n"), *Verdict);
-	Md += FString::Printf(TEXT("- **Gesamtzeit:** %.1f s (%s) — Jam-15-Minuten-Grenze: **%s**\n"),
+	Md += FString::Printf(TEXT("- **Gesamtzeit (ohne Bot-Pausen):** %.1f s (%s) | Brutto: %.1f s (%s) | Bot-Pausen/Laden: %.1f s\n"),
+		EffectiveNetSec,
+		*FormatDurationMMSS(EffectiveNetSec),
 		TotalPlaytimeSeconds,
 		*FormatDurationMMSS(TotalPlaytimeSeconds),
-		bMeetsJam15MinRule ? TEXT("erfüllt (>= 15:00)") : TEXT("unter 15:00"));
+		BotPauseOverheadSeconds);
+	Md += FString::Printf(TEXT("- **Jam-15-Minuten-Regel (>= 15:00 mit Anfang & Ende):** **%s**\n"),
+		bMeetsJam15MinRule ? TEXT("erfüllt (>= 15:00)") : TEXT("nicht erreicht (unter 15:00 oder nicht durchgespielt)"));
+	Md += FString::Printf(TEXT("- **Boss-Ziele:** The Porter (>= 2:00): **%s** | Die Brutmutter (>= 3:00): **%s**\n"),
+		bMeetsPorter2MinGoal ? TEXT("erreicht") : TEXT("nicht erreicht"),
+		bMeetsBroodMother3MinGoal ? TEXT("erreicht") : TEXT("nicht erreicht"));
 	Md += FString::Printf(TEXT("- **Variante:** `%s` | **Seed:** `%d` (effektiv `%d`, Slot `%d`) | **Ping:** `%d ms`\n"),
 		*FOutpostPlaytestBotConfig::VariantToString(Config.Variant),
 		Config.Seed,
 		FOutpostPlaytestBot::ComputeEffectiveSeed(Config.Seed, Config.PlayerSlotIndex),
 		Config.PlayerSlotIndex,
 		Config.SimulatedPingMs);
-	Md += FString::Printf(TEXT("- **Quests erledigt:** %d / %d | **Tode:** %d | **Hänger (> %.0f s):** %d\n"),
-		CompletedQuests, TotalQuests, Deaths.Num(), Config.StuckAlertThresholdSeconds, StuckSpots.Num());
-	Md += FString::Printf(TEXT("- **Profilwerte:** Tempo %.2f | Ziel-Trefferquote %.0f %% | Drehtempo %.0f deg/s | Reaktion %.2f s | Ausweichchance %.0f %%\n"),
+	Md += FString::Printf(TEXT("- **Quests erledigt:** %d / %d | **Tode:** %d | **Hänger (> %.0f s):** %d | **Protokoll:** %d Fehler, %d Warnungen\n"),
+		CompletedQuests, TotalQuests, Deaths.Num(), Config.StuckAlertThresholdSeconds, StuckSpots.Num(), TotalLogErrors, TotalLogWarnings);
+	Md += FString::Printf(TEXT("- **Profilwerte:** Tempo %.2f | Ziel-Trefferquote %.0f %% (gemessen %.1f %%) | Drehtempo %.0f deg/s | Reaktion %.2f s | Ausweichchance %.0f %%\n"),
 		Config.MoveSpeedScale,
 		Config.TargetHitRate * 100.f,
+		Ammo.GetMeasuredHitRate() * 100.f,
 		Config.TurnSpeedDegPerSec,
 		Config.ReactionDelaySeconds,
 		Config.DodgeChance * 100.f);
+	if (!StuckScreenshotPath.IsEmpty())
+	{
+		Md += FString::Printf(TEXT("- **Hänger-Bild:** `%s`\n"), *StuckScreenshotPath);
+	}
 	Md += FString::Printf(TEXT("- **Zeitraum (UTC):** %s bis %s\n\n"), *StartedAtUtc, *FinishedAtUtc);
+
+	Md += TEXT("## Bosskämpfe (Ziele: Porter >= 2:00, Brutmutter >= 3:00)\n\n");
+	if (BossFights.IsEmpty())
+	{
+		Md += TEXT("Keine Bosskämpfe erreicht.\n\n");
+	}
+	else
+	{
+		Md += TEXT("| Boss | Ziel | Sieglauf (s) | Gesamt (s) | Versuche | Niederlagen | Test-Verlust | End-Munition | Ziel erreicht |\n");
+		Md += TEXT("| --- | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |\n");
+		for (const FOutpostBotBossFightRecord& B : BossFights)
+		{
+			Md += FString::Printf(TEXT("| %s (`%s`) | %s | %.1f (%s) | %.1f | %d | %d | %s | %d / %d | **%s** |\n"),
+				*B.DisplayName,
+				*B.BossId,
+				*FormatDurationMMSS(B.TargetMinSeconds),
+				B.WinningAttemptSeconds,
+				*FormatDurationMMSS(B.WinningAttemptSeconds),
+				B.TotalFightSeconds,
+				B.Attempts,
+				B.Losses,
+				B.bIntentionalLossTested ? TEXT("ja") : TEXT("nein"),
+				B.EndMagazine,
+				B.EndReserve,
+				B.bMeetsDurationGoal ? TEXT("JA") : TEXT("NEIN"));
+		}
+		Md += TEXT("\n");
+	}
 
 	Md += TEXT("## Munition & Kampf\n\n");
 	Md += FString::Printf(TEXT("- Schüsse abgegeben: **%d** | Treffer: **%d** (gemessen: **%.1f %%**) | Schwachstellen: **%d** | Abschüsse: **%d**\n"),
@@ -584,6 +777,48 @@ FString FOutpostPlaytestBotReport::ToMarkdownString() const
 		Ammo.ReloadsStarted, Ammo.EmptyMagEvents, Ammo.WeaponSwaps, Ammo.DodgesTriggered, Ammo.InteractPresses);
 	Md += FString::Printf(TEXT("- Endstand aktive Waffe (#%d): Magazin **%d**, Reserve **%d**\n\n"),
 		Ammo.EndingWeaponIndex, Ammo.EndingMagazine, Ammo.EndingReserve);
+
+	if (!CombatEndAmmo.IsEmpty())
+	{
+		Md += TEXT("### Munition am Ende jedes Kampfes\n\n");
+		Md += TEXT("| Zeit (s) | Quest / Ziel | Kampf | Waffe | Magazin | Reserve | Schüsse | Nachladen |\n");
+		Md += TEXT("| ---: | --- | --- | --- | ---: | ---: | ---: | ---: |\n");
+		for (const FOutpostBotCombatAmmoRecord& C : CombatEndAmmo)
+		{
+			Md += FString::Printf(TEXT("| %.1f | `%s` / `%s` | %s | `%s` (#%d) | %d | %d | %d | %d |\n"),
+				C.TimeSeconds,
+				*C.QuestId.ToString(),
+				*C.ObjectiveId.ToString(),
+				*C.ContextLabel,
+				*C.ActiveWeaponId,
+				C.ActiveWeaponIndex,
+				C.Magazine,
+				C.Reserve,
+				C.ShotsFiredInFight,
+				C.ReloadsInFight);
+		}
+		Md += TEXT("\n");
+	}
+
+	if (!Quests.IsEmpty())
+	{
+		Md += TEXT("## Zeit je Quest\n\n");
+		Md += TEXT("| Quest | Netto (s) | Brutto (s) | Status | Tode | Laden |\n");
+		Md += TEXT("| --- | ---: | ---: | --- | ---: | ---: |\n");
+		for (const FOutpostBotQuestRecord& Q : Quests)
+		{
+			Md += FString::Printf(TEXT("| `%s` (%s) | %.1f (%s) | %.1f | %s | %d | %d |\n"),
+				*Q.QuestId.ToString(),
+				*Q.TitleEn,
+				Q.NetDurationSeconds,
+				*FormatDurationMMSS(Q.NetDurationSeconds),
+				Q.GrossDurationSeconds,
+				Q.bCompleted ? TEXT("erledigt") : TEXT("offen"),
+				Q.DeathsDuring,
+				Q.ReloadsDuring);
+		}
+		Md += TEXT("\n");
+	}
 
 	Md += TEXT("## Zeit je Questziel\n\n");
 	Md += TEXT("| Quest | Ziel | Typ | Dauer (s) | Status | Tode | Schüsse | Nachladen | Hänger |\n");
@@ -650,7 +885,7 @@ FString FOutpostPlaytestBotReport::ToMarkdownString() const
 
 	if (!Reloads.IsEmpty())
 	{
-		Md += TEXT("## Speichern & Neuladen in der Mitte\n\n");
+		Md += TEXT("## Speichern & Neuladen\n\n");
 		for (const FOutpostBotReloadRecord& R : Reloads)
 		{
 			Md += FString::Printf(TEXT("- Bei %.1f s (`%s` / `%s`, Ort (%.0f, %.0f, %.0f)): Speichern=%s, Neuladen=%s, Fortschritt erhalten=%s\n"),
@@ -661,6 +896,31 @@ FString FOutpostPlaytestBotReport::ToMarkdownString() const
 				R.bSaveSucceeded ? TEXT("ja") : TEXT("nein"),
 				R.bReloadTriggered ? TEXT("ja") : TEXT("nein"),
 				R.bProgressPreservedAfterReload ? TEXT("ja") : TEXT("nein"));
+		}
+		Md += TEXT("\n");
+	}
+
+	Md += FString::Printf(TEXT("## Protokoll-Fehler & Warnungen (%d Fehler, %d Warnungen)\n\n"), TotalLogErrors, TotalLogWarnings);
+	if (LogErrorsAndWarnings.IsEmpty())
+	{
+		Md += TEXT("Keine Fehler oder Warnungen im Protokoll.\n\n");
+	}
+	else
+	{
+		Md += TEXT("| Zeit (s) | Stufe | Kategorie | Anzahl | Meldung |\n");
+		Md += TEXT("| ---: | --- | --- | ---: | --- |\n");
+		for (const FOutpostBotLogEntry& L : LogErrorsAndWarnings)
+		{
+			FString SafeMsg = L.Message;
+			SafeMsg.ReplaceInline(TEXT("|"), TEXT("/"));
+			SafeMsg.ReplaceInline(TEXT("\n"), TEXT(" "));
+			SafeMsg.ReplaceInline(TEXT("\r"), TEXT(""));
+			Md += FString::Printf(TEXT("| %.1f | %s | `%s` | %d | %s |\n"),
+				L.FirstTimeSeconds,
+				*L.Verbosity,
+				*L.Category,
+				L.Count,
+				*SafeMsg);
 		}
 		Md += TEXT("\n");
 	}
@@ -866,10 +1126,104 @@ void FOutpostBotInputDriver::ReleaseAll(FOutpostInputRouterCore& Core)
 }
 
 // ---------------------------------------------------------------------------
+// FOutpostPlaytestBot::FLogCaptureDevice
+// ---------------------------------------------------------------------------
+
+void FOutpostPlaytestBot::FLogCaptureDevice::Serialize(const TCHAR* V, ELogVerbosity::Type Verbosity, const FName& Category)
+{
+	if (!V || (Verbosity != ELogVerbosity::Error && Verbosity != ELogVerbosity::Fatal && Verbosity != ELogVerbosity::Warning))
+	{
+		return;
+	}
+	const bool bIsError = (Verbosity == ELogVerbosity::Error || Verbosity == ELogVerbosity::Fatal);
+	const FString CatStr = Category.ToString();
+	const FString MsgStr(V);
+	const FString Key = FString::Printf(TEXT("%d|%s|%s"), bIsError ? 1 : 0, *CatStr, *MsgStr);
+	const double Elapsed = ElapsedSecondsPtr ? *ElapsedSecondsPtr : 0.0;
+
+	FScopeLock Lock(&Mutex);
+	if (bIsError) { ++ErrorCount; }
+	else { ++WarningCount; }
+
+	if (const int32* ExistingIdx = KeyToIndex.Find(Key))
+	{
+		if (Entries.IsValidIndex(*ExistingIdx))
+		{
+			Entries[*ExistingIdx].Count++;
+		}
+		return;
+	}
+	if (Entries.Num() < 200)
+	{
+		FOutpostBotLogEntry Entry;
+		Entry.FirstTimeSeconds = Elapsed;
+		Entry.Verbosity = bIsError ? TEXT("Error") : TEXT("Warning");
+		Entry.Category = CatStr;
+		Entry.Message = MsgStr;
+		Entry.Count = 1;
+		const int32 Idx = Entries.Add(MoveTemp(Entry));
+		KeyToIndex.Add(Key, Idx);
+	}
+}
+
+void FOutpostPlaytestBot::FLogCaptureDevice::CopyAndClear(TArray<FOutpostBotLogEntry>& OutEntries, int32& OutErrors, int32& OutWarnings)
+{
+	FScopeLock Lock(&Mutex);
+	OutEntries = Entries;
+	OutErrors = ErrorCount;
+	OutWarnings = WarningCount;
+}
+
+void FOutpostPlaytestBot::FLogCaptureDevice::Reset()
+{
+	FScopeLock Lock(&Mutex);
+	Entries.Reset();
+	KeyToIndex.Reset();
+	ErrorCount = 0;
+	WarningCount = 0;
+}
+
+// ---------------------------------------------------------------------------
 // FOutpostPlaytestBot
 // ---------------------------------------------------------------------------
 
 FOutpostPlaytestBot::FOutpostPlaytestBot() = default;
+
+FOutpostPlaytestBot::~FOutpostPlaytestBot()
+{
+	StopLogCapture();
+}
+
+void FOutpostPlaytestBot::StartLogCapture()
+{
+	if (!LogCapture.IsValid())
+	{
+		LogCapture = MakeUnique<FLogCaptureDevice>(&RunElapsedSeconds);
+	}
+	LogCapture->Reset();
+	if (GLog && !bLogCaptureRegistered)
+	{
+		GLog->AddOutputDevice(LogCapture.Get());
+		bLogCaptureRegistered = true;
+	}
+}
+
+void FOutpostPlaytestBot::StopLogCapture()
+{
+	if (GLog && bLogCaptureRegistered && LogCapture.IsValid())
+	{
+		GLog->RemoveOutputDevice(LogCapture.Get());
+	}
+	bLogCaptureRegistered = false;
+}
+
+void FOutpostPlaytestBot::FlushCapturedLogsIntoReport()
+{
+	if (LogCapture.IsValid())
+	{
+		LogCapture->CopyAndClear(Report.LogErrorsAndWarnings, Report.TotalLogErrors, Report.TotalLogWarnings);
+	}
+}
 
 int32 FOutpostPlaytestBot::ComputeEffectiveSeed(int32 BaseSeed, int32 SlotIndex)
 {
@@ -903,15 +1257,36 @@ void FOutpostPlaytestBot::StartRun(const FOutpostPlaytestBotConfig& InConfig, UW
 	ReloadGraceTimer = 0.f;
 
 	RunElapsedSeconds = 0.0;
+	BotPauseOverheadSeconds = 0.0;
 	LastObjectiveProgressSeconds = 0.0;
 	ClosingDialogWaitSeconds = 0.f;
 	WorldReadyWaitSeconds = 0.f;
+	bPendingQuitAfterScreenshot = false;
+	PendingQuitDelaySeconds = 0.f;
 
 	ActiveQuestId = NAME_None;
 	ActiveObjectiveId = NAME_None;
 	LastObservedProgressCurrent = -1;
 	LastObservedCompletedQuests = -1;
 	CurrentObjectiveRecordIndex = INDEX_NONE;
+	CurrentQuestRecordIndex = INDEX_NONE;
+	FightStartShotsFired = 0;
+	FightStartReloads = 0;
+	bWasInActiveCombat = false;
+
+	QuestsWithDeathTested.Reset();
+	QuestsWithReloadTested.Reset();
+	BossesWithLossTested.Reset();
+	bIntentionalDeathInProgress = false;
+	bRespawningFromIntentionalDeath = false;
+	IntentionalDeathTimer = 0.f;
+	ActiveBossFightId.Reset();
+	ActiveBossAttemptSeconds = 0.0;
+	bActiveBossEngagedThisAttempt = false;
+	ConversationChoiceThinkTimer = 0.f;
+	LadderMountCooldown = 0.f;
+
+	StartLogCapture();
 
 	bWasAliveLastTick = true;
 	LastWeaponIndex = INDEX_NONE;
@@ -1247,7 +1622,44 @@ FString FOutpostPlaytestBot::DiagnoseDeathCause(UWorld* World, const AOutpostCha
 	return TEXT("Unbekannt / Umgebung");
 }
 
-void FOutpostPlaytestBot::CloseCurrentObjectiveRecord(bool bCompleted)
+void FOutpostPlaytestBot::RecordCombatEndAmmo(AOutpostCharacter* Char, FName QuestId, FName ObjectiveId, const FString& ContextLabel)
+{
+	if (!Char)
+	{
+		return;
+	}
+	FOutpostBotCombatAmmoRecord Rec;
+	Rec.TimeSeconds = RunElapsedSeconds;
+	Rec.QuestId = QuestId;
+	Rec.ObjectiveId = ObjectiveId;
+	Rec.ContextLabel = ContextLabel;
+	Rec.ActiveWeaponIndex = Char->GetWeaponIndex();
+	Rec.ActiveWeaponId = Char->Weapon().Id;
+	Rec.Magazine = Char->GetMagazine();
+	Rec.Reserve = Char->GetReserve();
+	Rec.ShotsFiredInFight = FMath::Max(0, Report.Ammo.ShotsFired - FightStartShotsFired);
+	Rec.ReloadsInFight = FMath::Max(0, Report.Ammo.ReloadsStarted - FightStartReloads);
+	Report.CombatEndAmmo.Add(MoveTemp(Rec));
+	FightStartShotsFired = Report.Ammo.ShotsFired;
+	FightStartReloads = Report.Ammo.ReloadsStarted;
+}
+
+void FOutpostPlaytestBot::CloseCurrentQuestRecord(bool bCompleted)
+{
+	if (!Report.Quests.IsValidIndex(CurrentQuestRecordIndex))
+	{
+		return;
+	}
+	FOutpostBotQuestRecord& QRec = Report.Quests[CurrentQuestRecordIndex];
+	QRec.EndSeconds = RunElapsedSeconds;
+	QRec.GrossDurationSeconds = FMath::Max(0.0, QRec.EndSeconds - QRec.StartSeconds);
+	QRec.bCompleted = bCompleted;
+	QRec.bIntentionalDeathTested = QuestsWithDeathTested.Contains(QRec.QuestId);
+	QRec.bReloadTested = QuestsWithReloadTested.Contains(QRec.QuestId);
+	CurrentQuestRecordIndex = INDEX_NONE;
+}
+
+void FOutpostPlaytestBot::CloseCurrentObjectiveRecord(AOutpostCharacter* Char, bool bCompleted)
 {
 	if (!Report.Objectives.IsValidIndex(CurrentObjectiveRecordIndex))
 	{
@@ -1260,13 +1672,18 @@ void FOutpostPlaytestBot::CloseCurrentObjectiveRecord(bool bCompleted)
 	if (bCompleted)
 	{
 		CompletedObjectivesCount++;
+		if (Char && (Rec.ObjectiveType == TEXT("defeat_enemies") || Rec.ObjectiveType == TEXT("survive_time") || Rec.ShotsFiredDuring > 0))
+		{
+			RecordCombatEndAmmo(Char, Rec.QuestId, Rec.ObjectiveId, Rec.LabelEn.IsEmpty() ? Rec.ObjectiveId.ToString() : Rec.LabelEn);
+		}
 	}
 	CurrentObjectiveRecordIndex = INDEX_NONE;
 }
 
-void FOutpostPlaytestBot::TrackObjectiveTransitions(UWorld* World, const FOutpostReplicatedQuestSummary& Summary)
+void FOutpostPlaytestBot::TrackObjectiveTransitions(UWorld* World, AOutpostCharacter* Char, const FOutpostReplicatedQuestSummary& Summary)
 {
-	const bool bObjectiveChanged = (Summary.PrimaryQuestId != ActiveQuestId || Summary.PrimaryObjectiveId != ActiveObjectiveId);
+	const bool bQuestChanged = (Summary.PrimaryQuestId != ActiveQuestId);
+	const bool bObjectiveChanged = bQuestChanged || (Summary.PrimaryObjectiveId != ActiveObjectiveId);
 	const bool bProgressChanged = (Summary.ProgressCurrent != LastObservedProgressCurrent)
 		|| (Summary.CompletedQuestCount != LastObservedCompletedQuests);
 
@@ -1278,14 +1695,46 @@ void FOutpostPlaytestBot::TrackObjectiveTransitions(UWorld* World, const FOutpos
 		bRecordedCurrentStall = false;
 	}
 
+	if (bQuestChanged)
+	{
+		if (CurrentQuestRecordIndex != INDEX_NONE)
+		{
+			const bool bPrevCompleted = (Summary.CompletedQuestCount > LastObservedCompletedQuests) || Summary.bCampaignEnded;
+			CloseCurrentQuestRecord(bPrevCompleted);
+		}
+		if (!Summary.PrimaryQuestId.IsNone())
+		{
+			int32 ExistingIdx = Report.Quests.IndexOfByPredicate([&](const FOutpostBotQuestRecord& Q)
+			{
+				return Q.QuestId == Summary.PrimaryQuestId;
+			});
+			if (ExistingIdx != INDEX_NONE)
+			{
+				CurrentQuestRecordIndex = ExistingIdx;
+			}
+			else
+			{
+				FOutpostBotQuestRecord QRec;
+				QRec.QuestId = Summary.PrimaryQuestId;
+				QRec.TitleEn = Summary.QuestTitleEn;
+				QRec.StartSeconds = RunElapsedSeconds;
+				QRec.EndSeconds = RunElapsedSeconds;
+				CurrentQuestRecordIndex = Report.Quests.Add(MoveTemp(QRec));
+			}
+		}
+	}
+
 	if (bObjectiveChanged)
 	{
 		if (CurrentObjectiveRecordIndex != INDEX_NONE)
 		{
-			CloseCurrentObjectiveRecord(true);
+			CloseCurrentObjectiveRecord(Char, true);
 		}
 		ActiveQuestId = Summary.PrimaryQuestId;
 		ActiveObjectiveId = Summary.PrimaryObjectiveId;
+		FightStartShotsFired = Report.Ammo.ShotsFired;
+		FightStartReloads = Report.Ammo.ReloadsStarted;
+		bWasInActiveCombat = false;
 
 		if (!ActiveQuestId.IsNone() && !ActiveObjectiveId.IsNone())
 		{
@@ -1324,6 +1773,262 @@ void FOutpostPlaytestBot::TrackObjectiveTransitions(UWorld* World, const FOutpos
 	Report.TotalQuests = FMath::Max(Report.TotalQuests, Summary.TotalQuestCount);
 }
 
+void FOutpostPlaytestBot::UpdateBossFightTracking(UWorld* World, AOutpostCharacter* Char, const FOutpostReplicatedQuestSummary& Summary, float DeltaSeconds)
+{
+	if (!World)
+	{
+		return;
+	}
+	// Detect active boss (Porter or Brood Mother) via live boss actor or objective id.
+	FString FoundBossId;
+	FString FoundBossName;
+	double TargetMinSec = 120.0;
+	bool bBossLivingInWorld = false;
+
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (!It->IsAlive()) continue;
+		const FName Tag = It->GetQuestEnemyTag();
+		const UOutpostBossComponent* BossComp = It->GetBossComponent();
+		if (Tag == FName(TEXT("Enemy.Miniboss.Porter")) || (BossComp && BossComp->GetBossKind() == EOutpostBossKind::Porter))
+		{
+			if (ActiveObjectiveId == FName(TEXT("h2_kill_porter")) || (Char && FVector::DistSquared(Char->GetActorLocation(), It->GetActorLocation()) <= FMath::Square(3200.f)))
+			{
+				FoundBossId = TEXT("porter");
+				FoundBossName = TEXT("The Porter");
+				TargetMinSec = 120.0;
+				bBossLivingInWorld = true;
+				break;
+			}
+		}
+		else if (Tag == FName(TEXT("Enemy.Boss.BroodMother")) || (BossComp && BossComp->GetBossKind() == EOutpostBossKind::BroodMother))
+		{
+			if (ActiveObjectiveId == FName(TEXT("h8_kill_brood_mother")) || (Char && FVector::DistSquared(Char->GetActorLocation(), It->GetActorLocation()) <= FMath::Square(4200.f)))
+			{
+				FoundBossId = TEXT("broodmother");
+				FoundBossName = TEXT("Die Brutmutter");
+				TargetMinSec = 180.0;
+				bBossLivingInWorld = true;
+				break;
+			}
+		}
+	}
+
+	auto FindOrAddBossRecord = [&](const FString& BossId, const FString& DisplayName, double MinSec) -> FOutpostBotBossFightRecord&
+	{
+		for (FOutpostBotBossFightRecord& R : Report.BossFights)
+		{
+			if (R.BossId.Equals(BossId, ESearchCase::IgnoreCase))
+			{
+				return R;
+			}
+		}
+		FOutpostBotBossFightRecord NewRec;
+		NewRec.BossId = BossId;
+		NewRec.DisplayName = DisplayName;
+		NewRec.QuestId = Summary.PrimaryQuestId;
+		NewRec.ObjectiveId = Summary.PrimaryObjectiveId;
+		NewRec.TargetMinSeconds = MinSec;
+		return Report.BossFights[Report.BossFights.Add(MoveTemp(NewRec))];
+	};
+
+	if (bBossLivingInWorld && !FoundBossId.IsEmpty())
+	{
+		FOutpostBotBossFightRecord& Rec = FindOrAddBossRecord(FoundBossId, FoundBossName, TargetMinSec);
+		if (ActiveBossFightId != FoundBossId)
+		{
+			ActiveBossFightId = FoundBossId;
+			ActiveBossAttemptSeconds = 0.0;
+			bActiveBossEngagedThisAttempt = true;
+			Rec.Attempts++;
+		}
+		if (Char && Char->IsAlive() && !bIntentionalDeathInProgress && !bRespawningFromIntentionalDeath)
+		{
+			ActiveBossAttemptSeconds += DeltaSeconds;
+			Rec.TotalFightSeconds += DeltaSeconds;
+		}
+		if (Char)
+		{
+			Rec.EndMagazine = Char->GetMagazine();
+			Rec.EndReserve = Char->GetReserve();
+		}
+	}
+	else if (!ActiveBossFightId.IsEmpty() && bActiveBossEngagedThisAttempt)
+	{
+		// Boss no longer alive -> check whether we moved past the boss objective (victory!) vs. died/reset!
+		const bool bBossObjectiveDone =
+			(ActiveBossFightId == TEXT("porter") && ActiveObjectiveId != FName(TEXT("h2_kill_porter")))
+			|| (ActiveBossFightId == TEXT("broodmother") && ActiveObjectiveId != FName(TEXT("h8_kill_brood_mother")));
+		if (bBossObjectiveDone)
+		{
+			for (FOutpostBotBossFightRecord& Rec : Report.BossFights)
+			{
+				if (Rec.BossId == ActiveBossFightId)
+				{
+					Rec.WinningAttemptSeconds = ActiveBossAttemptSeconds;
+					Rec.bCompleted = true;
+					Rec.bMeetsDurationGoal = (Rec.WinningAttemptSeconds >= Rec.TargetMinSeconds);
+					Rec.bIntentionalLossTested = BossesWithLossTested.Contains(Rec.BossId);
+					if (Char)
+					{
+						Rec.EndMagazine = Char->GetMagazine();
+						Rec.EndReserve = Char->GetReserve();
+					}
+					break;
+				}
+			}
+			ActiveBossFightId.Reset();
+			ActiveBossAttemptSeconds = 0.0;
+			bActiveBossEngagedThisAttempt = false;
+		}
+	}
+}
+
+bool FOutpostPlaytestBot::HandleSafeConversation(UWorld* World, APlayerController* PC, const FString& PlayerKey, float DeltaSeconds)
+{
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	if (!DialogSys || !DialogSys->IsPlayerInSafeConversation(PlayerKey))
+	{
+		ConversationChoiceThinkTimer = 0.f;
+		return false;
+	}
+
+	FOutpostDialogConversationSnapshot Snap;
+	if (!DialogSys->GetConversationSnapshotForPlayer(PlayerKey, Snap))
+	{
+		return false;
+	}
+
+	// SafeConversation (I6a): listen like a real player (Auto runs automatically); when a silent gesture choice
+	// appears (e.g. H2-14 Nod / Shake your head), pick one deterministically after a short human pause!
+	if (Snap.bWaitingForChoice && !Snap.Choices.IsEmpty())
+	{
+		ConversationChoiceThinkTimer += DeltaSeconds;
+		if (ConversationChoiceThinkTimer >= 1.2f)
+		{
+			ConversationChoiceThinkTimer = 0.f;
+			const int32 ChoiceIdx = (Snap.Choices.Num() > 1) ? Rng.RandRange(0, Snap.Choices.Num() - 1) : 0;
+			if (const AOutpostPlayerController* OutpostPC = Cast<AOutpostPlayerController>(PC))
+			{
+				if (UOutpostQuestControllerComponent* QC = OutpostPC->GetQuestControllerComponent())
+				{
+					QC->RequestSelectDialogChoice(ChoiceIdx);
+					return true;
+				}
+			}
+			DialogSys->SelectDialogChoiceForPlayer(PlayerKey, ChoiceIdx);
+		}
+	}
+	else if (Snap.bWaitingForManualAdvance)
+	{
+		ConversationChoiceThinkTimer += DeltaSeconds;
+		if (ConversationChoiceThinkTimer >= 0.8f)
+		{
+			ConversationChoiceThinkTimer = 0.f;
+			if (const AOutpostPlayerController* OutpostPC = Cast<AOutpostPlayerController>(PC))
+			{
+				if (UOutpostQuestControllerComponent* QC = OutpostPC->GetQuestControllerComponent())
+				{
+					QC->RequestAdvanceDialog();
+					return true;
+				}
+			}
+			DialogSys->AdvanceLineForPlayer(PlayerKey);
+		}
+	}
+	else
+	{
+		ConversationChoiceThinkTimer = 0.f;
+	}
+	return true;
+}
+
+bool FOutpostPlaytestBot::HandleLadderNavigation(
+	UWorld* World,
+	AOutpostCharacter* Char,
+	UOutpostInputRouter* Router,
+	const FVector& ObjectiveGoal,
+	FVector& OutMoveGoal,
+	bool& bOutClimbingControlHandled,
+	FString& OutDiagHint)
+{
+	bOutClimbingControlHandled = false;
+	if (!World || !Char || !Router)
+	{
+		return false;
+	}
+	LadderMountCooldown = FMath::Max(0.f, LadderMountCooldown - 0.05f);
+
+	const FVector PlayerLoc = Char->GetActorLocation();
+	const bool bNeedClimbUp = (ObjectiveGoal.Z > PlayerLoc.Z + 400.f);
+	const bool bNeedClimbDown = (PlayerLoc.Z > ObjectiveGoal.Z + 400.f) && (PlayerLoc.Z > 800.f);
+
+	// Already on a ladder -> drive real forward/back input via OutpostInputRouter until dismount!
+	if (Char->IsClimbing())
+	{
+		const float ClimbAxis = (ObjectiveGoal.Z >= PlayerLoc.Z) ? 1.f : -1.f;
+		InputDriver.SetMoveStick(Router->GetCore(), ClimbAxis, 0.f);
+		InputDriver.SetActionHeld(Router->GetCore(), FName(TEXT("Sprint")), false);
+		InputDriver.SetActionHeld(Router->GetCore(), FName(TEXT("Fire")), false);
+		bOutClimbingControlHandled = true;
+		OutMoveGoal = ObjectiveGoal;
+		OutDiagHint = (ClimbAxis > 0.f) ? TEXT("leiter_hoch_klettern") : TEXT("leiter_runter_klettern");
+		return true;
+	}
+
+	if (!bNeedClimbUp && !bNeedClimbDown)
+	{
+		return false;
+	}
+
+	const UOutpostLadderSubsystem* LadderSys = UOutpostLadderSubsystem::Find(World);
+	if (!LadderSys || LadderSys->GetLadders().IsEmpty())
+	{
+		return false;
+	}
+
+	const FOutpostLadderDef* BestLadder = nullptr;
+	float BestDistSq = TNumericLimits<float>::Max();
+	for (const FOutpostLadderDef& Def : LadderSys->GetLadders())
+	{
+		if (!Def.IsValid()) continue;
+		if (bNeedClimbUp && Def.TopPoint.Z >= ObjectiveGoal.Z - 500.f && Def.BottomPoint.Z <= PlayerLoc.Z + 350.f)
+		{
+			const float D2 = FVector::DistSquared2D(PlayerLoc, Def.BottomPoint);
+			if (D2 < BestDistSq)
+			{
+				BestDistSq = D2;
+				BestLadder = &Def;
+			}
+		}
+		else if (bNeedClimbDown && Def.TopPoint.Z >= PlayerLoc.Z - 350.f && Def.BottomPoint.Z <= ObjectiveGoal.Z + 500.f)
+		{
+			const float D2 = FVector::DistSquared2D(PlayerLoc, Def.TopPoint);
+			if (D2 < BestDistSq)
+			{
+				BestDistSq = D2;
+				BestLadder = &Def;
+			}
+		}
+	}
+	if (!BestLadder)
+	{
+		return false;
+	}
+
+	if (Char->CanMountNearbyLadder() && LadderMountCooldown <= 0.f)
+	{
+		InputDriver.PulseAction(Router->GetCore(), FName(TEXT("Use")));
+		Report.Ammo.InteractPresses++;
+		LadderMountCooldown = 0.8f;
+		OutDiagHint = TEXT("leiter_besteigen");
+	}
+	OutMoveGoal = bNeedClimbUp
+		? (BestLadder->BottomPoint + BestLadder->ClimbOutNormal * 45.f)
+		: BestLadder->TopPoint;
+	return true;
+}
+
 void FOutpostPlaytestBot::UpdateTelemetry(UWorld* World, AOutpostCharacter* Char, const FOutpostReplicatedQuestSummary& Summary, float DeltaSeconds)
 {
 	if (!Char)
@@ -1341,13 +2046,51 @@ void FOutpostPlaytestBot::UpdateTelemetry(UWorld* World, AOutpostCharacter* Char
 		Death.QuestId = ActiveQuestId;
 		Death.ObjectiveId = ActiveObjectiveId;
 		Death.Cause = DiagnoseDeathCause(World, Char);
+		Death.bIntentionalTestDeath = bIntentionalDeathInProgress;
 		Report.Deaths.Add(Death);
 		if (Report.Objectives.IsValidIndex(CurrentObjectiveRecordIndex))
 		{
 			Report.Objectives[CurrentObjectiveRecordIndex].DeathsDuring++;
 		}
-		UE_LOG(LogTemp, Display, TEXT("outpost.PlaytestBot [%.1fs]: Tod bei (%.0f, %.0f, %.0f) — %s"),
-			RunElapsedSeconds, Death.LocationCm.X, Death.LocationCm.Y, Death.LocationCm.Z, *Death.Cause);
+		if (Report.Quests.IsValidIndex(CurrentQuestRecordIndex))
+		{
+			Report.Quests[CurrentQuestRecordIndex].DeathsDuring++;
+		}
+		if (!ActiveQuestId.IsNone())
+		{
+			QuestsWithDeathTested.Add(ActiveQuestId);
+		}
+		if (!ActiveBossFightId.IsEmpty())
+		{
+			BossesWithLossTested.Add(ActiveBossFightId);
+			for (FOutpostBotBossFightRecord& BossRec : Report.BossFights)
+			{
+				if (BossRec.BossId == ActiveBossFightId)
+				{
+					BossRec.Losses++;
+					if (bIntentionalDeathInProgress)
+					{
+						BossRec.bIntentionalLossTested = true;
+					}
+					break;
+				}
+			}
+			// Reset attempt timer so the winning attempt duration measures only the actual winning fight!
+			ActiveBossAttemptSeconds = 0.0;
+			bActiveBossEngagedThisAttempt = false;
+			ActiveBossFightId.Reset();
+		}
+		if (bIntentionalDeathInProgress)
+		{
+			bIntentionalDeathInProgress = false;
+			bRespawningFromIntentionalDeath = true;
+		}
+		UE_LOG(LogTemp, Display, TEXT("outpost.PlaytestBot [%.1fs]: Tod bei (%.0f, %.0f, %.0f) [TestTod=%d] — %s"),
+			RunElapsedSeconds, Death.LocationCm.X, Death.LocationCm.Y, Death.LocationCm.Z, Death.bIntentionalTestDeath ? 1 : 0, *Death.Cause);
+	}
+	else if (!bWasAliveLastTick && bAlive)
+	{
+		bRespawningFromIntentionalDeath = false;
 	}
 	bWasAliveLastTick = bAlive;
 
@@ -2075,18 +2818,34 @@ void FOutpostPlaytestBot::DriveMovementAndDodge(
 
 bool FOutpostPlaytestBot::TryTriggerMidRunSaveReload(UWorld* World, const AOutpostCharacter* Char, const FOutpostReplicatedQuestSummary& Summary)
 {
-	if (!Config.bSaveAndReloadMidRun || bMidRunReloadDone || !World || !Char || !Char->IsAlive())
+	if (!World || !Char || !Char->IsAlive() || Summary.PrimaryQuestId.IsNone())
 	{
 		return false;
 	}
-	if (CompletedObjectivesCount < Config.ReloadAfterCompletedObjectives)
+	const bool bWantPerQuestReload = Config.bTestReloadPerQuest
+		&& !QuestsWithReloadTested.Contains(Summary.PrimaryQuestId)
+		&& !bIntentionalDeathInProgress
+		&& !bRespawningFromIntentionalDeath;
+	const bool bWantSingleMidRunReload = Config.bSaveAndReloadMidRun
+		&& !bMidRunReloadDone
+		&& CompletedObjectivesCount >= Config.ReloadAfterCompletedObjectives;
+
+	if (!bWantPerQuestReload && !bWantSingleMidRunReload)
 	{
 		return false;
 	}
-	// Never reload right inside a moving elevator
-	if (OutpostLiftRules::IsPointInLowerNest(Char->GetActorLocation()))
+	// Never reload right inside a moving elevator or while climbing a ladder
+	if (OutpostLiftRules::IsPointInLowerNest(Char->GetActorLocation()) || Char->IsClimbing())
 	{
 		return false;
+	}
+	if (const UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World))
+	{
+		const FString PKey = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Char);
+		if (DialogSys->IsPlayerInSafeConversation(PKey))
+		{
+			return false;
+		}
 	}
 
 	if (UOutpostInputRouter* Router = UOutpostInputRouter::Get(World))
@@ -2123,17 +2882,37 @@ bool FOutpostPlaytestBot::TryTriggerMidRunSaveReload(UWorld* World, const AOutpo
 	}
 
 	Report.Reloads.Add(Rec);
-	bMidRunReloadDone = true;
+	QuestsWithReloadTested.Add(Summary.PrimaryQuestId);
+	if (Report.Quests.IsValidIndex(CurrentQuestRecordIndex))
+	{
+		Report.Quests[CurrentQuestRecordIndex].ReloadsDuring++;
+		Report.Quests[CurrentQuestRecordIndex].bReloadTested = true;
+	}
+	if (bWantSingleMidRunReload)
+	{
+		bMidRunReloadDone = true;
+	}
+	bMidRunReloadVerified = false;
 	Phase = EBotPhase::WaitingAfterMidRunReload;
 	ReloadGraceTimer = 0.f;
 
-	UE_LOG(LogTemp, Display, TEXT("outpost.PlaytestBot [%.1fs]: Speichern & Neuladen in der Mitte ausgelöst (Quest=%s, Ziel=%s, SaveOk=%d)"),
+	UE_LOG(LogTemp, Display, TEXT("outpost.PlaytestBot [%.1fs]: Speichern & Neuladen ausgelöst (Quest=%s, Ziel=%s, SaveOk=%d)"),
 		RunElapsedSeconds, *Rec.QuestId.ToString(), *Rec.ObjectiveId.ToString(), Rec.bSaveSucceeded ? 1 : 0);
 	return true;
 }
 
 void FOutpostPlaytestBot::Tick(UWorld* World, float DeltaSeconds)
 {
+	if (bPendingQuitAfterScreenshot)
+	{
+		PendingQuitDelaySeconds -= FMath::Max(0.f, DeltaSeconds);
+		if (PendingQuitDelaySeconds <= 0.f)
+		{
+			bPendingQuitAfterScreenshot = false;
+			FGenericPlatformMisc::RequestExit(false);
+		}
+		return;
+	}
 	if (!bRunning || bFinished || !World || DeltaSeconds <= 0.f)
 	{
 		return;
@@ -2148,6 +2927,8 @@ void FOutpostPlaytestBot::Tick(UWorld* World, float DeltaSeconds)
 
 	if (RunElapsedSeconds >= Config.MaxRunDurationSeconds)
 	{
+		Report.StuckQuestId = ActiveQuestId;
+		Report.StuckObjectiveId = ActiveObjectiveId;
 		const FString VerdictStr = FString::Printf(TEXT("hängt bei %s / %s (Zeitlimit %.0f min)"),
 			*ActiveQuestId.ToString(), *ActiveObjectiveId.ToString(), Config.MaxRunDurationSeconds / 60.f);
 		FinishRun(World, false, VerdictStr, TEXT("maximale Laufzeit überschritten"));
@@ -2168,6 +2949,7 @@ void FOutpostPlaytestBot::Tick(UWorld* World, float DeltaSeconds)
 	AOutpostCharacter* Char = ResolveLocalCharacter(World, PC);
 	if (!Char || !Router)
 	{
+		BotPauseOverheadSeconds += ClampedDt;
 		WorldReadyWaitSeconds += ClampedDt;
 		if (WorldReadyWaitSeconds > 45.f)
 		{
@@ -2205,12 +2987,14 @@ void FOutpostPlaytestBot::Tick(UWorld* World, float DeltaSeconds)
 	FOutpostReplicatedQuestSummary Summary;
 	if (!QueryActiveQuestSummary(World, PlayerKey, Summary))
 	{
+		BotPauseOverheadSeconds += ClampedDt;
 		return;
 	}
 
-	// Verify mid-run reload preservation once the newly loaded world has restored quest state
+	// Verify mid-run / per-quest reload preservation once the newly loaded world has restored quest state
 	if (Phase == EBotPhase::WaitingAfterMidRunReload)
 	{
+		BotPauseOverheadSeconds += ClampedDt;
 		ReloadGraceTimer += ClampedDt;
 		if (ReloadGraceTimer < 1.0f)
 		{
@@ -2234,7 +3018,26 @@ void FOutpostPlaytestBot::Tick(UWorld* World, float DeltaSeconds)
 	}
 
 	UpdateTelemetry(World, Char, Summary, ClampedDt);
-	TrackObjectiveTransitions(World, Summary);
+	TrackObjectiveTransitions(World, Char, Summary);
+	UpdateBossFightTracking(World, Char, Summary, ClampedDt);
+
+	// Track honest net duration on active quest & objective (excluding bot pauses / forced test deaths & reloads)
+	const bool bIsBotOverheadTick = bIntentionalDeathInProgress || bRespawningFromIntentionalDeath;
+	if (bIsBotOverheadTick)
+	{
+		BotPauseOverheadSeconds += ClampedDt;
+	}
+	else
+	{
+		if (Report.Quests.IsValidIndex(CurrentQuestRecordIndex))
+		{
+			Report.Quests[CurrentQuestRecordIndex].NetDurationSeconds += ClampedDt;
+		}
+		if (Report.Objectives.IsValidIndex(CurrentObjectiveRecordIndex))
+		{
+			Report.Objectives[CurrentObjectiveRecordIndex].NetDurationSeconds += ClampedDt;
+		}
+	}
 
 	// 1. Victory check: campaign ended cleanly (including H9 closing dialog finished)!
 	if (Summary.bCampaignEnded)
@@ -2268,18 +3071,26 @@ void FOutpostPlaytestBot::Tick(UWorld* World, float DeltaSeconds)
 		return;
 	}
 
-	// 3. Mid-run Save & Reload check (Variant 3)
+	// 3. SafeConversation handling (I6a): listen like a real player and answer H2-14 gesture choices!
+	if (HandleSafeConversation(World, PC, PlayerKey, ClampedDt))
+	{
+		InputDriver.ReleaseAll(Router->GetCore());
+		UpdateStuckTracking(World, Char, Summary, Char->GetActorLocation(), true, TEXT("gespraech_zuhoeren"), ClampedDt);
+		return;
+	}
+
+	// 4. Mid-run / per-quest Save & Reload check
 	if (TryTriggerMidRunSaveReload(World, Char, Summary))
 	{
 		return;
 	}
 
-	// 4. Waiting for closing dialog after final objective (e.g. H9-01..H9-14)
+	// 5. Waiting for closing dialog after final objective (e.g. H9-01..H9-14)
 	if (Summary.PrimaryQuestId.IsNone() || Summary.PrimaryObjectiveId.IsNone())
 	{
 		if (Summary.CompletedQuestCount == 0 && Summary.ActiveDialog.LineId.IsNone())
 		{
-			// Initial quest replication not populated yet
+			BotPauseOverheadSeconds += ClampedDt;
 			return;
 		}
 		Phase = EBotPhase::ListeningClosingDialog;
@@ -2287,6 +3098,8 @@ void FOutpostPlaytestBot::Tick(UWorld* World, float DeltaSeconds)
 		ClosingDialogWaitSeconds += ClampedDt;
 		if (ClosingDialogWaitSeconds > 180.f)
 		{
+			Report.StuckQuestId = FName(TEXT("h9_report"));
+			Report.StuckObjectiveId = FName(TEXT("closing_dialog"));
 			FinishRun(World, false, TEXT("hängt bei Schlussdialog"), TEXT("Schlussdialog hat das Ende nach 180s nicht erreicht"));
 		}
 		return;
@@ -2330,21 +3143,80 @@ void FOutpostPlaytestBot::Tick(UWorld* World, float DeltaSeconds)
 	bool bTargetHasLOS = false;
 	AOutpostEnemy* CombatTarget = SelectCombatTarget(World, Char, ObjDef, bWaveActive, WaveBreachPoint, bTargetHasLOS);
 
+	// Track end-of-skirmish ammo whenever combat finishes outside objective completion too
+	if (CombatTarget && bTargetHasLOS)
+	{
+		bWasInActiveCombat = true;
+	}
+	else if (bWasInActiveCombat && !CombatTarget)
+	{
+		bWasInActiveCombat = false;
+		if (Report.Ammo.ShotsFired > FightStartShotsFired)
+		{
+			RecordCombatEndAmmo(Char, ActiveQuestId, ActiveObjectiveId, TEXT("Gefecht beendet"));
+		}
+	}
+
+	// Full-campaign audit: intentional loss against each boss & 1 intentional death per quest (purely via stopping fire/dodge and walking in — no cheats!)
+	const bool bNeedBossLoss = Config.bTestLoseEachBoss
+		&& !ActiveBossFightId.IsEmpty()
+		&& !BossesWithLossTested.Contains(ActiveBossFightId);
+	const bool bNeedQuestDeath = Config.bTestDeathPerQuest
+		&& !ActiveQuestId.IsNone()
+		&& !QuestsWithDeathTested.Contains(ActiveQuestId)
+		&& CombatTarget != nullptr;
+	if (!bIntentionalDeathInProgress && (bNeedBossLoss || bNeedQuestDeath) && CombatTarget)
+	{
+		bIntentionalDeathInProgress = true;
+		IntentionalDeathTimer = 0.f;
+		UE_LOG(LogTemp, Display, TEXT("outpost.PlaytestBot [%.1fs]: starte kontrollierten Test-Tod (Quest=%s, Boss=%s)"),
+			RunElapsedSeconds, *ActiveQuestId.ToString(), ActiveBossFightId.IsEmpty() ? TEXT("-") : *ActiveBossFightId);
+	}
+	if (bIntentionalDeathInProgress)
+	{
+		IntentionalDeathTimer += ClampedDt;
+		if (!CombatTarget || IntentionalDeathTimer > 35.f)
+		{
+			// Safety timeout so intentional death never hangs if an enemy cannot damage us here
+			bIntentionalDeathInProgress = false;
+			if (!ActiveBossFightId.IsEmpty()) { BossesWithLossTested.Add(ActiveBossFightId); }
+			if (!ActiveQuestId.IsNone()) { QuestsWithDeathTested.Add(ActiveQuestId); }
+		}
+	}
+
 	// Determine navigation goal
 	FVector ObjectiveGoal = Summary.bHasTargetLocation ? Summary.TargetLocation : Char->GetActorLocation();
 	FString DiagHint;
 	bool bHoldPosition = false;
 	bool bExpectStationaryWait = false;
 
-	// Elevator riding (data/geometry-driven: lower nest -> upper target after boss death)
+	// Elevator & Ladder riding (data/geometry-driven: lower nest lift + clocktower ladder)
 	FVector LiftMoveGoal = ObjectiveGoal;
 	bool bHoldInLift = false;
 	const bool bUsingLift = HandleLiftNavigation(World, Char, ObjectiveGoal, LiftMoveGoal, bHoldInLift, DiagHint);
+	FVector LadderMoveGoal = ObjectiveGoal;
+	bool bClimbingControlHandled = false;
+	const bool bUsingLadder = !bUsingLift && HandleLadderNavigation(World, Char, Router, ObjectiveGoal, LadderMoveGoal, bClimbingControlHandled, DiagHint);
+
+	if (bClimbingControlHandled)
+	{
+		UpdateStuckTracking(World, Char, Summary, ObjectiveGoal, false, DiagHint, ClampedDt);
+		return;
+	}
 	if (bUsingLift)
 	{
 		ObjectiveGoal = LiftMoveGoal;
 		bHoldPosition = bHoldInLift;
 		bExpectStationaryWait = bHoldInLift;
+	}
+	else if (bUsingLadder)
+	{
+		ObjectiveGoal = LadderMoveGoal;
+	}
+	else if (bIntentionalDeathInProgress && CombatTarget)
+	{
+		ObjectiveGoal = CombatTarget->GetActorLocation();
+		DiagHint = TEXT("kontrollierter_test_tod");
 	}
 	else if (ObjDef)
 	{
@@ -2436,12 +3308,21 @@ void FOutpostPlaytestBot::Tick(UWorld* World, float DeltaSeconds)
 	const FVector MoveDirWorld = ComputeSteeringDirection(World, Char, ObjectiveGoal);
 	const float DistToGoal = FVector::Dist(Char->GetActorLocation(), ObjectiveGoal);
 
-	// Drive real aim/fire/reload via OutpostInputRouter
-	DriveAimAndCombat(World, Char, Router, Settings, CombatTarget, bTargetHasLOS, MoveDirWorld, ClampedDt);
+	// Drive real aim/fire/reload via OutpostInputRouter (suppressed while running intentional test death / boss loss)
+	if (bIntentionalDeathInProgress)
+	{
+		InputDriver.SetActionHeld(Router->GetCore(), FName(TEXT("Fire")), false);
+		InputDriver.SetActionHeld(Router->GetCore(), FName(TEXT("Aim")), false);
+	}
+	else
+	{
+		DriveAimAndCombat(World, Char, Router, Settings, CombatTarget, bTargetHasLOS, MoveDirWorld, ClampedDt);
+	}
 
-	// Drive real movement/sprint/dodge via OutpostInputRouter
-	const bool bAllowSprint = !bUsingLift && !bTargetHasLOS;
-	DriveMovementAndDodge(World, Char, Router, bTargetHasLOS ? CombatTarget : nullptr, MoveDirWorld, DistToGoal, bHoldPosition, bAllowSprint, ClampedDt);
+	// Drive real movement/sprint/dodge via OutpostInputRouter (walk toward enemy without dodging during intentional test death)
+	const bool bAllowSprint = !bUsingLift && !bUsingLadder && !bTargetHasLOS;
+	AOutpostEnemy* ThreatForMovement = (!bIntentionalDeathInProgress && bTargetHasLOS) ? CombatTarget : nullptr;
+	DriveMovementAndDodge(World, Char, Router, ThreatForMovement, MoveDirWorld, DistToGoal, bHoldPosition, bAllowSprint, ClampedDt);
 
 	// Stuck tracking (> 20s logged with coordinates & objective; auto-abort if permanently jammed)
 	UpdateStuckTracking(World, Char, Summary, ObjectiveGoal, bExpectStationaryWait, DiagHint, ClampedDt);
@@ -2468,6 +3349,8 @@ void FOutpostPlaytestBot::FinishRun(UWorld* World, bool bCompletedCampaign, cons
 	{
 		return;
 	}
+	APlayerController* FinalPC = nullptr;
+	AOutpostCharacter* FinalChar = World ? ResolveLocalCharacter(World, FinalPC) : nullptr;
 	if (World)
 	{
 		if (UOutpostInputRouter* Router = UOutpostInputRouter::Get(World))
@@ -2476,7 +3359,10 @@ void FOutpostPlaytestBot::FinishRun(UWorld* World, bool bCompletedCampaign, cons
 		}
 	}
 
-	CloseCurrentObjectiveRecord(bCompletedCampaign);
+	CloseCurrentObjectiveRecord(FinalChar, bCompletedCampaign);
+	CloseCurrentQuestRecord(bCompletedCampaign);
+	FlushCapturedLogsIntoReport();
+	StopLogCapture();
 
 	bRunning = false;
 	bFinished = true;
@@ -2486,27 +3372,66 @@ void FOutpostPlaytestBot::FinishRun(UWorld* World, bool bCompletedCampaign, cons
 	Report.Verdict = VerdictText;
 	Report.AbortReason = Reason;
 	Report.TotalPlaytimeSeconds = RunElapsedSeconds;
-	Report.bMeetsJam15MinRule = (RunElapsedSeconds >= 900.0);
+	Report.BotPauseOverheadSeconds = BotPauseOverheadSeconds;
+	Report.EvaluateGoals();
 	Report.FinishedAtUtc = FDateTime::UtcNow().ToIso8601();
 
 	const FString OutPath = ResolveDefaultReportPath();
+
+	// Requirement 4: on stuck abort, capture a real screenshot next to the report when rendering is available.
+	bool bRequestedScreenshot = false;
+	const bool bIsStuckAbort = !bCompletedCampaign && (!Report.StuckQuestId.IsNone() || VerdictText.Contains(TEXT("hängt")));
+	if (bIsStuckAbort)
+	{
+		const FString ShotPath = FPaths::ChangeExtension(OutPath, TEXT("png"));
+		const FString ShotDir = FPaths::GetPath(ShotPath);
+		if (!ShotDir.IsEmpty())
+		{
+			IFileManager::Get().MakeDirectory(*ShotDir, true);
+		}
+		if (FApp::CanEverRender())
+		{
+			FScreenshotRequest::RequestScreenshot(ShotPath, true, false);
+			Report.StuckScreenshotPath = ShotPath;
+			bRequestedScreenshot = true;
+		}
+		else
+		{
+			Report.StuckScreenshotPath = TEXT("(headless/-nullrhi: kein Bild verfuegbar)");
+		}
+	}
+
 	FString WrittenJson, WrittenMd;
 	const bool bSaved = Report.WriteToFiles(OutPath, &WrittenJson, &WrittenMd);
 
-	UE_LOG(LogTemp, Display, TEXT("outpost.PlaytestBot: BEENDET — Urteil='%s', Gesamtzeit=%.1fs (%s), Jam15Min=%s, Tode=%d, Hänger=%d, Trefferquote=%.1f%%, Bericht=%s (ok=%d)"),
+	UE_LOG(LogTemp, Display, TEXT("outpost.PlaytestBot: BEENDET — Urteil='%s', Netto=%.1fs (%s), Brutto=%.1fs, Jam15Min=%s, Porter2Min=%s, Brutmutter3Min=%s, Tode=%d, Hänger=%d, Fehler=%d, Warnungen=%d, Trefferquote=%.1f%%, Bericht=%s (ok=%d)"),
 		*Report.Verdict,
+		Report.NetPlaytimeSeconds,
+		*FormatDurationMMSS(Report.NetPlaytimeSeconds),
 		Report.TotalPlaytimeSeconds,
-		*FormatDurationMMSS(Report.TotalPlaytimeSeconds),
 		Report.bMeetsJam15MinRule ? TEXT("JA") : TEXT("NEIN"),
+		Report.bMeetsPorter2MinGoal ? TEXT("JA") : TEXT("NEIN"),
+		Report.bMeetsBroodMother3MinGoal ? TEXT("JA") : TEXT("NEIN"),
 		Report.Deaths.Num(),
 		Report.StuckSpots.Num(),
+		Report.TotalLogErrors,
+		Report.TotalLogWarnings,
 		Report.Ammo.GetMeasuredHitRate() * 100.f,
 		*WrittenJson,
 		bSaved ? 1 : 0);
 
 	if (Config.bQuitOnFinish)
 	{
-		FGenericPlatformMisc::RequestExit(false);
+		if (bRequestedScreenshot)
+		{
+			// Give the renderer a short moment to flush the screenshot to disk before exiting.
+			bPendingQuitAfterScreenshot = true;
+			PendingQuitDelaySeconds = 0.6f;
+		}
+		else
+		{
+			FGenericPlatformMisc::RequestExit(false);
+		}
 	}
 }
 
@@ -2691,7 +3616,7 @@ void UOutpostPlaytestBotSubsystem::HandleWorldPreActorTick(UWorld* World, ELevel
 		Bot->StartRun(PendingCliConfig, World);
 		bHasPendingCliStart = false;
 	}
-	if (Bot && Bot->IsRunning())
+	if (Bot && Bot->NeedsTick())
 	{
 		Bot->Tick(World, DeltaSeconds);
 	}
