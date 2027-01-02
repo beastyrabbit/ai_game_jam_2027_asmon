@@ -32,4 +32,9 @@ Vorschlag am Knochen `head`, Grundhaltung, in cm: `(8,239 / 3,135 / h − 13,11)
 
 Die obige Tabelle bei `Y ≈ 26 cm` ist **überholt**: Der alte `Shoulder_R`-Punkt liegt zu weit außen auf der Schulterplatte. In der neuen C++-Zielhaltung stimmen Höhe und Hände, das Auge liegt dadurch aber weiter 16,5 cm (Sturmgewehr) bis 19,6 cm (Patience) neben dem Visier. Mit einem Punkt in der Schultertasche zwischen Brustplatte und Schulter bei etwa `(6 / 10 / 164)` cm sinkt der Versatz auf 1,2 cm.
 
-**Weiterer Ablauf (`jam/zielhaltung` `bb9062e`, Variante B):** `zielhaltung-referenz.json` enthält jetzt Variante A und **Variante B** (entspannterer Kopf/Schulter mit 19–21° statt 23–25°, seitlich höchstens ~2,5 cm Versatz; Schrotflinte hält die 6-cm-Grenze ein). `Jam: 3D · Sturmgewehr` misst nach den Fingerwinkeln mit **Variante B** an `(12 / 6 / 161)` und `(12 / 6 / 162)` cm die echte A01-Schaftauflage nach und liefert 3 Blender-Ansichten je Langwaffe (vorn, Seite, schräg hinten) an Leitung und Main. Erst danach werden die Werte fest. `Spare 01 Mittel` plant die flache Schultertaschen-Auflage weiter im Bereich `X 12–16, Y 6–10, Z 160–164 cm`.
+**Beschluss von Main (`7a702c77` auf `jam/3d-sturmgewehr`, Variante B):**
+- **Schulterpunkt `(12 / 6 / 162)` cm ist beschlossen** (natürliche Kopfneigung `15,8°–21,2°`, geprüfte 3×3-Blender-Ansichten).
+- **Grenzen für die linke Hand im Code-Thread** (alte Platzhalter-Waffen bleiben unverändert): Sturmgewehr **`6 cm`**, Schrotflinte **`6 cm`**, Patience **`2,5 cm`**.
+- **Vorgaben für neue Modelle:**
+  - `Spare 01 Mittel`: flache rechte Schultertasche `Y 6–12 / Z 156–166 / X ≈ 12–13 cm` (`<= 10°`, `>= 6 × 12 cm` frei), schlankere rechte Helmwange gegen Schaft-Schnitt und Platz zwischen rechtem Schulteraufsatz und Helm.
+  - Neue `Patience`: vor dem Munitionskasten eine echte Greiffläche für den Handschuh mit mindestens **`8 cm`** Weg nach hinten (bei unverändertem `Foregrip_L`).
