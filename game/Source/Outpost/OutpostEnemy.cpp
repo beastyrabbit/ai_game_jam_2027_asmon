@@ -4132,7 +4132,7 @@ void AOutpostEnemy::Tick(float DeltaSeconds)
 			PlayShooterMuzzleEffects();
 		}
 	}
-	if (bUsingRealModel)
+	if (bUsingRealModel || Parts.Num() < AccessoryPart)
 	{
 		return;
 	}
