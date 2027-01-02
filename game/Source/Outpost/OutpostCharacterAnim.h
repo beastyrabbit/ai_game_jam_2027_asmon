@@ -262,10 +262,13 @@ struct FOutpostSolvedCharacterPose
 	FVector HeadPos = FVector::ZeroVector;
 	FQuat HeadDeltaQuat = FQuat::Identity;
 
-	// Left (0) and right (1) leg joints in component space (sole is 15 cm below ankle).
+	// Left (0) and right (1) leg joints in component space (sole is 15 cm below ankle upright, 9.5 cm flat-outward when prone).
 	FVector HipPos[2] = {};
 	FVector KneePos[2] = {};
 	FVector FootPos[2] = {};
+	/** Optional rest-relative component-space delta rotation for foot_l / foot_r (used in Prone for flat outward boots). */
+	FQuat FootDeltaQuat[2] = { FQuat::Identity, FQuat::Identity };
+	bool bHasExplicitFootRotation = false;
 	float FootSoleZ[2] = {};
 	float FootStanceWeight[2] = {};
 	float FootGroundTargetZ[2] = {};
@@ -359,6 +362,11 @@ namespace OutpostCharacterAnimRules
 	inline constexpr float MinLeftArmReserveFraction = 0.04f;
 	inline constexpr float AimEyeToleranceCm = 1.5f;
 	inline constexpr float AimEyeSurfaceLateralToleranceCm = 4.0f;
+	/** Round 6 prone ground-contact allowances: eye & stock may relax up to 4 cm vertically so belly & both elbows rest on floor. */
+	inline constexpr float ProneAimVerticalToleranceCm = 4.0f;
+	inline constexpr float ProneStockVerticalToleranceCm = 4.0f;
+	inline constexpr float ProneElbowRestZCm = 10.0f;
+	inline constexpr float ProneFootSideRadiusCm = 9.5f;
 	inline constexpr float MaxAimForegripSlideRearCm = 10.0f;
 	inline constexpr float RifleMaxAimForegripSlideRearCm = 6.0f;
 	inline constexpr float ShotgunMaxAimForegripSlideRearCm = 6.0f;
