@@ -619,6 +619,8 @@ struct FOutpostReplicatedInteractTarget
 	UPROPERTY() FName QuestId = NAME_None;
 	UPROPERTY() FName ObjectiveId = NAME_None;
 	UPROPERTY() FName PartId = NAME_None;
+	/** 0 = active main quest, 1 = active side quest, 2 = available side quest offer (matches server E priority). */
+	UPROPERTY() uint8 PriorityTier = 0;
 	UPROPERTY() FVector LocationCm = FVector::ZeroVector;
 	UPROPERTY() float RadiusCm = 350.f;
 	UPROPERTY() FString LabelEn;

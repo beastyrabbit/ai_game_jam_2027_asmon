@@ -1846,7 +1846,11 @@ bool OutpostQuestRules::AreReplicatedSummariesEqual(const FOutpostReplicatedQues
 		if (IA.QuestId != IB.QuestId
 			|| IA.ObjectiveId != IB.ObjectiveId
 			|| IA.PartId != IB.PartId
-			|| !IA.LocationCm.Equals(IB.LocationCm, 1.f))
+			|| IA.PriorityTier != IB.PriorityTier
+			|| !IA.LocationCm.Equals(IB.LocationCm, 1.f)
+			|| !FMath::IsNearlyEqual(IA.RadiusCm, IB.RadiusCm, 1.f)
+			|| IA.LabelEn != IB.LabelEn
+			|| IA.LabelDe != IB.LabelDe)
 		{
 			return false;
 		}
@@ -10352,13 +10356,14 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 			}
 		}
 
-		// KO1-6 & NQ1: Replicate ALL currently actionable interact targets across main & available side quests
-		// (main quests first, omitting already-collected H2b parts, Shipping-blocked quests, and suppressed side quests).
+		// KO1-6, NQ1 & Stand8 P2: Replicate ALL currently actionable interact targets across main quests (tier 0),
+		// active side quests (tier 1), and available side-quest offers (tier 2) — strictly matching server E priority.
 		const bool bSideSuppressed = IsSideQuestContextSuppressedForPlayer(Progress.PlayerKey);
 		const bool bRangeActive = IsShootingRangeActiveForPlayer(Progress.PlayerKey);
 		for (int32 Pass = 0; Pass < 2; ++Pass)
 		{
 			const bool bWantMain = (Pass == 0);
+			const uint8 Tier = bWantMain ? 0 : 1;
 			if (!bWantMain && bSideSuppressed)
 			{
 				continue;
@@ -10386,6 +10391,7 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 						FOutpostReplicatedInteractTarget Tgt;
 						Tgt.QuestId = QDef->Id;
 						Tgt.ObjectiveId = ObjDef.Id;
+						Tgt.PriorityTier = Tier;
 						Tgt.LocationCm = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
 						Tgt.RadiusCm = FMath::Max(1.f, ObjDef.RadiusCm);
 						Tgt.LabelEn = ResolvedEn;
@@ -10397,6 +10403,7 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 							FOutpostReplicatedInteractTarget Fb;
 							Fb.QuestId = QDef->Id;
 							Fb.ObjectiveId = ObjDef.Id;
+							Fb.PriorityTier = Tier;
 							Fb.LocationCm = ObjDef.FallbackLocation;
 							Fb.RadiusCm = FMath::Max(1.f, ObjDef.FallbackRadiusCm);
 							Fb.LabelEn = ResolvedEn;
@@ -10419,6 +10426,7 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 								Tgt.QuestId = QDef->Id;
 								Tgt.ObjectiveId = ObjDef.Id;
 								Tgt.PartId = Part.Id;
+								Tgt.PriorityTier = Tier;
 								Tgt.LocationCm = UOutpostQuestData::ResolveLocation(this, Part.MarkerName, Part.Location);
 								Tgt.RadiusCm = FMath::Max(1.f, Part.RadiusCm);
 								Tgt.LabelEn = Part.LabelEn;
@@ -10431,6 +10439,7 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 							FOutpostReplicatedInteractTarget Tgt;
 							Tgt.QuestId = QDef->Id;
 							Tgt.ObjectiveId = ObjDef.Id;
+							Tgt.PriorityTier = Tier;
 							Tgt.LocationCm = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
 							Tgt.RadiusCm = FMath::Max(1.f, ObjDef.RadiusCm);
 							Tgt.LabelEn = ObjDef.LabelEn;
@@ -10450,6 +10459,7 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 							Tgt.QuestId = QDef->Id;
 							Tgt.ObjectiveId = ObjDef.Id;
 							Tgt.PartId = Branch.Id;
+							Tgt.PriorityTier = Tier;
 							Tgt.LocationCm = UOutpostQuestData::ResolveLocation(this, Branch.MarkerName, Branch.Location);
 							Tgt.RadiusCm = FMath::Max(1.f, Branch.RadiusCm);
 							Tgt.LabelEn = Branch.LabelEn;
@@ -10462,6 +10472,7 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 						FOutpostReplicatedInteractTarget Tgt;
 						Tgt.QuestId = QDef->Id;
 						Tgt.ObjectiveId = ObjDef.Id;
+						Tgt.PriorityTier = Tier;
 						Tgt.LocationCm = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
 						Tgt.RadiusCm = FMath::Max(1.f, ObjDef.RadiusCm);
 						Tgt.LabelEn = ObjDef.LabelEn;
@@ -10469,6 +10480,37 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 						Out.ActionableInteractTargets.Add(MoveTemp(Tgt));
 					}
 				}
+			}
+		}
+
+		// Stand8 P2: Replicate available side-quest offers (tier 2) so remote clients see [E] prompts at givers/radios/notice board.
+		if (!bSideSuppressed)
+		{
+			for (const FOutpostQuestDef& QDef : Data->Quests())
+			{
+				if (IsQuestMainCategory(QDef) || !QDef.bHasOffer)
+				{
+					continue;
+				}
+				if (!IsQuestAvailableToAcceptForPlayer(Progress.PlayerKey, QDef.Id))
+				{
+					continue;
+				}
+				const FString OfferEn = !QDef.GiverEn.IsEmpty() ? QDef.GiverEn : QDef.TitleEn;
+				const FString OfferDe = !QDef.GiverDe.IsEmpty() ? QDef.GiverDe : QDef.TitleDe;
+				if (OfferEn.IsEmpty() && OfferDe.IsEmpty())
+				{
+					continue;
+				}
+				FOutpostReplicatedInteractTarget OfferTgt;
+				OfferTgt.QuestId = QDef.Id;
+				OfferTgt.ObjectiveId = FName(TEXT("Offer"));
+				OfferTgt.PriorityTier = 2;
+				OfferTgt.LocationCm = QDef.OfferLocation;
+				OfferTgt.RadiusCm = FMath::Max(1.f, QDef.OfferRadiusCm);
+				OfferTgt.LabelEn = OfferEn;
+				OfferTgt.LabelDe = OfferDe;
+				Out.ActionableInteractTargets.Add(MoveTemp(OfferTgt));
 			}
 		}
 	}

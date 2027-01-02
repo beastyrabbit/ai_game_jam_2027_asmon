@@ -1452,4 +1452,104 @@ bool FOutpostSideQuestRealGameplayReviewTest::RunTest(const FString& Parameters)
 	return !HasAnyErrors();
 }
 
+// ============================================================================
+// Stand 8 Nachbesserung Punkt 2:
+// Mitspieler (Remote-Client ohne lokales Authority-Questsystem) sehen [E]-Hinweise
+// an Nebenquest-Angeboten und folgen derselben Vorrangfolge wie der Server:
+// Hauptquest (0) > laufende Nebenquest (1) > Nebenquest-Angebot (2) > Abstand.
+// ============================================================================
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSideQuestStand8P2RemoteClientOfferAndPriorityTest,
+	"Outpost.SideQuest.Stand8P2_RemoteClientSeesOffersAndPriorityOrder",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostSideQuestStand8P2RemoteClientOfferAndPriorityTest::RunTest(const FString&)
+{
+	FSideQuestTestHarness H;
+	if (!TestTrue(TEXT("Init harness for Stand8 P2"), H.Init(TEXT("Stand8P2RemoteClient"), FVector(4200.f, 2000.f, 0.f))))
+	{
+		return false;
+	}
+	H.UnlockAfterH2();
+
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(H.World);
+	if (!TestNotNull(TEXT("QuestData loaded"), QuestData))
+	{
+		H.Cleanup(this);
+		return false;
+	}
+
+	// Build authoritative replicated summary and strip PlayerKey (exact remote-client wire payload).
+	FOutpostReplicatedQuestSummary RemoteSum;
+	TestTrue(TEXT("GetPlayerSummary succeeds"), H.QuestSys->GetPlayerSummary(H.PlayerKey, RemoteSum));
+	RemoteSum.PlayerKey.Empty();
+
+	FString Prompt;
+	TestTrue(TEXT("Remote client sees [E] offer prompt at Dunmore (N17)"),
+		OutpostHudLayout::FindInteractPromptInRange(H.World, QuestData, FVector(4200.f, 2000.f, 0.f), nullptr, &RemoteSum, false, Prompt));
+	TestTrue(TEXT("Dunmore offer prompt mentions Dunmore"), Prompt.Contains(TEXT("Dunmore")));
+
+	Prompt.Empty();
+	TestTrue(TEXT("Remote client sees [E] offer prompt at Ovid (N4)"),
+		OutpostHudLayout::FindInteractPromptInRange(H.World, QuestData, FVector(2150.f, 950.f, 200.f), nullptr, &RemoteSum, false, Prompt));
+	TestFalse(TEXT("Ovid offer prompt non-empty"), Prompt.IsEmpty());
+
+	// Shipping with missing assets MUST omit blocked side-quest offers from replicated ActionableInteractTargets.
+	H.QuestSys->SetShippingAssetGateOverrideForTests(true);
+	H.QuestSys->SetAssetExistsOverrideForTests([](const FString& P) { return !P.Contains(TEXT("/SideQuests/")); });
+	FOutpostReplicatedQuestSummary ShippingRemoteSum;
+	TestTrue(TEXT("GetPlayerSummary in simulated Shipping"), H.QuestSys->GetPlayerSummary(H.PlayerKey, ShippingRemoteSum));
+	ShippingRemoteSum.PlayerKey.Empty();
+	Prompt.Empty();
+	TestFalse(TEXT("Shipping remote client hides blocked Dunmore offer"),
+		OutpostHudLayout::FindInteractPromptInRange(H.World, QuestData, FVector(4200.f, 2000.f, 0.f), nullptr, &ShippingRemoteSum, false, Prompt));
+	H.QuestSys->SetShippingAssetGateOverrideForTests(TOptional<bool>());
+	H.QuestSys->SetAssetExistsOverrideForTests(TFunction<bool(const FString&)>());
+
+	// Priority order on remote client: Main (0) > Active Side (1) > Side Offer (2), even when Offer is closer!
+	FOutpostReplicatedQuestSummary PrioritySum;
+	FOutpostReplicatedInteractTarget OfferTgt;
+	OfferTgt.QuestId = FName(TEXT("n4_tags"));
+	OfferTgt.ObjectiveId = FName(TEXT("Offer"));
+	OfferTgt.PriorityTier = 2;
+	OfferTgt.LocationCm = FVector(1000.f, 1000.f, 0.f);
+	OfferTgt.RadiusCm = 400.f;
+	OfferTgt.LabelEn = TEXT("OfferPrompt");
+	OfferTgt.LabelDe = TEXT("OfferPrompt");
+
+	FOutpostReplicatedInteractTarget SideTgt;
+	SideTgt.QuestId = FName(TEXT("n2_one_short"));
+	SideTgt.ObjectiveId = FName(TEXT("n2_find_ennis"));
+	SideTgt.PriorityTier = 1;
+	SideTgt.LocationCm = FVector(1080.f, 1000.f, 0.f); // further than Offer
+	SideTgt.RadiusCm = 400.f;
+	SideTgt.LabelEn = TEXT("SidePrompt");
+	SideTgt.LabelDe = TEXT("SidePrompt");
+
+	FOutpostReplicatedInteractTarget MainTgt;
+	MainTgt.QuestId = FName(TEXT("h7_great_wave"));
+	MainTgt.ObjectiveId = FName(TEXT("h7_take_patience"));
+	MainTgt.PriorityTier = 0;
+	MainTgt.LocationCm = FVector(1200.f, 1000.f, 0.f); // furthest of all three
+	MainTgt.RadiusCm = 400.f;
+	MainTgt.LabelEn = TEXT("MainPrompt");
+	MainTgt.LabelDe = TEXT("MainPrompt");
+
+	PrioritySum.ActionableInteractTargets = { OfferTgt, SideTgt, MainTgt };
+	Prompt.Empty();
+	TestTrue(TEXT("Remote client resolves overlapping targets"),
+		OutpostHudLayout::FindInteractPromptInRange(H.World, QuestData, FVector(1000.f, 1000.f, 0.f), nullptr, &PrioritySum, false, Prompt));
+	TestEqual(TEXT("Main quest beats closer active side quest and offer"), Prompt, FString(TEXT("MainPrompt")));
+
+	PrioritySum.ActionableInteractTargets = { OfferTgt, SideTgt };
+	Prompt.Empty();
+	TestTrue(TEXT("Remote client resolves side vs offer"),
+		OutpostHudLayout::FindInteractPromptInRange(H.World, QuestData, FVector(1000.f, 1000.f, 0.f), nullptr, &PrioritySum, false, Prompt));
+	TestEqual(TEXT("Active side quest beats closer side-quest offer"), Prompt, FString(TEXT("SidePrompt")));
+
+	H.Cleanup(this);
+	return !HasAnyErrors();
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

@@ -1288,20 +1288,29 @@ namespace OutpostHudLayout
 			return bFound;
 		}
 
-		// Remote-client path: use authoritative replicated ActionableInteractTargets (KO1-6: hides collected H2b parts, shows all open side objectives).
+		// Remote-client path: use authoritative replicated ActionableInteractTargets (KO1-6 & Stand8 P2:
+		// strictly enforce Main (0) > Active Side (1) > Side Offer (2), breaking ties within a tier by distance).
 		if (OptionalSummary)
 		{
 			if (!OptionalSummary->ActionableInteractTargets.IsEmpty())
 			{
+				uint8 BestTier = 255;
 				for (const FOutpostReplicatedInteractTarget& Tgt : OptionalSummary->ActionableInteractTargets)
 				{
 					const float DistSq = static_cast<float>(FVector::DistSquared(PlayerLocation, Tgt.LocationCm));
 					const float RadiusSq = FMath::Square(FMath::Max(1.f, Tgt.RadiusCm));
-					if (DistSq <= RadiusSq && DistSq < BestDistSq)
+					if (DistSq > RadiusSq)
+					{
+						continue;
+					}
+					const bool bBetterPriority = (Tgt.PriorityTier < BestTier)
+						|| (Tgt.PriorityTier == BestTier && DistSq < BestDistSq);
+					if (bBetterPriority)
 					{
 						const FString Label = (bGerman && !Tgt.LabelDe.IsEmpty()) ? Tgt.LabelDe : Tgt.LabelEn;
 						if (!Label.IsEmpty())
 						{
+							BestTier = Tgt.PriorityTier;
 							BestDistSq = DistSq;
 							OutActionLabel = Label;
 							bFound = true;
