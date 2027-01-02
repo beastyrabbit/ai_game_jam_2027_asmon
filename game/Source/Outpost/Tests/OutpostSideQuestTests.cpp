@@ -7,6 +7,8 @@
 #include "HAL/FileManager.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/Guid.h"
+#include "Misc/OutputDevice.h"
+#include "Misc/OutputDeviceRedirector.h"
 #include "Misc/Paths.h"
 #include "OutpostBoss.h"
 #include "OutpostCharacter.h"
@@ -910,6 +912,145 @@ bool FOutpostSideQuestIsolationCoopQuestbookAndBotTest::RunTest(const FString& P
 		FMath::IsNearlyEqual(Rep.NetPlaytimeSeconds, 940.0, 0.01));
 	TestTrue(TEXT("Main-quest Jam 15-min goal evaluated cleanly without side-quest inflation"), Rep.bMeetsJam15MinRule);
 #endif
+
+	H.Cleanup(this);
+	return !HasAnyErrors();
+}
+
+// ============================================================================
+// 7. No placeholders in Shipping: requiredAssets gate (Shipping hidden vs Dev warning)
+// ============================================================================
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSideQuestShippingAssetGateTest,
+	"Outpost.SideQuest.ShippingAssetGateHidesMissingAndDevWarns",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostSideQuestShippingAssetGateTest::RunTest(const FString& Parameters)
+{
+	struct FWarningCaptureDevice final : public FOutputDevice
+	{
+		TArray<FString> Warnings;
+
+		virtual void Serialize(const TCHAR* V, ELogVerbosity::Type Verbosity, const FName& Category) override
+		{
+			(void)Category;
+			if (Verbosity == ELogVerbosity::Warning && V)
+			{
+				Warnings.Add(FString(V));
+			}
+		}
+	};
+
+	FSideQuestTestHarness H;
+	if (!TestTrue(TEXT("Init harness for Shipping asset gate test"), H.Init(TEXT("ShipGateTester"))))
+	{
+		return false;
+	}
+	H.UnlockAfterH2();
+
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(H.World);
+	if (!TestNotNull(TEXT("QuestData loaded"), QuestData))
+	{
+		H.Cleanup(this);
+		return false;
+	}
+
+	// 1. Every side quest in quests.json must declare non-empty requiredAssets.
+	const FName SideIds[5] = {
+		FName(TEXT("n2_one_short")),
+		FName(TEXT("n4_tags")),
+		FName(TEXT("n16_hold_that_pose")),
+		FName(TEXT("n17_top_of_the_board")),
+		FName(TEXT("n39_known_offenders")),
+	};
+	for (FName Id : SideIds)
+	{
+		const FOutpostQuestDef* Def = QuestData->FindQuest(Id);
+		TestTrue(FString::Printf(TEXT("Side quest '%s' exists and declares requiredAssets"), *Id.ToString()),
+			Def != nullptr && !Def->RequiredAssets.IsEmpty());
+	}
+
+	// 2. Simulate Shipping with ONLY N39's assets present and all SideQuests/* custom meshes missing:
+	//    -> N39 must be offered and playable; N2, N4, N16, N17 must be completely hidden!
+	H.QuestSys->SetShippingAssetGateOverrideForTests(true);
+	H.QuestSys->SetAssetExistsOverrideForTests([](const FString& Path)
+	{
+		return !Path.Contains(TEXT("/SideQuests/"));
+	});
+
+	TArray<FName> AvailShip;
+	H.QuestSys->GetAvailableSideQuestIdsForPlayer(H.PlayerKey, AvailShip);
+	TestTrue(TEXT("Shipping: N39 available when all its requiredAssets exist"), AvailShip.Contains(FName(TEXT("n39_known_offenders"))));
+	TestFalse(TEXT("Shipping: N2 hidden when SK_Npc_Ennis missing"), AvailShip.Contains(FName(TEXT("n2_one_short"))));
+	TestFalse(TEXT("Shipping: N4 hidden when SM_Side_DogTags missing"), AvailShip.Contains(FName(TEXT("n4_tags"))));
+	TestFalse(TEXT("Shipping: N16 hidden when Lyle/Camera/Poster missing"), AvailShip.Contains(FName(TEXT("n16_hold_that_pose"))));
+	TestFalse(TEXT("Shipping: N17 hidden when SM_Side_RangeTarget missing"), AvailShip.Contains(FName(TEXT("n17_top_of_the_board"))));
+
+	// Offer interact, direct accept, and shooting range start must all fail for missing-asset quests in Shipping.
+	TestFalse(TEXT("Shipping: cannot accept N2 directly"),
+		H.QuestSys->AcceptSideQuestForPlayer(H.PlayerKey, FName(TEXT("n2_one_short"))));
+	TestFalse(TEXT("Shipping: offer interact for N16 ignored"),
+		H.QuestSys->NotifyPlayerInteractByKey(H.PlayerKey, FVector(-3600.f, -5600.f, 0.f), FName(TEXT("Interact.Side.N16.Offer"))));
+	TestFalse(TEXT("Shipping: N17 shooting range blocked when target mesh missing"),
+		H.QuestSys->StartShootingRangeForPlayer(H.PlayerKey, FName(TEXT("n17_top_of_the_board")), 0));
+
+	// Zero Questbook entry for hidden quests.
+	TArray<FOutpostQuestBookEntry> ShipBook;
+	H.QuestSys->GetQuestbookEntries(H.PlayerKey, ShipBook);
+	TestFalse(TEXT("Shipping: no N2 entry in Questbook"),
+		ShipBook.ContainsByPredicate([](const FOutpostQuestBookEntry& E) { return E.EntryId == FName(TEXT("n2_one_short")); }));
+	TestFalse(TEXT("Shipping: no N16 entry in Questbook"),
+		ShipBook.ContainsByPredicate([](const FOutpostQuestBookEntry& E) { return E.EntryId == FName(TEXT("n16_hold_that_pose")); }));
+
+	// Also verify sighting-based quest (N39) spawns ZERO ambient elites in Shipping when one of its assets is missing!
+	H.QuestSys->SetAssetExistsOverrideForTests([](const FString&) { return false; });
+	H.Char->SetActorLocation(FVector(-3800.f, -10100.f, 120.f), false, nullptr, ETeleportType::TeleportPhysics);
+	for (int32 t = 0; t < 4; ++t)
+	{
+		H.QuestSys->Tick(0.25f);
+	}
+	bool bAnyN39EliteSpawned = false;
+	for (TActorIterator<AOutpostEnemy> It(H.World); It; ++It)
+	{
+		if (It->GetQuestEnemyTag().ToString().StartsWith(TEXT("Enemy.Side.N39.")))
+		{
+			bAnyN39EliteSpawned = true;
+			break;
+		}
+	}
+	TestFalse(TEXT("Shipping: sighting quest spawns ZERO enemies/NPCs when an asset is missing"), bAnyN39EliteSpawned);
+	TestFalse(TEXT("Shipping: N39 not auto-offered on sighting when an asset is missing"),
+		H.QuestSys->IsQuestActiveForPlayer(H.PlayerKey, FName(TEXT("n39_known_offenders"))));
+
+	// 3. Outside Shipping: same missing assets remain playable AND emit a clear Warning!
+	H.QuestSys->SetShippingAssetGateOverrideForTests(false);
+	H.QuestSys->SetAssetExistsOverrideForTests([](const FString& Path)
+	{
+		return !Path.Contains(TEXT("/SideQuests/"));
+	});
+
+	FWarningCaptureDevice Capture;
+	if (GLog)
+	{
+		GLog->AddOutputDevice(&Capture);
+	}
+	H.Char->SetActorLocation(FVector(1400.f, 1400.f, 200.f), false, nullptr, ETeleportType::TeleportPhysics);
+	const bool bAcceptedInDev = H.QuestSys->AcceptSideQuestForPlayer(H.PlayerKey, FName(TEXT("n16_hold_that_pose")));
+	if (GLog)
+	{
+		GLog->RemoveOutputDevice(&Capture);
+	}
+	TestTrue(TEXT("Non-Shipping: N16 stays playable with placeholder fallback"), bAcceptedInDev);
+	TestTrue(TEXT("Non-Shipping: missing requiredAssets logged a Warning"),
+		Capture.Warnings.ContainsByPredicate([](const FString& W)
+		{
+			return W.Contains(TEXT("n16_hold_that_pose")) && W.Contains(TEXT("SK_Npc_Lyle"));
+		}));
+
+	// Reset test overrides cleanly.
+	H.QuestSys->SetShippingAssetGateOverrideForTests(TOptional<bool>());
+	H.QuestSys->SetAssetExistsOverrideForTests(TFunction<bool(const FString&)>());
 
 	H.Cleanup(this);
 	return !HasAnyErrors();

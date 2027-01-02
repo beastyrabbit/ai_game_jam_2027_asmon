@@ -18,6 +18,7 @@
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "NavigationPath.h"
 #include "NavigationSystem.h"
@@ -833,6 +834,23 @@ bool OutpostQuestRules::ParseQuestFile(const FString& FilePath, FOutpostQuestFil
 			return false;
 		}
 
+		const TArray<TSharedPtr<FJsonValue>>* ReqAssetsArr = nullptr;
+		if ((*QObj)->TryGetArrayField(TEXT("requiredAssets"), ReqAssetsArr) && ReqAssetsArr)
+		{
+			for (const TSharedPtr<FJsonValue>& Val : *ReqAssetsArr)
+			{
+				FString PathStr;
+				if (Val.IsValid() && Val->TryGetString(PathStr))
+				{
+					PathStr.TrimStartAndEndInline();
+					if (!PathStr.IsEmpty())
+					{
+						Quest.RequiredAssets.Add(MoveTemp(PathStr));
+					}
+				}
+			}
+		}
+
 		const TArray<TSharedPtr<FJsonValue>>* ObjArr = nullptr;
 		if (!(*QObj)->TryGetArrayField(TEXT("objectives"), ObjArr) || !ObjArr || ObjArr->IsEmpty())
 		{
@@ -1306,6 +1324,18 @@ bool OutpostQuestRules::ValidateQuestFile(
 		}
 		CheckEffects(Q.OnStart, Q.Id.ToString() + TEXT(".onStart"));
 		CheckEffects(Q.OnComplete, Q.Id.ToString() + TEXT(".onComplete"));
+		const bool bIsSideCategory = !Q.Category.IsEmpty() && !Q.Category.Equals(TEXT("main"), ESearchCase::IgnoreCase);
+		if (bIsSideCategory && Q.RequiredAssets.IsEmpty())
+		{
+			OutErrors.Add(FString::Printf(TEXT("Side quest '%s' must list its required models/characters in 'requiredAssets' (never placeholders in Shipping)"), *Q.Id.ToString()));
+		}
+		for (const FString& AssetPath : Q.RequiredAssets)
+		{
+			if (!AssetPath.StartsWith(TEXT("/Game/")) && !AssetPath.StartsWith(TEXT("Content/")))
+			{
+				OutErrors.Add(FString::Printf(TEXT("Quest '%s' requiredAsset '%s' must start with '/Game/' or 'Content/'"), *Q.Id.ToString(), *AssetPath));
+			}
+		}
 
 		TSet<FName> ObjIds;
 		for (const FOutpostQuestObjectiveDef& Obj : Q.Objectives)
@@ -1437,6 +1467,26 @@ bool OutpostQuestRules::ValidateQuestFile(
 bool OutpostQuestRules::IsValidMapLayer(FName MapLayer)
 {
 	return MapLayer == TEXT("outside") || MapLayer == TEXT("hall") || MapLayer == TEXT("nest");
+}
+
+bool OutpostQuestRules::DoesRequiredAssetExist(const FString& AssetPath)
+{
+	const FString Trimmed = AssetPath.TrimStartAndEnd();
+	if (Trimmed.IsEmpty())
+	{
+		return false;
+	}
+	if (Trimmed.StartsWith(TEXT("/Game/")))
+	{
+		const FString PackageName = FPackageName::ObjectPathToPackageName(Trimmed);
+		return !PackageName.IsEmpty() && FPackageName::DoesPackageExist(PackageName);
+	}
+	if (Trimmed.StartsWith(TEXT("Content/")))
+	{
+		const FString FullPath = FPaths::ProjectContentDir() / Trimmed.RightChop(8);
+		return IFileManager::Get().FileExists(*FullPath);
+	}
+	return false;
 }
 
 bool OutpostQuestRules::IsPointInsideViewCone(
@@ -3550,6 +3600,10 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 			{
 				if (const FOutpostQuestDef* ActiveDef = Data->FindQuest(ActiveId))
 				{
+					if (IsQuestBlockedByMissingAssets(*ActiveDef))
+					{
+						continue;
+					}
 					// Repeatable quests may also be in CompletedQuests from a prior clear while active again.
 					if (ActiveDef->bRepeatable && Progress.CompletedQuests.Contains(ActiveId))
 					{
@@ -3914,6 +3968,10 @@ void UOutpostQuestSubsystem::EvaluateAutoStartQuests(FPlayerProgress& Progress, 
 
 bool UOutpostQuestSubsystem::StartQuestForPlayer(FPlayerProgress& Progress, const FOutpostQuestDef& Def, bool bExecuteEffects)
 {
+	if (IsQuestBlockedByMissingAssets(Def))
+	{
+		return false;
+	}
 	if (Progress.CompletedQuests.Contains(Def.Id))
 	{
 		return false;
@@ -7828,6 +7886,8 @@ void UOutpostQuestSubsystem::GetQuestbookEntries(const FString& PlayerKey, TArra
 		bool bAllCompleted = !Group.MemberQuestIds.IsEmpty();
 		for (FName MemberId : Group.MemberQuestIds)
 		{
+			const FOutpostQuestDef* MemberDef = Data->FindQuest(MemberId);
+			if (!MemberDef || IsQuestBlockedByMissingAssets(*MemberDef)) continue;
 			const bool bIsDone = Progress->CompletedQuests.Contains(MemberId);
 			const bool bIsAct = FindActiveInst(MemberId) != nullptr;
 			bAnyActive |= bIsAct;
@@ -7889,7 +7949,7 @@ void UOutpostQuestSubsystem::GetQuestbookEntries(const FString& PlayerKey, TArra
 
 	auto EmitSingleEntry = [&](const FOutpostQuestDef& Def, const FActiveQuestInstance* Inst)
 	{
-		if (EmittedEntries.Contains(Def.Id))
+		if (EmittedEntries.Contains(Def.Id) || IsQuestBlockedByMissingAssets(Def))
 		{
 			return;
 		}
@@ -8135,7 +8195,7 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 	{
 		for (const FActiveQuestInstance& Inst : Progress.ActiveQuests)
 		{
-			if (const FOutpostQuestDef* QDef = Data->FindQuest(Inst.QuestId))
+			if (const FOutpostQuestDef* QDef = Data->FindQuest(Inst.QuestId); QDef && !IsQuestBlockedByMissingAssets(*QDef))
 			{
 				DistinctActiveEntries.Add(UOutpostQuestData::GetEntryIdForQuest(*QDef));
 			}
@@ -8147,15 +8207,26 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 		return Out;
 	}
 
-	const FActiveQuestInstance* PrimaryPtr = &Progress.ActiveQuests[0];
-	// Side quests NEVER displace an active main quest as PrimaryQuestId.
+	const FActiveQuestInstance* PrimaryPtr = nullptr;
+	// Side quests NEVER displace an active main quest as PrimaryQuestId; Shipping-blocked quests stay hidden.
 	for (const FActiveQuestInstance& Inst : Progress.ActiveQuests)
 	{
-		if (const FOutpostQuestDef* CandDef = Data->FindQuest(Inst.QuestId); CandDef && IsQuestMainCategory(*CandDef))
+		if (const FOutpostQuestDef* CandDef = Data->FindQuest(Inst.QuestId); CandDef && !IsQuestBlockedByMissingAssets(*CandDef))
 		{
-			PrimaryPtr = &Inst;
-			break;
+			if (IsQuestMainCategory(*CandDef))
+			{
+				PrimaryPtr = &Inst;
+				break;
+			}
+			if (!PrimaryPtr)
+			{
+				PrimaryPtr = &Inst;
+			}
 		}
+	}
+	if (!PrimaryPtr)
+	{
+		return Out;
 	}
 	const FActiveQuestInstance& Primary = *PrimaryPtr;
 	const FOutpostQuestDef* Def = Data->FindQuest(Primary.QuestId);
@@ -8436,6 +8507,7 @@ void UOutpostQuestSubsystem::ResetAllProgress()
 	ExecutedWorldEffectKeys.Reset();
 	TriggeredWorldEvents.Reset();
 	AppliedCoreWorldEvents.Reset();
+	WarnedMissingAssetQuests.Reset();
 	if (AOutpostQuestState* State = QuestStateActor.Get())
 	{
 		State->SetWorldTags(WorldTags);
@@ -9126,12 +9198,100 @@ bool UOutpostQuestSubsystem::IsSideQuestContextSuppressedForPlayer(const FString
 	return false;
 }
 
+bool UOutpostQuestSubsystem::IsShippingAssetGateActive() const
+{
+#if UE_BUILD_SHIPPING
+	return true;
+#else
+	return TestShippingAssetGateOverride.IsSet() ? TestShippingAssetGateOverride.GetValue() : false;
+#endif
+}
+
+bool UOutpostQuestSubsystem::AreQuestRequiredAssetsPresent(const FOutpostQuestDef& Def, TArray<FString>* OutMissing) const
+{
+	if (OutMissing)
+	{
+		OutMissing->Reset();
+	}
+	if (Def.RequiredAssets.IsEmpty())
+	{
+		return true;
+	}
+	bool bAllPresent = true;
+	for (const FString& AssetPath : Def.RequiredAssets)
+	{
+		const bool bExists =
+#if !UE_BUILD_SHIPPING
+			TestAssetExistsOverride ? TestAssetExistsOverride(AssetPath) :
+#endif
+			OutpostQuestRules::DoesRequiredAssetExist(AssetPath);
+		if (!bExists)
+		{
+			bAllPresent = false;
+			if (OutMissing)
+			{
+				OutMissing->Add(AssetPath);
+			}
+		}
+	}
+	return bAllPresent;
+}
+
+bool UOutpostQuestSubsystem::IsQuestBlockedByMissingAssets(const FOutpostQuestDef& Def) const
+{
+	if (Def.RequiredAssets.IsEmpty())
+	{
+		return false;
+	}
+	TArray<FString> Missing;
+	if (AreQuestRequiredAssetsPresent(Def, &Missing))
+	{
+		return false;
+	}
+	if (IsShippingAssetGateActive())
+	{
+		return true;
+	}
+	if (!WarnedMissingAssetQuests.Contains(Def.Id))
+	{
+		WarnedMissingAssetQuests.Add(Def.Id);
+		UE_LOG(LogTemp, Warning,
+			TEXT("outpost.Quest: Side quest '%s' is missing %d required asset(s) (%s) — playable outside Shipping with placeholder fallback; hidden in Shipping."),
+			*Def.Id.ToString(), Missing.Num(), *FString::Join(Missing, TEXT(", ")));
+	}
+	return false;
+}
+
+void UOutpostQuestSubsystem::SetShippingAssetGateOverrideForTests(TOptional<bool> bSimulateShipping)
+{
+#if !UE_BUILD_SHIPPING
+	TestShippingAssetGateOverride = bSimulateShipping;
+	WarnedMissingAssetQuests.Reset();
+#else
+	(void)bSimulateShipping;
+#endif
+}
+
+void UOutpostQuestSubsystem::SetAssetExistsOverrideForTests(TFunction<bool(const FString&)> InPredicate)
+{
+#if !UE_BUILD_SHIPPING
+	TestAssetExistsOverride = MoveTemp(InPredicate);
+	WarnedMissingAssetQuests.Reset();
+#else
+	(void)InPredicate;
+#endif
+}
+
 bool UOutpostQuestSubsystem::IsQuestAvailableToAcceptForPlayer(const FString& PlayerKey, FName QuestId) const
 {
 	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
 	const FOutpostQuestDef* Def = (Data && Data->IsLoaded()) ? Data->FindQuest(QuestId) : nullptr;
 	const FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey);
 	if (!Def || !Progress)
+	{
+		return false;
+	}
+	if (IsQuestBlockedByMissingAssets(*Def))
 	{
 		return false;
 	}
@@ -9287,7 +9447,7 @@ void UOutpostQuestSubsystem::TickSideQuestSightingOffers()
 
 	for (const FOutpostQuestDef& Def : Data->Quests())
 	{
-		if (IsQuestMainCategory(Def) || !Def.bAutoOfferOnSighting)
+		if (IsQuestMainCategory(Def) || !Def.bAutoOfferOnSighting || IsQuestBlockedByMissingAssets(Def))
 		{
 			continue;
 		}
@@ -9449,7 +9609,7 @@ bool UOutpostQuestSubsystem::StartShootingRangeForPlayer(const FString& PlayerKe
 	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
 	const FOutpostQuestDef* Def = (Data && Data->IsLoaded()) ? Data->FindQuest(QuestId) : nullptr;
 	FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey);
-	if (!Def || !Progress)
+	if (!Def || !Progress || IsQuestBlockedByMissingAssets(*Def))
 	{
 		return false;
 	}

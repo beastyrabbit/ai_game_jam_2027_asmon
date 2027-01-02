@@ -2571,6 +2571,12 @@
       "titleDe": "One Short",
       "autoStart": false,
       "repeatable": false,
+      "requiredAssets": [
+        "/Game/Characters/Spare/SK_Spare",
+        "/Game/World/Meshes/SM_Service_Handfunk",
+        "/Game/World/Meshes/SM_Quartier_Bettrolle",
+        "/Game/Characters/SideQuests/SK_Npc_Ennis"
+      ],
       "prerequisites": {
         "allOf": [
           "h2_lower_level"
@@ -2719,6 +2725,12 @@
       "titleDe": "Tags",
       "autoStart": false,
       "repeatable": false,
+      "requiredAssets": [
+        "/Game/Characters/Spare/SK_Spare",
+        "/Game/Weapons/Rifle/SK_Rifle",
+        "/Game/World/Meshes/SM_Cult_Schrein",
+        "/Game/World/SideQuests/SM_Side_DogTags"
+      ],
       "prerequisites": {
         "allOf": [
           "h2_lower_level"
@@ -2918,6 +2930,12 @@
       "titleDe": "Hold That Pose",
       "autoStart": false,
       "repeatable": false,
+      "requiredAssets": [
+        "/Game/Characters/SideQuests/SK_Npc_Lyle",
+        "/Game/World/SideQuests/SM_Side_CameraTripod",
+        "/Game/World/SideQuests/SM_Side_RecruitPoster",
+        "/Game/World/Meshes/SM_Bastion_Mauer"
+      ],
       "prerequisites": {
         "allOf": [
           "h2_lower_level"
@@ -3071,6 +3089,11 @@
       "autoStart": false,
       "repeatable": true,
       "firstClearRewardsOnly": true,
+      "requiredAssets": [
+        "/Game/Characters/Spare/SK_Spare",
+        "/Game/World/Meshes/SM_Outlook_Gesuch",
+        "/Game/World/SideQuests/SM_Side_RangeTarget"
+      ],
       "prerequisites": {
         "allOf": [
           "h2_lower_level"
@@ -3239,6 +3262,13 @@
       "firstClearRewardsOnly": true,
       "autoOfferOnSighting": true,
       "sightingRadiusCm": 2800.0,
+      "requiredAssets": [
+        "/Game/World/Meshes/SM_Outlook_Gesuch",
+        "/Game/Enemies/Runner/SK_Runner02",
+        "/Game/Enemies/Spitter/SK_Spitter02",
+        "/Game/Enemies/Shepherd/SK_Shepherd02",
+        "/Game/Enemies/Shooter/SK_Shooter02"
+      ],
       "prerequisites": {
         "allOf": [
           "h2_lower_level"

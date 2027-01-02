@@ -3,10 +3,12 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "GameplayTagContainer.h"
+#include "Misc/Optional.h"
 #include "OutpostDialog.h"
 #include "OutpostSave.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Templates/Function.h"
 #include "OutpostQuest.generated.h"
 
 class AController;
@@ -302,6 +304,8 @@ struct FOutpostQuestDef
 	TArray<FName> AnyOfPrerequisites;
 	TArray<FOutpostQuestEffectDef> OnStart;
 	TArray<FOutpostQuestEffectDef> OnComplete;
+	/** Models and character assets without which this quest would show placeholders (hidden in Shipping if any is missing). */
+	TArray<FString> RequiredAssets;
 	TArray<FOutpostQuestObjectiveDef> Objectives;
 };
 
@@ -705,6 +709,9 @@ namespace OutpostQuestRules
 	/** Returns true when MapLayer matches one of the layers in karte/ebenen.json (outside, hall, nest). */
 	bool IsValidMapLayer(FName MapLayer);
 
+	/** Returns true when a required model/character package (/Game/...) or Content/... file exists on disk. */
+	bool DoesRequiredAssetExist(const FString& AssetPath);
+
 	/** Pure 2D+range cone check for view-constrained kills (e.g. N16 Hold That Pose camera frame). */
 	bool IsPointInsideViewCone(
 		const FVector& Point,
@@ -1058,6 +1065,19 @@ public:
 	/** True while the Great Wave is active, or PlayerKey is inside the Nest or an active Boss encounter. */
 	bool IsSideQuestContextSuppressedForPlayer(const FString& PlayerKey) const;
 
+	/** True when Shipping asset gating is active (always true in UE_BUILD_SHIPPING; overridable in non-Shipping tests). */
+	bool IsShippingAssetGateActive() const;
+	/** Checks whether every model/character listed in Def.RequiredAssets is present; optionally collects missing paths. */
+	bool AreQuestRequiredAssetsPresent(const FOutpostQuestDef& Def, TArray<FString>* OutMissing = nullptr) const;
+	/**
+	 * Returns true when Def must be completely hidden because required models/characters are missing in Shipping.
+	 * Outside Shipping, logs one warning per quest and returns false so development/test runs remain playable.
+	 */
+	bool IsQuestBlockedByMissingAssets(const FOutpostQuestDef& Def) const;
+	/** Non-Shipping test hooks so automation tests can verify both Shipping suppression and Dev warning behavior. */
+	void SetShippingAssetGateOverrideForTests(TOptional<bool> bSimulateShipping);
+	void SetAssetExistsOverrideForTests(TFunction<bool(const FString&)> InPredicate);
+
 	/** Starts a timed shooting-range run (e.g. N17 Top of the Board, difficulties 0..2). Never starts during wave/boss/nest. */
 	bool StartShootingRangeForPlayer(const FString& PlayerKey, FName QuestId, int32 DifficultyIndex = 0);
 	void CancelShootingRangeForPlayer(const FString& PlayerKey, bool bCleanupTargets = true);
@@ -1330,6 +1350,9 @@ private:
 	FOnOutpostCoreWorldEventReset CoreWorldEventResetDelegate;
 	TArray<TWeakObjectPtr<AOutpostEnemy>> ManagedQuestEnemies;
 	TMap<FString, FShootingRangeRuntime> ActiveShootingRanges;
+	TOptional<bool> TestShippingAssetGateOverride;
+	TFunction<bool(const FString&)> TestAssetExistsOverride;
+	mutable TSet<FName> WarnedMissingAssetQuests;
 	FString PrimarySavedPlayerKey;
 	bool bAutoSaveEnabled = true;
 	bool bInitialSaveChecked = false;
