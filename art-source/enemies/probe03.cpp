@@ -28,16 +28,16 @@ static RTCRay ray(V p, V d, float length) {
   r.mask = ~0u;
   return r;
 }
-extern "C" int probe(int count, V *p, V *n, int tris, unsigned *indices,
-                     float *results) {
+extern "C" int probe_at(int vertices, int count, V *p, V *n, int tris,
+                        unsigned *indices, float *results) {
   RTCDevice dev = rtcNewDevice("threads=5");
   RTCScene scene = rtcNewScene(dev);
   RTCGeometry geom = rtcNewGeometry(dev, RTC_GEOMETRY_TYPE_TRIANGLE);
   auto v = rtcSetNewGeometryBuffer(geom, RTC_BUFFER_TYPE_VERTEX, 0,
-                                   RTC_FORMAT_FLOAT3, 12, count);
+                                   RTC_FORMAT_FLOAT3, 12, vertices);
   auto f = rtcSetNewGeometryBuffer(geom, RTC_BUFFER_TYPE_INDEX, 0,
                                    RTC_FORMAT_UINT3, 12, tris);
-  std::memcpy(v, p, count * 12);
+  std::memcpy(v, p, vertices * 12);
   std::memcpy(f, indices, tris * 12);
   rtcCommitGeometry(geom);
   rtcAttachGeometry(scene, geom);
@@ -74,4 +74,10 @@ extern "C" int probe(int count, V *p, V *n, int tris, unsigned *indices,
   rtcReleaseScene(scene);
   rtcReleaseDevice(dev);
   return error;
+}
+
+// The older atlases sample one ray bundle per mesh vertex.
+extern "C" int probe(int count, V *p, V *n, int tris, unsigned *indices,
+                     float *results) {
+  return probe_at(count, count, p, n, tris, indices, results);
 }

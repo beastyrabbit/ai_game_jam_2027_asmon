@@ -1,0 +1,219 @@
+{
+  "mesh": "SM_RunnerHead06.fbx",
+  "units": "cm",
+  "pose": "Static head and neck attachment only",
+  "channels": {
+    "Color": "sRGB base color",
+    "Normal": "linear tangent +Y (OpenGL), invert green on Unreal import",
+    "ARCT": "linear R occlusion, G roughness, B curvature, A thickness. Disable sRGB. Preserve alpha.",
+    "Detail": "linear scalar height"
+  },
+  "unreal": {
+    "basis": "Use imported normals and MikkTSpace, UV0. Green flip only once.",
+    "detail": "Use linear height with a derivative bump, not a normal texture input. Keep scale and strength separate. Preserve the baked base normal.",
+    "thickness": "Mean of five inward rays, normalized at 16 cm. Thicker is brighter.",
+    "status": "Material reference for integration. Tested in Cycles only."
+  },
+  "slots": {
+    "Head06_Carapace": {
+      "images": {
+        "Color": "Head06_Color.png",
+        "Normal": "Head06_Normal.png",
+        "ARCT": "Head06_ARCT.png"
+      },
+      "detail": {
+        "map": "Head06_Mineral.png",
+        "projection": "triplanar in rest space",
+        "cm": 16.9,
+        "blend": 0.4,
+        "distance_cm": 0.068,
+        "strength": 0.57
+      },
+      "values": {
+        "IOR": 1.46,
+        "Metallic": 0.0,
+        "Subsurface Weight": 0.0,
+        "Subsurface Scale": 0.005,
+        "Coat Weight": 0.0,
+        "Coat Roughness": 0.03
+      }
+    },
+    "Head06_Fan": {
+      "images": {
+        "Color": "Head06_Color.png",
+        "Normal": "Head06_Normal.png",
+        "ARCT": "Head06_ARCT.png"
+      },
+      "detail": {
+        "map": "Head06_Mineral.png",
+        "projection": "triplanar in rest space",
+        "cm": 16.9,
+        "blend": 0.4,
+        "distance_cm": 0.018,
+        "strength": 0.57
+      },
+      "values": {
+        "IOR": 1.46,
+        "Metallic": 0.0,
+        "Subsurface Weight": 0.085,
+        "Subsurface Scale": 0.14,
+        "Coat Weight": 0.0,
+        "Coat Roughness": 0.03
+      }
+    },
+    "Head06_Temple": {
+      "images": {
+        "Color": "Head06_Color.png",
+        "Normal": "Head06_Normal.png",
+        "ARCT": "Head06_ARCT.png"
+      },
+      "detail": {
+        "map": "Head06_Hide.png",
+        "projection": "triplanar in rest space",
+        "cm": 13.7,
+        "blend": 0.4,
+        "distance_cm": 0.024,
+        "strength": "saturate(2.8 * roughness - 1)"
+      },
+      "values": {
+        "IOR": 1.39,
+        "Metallic": 0.0,
+        "Subsurface Weight": 0.085,
+        "Subsurface Scale": 0.14,
+        "Coat Weight": 0.0,
+        "Coat Roughness": 0.03
+      }
+    },
+    "Head06_Lens": {
+      "images": {
+        "Color": "Head06_Color.png",
+        "Normal": "Head06_Normal.png",
+        "ARCT": "Head06_ARCT.png"
+      },
+      "detail": null,
+      "values": {
+        "IOR": 1.365,
+        "Metallic": 0.0,
+        "Subsurface Weight": 0.0,
+        "Subsurface Scale": 0.005,
+        "Coat Weight": 0.31,
+        "Coat Roughness": 0.105
+      }
+    },
+    "Head06_Tusk": {
+      "images": {
+        "Color": "Head06_Color.png",
+        "Normal": "Head06_Normal.png",
+        "ARCT": "Head06_ARCT.png"
+      },
+      "detail": {
+        "map": "Head06_Mineral.png",
+        "projection": "triplanar in rest space",
+        "cm": 16.9,
+        "blend": 0.4,
+        "distance_cm": 0.036,
+        "strength": 0.57
+      },
+      "values": {
+        "IOR": 1.46,
+        "Metallic": 0.0,
+        "Subsurface Weight": 0.0,
+        "Subsurface Scale": 0.005,
+        "Coat Weight": 0.0,
+        "Coat Roughness": 0.03
+      }
+    },
+    "Head06_Gum": {
+      "images": {
+        "Color": "Head06_Color.png",
+        "Normal": "Head06_Normal.png",
+        "ARCT": "Head06_ARCT.png"
+      },
+      "detail": {
+        "map": "Head06_Hide.png",
+        "projection": "triplanar in rest space",
+        "cm": 13.7,
+        "blend": 0.4,
+        "distance_cm": 0.021,
+        "strength": 0.57
+      },
+      "values": {
+        "IOR": 1.46,
+        "Metallic": 0.0,
+        "Subsurface Weight": 0.085,
+        "Subsurface Scale": 0.14,
+        "Coat Weight": 0.0,
+        "Coat Roughness": 0.03
+      }
+    },
+    "Head06_Tooth": {
+      "images": {
+        "Color": "Head06_Color.png",
+        "Normal": "Head06_Normal.png",
+        "ARCT": "Head06_ARCT.png"
+      },
+      "detail": {
+        "map": "Head06_Mineral.png",
+        "projection": "triplanar in rest space",
+        "cm": 16.9,
+        "blend": 0.4,
+        "distance_cm": 0.018,
+        "strength": 0.57
+      },
+      "values": {
+        "IOR": 1.46,
+        "Metallic": 0.0,
+        "Subsurface Weight": 0.0,
+        "Subsurface Scale": 0.005,
+        "Coat Weight": 0.0,
+        "Coat Roughness": 0.03
+      }
+    },
+    "Head06_Palate": {
+      "images": {
+        "Color": "Head06_Color.png",
+        "Normal": "Head06_Normal.png",
+        "ARCT": "Head06_ARCT.png"
+      },
+      "detail": {
+        "map": "Head06_Hide.png",
+        "projection": "triplanar in rest space",
+        "cm": 13.7,
+        "blend": 0.4,
+        "distance_cm": 0.027,
+        "strength": 0.57
+      },
+      "values": {
+        "IOR": 1.46,
+        "Metallic": 0.0,
+        "Subsurface Weight": 0.085,
+        "Subsurface Scale": 0.14,
+        "Coat Weight": 0.0,
+        "Coat Roughness": 0.03
+      }
+    },
+    "Head06_Tongue": {
+      "images": {
+        "Color": "Head06_Color.png",
+        "Normal": "Head06_Normal.png",
+        "ARCT": "Head06_ARCT.png"
+      },
+      "detail": {
+        "map": "Head06_Hide.png",
+        "projection": "triplanar in rest space",
+        "cm": 13.7,
+        "blend": 0.4,
+        "distance_cm": 0.032,
+        "strength": 0.57
+      },
+      "values": {
+        "IOR": 1.46,
+        "Metallic": 0.0,
+        "Subsurface Weight": 0.085,
+        "Subsurface Scale": 0.14,
+        "Coat Weight": 0.0,
+        "Coat Roughness": 0.03
+      }
+    }
+  }
+}

@@ -74,3 +74,28 @@ OpenAI Codex (GPT-6.3 Astra) in T3 Code hat die Naturfotos betrachtet, die Relie
 - [ambientCG](https://docs.ambientcg.com/license/) · [Leather037](https://ambientcg.com/a/Leather037), PBRMultiAngle, Höhenkarte für die kleineren Hautfelder und Poren.
 
 Für Auster, Knochen und Horn fand ich in diesen beiden Katalogen keine passenden Reliefdaten. Die Pigmente sind eigene Mischungen. Die Quellenangaben beschreiben die verwendeten Daten, eine bestimmte Aufnahmetechnik ist nicht für jede Quelle belegt.
+
+## Läufer 06 · Kopfstudie
+
+Vor dem Bau hat OpenAI Codex (GPT-6.3 Astra) in T3 Code 24 weitere Fotos von Wikimedia Commons auf den Artikelseiten zu [Warzenschweinen](https://en.wikipedia.org/wiki/Warthog), [Gewöhnlichem Warzenschwein](https://en.wikipedia.org/wiki/Common_warthog), [Wildschwein](https://en.wikipedia.org/wiki/Wild_boar), [Walross](https://en.wikipedia.org/wiki/Walrus), [Hirschkäfer](https://en.wikipedia.org/wiki/Lucanus_cervus), [Nilkrokodil](https://en.wikipedia.org/wiki/Nile_crocodile), [Krokodil](https://en.wikipedia.org/wiki/Crocodile), [Krokodilen](https://en.wikipedia.org/wiki/Crocodilia), [Chamäleon](https://en.wikipedia.org/wiki/Chameleon) und [Flusspferd](https://en.wikipedia.org/wiki/Hippopotamus) angesehen. Nur zur Orientierung. Keine dieser Aufnahmen wurde gespeichert, weitergegeben oder in das Modell übernommen.
+
+Für die Überarbeitung hat Codex den Kopf gegen die Naturaufnahmen und die [Seitenansicht des Brood Commander](https://helldivers.wiki.gg/wiki/Brood_Commander) und die [Front des Charger Behemoth](https://helldivers.wiki.gg/wiki/Charger_Behemoth) aus Helldivers 2 geprüft. Die farbigen Markierungen der Spielgrafiken wurden beim Vergleich der Formen außer Acht gelassen. Keine Spielgrafik wurde übernommen. Die Bildrecherche von 04 und die Fotos von 05 dienten ebenfalls als Vergleich.
+
+Verwendete Anleitungen und Fachtexte, nur als Lektüre, ohne Code oder Grafikübernahme
+
+- [80 Level, Aufbau einer prozeduralen Waldkreatur](https://80.lv/articles/creating-a-procedural-forest-creature-in-houdini-blender) und [Marmoset, Echtzeitfiguren](https://marmoset.co/posts/real-time-character-design-creation-and-presentation-breakdown/)
+- [Marmoset, physikalische Grundlage der Rauheit](https://marmoset.co/posts/basic-theory-of-physically-based-rendering/) und [Augen mit modellierter Iris](https://marmoset.co/posts/how-to-create-realistic-hair-peach-fuzz-and-eyes/)
+- [Kenhub, Anatomie des Zahnfleischs](https://www.kenhub.com/en/library/anatomy/gingiva)
+- [Marmoset, Übertragung zwischen den Netzen](https://marmoset.co/posts/toolbag-baking-tutorial/) und [Epic Games, Höhenänderung](https://dev.epicgames.com/documentation/en-us/unreal-engine/bump-mapping-without-tangent-space-in-unreal-engine) sowie [Detailtexturen](https://dev.epicgames.com/documentation/en-us/unreal-engine/adding-detail-textures-to-unreal-engine-materials)
+
+Entwurf, Skripte, Materialaufbau, Prüfung und Bericht durch OpenAI Codex (GPT-6.3 Astra) in T3 Code. Memex zum Nachschlagen und Festhalten. Context7 für eine erfolglose Dokumentationsabfrage, danach direkter Abruf bei Epic. Python mit Requests, Beautiful Soup, Pillow, NumPy und OpenCV, C++ mit GCC, OpenMP und Embree 4, Blender 5.3.1 mit Cycles und dem bereits genannten CC0-Waldlicht. DejaVu Sans für die Tafeln, T3 mit HTML, CSS und JavaScript für den internen Bildvergleich, Ruff, Git LFS und Gitleaks für die Prüfung. Keine neue Bilderzeugung durch einen Bilddienst. Wiederverwendet wurden die zehn oben für 05 belegten CC0-Eingaben, die eigenen Projektionsfunktionen, das Prüfverfahren aus 03 und das eigene Modell 04 als Vergleich. Der Platanenscan liefert nur kleine Unregelmäßigkeiten innerhalb der Bruchwand.
+
+Zur abschließenden Farbprüfung kamen drei Aufnahmen von [Bernstein und Baumharz](https://en.wikipedia.org/wiki/Amber) hinzu, ebenfalls nur zur Ansicht. Die [Vergleichstabelle](laeufer-06.md) nennt einzelne Fotos direkt.
+
+Nach der internen Sichtprüfung überarbeitete Codex die Form der Sockel, die Verteilung der Netzreihen, die Bruchwand, die Reflexe und die Aufnahme mit Seitenlicht. Grundlage des Kiefertests sind [Skelett und Kopffaktor](../../art-source/beetles/runner.py), [Winkelbegrenzung](../../art-source/beetles/variants.py) und [Drehrichtung](../../art-source/beetles/motion.py) des eigenen Läufers. Zusätzliche lokale Vorprüfung einzelner Dreiecksschnitte in C++, abschließende Prüfung mit dem Blender-Flächenbaum.
+
+### Zwischenstand 06d · Modellwechsel
+
+Ab dem 2. Januar 2027, 04:25 UTC, arbeitete in diesem Thread Claude Opus 5.6 von Anthropic mit Claude Code in T3 Code. Davor war es OpenAI Codex (GPT-6.3 Astra). Claude hat die Geometrie und Farben von Zahnansätzen, Hauerscheide, Schnabelspitze, Kalkkruste, Zahnfleisch und Zunge in head06.py überarbeitet, die Kontakte geprüft und die Übergabe geschrieben. Keine Unteragenten und keine Bilderzeugung. Main hat angekündigt, danach mit Gemini Neon weiterzuarbeiten.
+
+Vor dem Umbau rund 70 Vorschaubilder in der Bing-Bildersuche und einige bei Wikimedia Commons angesehen: Geierschildkröte, Flusspferd, Krokodil, Nashornvogel und Pfeilschwanzkrebs. Nur zur Anschauung. Die Bildschirmfotos der Suchseiten wurden danach gelöscht, nichts davon steckt im Modell. Werkzeuge: agent-browser, Python mit NumPy, OpenCV und Pillow, Blender 5.3.1 mit Cycles, Ruff, Gitleaks. Keine neuen Fremddaten, weiter nur die zehn CC0-Eingaben aus 05.
