@@ -1441,21 +1441,26 @@ bool FOutpostQuestSaveAndFreshReloadEveryStepTest::RunTest(const FString& Parame
 			}
 			else
 			{
-				// Visit any required proximity triggers (e.g. h2_prox_courtyard_fight, h2_prox_porter_door) first.
-				for (const FOutpostProximityTriggerDef& Prox : ObjDef->ProximityTriggers)
+				// Visit any required proximity triggers (e.g. h2_prox_courtyard_fight, h2_prox_porter_door).
+				auto VisitRequiredProximityTriggers = [&]()
 				{
-					if (ObjDef->RequiredProximityTriggers.Contains(Prox.Id))
+					for (const FOutpostProximityTriggerDef& Prox : ObjDef->ProximityTriggers)
 					{
-						const FVector ProxLoc = UOutpostQuestData::ResolveLocation(World, Prox.MarkerName, Prox.Location);
-						MoveTo(ProxLoc);
-						WorldWrapper.TickTestWorld(0.25f);
+						if (ObjDef->RequiredProximityTriggers.Contains(Prox.Id))
+						{
+							const FVector ProxLoc = UOutpostQuestData::ResolveLocation(World, Prox.MarkerName, Prox.Location);
+							MoveTo(ProxLoc);
+							WorldWrapper.TickTestWorld(0.25f);
+						}
 					}
-				}
+				};
+				VisitRequiredProximityTriggers();
 				MoveTo(Loc);
 				// Allow real encounter respawn and boss ceiling-drop transitions (~5s) to finish before killing!
 				for (int32 k = 0; k < 60; ++k)
 				{
 					WorldWrapper.TickTestWorld(0.25f);
+					bool bAnyAliveMatching = false;
 					for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
 					{
 						const FName ETag = It->GetQuestEnemyTag();
@@ -1463,9 +1468,15 @@ bool FOutpostQuestSaveAndFreshReloadEveryStepTest::RunTest(const FString& Parame
 						const bool bMatchesClearTag = !ObjDef->RequiredClearEnemyTag.IsEmpty() && ETag == FName(*ObjDef->RequiredClearEnemyTag);
 						if (It->IsAlive() && (bMatchesObjTag || bMatchesClearTag))
 						{
+							bAnyAliveMatching = true;
 							It->RecordDamageContributor(Player);
 							It->ApplyHit(0, It->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Player);
 						}
+					}
+					// Once enemies are cleared, revisit required proximity triggers that gate on requireZeroLivingTag (e.g. h2_prox_porter_door).
+					if (!bAnyAliveMatching && !ObjDef->RequiredProximityTriggers.IsEmpty())
+					{
+						VisitRequiredProximityTriggers();
 					}
 					FOutpostReplicatedQuestSummary CheckSum;
 					if (!QuestSys->GetPlayerSummary(PlayerKey, CheckSum) || CheckSum.PrimaryObjectiveId != ActiveObjId)
