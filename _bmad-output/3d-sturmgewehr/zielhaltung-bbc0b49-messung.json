@@ -1,0 +1,207 @@
+{
+  "assault_rifle_idle_aim_p0_y0": {
+    "case": "assault_rifle_idle_aim_p0_y0",
+    "weapon": "SK_Rifle",
+    "stance": "stand",
+    "shoulder_r_ref_cm": [
+      12.0,
+      6.0,
+      162.0
+    ],
+    "foregrip_slide_cm": -6.0,
+    "head_roll_deg": 22.73,
+    "left_arm_reserve_pct": 4.5,
+    "eye_vs_sight_lat_cm": -0.97,
+    "eye_vs_sight_vert_cm": 1.2,
+    "left_glove_to_magazine_mm": 0.0,
+    "left_glove_to_magazine_after_pump_mm": null,
+    "finger_bbc0b49_cs_check_err_deg": 0.0,
+    "index_03_to_trigger_mm": 0.144,
+    "index_03_to_trigger_mid_mm": 0.707,
+    "index_03_to_trigger_left_mm": 0.413,
+    "index_to_guard_mm": 12.382,
+    "index_to_body_mm": 3.722,
+    "right_hand_to_guard_mm": 3.698,
+    "right_hand_to_body_mm": 0.175,
+    "min_right_bone_to_body_mm": 0.175,
+    "min_right_bone_name": "hand_r",
+    "finger_intersections": [],
+    "buttpad_penetration_chest": {
+      "n_pts": 740,
+      "n_inside": 131,
+      "max_penetration_mm": 5.91,
+      "min_outside_gap_mm": 0.02
+    },
+    "buttpad_penetration_torso": {
+      "n_pts": 740,
+      "n_inside": 0,
+      "max_penetration_mm": 0.0,
+      "min_outside_gap_mm": 13.05
+    },
+    "helmet_to_weapon_min_mm": 0.0
+  },
+  "schrotflinte_idle_aim_p0_y0": {
+    "case": "schrotflinte_idle_aim_p0_y0",
+    "weapon": "SK_Schleuse",
+    "stance": "stand",
+    "shoulder_r_ref_cm": [
+      12.0,
+      6.0,
+      162.0
+    ],
+    "foregrip_slide_cm": -6.0,
+    "head_roll_deg": 15.79,
+    "left_arm_reserve_pct": 4.5,
+    "eye_vs_sight_lat_cm": -2.77,
+    "eye_vs_sight_vert_cm": -1.15,
+    "left_glove_to_magazine_mm": 23.17,
+    "left_glove_to_magazine_after_pump_mm": 4.975,
+    "finger_bbc0b49_cs_check_err_deg": 0.0,
+    "index_03_to_trigger_mm": 0.146,
+    "index_03_to_trigger_mid_mm": 0.897,
+    "index_03_to_trigger_left_mm": 0.461,
+    "index_to_guard_mm": 12.288,
+    "index_to_body_mm": 0.572,
+    "right_hand_to_guard_mm": 3.699,
+    "right_hand_to_body_mm": 0.175,
+    "min_right_bone_to_body_mm": 0.175,
+    "min_right_bone_name": "hand_r",
+    "finger_intersections": [],
+    "buttpad_penetration_chest": {
+      "n_pts": 548,
+      "n_inside": 4,
+      "max_penetration_mm": 1.71,
+      "min_outside_gap_mm": 0.08
+    },
+    "buttpad_penetration_torso": {
+      "n_pts": 548,
+      "n_inside": 0,
+      "max_penetration_mm": 0.0,
+      "min_outside_gap_mm": 19.24
+    },
+    "helmet_to_weapon_min_mm": 0.0
+  },
+  "patience_idle_aim_p0_y0": {
+    "case": "patience_idle_aim_p0_y0",
+    "weapon": "SK_Patience",
+    "stance": "stand",
+    "shoulder_r_ref_cm": [
+      12.0,
+      6.0,
+      162.0
+    ],
+    "foregrip_slide_cm": -2.5,
+    "head_roll_deg": 20.54,
+    "left_arm_reserve_pct": 4.48,
+    "eye_vs_sight_lat_cm": -2.57,
+    "eye_vs_sight_vert_cm": 1.11,
+    "left_glove_to_magazine_mm": 0.0,
+    "left_glove_to_magazine_after_pump_mm": null,
+    "finger_bbc0b49_cs_check_err_deg": 0.0,
+    "index_03_to_trigger_mm": 0.131,
+    "index_03_to_trigger_mid_mm": 2.792,
+    "index_03_to_trigger_left_mm": 1.437,
+    "index_to_guard_mm": 9.422,
+    "index_to_body_mm": 0.678,
+    "right_hand_to_guard_mm": 3.699,
+    "right_hand_to_body_mm": 0.175,
+    "min_right_bone_to_body_mm": 0.175,
+    "min_right_bone_name": "hand_r",
+    "finger_intersections": [],
+    "buttpad_penetration_chest": {
+      "n_pts": 692,
+      "n_inside": 0,
+      "max_penetration_mm": 0.0,
+      "min_outside_gap_mm": 1.1
+    },
+    "buttpad_penetration_torso": {
+      "n_pts": 692,
+      "n_inside": 0,
+      "max_penetration_mm": 0.0,
+      "min_outside_gap_mm": 8.13
+    },
+    "helmet_to_weapon_min_mm": 0.0
+  },
+  "assault_rifle_crouchidle_aim_p0_y0": {
+    "case": "assault_rifle_crouchidle_aim_p0_y0",
+    "weapon": "SK_Rifle",
+    "stance": "crouch",
+    "shoulder_r_ref_cm": [
+      12.0,
+      6.0,
+      162.0
+    ],
+    "foregrip_slide_cm": -6.0,
+    "head_roll_deg": 25.0,
+    "left_arm_reserve_pct": 4.5,
+    "eye_vs_sight_lat_cm": -0.79,
+    "eye_vs_sight_vert_cm": 1.15,
+    "left_glove_to_magazine_mm": 0.0,
+    "left_glove_to_magazine_after_pump_mm": null,
+    "finger_bbc0b49_cs_check_err_deg": 0.0,
+    "index_03_to_trigger_mm": 0.144,
+    "index_03_to_trigger_mid_mm": 0.707,
+    "index_03_to_trigger_left_mm": 0.413,
+    "index_to_guard_mm": 12.382,
+    "index_to_body_mm": 3.722,
+    "right_hand_to_guard_mm": 3.698,
+    "right_hand_to_body_mm": 0.175,
+    "min_right_bone_to_body_mm": 0.175,
+    "min_right_bone_name": "hand_r",
+    "finger_intersections": [],
+    "buttpad_penetration_chest": {
+      "n_pts": 740,
+      "n_inside": 141,
+      "max_penetration_mm": 5.43,
+      "min_outside_gap_mm": 0.01
+    },
+    "buttpad_penetration_torso": {
+      "n_pts": 740,
+      "n_inside": 0,
+      "max_penetration_mm": 0.0,
+      "min_outside_gap_mm": 15.22
+    },
+    "helmet_to_weapon_min_mm": 0.0
+  },
+  "assault_rifle_prone_aim_p0_y0": {
+    "case": "assault_rifle_prone_aim_p0_y0",
+    "weapon": "SK_Rifle",
+    "stance": "prone",
+    "shoulder_r_ref_cm": [
+      12.0,
+      6.0,
+      162.0
+    ],
+    "foregrip_slide_cm": -6.0,
+    "head_roll_deg": 25.0,
+    "left_arm_reserve_pct": 4.53,
+    "eye_vs_sight_lat_cm": -0.15,
+    "eye_vs_sight_vert_cm": 1.47,
+    "left_glove_to_magazine_mm": 0.0,
+    "left_glove_to_magazine_after_pump_mm": null,
+    "finger_bbc0b49_cs_check_err_deg": 0.0,
+    "index_03_to_trigger_mm": 0.144,
+    "index_03_to_trigger_mid_mm": 0.707,
+    "index_03_to_trigger_left_mm": 0.413,
+    "index_to_guard_mm": 12.382,
+    "index_to_body_mm": 3.723,
+    "right_hand_to_guard_mm": 3.699,
+    "right_hand_to_body_mm": 0.176,
+    "min_right_bone_to_body_mm": 0.176,
+    "min_right_bone_name": "hand_r",
+    "finger_intersections": [],
+    "buttpad_penetration_chest": {
+      "n_pts": 740,
+      "n_inside": 119,
+      "max_penetration_mm": 7.39,
+      "min_outside_gap_mm": 0.0
+    },
+    "buttpad_penetration_torso": {
+      "n_pts": 740,
+      "n_inside": 0,
+      "max_penetration_mm": 0.0,
+      "min_outside_gap_mm": 11.47
+    },
+    "helmet_to_weapon_min_mm": 0.0
+  }
+}
