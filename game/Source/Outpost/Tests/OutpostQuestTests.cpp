@@ -4034,7 +4034,11 @@ bool FOutpostQuestHW1P1H2LowerLevelTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("breach_3 does NOT bleed across Room 2/3 boundary"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_3"))));
 	TestFalse(TEXT("breach_0 does NOT bleed across Room 2/3 boundary"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_0"))));
 
-	// Room 3 triggers breaches + narrow hall ambush, NOT Courtyard fight.
+	// Room 3 triggers breaches + narrow hall ambush, NOT Courtyard fight (even at closest Room 3 north niche!).
+	Hero->SetActorLocation(FVector(-500.f, -3200.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestEqual(TEXT("Courtyard NOT triggered through wall from Room 3 closest niche"), CountTag(FName(TEXT("Enemy.H2.Courtyard"))), 0);
+
 	Hero->SetActorLocation(FVector(-500.f, -3800.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
 	QuestSys->Tick(0.05f);
 	TestTrue(TEXT("breach_3 fired in Room 3"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_3"))));
@@ -4044,10 +4048,61 @@ bool FOutpostQuestHW1P1H2LowerLevelTest::RunTest(const FString& Parameters)
 	TestTrue(TEXT("breach_1 fired in Room 3 narrow hall"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_1"))));
 	TestEqual(TEXT("Courtyard NOT triggered through wall from Room 3"), CountTag(FName(TEXT("Enemy.H2.Courtyard"))), 0);
 
-	// 3. Enter Room 4 Courtyard -> spawns 13 Courtyard enemies.
-	Hero->SetActorLocation(FVector(1100.f, -1700.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	// HUD counter before Courtyard MUST still show 13 missing Courtyard enemies (12/25, never 12/12).
+	TestTrue(TEXT("Summary before Courtyard"), QuestSys->GetPlayerSummary(Key, Sum));
+	TestEqual(TEXT("HUD ProgressRequired includes Courtyard enemies"), Sum.ProgressRequired, 25);
+	TestEqual(TEXT("HUD ProgressCurrent before Courtyard shows 13 still missing"), Sum.ProgressCurrent, 12);
+
+	// 3. Enter Room 4 along outer perimeter wall (R=2150, NOT ideal center) -> MUST trigger Courtyard fight!
+	Hero->SetActorLocation(FVector(2150.f, 0.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
 	QuestSys->Tick(0.05f);
-	TestEqual(TEXT("Courtyard fight spawned 13 enemies"), CountTag(FName(TEXT("Enemy.H2.Courtyard"))), 13);
+	TestEqual(TEXT("Courtyard fight spawned 13 enemies from outer perimeter walk"), CountTag(FName(TEXT("Enemy.H2.Courtyard"))), 13);
+
+	// HW1 Nachtrag P2: EVERY Gallery enemy (Z > 300) MUST spawn on the solid Gallery ring (R in [1700, 2200]), never in thin air!
+	int32 GalleryEnemyCount = 0;
+	AOutpostEnemy* FallenTestEnemy = nullptr;
+	AOutpostEnemy* StuckTestEnemy = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.H2.Courtyard")))
+		{
+			const FVector Loc = It->GetActorLocation();
+			if (Loc.Z > 300.f)
+			{
+				GalleryEnemyCount++;
+				const float RingRadius = FVector2D(Loc.X, Loc.Y).Size();
+				TestTrue(*FString::Printf(TEXT("Gallery enemy spawns on solid ring [1700..2200] (got R=%.1f)"), RingRadius),
+					RingRadius >= 1700.f && RingRadius <= 2200.f);
+			}
+			else if (!FallenTestEnemy)
+			{
+				FallenTestEnemy = *It;
+			}
+			else if (!StuckTestEnemy)
+			{
+				StuckTestEnemy = *It;
+			}
+		}
+	}
+	TestEqual(TEXT("All 6 Gallery enemies (4 runners + 2 shooters) verified on ring"), GalleryEnemyCount, 6);
+
+	// HW1 Nachtrag P2: Enemy fallen below floor (Z=-600) AND enemy stuck 3x MUST be relocated to a reachable Courtyard spot!
+	if (TestNotNull(TEXT("FallenTestEnemy"), FallenTestEnemy) && TestNotNull(TEXT("StuckTestEnemy"), StuckTestEnemy))
+	{
+		FallenTestEnemy->SetActorLocation(FVector(500.f, 500.f, -600.f), false, nullptr, ETeleportType::TeleportPhysics);
+		StuckTestEnemy->SetActorLocation(FVector(1900.f, 0.f, 650.f), false, nullptr, ETeleportType::TeleportPhysics);
+		StuckTestEnemy->SetStuckResetCountForTest(3);
+		Hero->SetActorLocation(FVector(0.f, 0.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+		// Tick past EncounterRespawnTimer (>= 1.0 s) so RescueUnreachableObjectiveEnemies runs.
+		for (int32 t = 0; t < 6; ++t)
+		{
+			QuestSys->Tick(0.25f);
+		}
+		TestTrue(TEXT("Fallen Courtyard enemy relocated back onto reachable Courtyard ground"),
+			FallenTestEnemy->GetActorLocation().Z >= -50.f && FVector2D(FallenTestEnemy->GetActorLocation().X, FallenTestEnemy->GetActorLocation().Y).Size() <= 2200.f);
+		TestTrue(TEXT("3x-stuck Courtyard enemy relocated to Courtyard and stuck counter reset"),
+			StuckTestEnemy->GetStuckResetCount() == 0 && StuckTestEnemy->GetActorLocation().Z <= 250.f);
+	}
 
 	// Running ahead to Hof zum Porter while Courtyard enemies live MUST NOT complete h2_clear_rooms!
 	Hero->SetActorLocation(FVector(-2200.f, 0.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
@@ -4056,19 +4111,42 @@ bool FOutpostQuestHW1P1H2LowerLevelTest::RunTest(const FString& Parameters)
 	TestEqual(TEXT("Still on h2_clear_rooms when rushing past Courtyard"), Sum.PrimaryObjectiveId, FName(TEXT("h2_clear_rooms")));
 	TestEqual(TEXT("Porter NOT spawned while Courtyard enemies live"), CountTag(FName(TEXT("Enemy.Miniboss.Porter"))), 0);
 
-	// 4. Clear all Courtyard enemies while standing on east side -> Porter STILL waits until Hof zum Porter!
+	// 4. Kill 12 of 13 Courtyard enemies -> HUD MUST show exact 1 enemy remaining (24/25) and Porter MUST stay locked (zero tolerance)!
 	Hero->SetActorLocation(FVector(1100.f, -1700.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	int32 KilledCourtyard = 0;
+	AOutpostEnemy* LastCourtyardEnemy = nullptr;
 	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
 	{
 		if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.H2.Courtyard")))
 		{
-			It->RecordDamageContributor(Hero);
-			It->ApplyHit(0, It->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Hero);
+			if (KilledCourtyard < 12)
+			{
+				It->RecordDamageContributor(Hero);
+				It->ApplyHit(0, It->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Hero);
+				KilledCourtyard++;
+			}
+			else
+			{
+				LastCourtyardEnemy = *It;
+			}
 		}
+	}
+	QuestSys->Tick(0.05f);
+	TestEqual(TEXT("Exactly 1 Courtyard enemy remaining"), CountTag(FName(TEXT("Enemy.H2.Courtyard"))), 1);
+	TestTrue(TEXT("Summary with 1 Courtyard enemy remaining"), QuestSys->GetPlayerSummary(Key, Sum));
+	TestEqual(TEXT("HUD shows 24/25 (exact 1 missing enemy, zero tolerance)"), Sum.ProgressCurrent, 24);
+	TestEqual(TEXT("HUD ProgressRequired stays 25"), Sum.ProgressRequired, 25);
+
+	// Kill the last Courtyard enemy -> now 0 remain (25/25), Porter STILL waits until Hof zum Porter!
+	if (TestNotNull(TEXT("LastCourtyardEnemy"), LastCourtyardEnemy))
+	{
+		LastCourtyardEnemy->RecordDamageContributor(Hero);
+		LastCourtyardEnemy->ApplyHit(0, LastCourtyardEnemy->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Hero);
 	}
 	QuestSys->Tick(0.05f);
 	TestEqual(TEXT("All Courtyard enemies dead"), CountTag(FName(TEXT("Enemy.H2.Courtyard"))), 0);
 	TestTrue(TEXT("Summary after clearing Courtyard on east side"), QuestSys->GetPlayerSummary(Key, Sum));
+	TestEqual(TEXT("HUD shows 25/25 once all Courtyard enemies are dead"), Sum.ProgressCurrent, 25);
 	TestEqual(TEXT("Still waits for passage to The Porter"), Sum.PrimaryObjectiveId, FName(TEXT("h2_clear_rooms")));
 	TestEqual(TEXT("Porter NOT spawned before reaching Hof zum Porter"), CountTag(FName(TEXT("Enemy.Miniboss.Porter"))), 0);
 

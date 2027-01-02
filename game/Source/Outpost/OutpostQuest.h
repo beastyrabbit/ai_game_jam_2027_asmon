@@ -1114,6 +1114,7 @@ private:
 	void GetCurrentActionableObjectiveIndices(const FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, TArray<int32>& OutIndices) const;
 	bool ArePriorObjectivesComplete(const FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, int32 ObjectiveIndex) const;
 	bool IsDefeatEnemiesObjectiveReadyToComplete(const FOutpostQuestObjectiveDef& ObjDef, const FObjectiveProgress& ObjProg) const;
+	void ComputeDefeatEnemiesProgress(const FOutpostQuestObjectiveDef& ObjDef, const FObjectiveProgress* ObjProg, int32& OutCurrent, int32& OutRequired) const;
 	bool IsObjectiveStartDeferredByDialog(const FString& PlayerKey, const FOutpostQuestObjectiveDef& ObjDef) const;
 	void TickDeferredObjectiveStarts();
 	void CompleteObjective(FPlayerProgress& Progress, FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, int32 ObjIndex, bool bExecuteEffects);

@@ -160,6 +160,7 @@ public:
 	EOutpostEnemyBrainState GetBrainState() const { return BrainState; }
 	const AOutpostCharacter* GetClaimedTarget() const { return ClaimedTarget.Get(); }
 	int32 GetStuckResetCount() const { return StuckResetCount; }
+	void SetStuckResetCountForTest(int32 Count) { StuckResetCount = FMath::Max(0, Count); }
 	int32 GetWaveRescueAttempts() const { return WaveRescueAttempts; }
 	FName GetLastKillingWeaponDefId() const { return LastKillingWeaponDefId; }
 	bool HasAttackLineOfSight(const AOutpostCharacter* Target) const;

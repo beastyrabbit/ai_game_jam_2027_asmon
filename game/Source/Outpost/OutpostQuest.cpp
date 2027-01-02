@@ -3655,6 +3655,60 @@ bool UOutpostQuestSubsystem::IsDefeatEnemiesObjectiveReadyToComplete(const FOutp
 	return true;
 }
 
+void UOutpostQuestSubsystem::ComputeDefeatEnemiesProgress(
+	const FOutpostQuestObjectiveDef& ObjDef,
+	const FObjectiveProgress* ObjProg,
+	int32& OutCurrent,
+	int32& OutRequired) const
+{
+	const int32 BaseRequired = FMath::Max(1, ObjDef.RequiredCount);
+	const int32 BaseCount = ObjProg ? ObjProg->Count : 0;
+	if (ObjDef.RequiredClearEnemyTag.IsEmpty())
+	{
+		OutRequired = BaseRequired;
+		OutCurrent = BaseCount;
+		return;
+	}
+
+	int32 RequiredTagTotal = 0;
+	bool bRequiredTagSpawned = false;
+	for (const FOutpostProximityTriggerDef& Prox : ObjDef.ProximityTriggers)
+	{
+		int32 ProxTagSum = 0;
+		for (const FOutpostQuestEffectDef& Eff : Prox.Effects)
+		{
+			if (Eff.Type == EOutpostEffectType::SpawnEnemies
+				&& Eff.EnemyTag.Equals(ObjDef.RequiredClearEnemyTag, ESearchCase::IgnoreCase))
+			{
+				ProxTagSum += FMath::Max(1, Eff.IntValue);
+			}
+		}
+		if (ProxTagSum > 0)
+		{
+			RequiredTagTotal += ProxTagSum;
+			if (ObjProg && ObjProg->FiredProximityTriggers.Contains(Prox.Id))
+			{
+				bRequiredTagSpawned = true;
+			}
+		}
+	}
+
+	const int32 LivingRequired = CountLivingEnemiesWithTag(FName(*ObjDef.RequiredClearEnemyTag));
+	if (LivingRequired > 0)
+	{
+		bRequiredTagSpawned = true;
+	}
+
+	const int32 TotalRequired = BaseRequired + RequiredTagTotal;
+	const int32 MissingBase = FMath::Max(0, BaseRequired - BaseCount);
+	const int32 Remaining = bRequiredTagSpawned
+		? FMath::Max(MissingBase, LivingRequired)
+		: (MissingBase + RequiredTagTotal);
+
+	OutRequired = FMath::Max(TotalRequired, Remaining);
+	OutCurrent = FMath::Clamp(OutRequired - Remaining, 0, OutRequired);
+}
+
 bool UOutpostQuestSubsystem::IsObjectiveStartDeferredByDialog(const FString& PlayerKey, const FOutpostQuestObjectiveDef& ObjDef) const
 {
 	if (ObjDef.DeferStartUntilDialogLineId.IsNone())
@@ -4382,21 +4436,29 @@ FVector UOutpostQuestSubsystem::FindFreeSpawnPoint(const FVector& BaseLoc, float
 
 	const FCollisionShape Capsule = FCollisionShape::MakeCapsule(50.f, 62.f);
 	FCollisionQueryParams OverlapParams(SCENE_QUERY_STAT(OutpostQuestSpawnCheck), false);
+	const bool bHasWorldFloor = World->LineTraceTestByChannel(
+		BaseLoc + FVector(0.f, 0.f, 120.f),
+		BaseLoc - FVector(0.f, 0.f, 220.f),
+		ECC_WorldStatic,
+		OverlapParams);
 
 	FVector BestOpenSpot = BaseLoc;
 	bool bFoundAnyFree = false;
-	const float MaxSpread = FMath::Max(160.f, SpreadRadiusCm);
+	// HW1 Nachtrag P2: honor small spreadRadiusCm (e.g. 110 cm on gallery ring) so enemies never spill off ledges.
+	const float MaxSpread = SpreadRadiusCm > 0.f ? SpreadRadiusCm : 160.f;
 
 	for (int32 Try = 0; Try < 12; ++Try)
 	{
 		const float Angle = (static_cast<float>(SpawnIndex + Try) * 2.39996f); // golden-angle spread
-		const float Radius = (Try == 0 && SpawnIndex == 0) ? 0.f : FMath::Min(MaxSpread, 140.f + (SpawnIndex + Try) * 45.f);
+		const float Radius = (Try == 0 && SpawnIndex == 0)
+			? 0.f
+			: FMath::Min(MaxSpread, FMath::Min(MaxSpread * 0.45f, 140.f) + static_cast<float>(SpawnIndex + Try) * FMath::Min(45.f, MaxSpread * 0.2f));
 		FVector Candidate = BaseLoc + FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, 0.f);
 
 		if (NavSys)
 		{
 			FNavLocation Projected;
-			if (NavSys->ProjectPointToNavigation(Candidate, Projected, FVector(220.f, 220.f, 260.f)))
+			if (NavSys->ProjectPointToNavigation(Candidate, Projected, FVector(FMath::Min(MaxSpread, 220.f), FMath::Min(MaxSpread, 220.f), 260.f)))
 			{
 				Candidate = Projected.Location;
 			}
@@ -4405,6 +4467,11 @@ FVector UOutpostQuestSubsystem::FindFreeSpawnPoint(const FVector& BaseLoc, float
 		if (World->OverlapBlockingTestByChannel(CheckCenter, FQuat::Identity, ECC_WorldStatic, Capsule, OverlapParams))
 		{
 			continue; // Inside cover or wall; skip.
+		}
+		if (bHasWorldFloor
+			&& !World->LineTraceTestByChannel(CheckCenter, Candidate - FVector(0.f, 0.f, 180.f), ECC_WorldStatic, OverlapParams))
+		{
+			continue; // Open air / off ledge (e.g. courtyard gallery inner well); skip.
 		}
 
 		// Prefer a free spot without direct line of sight to any living player (Finding 8).
@@ -6603,6 +6670,9 @@ void UOutpostQuestSubsystem::RescueUnreachableObjectiveEnemies(const FOutpostQue
 		SelfParams.AddIgnoredActor(Enemy);
 
 		const bool bEmbeddedInWorldStatic = World->OverlapBlockingTestByChannel(ProbeCenter, FQuat::Identity, ECC_WorldStatic, EnemyCapsule, SelfParams);
+		// HW1 Nachtrag P2: ALWAYS recover mandatory enemies that fell too low OR got stuck >= 3 times.
+		const bool bFallenTooLow = (EnemyLoc.Z < TargetLoc.Z - 350.f);
+		const bool bRepeatedlyStuck = (Enemy->GetStuckResetCount() >= 3);
 		bool bOffNavOrUnreachable = false;
 		if (NavSys && FMath::Abs(PlayerLoc.Z - EnemyLoc.Z) < 1200.f)
 		{
@@ -6621,21 +6691,22 @@ void UOutpostQuestSubsystem::RescueUnreachableObjectiveEnemies(const FOutpostQue
 			}
 		}
 
-		if (bEmbeddedInWorldStatic || bOffNavOrUnreachable)
+		if (bEmbeddedInWorldStatic || bFallenTooLow || bRepeatedlyStuck || bOffNavOrUnreachable)
 		{
-			const FVector SafeBase = (FVector::DistSquared(EnemyLoc, TargetLoc) <= FMath::Square(FMath::Max(ObjDef.RadiusCm, 2200.f)))
-				? TargetLoc
-				: PlayerLoc;
+			const FVector SafeBase = TargetLoc;
 			FVector SafeSpot = FindFreeSpawnPoint(SafeBase, 420.f, RelocateIdx++);
-			if (World->FindTeleportSpot(Enemy, SafeSpot, Enemy->GetActorRotation()))
+			const bool bHasSpot = World->FindTeleportSpot(Enemy, SafeSpot, Enemy->GetActorRotation());
+			if (!bHasSpot)
 			{
-				Enemy->SetActorLocation(SafeSpot, false, nullptr, ETeleportType::TeleportPhysics);
-				Enemy->SetHomeLocation(SafeSpot);
-				Enemy->ResetStuckTrackingAfterRelocation();
-				UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: relocated unreachable mandatory enemy '%s' (embedded=%d, offNav=%d) to (%.0f,%.0f,%.0f)"),
-					*Enemy->GetQuestEnemyTag().ToString(), bEmbeddedInWorldStatic ? 1 : 0, bOffNavOrUnreachable ? 1 : 0,
-					SafeSpot.X, SafeSpot.Y, SafeSpot.Z);
+				SafeSpot = SafeBase + FVector(0.f, 0.f, 92.f);
 			}
+			Enemy->SetActorLocation(SafeSpot, false, nullptr, ETeleportType::TeleportPhysics);
+			Enemy->SetHomeLocation(SafeSpot);
+			Enemy->ResetStuckTrackingAfterRelocation();
+			UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: relocated unreachable mandatory enemy '%s' (embedded=%d, low=%d, stuck=%d, offNav=%d) to (%.0f,%.0f,%.0f)"),
+				*Enemy->GetQuestEnemyTag().ToString(), bEmbeddedInWorldStatic ? 1 : 0, bFallenTooLow ? 1 : 0,
+				bRepeatedlyStuck ? 1 : 0, bOffNavOrUnreachable ? 1 : 0,
+				SafeSpot.X, SafeSpot.Y, SafeSpot.Z);
 		}
 	}
 }
@@ -7290,8 +7361,19 @@ void UOutpostQuestSubsystem::BuildStepFromObjective(
 	}
 	else
 	{
-		OutStep.ProgressRequired = FMath::Max(1, ObjDef.RequiredCount);
-		OutStep.ProgressCurrent = OutStep.bCompleted ? OutStep.ProgressRequired : (ObjProg ? ObjProg->Count : 0);
+		if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && !ObjDef.RequiredClearEnemyTag.IsEmpty())
+		{
+			ComputeDefeatEnemiesProgress(ObjDef, ObjProg, OutStep.ProgressCurrent, OutStep.ProgressRequired);
+			if (OutStep.bCompleted)
+			{
+				OutStep.ProgressCurrent = OutStep.ProgressRequired;
+			}
+		}
+		else
+		{
+			OutStep.ProgressRequired = FMath::Max(1, ObjDef.RequiredCount);
+			OutStep.ProgressCurrent = OutStep.bCompleted ? OutStep.ProgressRequired : (ObjProg ? ObjProg->Count : 0);
+		}
 		FOutpostQuestTargetInfo T;
 		T.Kind = ObjDef.TargetKind;
 		T.LocationCm = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
@@ -7706,8 +7788,15 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 		}
 		else
 		{
-			Out.ProgressCurrent = ObjProg.Count;
-			Out.ProgressRequired = ObjDef.RequiredCount;
+			if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && !ObjDef.RequiredClearEnemyTag.IsEmpty())
+			{
+				ComputeDefeatEnemiesProgress(ObjDef, &ObjProg, Out.ProgressCurrent, Out.ProgressRequired);
+			}
+			else
+			{
+				Out.ProgressCurrent = ObjProg.Count;
+				Out.ProgressRequired = ObjDef.RequiredCount;
+			}
 			Out.TargetLocation = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
 			Out.bHasTargetLocation = true;
 			Out.PrimaryTargetKind = ObjDef.TargetKind;
