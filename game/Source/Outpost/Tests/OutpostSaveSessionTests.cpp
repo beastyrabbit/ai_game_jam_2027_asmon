@@ -549,13 +549,14 @@ bool FOutpostSaveQuitInMainMenuPreservesSaveAndNewGameSavesTest::RunTest(const F
 
 			SaveFilePath = Save->GetProfileFilePath(EOutpostProfileMode::Offline);
 			BackupFilePath = SaveFilePath + TEXT(".bak");
-			TestTrue(TEXT("Primary save exists on disk"), FFileHelper::LoadFileToArray(ExpectedSaveBytes, *SaveFilePath));
-			TestTrue(TEXT("Backup save exists on disk"), FFileHelper::LoadFileToArray(ExpectedBakBytes, *BackupFilePath));
 		}
 
 		SeedGI->Shutdown();
 		SeedGI->RemoveFromRoot();
 	}
+
+	TestTrue(TEXT("Primary save exists on disk"), FFileHelper::LoadFileToArray(ExpectedSaveBytes, *SaveFilePath));
+	TestTrue(TEXT("Backup save exists on disk"), FFileHelper::LoadFileToArray(ExpectedBakBytes, *BackupFilePath));
 
 	// Phase 2: Launch cold to Main Menu and quit TWICE without pressing Play.
 	// Neither primary .sav nor .bak may be overwritten, and OnBeforeSave MUST NOT broadcast!
