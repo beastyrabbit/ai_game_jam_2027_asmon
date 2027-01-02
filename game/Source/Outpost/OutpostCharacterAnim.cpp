@@ -933,7 +933,13 @@ namespace OutpostCharacterAnimRules
 		OutParams.bHasExplicitData = true;
 		OutParams.bHasStock = false;
 		FString ItemId;
-		Root->TryGetStringField(TEXT("item_id"), ItemId);
+		if (!Root->TryGetStringField(TEXT("item_id"), ItemId) || ItemId.IsEmpty())
+		{
+			if (!Root->TryGetStringField(TEXT("id"), ItemId) || ItemId.IsEmpty())
+			{
+				ItemId = FPaths::GetBaseFilename(JsonFilePath);
+			}
+		}
 
 		auto ReadVec3 = [](const TSharedPtr<FJsonObject>& Obj, const TCHAR* Key, FVector& InOut) -> bool
 		{
