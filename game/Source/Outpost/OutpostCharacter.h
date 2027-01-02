@@ -168,6 +168,9 @@ public:
 	/** Clears continuous fire, active reload and every held gameplay input (bound to UOutpostInputRouter::OnResetGameplayInput). */
 	void ResetHeldInputs();
 
+	/** Returns active story notch mark count for the equipped weapon (e.g. Patience: 7 on handover, 8 after H7 story beat). */
+	int32 GetActiveWeaponStoryMarkCount() const;
+
 	/** Synchronizes cached weapon magazine capacities with the active PlayerState inventory loadout. */
 	void SyncAmmoWithInventory();
 
@@ -253,6 +256,7 @@ private:
 	virtual void Landed(const FHitResult& Hit) override;
 	void BuildBody();
 	void TryBuildRealCharacterAndWeapons();
+	void EnsureRealWeaponModelForSlot(int32 SlotIndex);
 	void UpdateRealCharacterAndWeaponVisuals(bool bOwnEyes, bool bRoll, bool bClimbing);
 	void RefreshCharacterArmorModules(const FString& ArmorSetId);
 	void PlayRealWeaponAnim(int32 SlotIndex, bool bReload);
@@ -345,6 +349,9 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UAnimSequence>> RealWeaponFireAnims;
 	UPROPERTY(Transient) TArray<TObjectPtr<UAnimSequence>> RealWeaponReloadAnims;
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> AmmoFillMaterials;
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> StoryMarksMaterials;
+	TArray<FName> LoadedRealWeaponDefIds;
+	TArray<FName> LoadedAmmoFillParamNames;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> HealthFillMaterial;
 	bool bUsingRealCharacterModel = false;
 	bool bHasModularArmorMeshes = false;

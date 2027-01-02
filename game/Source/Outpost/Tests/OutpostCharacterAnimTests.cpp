@@ -2,9 +2,13 @@
 #include "Engine/EngineTypes.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
+#include "HAL/FileManager.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "OutpostCharacter.h"
 #include "OutpostCharacterAnim.h"
+#include "OutpostData.h"
 #include "OutpostNpc.h"
 #include "Tests/AutomationCommon.h"
 
@@ -506,6 +510,101 @@ bool FOutpostCharacterAnimNpcModulesAndUroTest::RunTest(const FString&)
 		LocalUro.LODToFrameSkipMap.FindRef(1) == 0 && RemoteUro.LODToFrameSkipMap.FindRef(1) >= 1);
 	TestTrue(TEXT("Remote URO skips aggressively on LOD3 (>= 4 frames)"),
 		RemoteUro.LODToFrameSkipMap.FindRef(3) >= 4);
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostDataDrivenWeaponsAndPatienceTest,
+	"Outpost.CharacterAnim.DataDrivenWeaponsAndPatienceSockets",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostDataDrivenWeaponsAndPatienceTest::RunTest(const FString&)
+{
+	using namespace OutpostCharacterAnimRules;
+
+	// 1. Verify A01 Shoulder_R matches art-source/export/spare/modules/sizes.json (ce823c7)
+	const FTransform ShoulderR = GetSpareShoulderRRefCS();
+	TestTrue(TEXT("Shoulder_R matches modules/sizes.json (16, 26, 166)"),
+		ShoulderR.GetLocation().Equals(FVector(16.0f, 26.0f, 166.0f), 0.01f));
+
+	// 2. Verify ParseWeaponExportJson reads Patience.json schema (sockets, muzzle, clip timings, Fill, story_marks [7,8])
+	const FString TempJsonPath = FPaths::ProjectIntermediateDir() / TEXT("WeaponExportTest/Patience.json");
+	IFileManager::Get().MakeDirectory(*FPaths::GetPath(TempJsonPath), true);
+	const FString PatienceExportJson = TEXT(R"JSON({
+		"muzzle_cm": [77.24, 0, 6.84],
+		"ue_reference_sockets": {
+			"Foregrip_L": { "bone": "root", "position_cm": [39.47, -1.3, -2.276], "rotation_xyzw": [-0.27563733, 0.0, 0.0, 0.96126175] },
+			"Stock":      { "bone": "root", "position_cm": [-22.44, -3.38, 3.5],  "rotation_xyzw": [0.0, 0.0, 0.05233602, 0.99862957] },
+			"MagTarget":  { "bone": "root", "position_cm": [19.42, 0.0, -18.14],  "rotation_xyzw": [0.0, 0.0, 0.0, 1.0] },
+			"Eject":      { "bone": "root", "position_cm": [8.0, 7.16, 8.05],     "rotation_xyzw": [0.0, 0.0, 0.0, 1.0] }
+		},
+		"ammo": { "material": "M_Ammo_Patience", "parameter": "Fill", "capacity": 75 },
+		"animation": { "seconds": { "Fire": 0.1, "Reload": 2.9 }, "insert_fraction": 0.72 },
+		"story_marks": [7, 8]
+	})JSON");
+	TestTrue(TEXT("Write Patience.json test fixture"), FFileHelper::SaveStringToFile(PatienceExportJson, *TempJsonPath));
+	FOutpostWeaponPoseParams ParsedPatience;
+	FString Err;
+	const bool bParsed = ParseWeaponExportJson(TempJsonPath, ParsedPatience, &Err);
+	IFileManager::Get().Delete(*TempJsonPath, false, true);
+	TestTrue(FString::Printf(TEXT("ParseWeaponExportJson succeeded (%s)"), *Err), bParsed);
+	TestTrue(TEXT("Parsed Patience muzzle == (77.24, 0, 6.84)"), ParsedPatience.MuzzleLocal.Equals(FVector(77.24f, 0.f, 6.84f), 0.01f));
+	TestTrue(TEXT("Parsed Patience Foregrip_L == (39.47, -1.3, -2.276)"),
+		ParsedPatience.ForegripLocal.GetLocation().Equals(FVector(39.47f, -1.3f, -2.276f), 0.01f));
+	TestTrue(TEXT("Parsed Patience MagTarget == (19.42, 0, -18.14)"),
+		ParsedPatience.MagTargetLocal.GetLocation().Equals(FVector(19.42f, 0.f, -18.14f), 0.01f));
+	TestTrue(TEXT("Parsed Patience Fire == 0.10 s"), FMath::IsNearlyEqual(ParsedPatience.FireClipSeconds, 0.10f, 0.001f));
+	TestTrue(TEXT("Parsed Patience Reload == 2.90 s"), FMath::IsNearlyEqual(ParsedPatience.ReloadClipSeconds, 2.90f, 0.001f));
+	TestTrue(TEXT("Parsed Patience Insert == 72% (2.088 s)"),
+		FMath::IsNearlyEqual(ParsedPatience.ReloadInsertAt, 0.72f, 0.001f)
+		&& FMath::IsNearlyEqual(ParsedPatience.ReloadClipSeconds * ParsedPatience.ReloadInsertAt, 2.088f, 0.002f));
+	TestEqual(TEXT("Parsed Patience ammo param == Fill"), ParsedPatience.AmmoMaterialParam, FName(TEXT("Fill")));
+	TestEqual(TEXT("Parsed Patience story marks start == 7"), ParsedPatience.StoryMarksStart, 7);
+	TestEqual(TEXT("Parsed Patience story marks after H7 == 8"), ParsedPatience.StoryMarksAfterStory, 8);
+
+	// 3. Verify future weapons (e.g. Schleuse shotgun) work purely via FOutpostWeaponDef without any C++ changes!
+	FOutpostWeaponDef SchleuseDef;
+	SchleuseDef.Id = TEXT("schleuse");
+	SchleuseDef.ReloadSeconds = 2.4f;
+	SchleuseDef.ReloadInsertAt = 0.65f;
+	SchleuseDef.Model.MuzzleCm = { 64.5f, 0.f, 5.2f };
+	SchleuseDef.Model.ForegripPosCm = { 33.2f, 0.f, -1.9f };
+	SchleuseDef.Model.MagTargetPosCm = { 14.0f, 0.f, -11.0f };
+	SchleuseDef.Model.FireClipSeconds = 0.16f;
+	SchleuseDef.Model.ReloadClipSeconds = 2.4f;
+	const FOutpostWeaponPoseParams SchleusePose = BuildWeaponPoseParamsFromWeaponDef(SchleuseDef, false);
+	TestTrue(TEXT("Data-only Schleuse muzzle resolved without C++ code"), SchleusePose.MuzzleLocal.Equals(FVector(64.5f, 0.f, 5.2f), 0.01f));
+	TestTrue(TEXT("Data-only Schleuse Foregrip_L resolved without C++ code"), SchleusePose.ForegripLocal.GetLocation().Equals(FVector(33.2f, 0.f, -1.9f), 0.01f));
+
+	// 4. Verify procedural Spare pose keeps BOTH hands < 2.0 cm on Patience (39.47 cm long Foregrip_L) across stances!
+	const FTransform WeaponRLocal = ComputeSocketLocalToBone(GetSpareWeaponRRefCS(), GetSpareRestHandRCS());
+	const FTransform PalmLLocal = ComputeSocketLocalToBone(GetSparePalmLRefCS(), GetSpareRestHandLCS());
+	const EOutpostCharacterLocomotionState TestStates[] = {
+		EOutpostCharacterLocomotionState::Idle,
+		EOutpostCharacterLocomotionState::Walk,
+		EOutpostCharacterLocomotionState::Run,
+		EOutpostCharacterLocomotionState::CrouchWalk,
+		EOutpostCharacterLocomotionState::Prone,
+	};
+	for (EOutpostCharacterLocomotionState St : TestStates)
+	{
+		FOutpostCharacterAnimSnapshot Snap;
+		Snap.WorldTime = 2.5;
+		Snap.State = St;
+		Snap.DetailTier = EOutpostCharacterAnimDetailTier::Full;
+		Snap.bHasWeapon = true;
+		Snap.bUsingSidearm = false;
+		Snap.bAiming = (St == EOutpostCharacterLocomotionState::Idle || St == EOutpostCharacterLocomotionState::Prone);
+		Snap.WeaponPose = ParsedPatience;
+		Snap.ReloadInsertAt = ParsedPatience.ReloadInsertAt;
+
+		const FOutpostSolvedCharacterPose Solved = SolveProceduralPose(Snap, WeaponRLocal, PalmLLocal);
+		TestTrue(FString::Printf(TEXT("Patience stance %d: Right hand < 2.0 cm (%.3f)"), static_cast<int32>(St), Solved.RightHandToGripErrorCm),
+			Solved.RightHandToGripErrorCm < 2.0f);
+		TestTrue(FString::Printf(TEXT("Patience stance %d: Left palm on 39.47 cm Foregrip_L < 2.0 cm (%.3f)"), static_cast<int32>(St), Solved.LeftPalmToForegripErrorCm),
+			Solved.LeftPalmToForegripErrorCm < 2.0f);
+	}
 
 	return true;
 }

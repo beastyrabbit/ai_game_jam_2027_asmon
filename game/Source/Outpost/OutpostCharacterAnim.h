@@ -14,6 +14,7 @@ class UMaterialInterface;
 class USkeletalMesh;
 class USkeletalMeshComponent;
 struct FAnimUpdateRateParameters;
+struct FOutpostWeaponDef;
 
 /** High-level locomotion/action state driving procedural C++ animation and optional authored clip overrides. */
 UENUM()
@@ -100,6 +101,23 @@ struct FOutpostCharacterAppearanceConfig
 	TMap<FName, float> ReservedBodyMorphTargets;
 };
 
+/** Per-weapon socket, muzzle, clip timing and story-mark parameters resolved purely from weapons.json / export JSON. */
+struct FOutpostWeaponPoseParams
+{
+	bool bHasExplicitData = false;
+	FTransform ForegripLocal = FTransform::Identity;
+	FTransform StockLocal = FTransform::Identity;
+	FTransform MagTargetLocal = FTransform::Identity;
+	FVector MuzzleLocal = FVector(59.0f, 0.0f, 4.96f);
+	FVector EjectLocal = FVector::ZeroVector;
+	float FireClipSeconds = 0.133f;
+	float ReloadClipSeconds = 2.0f;
+	float ReloadInsertAt = 0.65f;
+	FName AmmoMaterialParam = FName(TEXT("Fill"));
+	int32 StoryMarksStart = 0;
+	int32 StoryMarksAfterStory = 0;
+};
+
 /** Plain POD snapshot copied from game thread to FOutpostCharacterAnimInstanceProxy for thread-safe evaluation. */
 struct FOutpostCharacterAnimSnapshot
 {
@@ -114,6 +132,8 @@ struct FOutpostCharacterAnimSnapshot
 	bool bReloading = false;
 	float ReloadProgress01 = 0.f;
 	float ReloadInsertAt = 0.55f;
+	/** Per-weapon data-driven sockets & clip timings (populated from FOutpostWeaponDef / export JSON). */
+	FOutpostWeaponPoseParams WeaponPose;
 	float RecoilKick = 0.f;
 	float AimPitchDeg = 0.f;
 	float AimYawDeltaDeg = 0.f;
@@ -212,6 +232,12 @@ namespace OutpostCharacterAnimRules
 	FTransform GetWeaponStockLocal(bool bSidearm);
 	FTransform GetWeaponMagTargetLocal(bool bSidearm);
 	FVector GetWeaponMuzzleLocal(bool bSidearm);
+
+	/** Builds per-weapon pose/socket/timing parameters purely from FOutpostWeaponDef (falls back to Rifle/Pistol defaults if omitted). */
+	FOutpostWeaponPoseParams BuildWeaponPoseParamsFromWeaponDef(const FOutpostWeaponDef& Def, bool bSidearm);
+
+	/** Parses a weapon export JSON (e.g. Rifle.json, Pistol.json, Patience.json, Schleuse.json) directly into FOutpostWeaponPoseParams. */
+	bool ParseWeaponExportJson(const FString& JsonFilePath, FOutpostWeaponPoseParams& OutParams, FString* OutError = nullptr);
 
 	/**
 	 * stand.md step 2: converts a model-space reference socket into bone-local space via SocketRef.GetRelativeTransform(BoneRef).

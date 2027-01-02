@@ -9,14 +9,20 @@
 #include "CollisionQueryParams.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Dom/JsonObject.h"
+#include "Dom/JsonValue.h"
 #include "Engine/EngineTypes.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "Misc/FileHelper.h"
 #include "OutpostCharacter.h"
+#include "OutpostData.h"
 #include "OutpostMovement.h"
 #include "OutpostNpc.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 
 namespace
 {
@@ -113,10 +119,10 @@ namespace OutpostCharacterAnimRules
 
 	FTransform GetSpareShoulderRRefCS()
 	{
-		// Verbatim from origin/jam/modelle:art-source/export/spare/Spare.json ue_reference_sockets.Shoulder_R
+		// Verbatim from origin/jam/modelle@ce823c7:art-source/export/spare/modules/sizes.json ue_reference_sockets.Shoulder_R (clavicle_r, A01)
 		return FTransform(
 			FQuat(0.0f, 0.0f, -0.46174869f, 0.88701081f).GetNormalized(),
-			FVector(14.653f, 24.641f, 151.875f),
+			FVector(16.0f, 26.0f, 166.0f),
 			FVector::OneVector);
 	}
 
@@ -165,6 +171,187 @@ namespace OutpostCharacterAnimRules
 	{
 		// Verbatim from Rifle.json / Pistol.json muzzle_cm
 		return bSidearm ? FVector(21.04f, 0.0f, 5.03f) : FVector(59.0f, 0.0f, 4.96f);
+	}
+
+	FOutpostWeaponPoseParams BuildWeaponPoseParamsFromWeaponDef(const FOutpostWeaponDef& Def, bool bSidearm)
+	{
+		FOutpostWeaponPoseParams Out;
+		Out.bHasExplicitData = true;
+		Out.ForegripLocal = GetWeaponForegripLocal(bSidearm);
+		Out.StockLocal = GetWeaponStockLocal(bSidearm);
+		Out.MagTargetLocal = GetWeaponMagTargetLocal(bSidearm);
+		Out.MuzzleLocal = GetWeaponMuzzleLocal(bSidearm);
+		Out.FireClipSeconds = bSidearm ? 0.233f : 0.133f;
+		Out.ReloadClipSeconds = FMath::Max(0.1f, Def.ReloadSeconds);
+		Out.ReloadInsertAt = FMath::Clamp(Def.ReloadInsertAt, 0.1f, 0.95f);
+
+		const FOutpostWeaponModelDef& M = Def.Model;
+		auto Vec3From = [](const TArray<float>& A, const FVector& Fallback) -> FVector
+		{
+			return A.Num() >= 3 ? FVector(A[0], A[1], A[2]) : Fallback;
+		};
+		auto QuatFrom = [](const TArray<float>& A, const FQuat& Fallback) -> FQuat
+		{
+			return A.Num() >= 4 ? FQuat(A[0], A[1], A[2], A[3]).GetNormalized() : Fallback;
+		};
+
+		if (M.ForegripPosCm.Num() >= 3 || M.ForegripRotXyzw.Num() >= 4)
+		{
+			Out.ForegripLocal = FTransform(
+				QuatFrom(M.ForegripRotXyzw, Out.ForegripLocal.GetRotation()),
+				Vec3From(M.ForegripPosCm, Out.ForegripLocal.GetLocation()),
+				FVector::OneVector);
+		}
+		if (M.StockPosCm.Num() >= 3 || M.StockRotXyzw.Num() >= 4)
+		{
+			Out.StockLocal = FTransform(
+				QuatFrom(M.StockRotXyzw, Out.StockLocal.GetRotation()),
+				Vec3From(M.StockPosCm, Out.StockLocal.GetLocation()),
+				FVector::OneVector);
+		}
+		if (M.MagTargetPosCm.Num() >= 3)
+		{
+			Out.MagTargetLocal = FTransform(FQuat::Identity, Vec3From(M.MagTargetPosCm, Out.MagTargetLocal.GetLocation()), FVector::OneVector);
+		}
+		if (M.MuzzleCm.Num() >= 3)
+		{
+			Out.MuzzleLocal = Vec3From(M.MuzzleCm, Out.MuzzleLocal);
+		}
+		if (M.EjectPosCm.Num() >= 3)
+		{
+			Out.EjectLocal = Vec3From(M.EjectPosCm, FVector::ZeroVector);
+		}
+		if (M.FireClipSeconds > 0.f)
+		{
+			Out.FireClipSeconds = M.FireClipSeconds;
+		}
+		if (M.ReloadClipSeconds > 0.f)
+		{
+			Out.ReloadClipSeconds = M.ReloadClipSeconds;
+		}
+		Out.AmmoMaterialParam = M.AmmoMaterialParam.IsEmpty() ? FName(TEXT("Fill")) : FName(*M.AmmoMaterialParam);
+		Out.StoryMarksStart = M.StoryMarksStart;
+		Out.StoryMarksAfterStory = M.StoryMarksAfterStory;
+		return Out;
+	}
+
+	bool ParseWeaponExportJson(const FString& JsonFilePath, FOutpostWeaponPoseParams& OutParams, FString* OutError)
+	{
+		FString Text;
+		if (!FFileHelper::LoadFileToString(Text, *JsonFilePath))
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Cannot read weapon export JSON '%s'"), *JsonFilePath); }
+			return false;
+		}
+		TSharedPtr<FJsonObject> Root;
+		const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Text);
+		if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid())
+		{
+			if (OutError) { *OutError = FString::Printf(TEXT("Invalid JSON in '%s'"), *JsonFilePath); }
+			return false;
+		}
+
+		OutParams = FOutpostWeaponPoseParams();
+		OutParams.bHasExplicitData = true;
+
+		auto ReadVec3 = [](const TSharedPtr<FJsonObject>& Obj, const TCHAR* Key, FVector& InOut) -> bool
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+			if (Obj.IsValid() && Obj->TryGetArrayField(Key, Arr) && Arr && Arr->Num() >= 3)
+			{
+				InOut = FVector(
+					static_cast<float>((*Arr)[0]->AsNumber()),
+					static_cast<float>((*Arr)[1]->AsNumber()),
+					static_cast<float>((*Arr)[2]->AsNumber()));
+				return true;
+			}
+			return false;
+		};
+		auto ReadQuat = [](const TSharedPtr<FJsonObject>& Obj, const TCHAR* Key, FQuat& InOut) -> bool
+		{
+			const TArray<TSharedPtr<FJsonValue>>* Arr = nullptr;
+			if (Obj.IsValid() && Obj->TryGetArrayField(Key, Arr) && Arr && Arr->Num() >= 4)
+			{
+				InOut = FQuat(
+					static_cast<float>((*Arr)[0]->AsNumber()),
+					static_cast<float>((*Arr)[1]->AsNumber()),
+					static_cast<float>((*Arr)[2]->AsNumber()),
+					static_cast<float>((*Arr)[3]->AsNumber())).GetNormalized();
+				return true;
+			}
+			return false;
+		};
+
+		ReadVec3(Root, TEXT("muzzle_cm"), OutParams.MuzzleLocal);
+
+		const TSharedPtr<FJsonObject>* SocketsObj = nullptr;
+		if (Root->TryGetObjectField(TEXT("ue_reference_sockets"), SocketsObj) && SocketsObj && SocketsObj->IsValid())
+		{
+			auto ReadSocket = [&](const TCHAR* Name, FTransform& InOut)
+			{
+				const TSharedPtr<FJsonObject>* Sock = nullptr;
+				if ((*SocketsObj)->TryGetObjectField(Name, Sock) && Sock && Sock->IsValid())
+				{
+					FVector Pos = InOut.GetLocation();
+					FQuat Rot = InOut.GetRotation();
+					ReadVec3(*Sock, TEXT("position_cm"), Pos);
+					ReadQuat(*Sock, TEXT("rotation_xyzw"), Rot);
+					InOut = FTransform(Rot, Pos, FVector::OneVector);
+				}
+			};
+			ReadSocket(TEXT("Foregrip_L"), OutParams.ForegripLocal);
+			ReadSocket(TEXT("Stock"), OutParams.StockLocal);
+			ReadSocket(TEXT("MagTarget"), OutParams.MagTargetLocal);
+			FTransform MuzzleSock(FQuat::Identity, OutParams.MuzzleLocal);
+			ReadSocket(TEXT("Muzzle"), MuzzleSock);
+			OutParams.MuzzleLocal = MuzzleSock.GetLocation();
+			FTransform EjectSock(FQuat::Identity, OutParams.EjectLocal);
+			ReadSocket(TEXT("Eject"), EjectSock);
+			OutParams.EjectLocal = EjectSock.GetLocation();
+		}
+
+		const TSharedPtr<FJsonObject>* AnimObj = nullptr;
+		if (Root->TryGetObjectField(TEXT("animation"), AnimObj) && AnimObj && AnimObj->IsValid())
+		{
+			double InsertFrac = 0.0;
+			if ((*AnimObj)->TryGetNumberField(TEXT("insert_fraction"), InsertFrac) && InsertFrac > 0.0)
+			{
+				OutParams.ReloadInsertAt = FMath::Clamp(static_cast<float>(InsertFrac), 0.1f, 0.95f);
+			}
+			const TSharedPtr<FJsonObject>* SecsObj = nullptr;
+			if ((*AnimObj)->TryGetObjectField(TEXT("seconds"), SecsObj) && SecsObj && SecsObj->IsValid())
+			{
+				double FireSec = 0.0, ReloadSec = 0.0;
+				if ((*SecsObj)->TryGetNumberField(TEXT("Fire"), FireSec) && FireSec > 0.0)
+				{
+					OutParams.FireClipSeconds = static_cast<float>(FireSec);
+				}
+				if ((*SecsObj)->TryGetNumberField(TEXT("Reload"), ReloadSec) && ReloadSec > 0.0)
+				{
+					OutParams.ReloadClipSeconds = static_cast<float>(ReloadSec);
+				}
+			}
+		}
+
+		const TSharedPtr<FJsonObject>* AmmoObj = nullptr;
+		if (Root->TryGetObjectField(TEXT("ammo"), AmmoObj) && AmmoObj && AmmoObj->IsValid())
+		{
+			FString ParamName;
+			if ((*AmmoObj)->TryGetStringField(TEXT("parameter"), ParamName) && !ParamName.IsEmpty())
+			{
+				OutParams.AmmoMaterialParam = FName(*ParamName);
+			}
+		}
+
+		const TArray<TSharedPtr<FJsonValue>>* MarksArr = nullptr;
+		if (Root->TryGetArrayField(TEXT("story_marks"), MarksArr) && MarksArr && MarksArr->Num() >= 1)
+		{
+			OutParams.StoryMarksStart = static_cast<int32>((*MarksArr)[0]->AsNumber());
+			OutParams.StoryMarksAfterStory = MarksArr->Num() >= 2
+				? static_cast<int32>((*MarksArr)[1]->AsNumber())
+				: OutParams.StoryMarksStart;
+		}
+		return true;
 	}
 
 	FTransform ComputeSocketLocalToBone(const FTransform& SocketRefCS, const FTransform& BoneRefCS)
@@ -496,8 +683,13 @@ namespace OutpostCharacterAnimRules
 		Out.ShoulderPos[1] = ChestCenter + UpperBodyRot.RotateVector(FVector(0.f, ShoulderHalfY, 0.f));
 
 		// 5. Arms & Weapon Placement (exact stand.md left-hand formula: PalmLocal.Inverse() * ForegripInSpare)
-		const FTransform ForegripOnWeapon = GetWeaponForegripLocal(Snap.bUsingSidearm);
-		const FTransform MagTargetOnWeapon = GetWeaponMagTargetLocal(Snap.bUsingSidearm);
+		//    Reads per-weapon Foregrip_L & MagTarget from Snap.WeaponPose when populated from weapons.json / export JSON.
+		const FTransform ForegripOnWeapon = Snap.WeaponPose.bHasExplicitData
+			? Snap.WeaponPose.ForegripLocal
+			: GetWeaponForegripLocal(Snap.bUsingSidearm);
+		const FTransform MagTargetOnWeapon = Snap.WeaponPose.bHasExplicitData
+			? Snap.WeaponPose.MagTargetLocal
+			: GetWeaponMagTargetLocal(Snap.bUsingSidearm);
 		Out.LeftHandForegripWeight = 0.f;
 
 		if (bDowned || bRoll)
@@ -577,8 +769,12 @@ namespace OutpostCharacterAnimRules
 		const FVector AimUp = FRotationMatrix(AimRot).GetScaledAxis(EAxis::Z);
 
 		// Ergonomic weapon grip offset relative to right shoulder so BOTH right hand and left foregrip stay comfortably inside 47.72 cm arm reach!
-		float ForwardDist = Snap.bUsingSidearm ? 34.f : (Snap.bAiming ? 18.5f : 16.5f);
-		float RightOffset = Snap.bUsingSidearm ? -8.f : (Snap.bAiming ? -5.5f : -4.5f);
+		// Pull longer-foregrip heavy weapons (e.g. Patience Foregrip_L at X=39.47 cm) closer to Shoulder_R so the left arm stays strictly within reach.
+		const float LongForegripPullback = (!Snap.bUsingSidearm && Snap.WeaponPose.bHasExplicitData)
+			? FMath::Clamp(static_cast<float>(ForegripOnWeapon.GetLocation().X) - 30.0f, 0.f, 14.f)
+			: 0.f;
+		float ForwardDist = Snap.bUsingSidearm ? 34.f : ((Snap.bAiming ? 18.5f : 16.5f) - LongForegripPullback * 0.92f);
+		float RightOffset = Snap.bUsingSidearm ? -8.f : ((Snap.bAiming ? -5.5f : -4.5f) - LongForegripPullback * 0.15f);
 		float UpOffset = Snap.bUsingSidearm ? -6.f : (Snap.bAiming ? -2.5f : -9.5f);
 
 		if (bRunning && !Snap.bAiming)
@@ -588,8 +784,8 @@ namespace OutpostCharacterAnimRules
 		}
 		else if (bProne)
 		{
-			ForwardDist = Snap.bUsingSidearm ? 30.f : 17.f;
-			RightOffset = -5.f;
+			ForwardDist = Snap.bUsingSidearm ? 30.f : (17.f - LongForegripPullback * 0.92f);
+			RightOffset = -5.f - LongForegripPullback * 0.15f;
 			UpOffset = -3.f;
 		}
 
@@ -1167,10 +1363,11 @@ void UOutpostCharacterAnimInstance::BuildSnapshotFromCharacter(const AOutpostCha
 	OutSnap.bIsNpc = false;
 	OutSnap.bHasWeapon = !Char->IsClimbing();
 	OutSnap.bUsingSidearm = (Char->GetWeaponIndex() == 1);
+	OutSnap.WeaponPose = OutpostCharacterAnimRules::BuildWeaponPoseParamsFromWeaponDef(Char->Weapon(), OutSnap.bUsingSidearm);
 	OutSnap.bAiming = Char->IsAiming();
 	OutSnap.bReloading = Char->IsReloadingForAnim();
 	OutSnap.ReloadProgress01 = Char->GetReloadShareForAnim();
-	OutSnap.ReloadInsertAt = Char->Weapon().ReloadInsertAt;
+	OutSnap.ReloadInsertAt = OutSnap.WeaponPose.ReloadInsertAt;
 	OutSnap.RecoilKick = Char->GetVisualRecoilKick();
 	OutSnap.CapsuleHalfHeightCm = Char->GetCapsuleComponent() ? Char->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 92.f;
 

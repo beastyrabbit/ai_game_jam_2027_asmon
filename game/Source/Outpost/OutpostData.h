@@ -6,6 +6,43 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "OutpostData.generated.h"
 
+/** Data-driven 3D weapon model, socket, clip timing and indicator config (weapons.json -> model). */
+USTRUCT()
+struct FOutpostWeaponModelDef
+{
+	GENERATED_BODY()
+
+	/** Optional imported skeletal mesh asset path (e.g. /Game/Weapons/Patience/SK_Patience.SK_Patience); empty/missing keeps placeholder. */
+	UPROPERTY() FString MeshAssetPath;
+	UPROPERTY() FString FireAnimPath;
+	UPROPERTY() FString ReloadAnimPath;
+	/** Optional relative path to exported weapon metadata JSON (e.g. Rifle.json / Patience.json). */
+	UPROPERTY() FString MetadataJsonPath;
+
+	/** Model-local reference sockets in UE cm (+X fwd, +Y right, +Z up) and xyzw quaternions. */
+	UPROPERTY() TArray<float> MuzzleCm;
+	UPROPERTY() TArray<float> ForegripPosCm;
+	UPROPERTY() TArray<float> ForegripRotXyzw;
+	UPROPERTY() TArray<float> StockPosCm;
+	UPROPERTY() TArray<float> StockRotXyzw;
+	UPROPERTY() TArray<float> MagTargetPosCm;
+	UPROPERTY() TArray<float> EjectPosCm;
+
+	/** Authored clip durations (seconds) used to scale PlayRate proportionally with reload/fire bonuses. */
+	UPROPERTY() float FireClipSeconds = 0.f;
+	UPROPERTY() float ReloadClipSeconds = 0.f;
+
+	/** Dynamic material scalar parameter driven by saturate(rounds / capacity) on ammo indicator materials. */
+	UPROPERTY() FString AmmoMaterialParam = TEXT("Fill");
+	/** Story notch marks on stock: e.g. Patience starts at 7 on handover and reaches 8 after H7 wave story beat. */
+	UPROPERTY() int32 StoryMarksStart = 0;
+	UPROPERTY() int32 StoryMarksAfterStory = 0;
+
+	/** Optional world-drop pickup query box (center & half-extents in cm from weapon export JSON). */
+	UPROPERTY() TArray<float> PickupCenterCm;
+	UPROPERTY() TArray<float> PickupHalfExtentsCm;
+};
+
 /** One weapon from Content/Data/weapons.json. Field names match the JSON keys. */
 USTRUCT()
 struct FOutpostWeaponDef
@@ -39,6 +76,8 @@ struct FOutpostWeaponDef
 	UPROPERTY() float TurnSpeedScale = 1.f;
 	/** True for heavy weapons (e.g. Patience) with slow spin-up, own weapon set slot and heavier handling. */
 	UPROPERTY() bool HeavyWeapon = false;
+	/** Optional data-driven 3D model, socket & animation timings so new weapons require only a data entry. */
+	UPROPERTY() FOutpostWeaponModelDef Model;
 
 	float ShotInterval() const { return 60.f / FMath::Max(1.f, RoundsPerMinute); }
 
