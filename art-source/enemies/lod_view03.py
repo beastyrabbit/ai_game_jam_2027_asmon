@@ -10,10 +10,14 @@ from check_ground import import_fbx
 import blkit as bk, rigkit
 
 scratch = Path(sys.argv[sys.argv.index("--") + 1])
-root = here.parent / "export/enemies/RunnerUE03"
-meta = json.loads((root / "RunnerUE03.json").read_text())
+layered = "04" in sys.argv
+name = "Runner04" if layered else "RunnerUE03"
+root = here.parent / "export/enemies" / name
+meta = json.loads((root / (name + ".json")).read_text())
 scene = bk.reset()
-with bpy.data.libraries.load(str(here / "Runner03.blend")) as (src, dst):
+with bpy.data.libraries.load(
+    str(scratch / "Runner04.blend" if layered else here / "Runner03.blend")
+) as (src, dst):
     dst.materials = ["Runner_" + s for s in meta["slots"]]
 mats = dst.materials
 for image in bpy.data.images:

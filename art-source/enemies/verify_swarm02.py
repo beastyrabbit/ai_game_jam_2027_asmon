@@ -132,7 +132,7 @@ for lod, total in meta["lods"].items():
         xyz = np.array([v.co[:] for v in mesh.data.vertices])
         assert np.allclose([xyz.min(0), xyz.max(0)], meta["bounds_cm"], atol=0.002)
     legacy, _ = import_fbx(ref / ("SK_Beetle_" + base + ".fbx"))
-    if name in ("Runner03", "RunnerUE03"):
+    if name in ("Runner03", "RunnerUE03", "Runner04"):
         motion, _ = import_fbx(here.parent / "export/enemies/Runner02/AS_Runner02.fbx")
         assert [m.name for m in mesh.data.materials] == [
             "Runner_" + k for k in meta["slots"]
@@ -155,10 +155,19 @@ for lod, total in meta["lods"].items():
     rig.animation_data_create()
     takes = {a.name.split("|")[-1]: a for a in bpy.data.actions}
     assert set(takes) == set(meta["clips"]), takes.keys()
-    if kind in ("Runner", "Spitter") and name not in ("Runner03", "RunnerUE03"):
+    if kind in ("Runner", "Spitter") and name not in (
+        "Runner03",
+        "RunnerUE03",
+        "Runner04",
+    ):
         assert all(k.value == 0 for k in mesh.data.shape_keys.key_blocks[1:])
     result[lod] = {}
-    for variant in meta.get("variants", {"Base": {}}):
+    variants = (
+        ["Base", "ChipL", "ChipR"]
+        if name == "Runner04"
+        else meta.get("variants", {"Base": {}})
+    )
+    for variant in variants:
         print(lod, variant, flush=True)
         if mesh.data.shape_keys:
             keys = mesh.data.shape_keys.key_blocks
@@ -175,5 +184,14 @@ for lod, total in meta["lods"].items():
                         meta["variants"][variant]["bounds_cm"],
                         atol=0.002,
                     )
-        result[lod][variant] = test(mesh, rig, takes, variant in ("Reed", "Flint"))
+        result[lod][variant] = test(
+            mesh, rig, takes, variant in ("Reed", "Flint", "ChipL", "ChipR")
+        )
 (root / "checks.json").write_text(json.dumps(result, indent=2) + "\n")
+if name == "Runner04":
+    assert all(
+        c["min_cm"] >= 0 and not c["contacts"]
+        for level in result.values()
+        for case in level.values()
+        for c in case.values()
+    )

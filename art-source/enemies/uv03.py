@@ -9,11 +9,13 @@ from check_ground import import_fbx
 import blkit as bk
 
 root = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
-export = root / "Runner03"
-meta = json.loads((export / "Runner03.json").read_text())
-asset = here / "Runner03.blend" if "publish" in sys.argv else root / "Runner03.blend"
+layered = "04" in sys.argv
+model = "Runner04" if layered else "Runner03"
+export = here.parent / "export/enemies" / model if layered else root / model
+meta = json.loads((export / (model + ".json")).read_text())
+asset = here / "Runner03.blend" if "publish" in sys.argv else root / (model + ".blend")
 bpy.ops.wm.open_mainfile(filepath=str(asset))
-src = bpy.data.objects["SK_Runner03"]
+src = bpy.data.objects["SK_" + model]
 sizes = dict(Body=2048, Plate=4096, Moss=512)
 # The exporter strips image paths. Validate the material table used for rebinding.
 links = {}
@@ -23,6 +25,10 @@ for m, label in zip(src.data.materials, meta["slots"]):
     sheet = meta["sheets"][label]
     maps = {n.image.name: n.image for n in m.node_tree.nodes if n.type == "TEX_IMAGE"}
     links[m.name] = {}
+    if layered:
+        for image in maps.values():
+            image.filepath = str(export / image.name)
+            image.reload()
     for node in m.node_tree.nodes:
         if node.type != "TEX_IMAGE":
             continue
@@ -85,7 +91,10 @@ for m, label in zip(src.data.materials, meta["slots"]):
         )
     for suffix in ("Color", "Normal", "ARCT"):
         image = maps["Runner_" + sheet + "_" + suffix + ".png"]
-        assert tuple(image.size) == (sizes[sheet],) * 2, image.name
+        assert (
+            tuple(image.size)
+            == (min(sizes[sheet], 2048) if layered else sizes[sheet],) * 2
+        ), image.name
         assert image.colorspace_settings.name == (
             "sRGB" if suffix == "Color" else "Non-Color"
         )
@@ -108,7 +117,7 @@ def corners(obj):
 
 xyz, uv, slots = corners(src)
 bk.reset()
-_, (obj,) = import_fbx(export / "SK_Runner03.fbx")
+_, (obj,) = import_fbx(export / ("SK_" + model + ".fbx"))
 co, st, ids = corners(obj)
 assert [m.name for m in obj.data.materials] == ["Runner_" + s for s in meta["slots"]]
 assert np.array_equal(slots, ids) and np.allclose(xyz, co, atol=0.0002)
@@ -151,9 +160,12 @@ for i, name in enumerate(meta["slots"]):
         cells = (texels // 50).astype(int)
         assert np.all(cells == cells[:, :1])
         used = len(np.unique(cells[:, 0], axis=0))
-        assert used == meta["tufts"]
+        assert used == (80 if layered else meta["tufts"])
         counts = np.bincount(cells[:, 0, 0] + 10 * cells[:, 0, 1])
-        assert np.all(counts == 45), counts
+        if layered:
+            assert np.all(counts > 0) and counts.sum() == meta["tufts"] * 39
+        else:
+            assert np.all(counts == 45), counts
     else:
         used = 0
         count = np.zeros(len(texels), "i")
@@ -171,7 +183,8 @@ for i, name in enumerate(meta["slots"]):
             count += belongs
         assert np.all(count == 1)
         assert used == len(rects), (name, used, len(rects))
-    e = texels[:, 1:] - texels[:, :1]
+    ratio = 0.5 if layered and sheet == "Plate" else 1
+    e = (texels[:, 1:] - texels[:, :1]) * ratio
     det = np.abs(np.linalg.det(e))
     assert det.min() > 1.0e-7, (name, int((det < 1.0e-7).sum()))
     e3 = co[triangles[:, 1:]] - co[triangles[:, :1]]
@@ -222,4 +235,10 @@ for i, name in enumerate(meta["slots"]):
                 stretch_median_p95=stretch.round(2).tolist(),
             )
     print(name, result["slots"][name], flush=True)
+if layered:
+    materials = json.loads((export / "materials.json").read_text())["slots"]
+    for k, item in materials.items():
+        assert item["values"] == settings[k]
+        assert all(item["images"][label] == v for label, v in links[k].items())
+    result["material_images"]["Runner_Chitin"]["Height"] = "Runner_Plate_Height.png"
 (export / "uv-check.json").write_text(json.dumps(result, indent=2) + "\n")

@@ -1,0 +1,485 @@
+{
+  "material_images": {
+    "Runner_Skin": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png",
+      "Relief": "Runner_Skin_Relief.png"
+    },
+    "Runner_Organ": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png"
+    },
+    "Runner_Chitin": {
+      "Color": "Runner_Plate_Color.png",
+      "Normal": "Runner_Plate_Normal.png",
+      "ARCT": "Runner_Plate_ARCT.png",
+      "Detail": "Runner_Chitin_Detail.png",
+      "Height": "Runner_Plate_Height.png"
+    },
+    "Runner_Joint": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png",
+      "Relief": "Runner_Joint_Relief.png"
+    },
+    "Runner_Eye": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png"
+    },
+    "Runner_Horn": {
+      "Color": "Runner_Plate_Color.png",
+      "Normal": "Runner_Plate_Normal.png",
+      "ARCT": "Runner_Plate_ARCT.png",
+      "Relief": "Runner_Horn_Relief.png"
+    },
+    "Runner_Membrane": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png",
+      "Relief": "Runner_Membrane_Relief.png"
+    },
+    "Runner_Mouth": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png",
+      "Relief": "Runner_Mouth_Relief.png"
+    },
+    "Runner_Tendon": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png",
+      "Relief": "Runner_Tendon_Relief.png"
+    },
+    "Runner_Yolk": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png"
+    },
+    "Runner_Inclusion": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png"
+    },
+    "Runner_Cornea": {
+      "Color": "Runner_Body_Color.png",
+      "Normal": "Runner_Body_Normal.png",
+      "ARCT": "Runner_Body_ARCT.png"
+    },
+    "Runner_Moss": {
+      "Color": "Runner_Moss_Color.png",
+      "Normal": "Runner_Moss_Normal.png",
+      "ARCT": "Runner_Moss_ARCT.png",
+      "Relief": "Runner_Moss_Relief.png"
+    }
+  },
+  "texture_settings": {
+    "uv": "Stock",
+    "Color": "sRGB",
+    "ARCT": "linear",
+    "channels": [
+      "AO",
+      "roughness",
+      "curvature",
+      "thickness_cm / 16"
+    ],
+    "Normal": "linear tangent +Y",
+    "Detail": "linear tangent +Y",
+    "Relief": "linear height",
+    "Emission Color": "Color"
+  },
+  "material_settings": {
+    "Runner_Skin": {
+      "Metallic": 0.0,
+      "IOR": 1.5,
+      "Transmission Weight": 0.0,
+      "Subsurface Weight": {
+        "channel": "ARCT.A",
+        "multiply": -0.32,
+        "add": 0.38,
+        "clamp": true
+      },
+      "Subsurface Scale": 0.3,
+      "Coat Weight": 0.22,
+      "Coat Roughness": 0.12,
+      "Sheen Weight": 0.0,
+      "Emission Strength": 0.0,
+      "normal_strength": 0.72
+    },
+    "Runner_Organ": {
+      "Metallic": 0.0,
+      "IOR": 1.49,
+      "Transmission Weight": {
+        "channel": "ARCT.G",
+        "multiply": -1.52,
+        "add": 1.04,
+        "clamp": true
+      },
+      "Subsurface Weight": 0.0,
+      "Subsurface Scale": 0.005,
+      "Coat Weight": 0.0,
+      "Coat Roughness": 0.03,
+      "Sheen Weight": 0.0,
+      "Emission Strength": 0.13,
+      "normal_strength": 0.25
+    },
+    "Runner_Chitin": {
+      "Metallic": 0.0,
+      "IOR": 1.5,
+      "Transmission Weight": 0.0,
+      "Subsurface Weight": 0.0,
+      "Subsurface Scale": 0.005,
+      "Coat Weight": 0.0,
+      "Coat Roughness": 0.03,
+      "Sheen Weight": 0.0,
+      "Emission Strength": 0.0,
+      "normal_strength": 0.92
+    },
+    "Runner_Joint": {
+      "Metallic": 0.0,
+      "IOR": 1.5,
+      "Transmission Weight": 0.0,
+      "Subsurface Weight": {
+        "channel": "ARCT.A",
+        "multiply": -0.32,
+        "add": 0.38,
+        "clamp": true
+      },
+      "Subsurface Scale": 0.055,
+      "Coat Weight": 0.22,
+      "Coat Roughness": 0.12,
+      "Sheen Weight": 0.0,
+      "Emission Strength": 0.0,
+      "normal_strength": 0.72
+    },
+    "Runner_Eye": {
+      "Metallic": 0.0,
+      "IOR": 1.5,
+      "Transmission Weight": 0.0,
+      "Subsurface Weight": 0.0,
+      "Subsurface Scale": 0.005,
+      "Coat Weight": 0.52,
+      "Coat Roughness": 0.12,
+      "Sheen Weight": 0.0,
+      "Emission Strength": 0.17,
+      "normal_strength": 0.36
+    },
+    "Runner_Horn": {
+      "Metallic": 0.0,
+      "IOR": 1.5,
+      "Transmission Weight": 0.0,
+      "Subsurface Weight": {
+        "channel": "ARCT.A",
+        "multiply": -0.32,
+        "add": 0.17,
+        "clamp": true
+      },
+      "Subsurface Scale": 0.16,
+      "Coat Weight": 0.0,
+      "Coat Roughness": 0.03,
+      "Sheen Weight": 0.0,
+      "Emission Strength": 0.0,
+      "normal_strength": 0.64
+    },
+    "Runner_Membrane": {
+      "Metallic": 0.0,
+      "IOR": 1.5,
+      "Transmission Weight": 0.0,
+      "Subsurface Weight": {
+        "channel": "ARCT.A",
+        "multiply": -0.32,
+        "add": 0.38,
+        "clamp": true
+      },
+      "Subsurface Scale": 0.55,
+      "Coat Weight": 0.0,
+      "Coat Roughness": 0.03,
+      "Sheen Weight": 0.0,
+      "Emission Strength": 0.0,
+      "normal_strength": 0.72
+    },
+    "Runner_Mouth": {
+      "Metallic": 0.0,
+      "IOR": 1.5,
+      "Transmission Weight": 0.0,
+      "Subsurface Weight": {
+        "channel": "ARCT.A",
+        "multiply": -0.32,
+        "add": 0.38,
+        "clamp": true
+      },
+      "Subsurface Scale": 0.3,
+      "Coat Weight": 0.42,
+      "Coat Roughness": 0.12,
+      "Sheen Weight": 0.0,
+      "Emission Strength": 0.0,
+      "normal_strength": 0.72
+    },
+    "Runner_Tendon": {
+      "Metallic": 0.0,
+      "IOR": 1.5,
+      "Transmission Weight": 0.0,
+      "Subsurface Weight": {
+        "channel": "ARCT.A",
+        "multiply": -0.32,
+        "add": 0.38,
+        "clamp": true
+      },
+      "Subsurface Scale": 0.3,
+      "Coat Weight": 0.22,
+      "Coat Roughness": 0.12,
+      "Sheen Weight": 0.0,
+      "Emission Strength": 0.0,
+      "normal_strength": 0.72
+    },
+    "Runner_Yolk": {
+      "Metallic": 0.0,
+      "IOR": 1.5,
+      "Transmission Weight": 0.0,
+      "Subsurface Weight": 0.0,
+      "Subsurface Scale": 0.005,
+      "Coat Weight": 0.0,
+      "Coat Roughness": 0.03,
+      "Sheen Weight": 0.0,
+      "Emission Strength": 1.35,
+      "normal_strength": 0.72
+    },
+    "Runner_Inclusion": {
+      "Metallic": 0.0,
+      "IOR": 1.49,
+      "Transmission Weight": 0.42,
+      "Subsurface Weight": 0.0,
+      "Subsurface Scale": 0.005,
+      "Coat Weight": 0.0,
+      "Coat Roughness": 0.03,
+      "Sheen Weight": 0.0,
+      "Emission Strength": 0.0,
+      "normal_strength": 0.72
+    },
+    "Runner_Cornea": {
+      "Metallic": 0.0,
+      "IOR": 1.375,
+      "Transmission Weight": 0.975,
+      "Subsurface Weight": 0.0,
+      "Subsurface Scale": 0.005,
+      "Coat Weight": 0.0,
+      "Coat Roughness": 0.03,
+      "Sheen Weight": 0.0,
+      "Emission Strength": 0.0,
+      "normal_strength": 0.04
+    },
+    "Runner_Moss": {
+      "Metallic": 0.0,
+      "IOR": 1.5,
+      "Transmission Weight": 0.0,
+      "Subsurface Weight": 0.11,
+      "Subsurface Scale": 0.084,
+      "Coat Weight": 0.0,
+      "Coat Roughness": 0.03,
+      "Sheen Weight": 0.08,
+      "Emission Strength": 0.0,
+      "normal_strength": 0.72,
+      "color_multiplier": "0.32 + 1.98 * Relief"
+    }
+  },
+  "plate_density": {
+    "vane": {
+      "texels_per_cm": 7.68,
+      "stretch_median_p95": [
+        1.86,
+        6.32
+      ]
+    },
+    "vane_ridge": {
+      "texels_per_cm": 6.16,
+      "stretch_median_p95": [
+        2.26,
+        10.24
+      ]
+    },
+    "vane_skirt": {
+      "texels_per_cm": 4.66,
+      "stretch_median_p95": [
+        1.67,
+        5.59
+      ]
+    },
+    "nose": {
+      "texels_per_cm": 6.87,
+      "stretch_median_p95": [
+        1.6,
+        3.59
+      ]
+    },
+    "brow": {
+      "texels_per_cm": 6.87,
+      "stretch_median_p95": [
+        1.63,
+        4.6
+      ]
+    },
+    "tibia_plate": {
+      "texels_per_cm": 4.32,
+      "stretch_median_p95": [
+        1.67,
+        4.95
+      ]
+    },
+    "femur_plate": {
+      "texels_per_cm": 4.37,
+      "stretch_median_p95": [
+        1.86,
+        5.41
+      ]
+    }
+  },
+  "corners": 487324,
+  "max_uv_delta": 0.0,
+  "slots": {
+    "Skin": {
+      "sheet": "Body",
+      "islands": 42,
+      "triangles": 16322,
+      "min_texel_area": 6.798379898071289,
+      "area_weighted_stretch": [
+        1.335,
+        1.749,
+        2.646
+      ]
+    },
+    "Organ": {
+      "sheet": "Body",
+      "islands": 1,
+      "triangles": 1664,
+      "min_texel_area": 106.91767120361328,
+      "area_weighted_stretch": [
+        1.513,
+        1.656,
+        3.079
+      ]
+    },
+    "Chitin": {
+      "sheet": "Plate",
+      "islands": 110,
+      "triangles": 167912,
+      "min_texel_area": 0.032991304993629456,
+      "area_weighted_stretch": [
+        1.713,
+        5.743,
+        12.565
+      ]
+    },
+    "Joint": {
+      "sheet": "Body",
+      "islands": 36,
+      "triangles": 4696,
+      "min_texel_area": 4.705697536468506,
+      "area_weighted_stretch": [
+        1.634,
+        2.175,
+        2.335
+      ]
+    },
+    "Eye": {
+      "sheet": "Body",
+      "islands": 6,
+      "triangles": 1704,
+      "min_texel_area": 3.0,
+      "area_weighted_stretch": [
+        1.539,
+        1.816,
+        2.997
+      ]
+    },
+    "Horn": {
+      "sheet": "Plate",
+      "islands": 40,
+      "triangles": 7590,
+      "min_texel_area": 2.522224187850952,
+      "area_weighted_stretch": [
+        1.422,
+        2.225,
+        2.878
+      ]
+    },
+    "Membrane": {
+      "sheet": "Body",
+      "islands": 4,
+      "triangles": 1912,
+      "min_texel_area": 0.23793134093284607,
+      "area_weighted_stretch": [
+        1.68,
+        2.36,
+        3.868
+      ]
+    },
+    "Mouth": {
+      "sheet": "Body",
+      "islands": 33,
+      "triangles": 5382,
+      "min_texel_area": 5.783961296081543,
+      "area_weighted_stretch": [
+        1.375,
+        2.235,
+        4.367
+      ]
+    },
+    "Tendon": {
+      "sheet": "Body",
+      "islands": 63,
+      "triangles": 4400,
+      "min_texel_area": 5.011957168579102,
+      "area_weighted_stretch": [
+        1.4,
+        1.93,
+        4.374
+      ]
+    },
+    "Yolk": {
+      "sheet": "Body",
+      "islands": 1,
+      "triangles": 1664,
+      "min_texel_area": 4.453304767608643,
+      "area_weighted_stretch": [
+        1.518,
+        1.634,
+        3.14
+      ]
+    },
+    "Inclusion": {
+      "sheet": "Body",
+      "islands": 67,
+      "triangles": 2010,
+      "min_texel_area": 1.3075029850006104,
+      "area_weighted_stretch": [
+        1.942,
+        3.225,
+        3.225
+      ]
+    },
+    "Cornea": {
+      "sheet": "Body",
+      "islands": 2,
+      "triangles": 1176,
+      "min_texel_area": 14.21664810180664,
+      "area_weighted_stretch": [
+        1.531,
+        1.694,
+        3.0
+      ]
+    },
+    "Moss": {
+      "sheet": "Moss",
+      "islands": 80,
+      "triangles": 22464,
+      "min_texel_area": 12.0,
+      "area_weighted_stretch": [
+        2.322,
+        2.835,
+        3.025
+      ]
+    }
+  }
+}

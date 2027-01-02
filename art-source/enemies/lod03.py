@@ -7,7 +7,6 @@ import meshkit as mk, blkit as bk, rigkit, runner, elder02, delivery
 from check_ground import import_fbx
 
 root = Path(__file__).resolve().parents[1] / "export/enemies"
-name = "RunnerUE03"
 
 
 def selected(p, lod, plates):
@@ -77,6 +76,12 @@ def selected(p, lod, plates):
     for axis, n in enumerate(p.P.shape[:2]):
 
         def picks(m, minimum):
+            if hasattr(p, "original"):
+                old = p.original[axis] - (0 if inner else 2)
+                count = max(
+                    minimum, round((old - 1) * scale * [1, 1.03, 1.06, 1][lod]) + 1
+                )
+                return np.linspace(0, m - 1, min(count, m)).round().astype(int)
             return (
                 np.linspace(0, m - 1, min(m, max(minimum, round((m - 1) * scale) + 1)))
                 .round()
@@ -128,6 +133,7 @@ def snapshot(obj):
 
 
 def package(folder, grids, names):
+    name = "RunnerUE03"
     src = root / "Runner03"
     out = root / name
     out.mkdir(exist_ok=True)
@@ -163,6 +169,11 @@ def package(folder, grids, names):
     (out / "materials.json").write_text(
         json.dumps(dict(textures=settings, slots=entries), indent=2) + "\n"
     )
+    levels(out, grids, names, data, entries, name)
+
+
+def levels(out, grids, names, data, entries, name):
+    layered = name == "Runner04"
     plates = {p.chart.name[:-3] for p in grids if p.chart.name.endswith("_in")}
     for lod in range(4):
         bk.reset()
@@ -171,12 +182,26 @@ def package(folder, grids, names):
         if lod:
             arm = rigkit.armature(runner.skeleton())
             mats = [bpy.data.materials.new("Runner_" + s) for s in names]
-            reduced = [q for p in grids if (q := selected(p, lod, plates)) is not None]
-            obj = bk.to_object(path.stem, reduced, mats, angle=74)
+            reduced = []
+            for i, p in enumerate(grids):
+                if (
+                    layered
+                    and p.chart.name == "moss_pad"
+                    and (p.P.shape[1] == 2 or i % 3)
+                ):
+                    continue
+                q = selected(p, lod, plates)
+                if q is not None:
+                    reduced.append(q)
+            obj = bk.to_object(path.stem, reduced, mats, angle=49 if layered else 74)
             obj.data.uv_layers[0].name = "Stock"
             obj.data.color_attributes.new(
                 name="Wear", domain="CORNER", type="BYTE_COLOR"
             )
+            if layered:
+                from growth04 import damage
+
+                damage(obj)
             delivery.limit_weights(obj)
             rigkit.bind(obj, arm)
             data["lods"][tag] = bk.tris(obj)
@@ -188,6 +213,10 @@ def package(folder, grids, names):
         assert not bpy.data.actions and len(arm.data.bones) == data["bones"]
         assert [m.name for m in obj.data.materials] == list(entries)
         co, st, slots = snapshot(obj)
+        if layered:
+            from growth04 import verify
+
+            verify(obj, st, lod, data)
         if lod:
             assert np.allclose(xyz, co, atol=0.0002) and np.array_equal(ids, slots)
             assert np.array_equal(uv, st)

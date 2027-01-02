@@ -1,0 +1,74 @@
+{
+  "pairs": [
+    [
+      "tusk",
+      "eye"
+    ],
+    [
+      "fan",
+      "vane"
+    ],
+    [
+      "organ",
+      "vane"
+    ],
+    [
+      "tusk",
+      "jaw_plate"
+    ]
+  ],
+  "clips": {
+    "AttackLunge": {
+      "samples": 53,
+      "contacts": {}
+    },
+    "Blink": {
+      "samples": 19,
+      "contacts": {}
+    },
+    "ChargeRun": {
+      "samples": 25,
+      "contacts": {}
+    },
+    "ChargeWarn": {
+      "samples": 49,
+      "contacts": {}
+    },
+    "Death": {
+      "samples": 91,
+      "contacts": {}
+    },
+    "HitFront": {
+      "samples": 25,
+      "contacts": {}
+    },
+    "HitLeft": {
+      "samples": 25,
+      "contacts": {}
+    },
+    "HitRight": {
+      "samples": 25,
+      "contacts": {}
+    },
+    "Idle": {
+      "samples": 289,
+      "contacts": {}
+    },
+    "Run": {
+      "samples": 29,
+      "contacts": {}
+    },
+    "Snap": {
+      "samples": 53,
+      "contacts": {}
+    },
+    "Stagger": {
+      "samples": 61,
+      "contacts": {}
+    },
+    "Walk": {
+      "samples": 57,
+      "contacts": {}
+    }
+  }
+}

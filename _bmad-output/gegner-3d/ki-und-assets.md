@@ -47,3 +47,9 @@ Für die Überarbeitung des Musters vom 2. Januar 2027 hat OpenAI Codex (GPT-6.3
 ## Testpaket Läufer 03
 
 OpenAI Codex (GPT-6.3 Astra) hat das eigene Muster a200ae39 für den Unreal-Test mit zwei 2048er-Atlanten zusammengestellt, drei Fernstufen durch Auswahl zusammengehöriger Gitterreihen abgeleitet und die Zuordnung für alle Materialplätze ausgegeben. Die Bilder, Prüfungen und die Hochrechnung entstanden mit den oben genannten lokalen Werkzeugen. Die Bewegungen stammen weiterhin aus dem eigenen Läufer 02. Für die Kostenschätzung dienen zusätzlich die eigenen Exporte 02 und die Größen der Bossdateien auf ce823c74. Die Vergleichsbilder verwenden dieselbe CC0-Waldbeleuchtung und die beiden Spielsonnen wie die Tagesansicht. Memex diente dem Nachschlagen und Festhalten. Keine weiteren fremden Quellen oder Bilddienste.
+
+## Läufer 04
+
+OpenAI Codex mit GPT-6.3 Astra für Bildvergleich, Entwurf, Python, Blender, Materialberechnung, Tests und Dokumentation. T3-Browser mit Google Bilder für die visuelle Recherche zu „Helldivers 2 Terminid Charger 3D armor close up“, „helldivers 2 terminids warrior brood commander character art ArtStation“ und „Helldivers 2 charger close up in game screenshot armor head“. Angesehen wurden [Brood Commander](https://helldivers.fandom.com/wiki/Brood_Commander) und [Charger Behemoth im Spiel](https://www.reddit.com/r/Helldivers/comments/1df6xv4/a_close_up_of_the_charger_behemoth_its_literally/). Nur Beobachtungen zu Licht und Form in Worten. Keine fremden Bilder gespeichert oder übernommen. Grundlage sind die eigenen Läufer 02 und 03 mitsamt Skelett, Bewegungen, Werkzeugen und der bisherigen Prüfbeleuchtung.
+
+Die eigene Vergleichsansicht in T3 verwendet HTML, CSS und JavaScript mit den gerenderten Bildern aus Blender. Für die Prüfung kamen außerdem NumPy, OpenCV, Embree, Pillow, Ruff, Git LFS und Gitleaks zum Einsatz.

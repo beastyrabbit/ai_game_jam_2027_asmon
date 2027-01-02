@@ -10,7 +10,11 @@ import blkit as bk, meshkit as mk, rigkit, runner, delivery, elder02
 
 args = sys.argv[sys.argv.index("--") + 1 :]
 folder = Path(args[0]).resolve()
-out = folder / "Runner03"
+layered = "04" in args
+model = "Runner04" if layered else "Runner03"
+if layered and "publish" in args:
+    raise ValueError("Keep the 04 work files outside the export.")
+out = folder / model
 out.mkdir(exist_ok=True)
 scene = bk.reset()
 with (folder / "master.pkl").open("rb") as f:
@@ -42,7 +46,7 @@ def master():
     scene.render.filepath = "//"
     print("High", sum(2 * len(o.data.polygons) for o in scene.objects), flush=True)
     bpy.data.libraries.write(
-        str(folder / "Runner03High.blend"), {scene}, path_remap="NONE", compress=True
+        str(folder / (model + "High.blend")), {scene}, path_remap="NONE", compress=True
     )
 
 
@@ -213,10 +217,17 @@ def patch(p):
     x, y, w, h = p.rect
     c = mk.Chart(p.chart.name, p.low, names.index(p.mat), flip=p.sign)
     c.uv = np.stack([x + 0.5 + u * (w - 1), y + 0.5 + v * (h - 1)], 2) / size
-    return mk.Piece(c, c.P, p.weights, False, p.group)
+    grid = mk.Piece(c, c.P, p.weights, False, p.group)
+    if layered and hasattr(p, "original"):
+        grid.original = p.original
+    return grid
 
 
 def moss():
+    if layered:
+        from growth04 import grow
+
+        return grow(pieces, names)
     rng = np.random.default_rng(945)
     pads = []
     for p in pieces:
@@ -295,7 +306,10 @@ def build():
     mats = [mat(n) for n in names]
     leaves = moss()
     obj = bk.to_object(
-        "SK_Runner03", [patch(p) for p in pieces] + leaves, mats, angle=74
+        "SK_" + model,
+        [patch(p) for p in pieces] + leaves,
+        mats,
+        angle=49 if layered else 74,
     )
     obj.data.uv_layers[0].name = "Stock"
     # Preserve the shared Wear vertex attribute for the existing material pipeline.
@@ -311,6 +325,10 @@ def build():
                     *(0.02 + light * np.array([0.14, 0.19, 0.015])),
                     1,
                 )
+    if layered:
+        from growth04 import damage
+
+        damage(obj)
     arm = rigkit.armature(runner.skeleton())
     arm.animation_data_create()
     with bpy.data.libraries.load(
@@ -331,16 +349,16 @@ def build():
     meta["sheets"] = {p.mat: p.sheet for p in pieces} | {"Moss": "Moss"}
     meta["animation"] = "../Runner02/AS_Runner02.fbx"
     meta["islands"] = [[p.mat, p.chart.name, *map(int, p.rect)] for p in pieces]
-    meta["tufts"] = len(leaves)
+    meta["tufts"] = len(leaves) // 7 if layered else len(leaves)
     meta["detail_uv_scale_and_cm"] = detail
     meta["detail_normal"] = {
         "Chitin": {"uv_scale": 16, "blend": "whiteout", "strength": 0.92}
     }
     print(meta["lods"], meta["bounds_cm"], len(leaves), flush=True)
-    assert 60000 <= bk.tris(obj) <= 100000
+    assert 60000 <= bk.tris(obj) <= (250000 if layered else 100000)
     delivery.limit_weights(obj)
     rigkit.bind(obj, arm)
-    elder02.export_mesh(str(out / "SK_Runner03.fbx"), arm, obj)
+    elder02.export_mesh(str(out / ("SK_" + model + ".fbx")), arm, obj)
     rigkit.play(arm, bpy.data.actions["Idle"])
     scene.frame_start = 0
     scene.frame_end = 144
@@ -351,16 +369,20 @@ def build():
             if image.name.startswith("Runner_"):
                 image.filepath = "//../export/enemies/Runner03/" + image.name
     bpy.data.libraries.write(
-        str((here if "publish" in args else folder) / "Runner03.blend"),
+        str((here if "publish" in args else folder) / (model + ".blend")),
         {scene, *bpy.data.actions},
         path_remap="NONE",
         fake_user=True,
         compress=True,
     )
-    (out / "Runner03.json").write_text(json.dumps(meta, indent=2) + "\n")
+    (out / (model + ".json")).write_text(json.dumps(meta, indent=2) + "\n")
 
 
-if "unreal" in args:
+if "unreal" in args and layered:
+    from growth04 import export
+
+    export(folder, [patch(p) for p in pieces] + moss(), names)
+elif "unreal" in args:
     from lod03 import package
 
     package(folder, [patch(p) for p in pieces] + moss(), names)

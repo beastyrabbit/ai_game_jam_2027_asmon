@@ -490,7 +490,7 @@ def faults(r, shape, span):
     return mask
 
 
-def relief(p, index):
+def relief(p, index, layered=False):
     # Keep plate rims coincident with their returns. Displacement stops at tube poles.
     r = np.random.default_rng(1582 + index)
     shape = p.P.shape[:2]
@@ -499,7 +499,7 @@ def relief(p, index):
         3, np.round(np.array([h, w]) * 0.46 / (np.array(shape) - 1)).astype(int)
     )
     big = tuple((np.array(shape) - 1) * sub + 1)
-    pts = res(p.P, big)
+    pts = res(p.P, big, cubic=not (layered and hasattr(p, "original")))
     n = normals(pts, p.sign, p.wrap)
     u, v = uv(big)
     samples = lambda period: noise(r, big, p.span, period)
@@ -567,11 +567,16 @@ def relief(p, index):
         d *= sat(np.minimum(v, 1 - v) * 28)
         d *= sat(np.minimum(u, 1 - u) * 12)
     d *= sat(edge / 1.1) * sat((pts[..., 2] - 2) / 8)
+    if layered and m == "Chitin":
+        d *= 0.82
+        p.relief_cm = d.copy()
     pts += n * d[..., None]
     p.high = pts
     p.normal = normals(pts, p.sign, p.wrap)
     p.data = np.stack([cloud, grain, micro, scar, ring], axis=2)
     p.low = pts[:: sub[0], :: sub[1]].copy()
+    if layered and m == "Chitin":
+        p.low = p.P.astype("f")
     # Chord lengths reduce distortion across rolled edges and the tapered end caps.
     p.axis = []
     for i in [0, 1]:

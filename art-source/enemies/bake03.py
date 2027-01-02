@@ -15,7 +15,7 @@ def dot(a, b):
     return np.sum(a * b, axis=-1)
 
 
-def bake(p, i):
+def bake(p, i, layered=False):
     rng = np.random.default_rng(6321 + i)
     dims = p.high.shape[:2]
     n = p.normal
@@ -45,7 +45,47 @@ def bake(p, i):
     z = p.high[..., 2]
     dirt = sat((18 - z + cloud * 4 + grain * 2) / 14)
     rough = 0.36 + grain * 0.059 + cloud * 0.063 + micro * 0.036
-    if m == "Chitin":
+    if m == "Chitin" and layered:
+        # Keep pigment independent of baked visibility, cracks and surface normals.
+        # Pale calcified dorsal carina, slate flanks, worn amber cuticle near rims.
+        medial = sat(1.0 - 2 * abs(v - 0.49 + 0.031 * cloud))
+        crown = sat(0.13 + 0.63 * medial + 0.11 * cloud + 0.047 * grain + 0.023 * micro)
+        if name in ("brow", "vane_ridge", "tibia_cuff", "jaw_plate"):
+            crown *= 0.48
+        if name in ("nose", "tibia_plate", "vane"):
+            crown = sat(crown * 1.12 + 0.05)
+        slate = mix(
+            [25, 36, 37], [61, 79, 79], sat(0.54 + 0.14 * cloud + 0.084 * grain)
+        )
+        bone = mix(
+            [120, 102, 72], [192, 173, 128], sat(0.48 + 0.19 * cloud + 0.069 * grain)
+        )
+        col = mix(slate, bone, crown**1.48)
+        # Abrasion is restricted to the outer margin, independent of fine faults.
+        margin = sat((2.85 - edge + 0.28 * cloud + 0.26 * grain) * 1.12)
+        wear = margin * sat(0.45 + 0.38 * grain + 0.3 * cloud + 0.12 * micro)
+        col = mix(col, [200, 169, 112], wear * 0.71)
+        col *= (1 + 0.025 * micro)[..., None]
+        # Mineral bloom and exposed keratin grains, independent of the crack field.
+        bloom = sat((0.87 * grain + 0.72 * micro + 0.24 * cloud - 1.11) * 1.62)
+        col = mix(col, [200, 183, 138], bloom * 0.43)
+        dust = sat(0.05 + 0.72 * base[..., 2] + 0.16 * cloud + 0.1 * grain)
+        water = sat((0.74 - ao) * 1.6 + sat(0.39 - curve) * 1.6 + 0.11 * micro)
+        rough = (
+            0.46
+            + 0.21 * dust
+            - 0.28 * wear
+            - 0.38 * water
+            + 0.063 * grain
+            + 0.049 * micro
+            - 0.17 * bloom
+        )
+        if name.endswith("_in"):
+            col = mix(
+                [35, 28, 21], [84, 65, 41], sat(0.5 + 0.18 * cloud + 0.07 * grain)
+            )
+            rough = 0.47 + 0.045 * grain - 0.19 * water
+    elif m == "Chitin":
         # Dark chitin below a dry chalk layer. Only water held in pits glints.
         edge = np.full(dims, np.inf, "f")
         for ax in [0, 1]:
@@ -163,7 +203,8 @@ def bake(p, i):
             col = mix(col, [255, 234, 143], sat((grain + 0.4 * micro - 0.53) * 1.5))
     if m not in ("Eye", "Organ", "Inclusion", "Yolk", "Cornea"):
         col = mix(col, [49, 32, 19], dirt * 0.74)
-        col *= (0.76 + 0.24 * ao)[..., None]
+        if not layered:
+            col *= (0.76 + 0.24 * ao)[..., None]
         rough += 0.1 * dirt
     height, width = p.rect[2:] if not p.rot else p.rect[2:][::-1]
     axes = [
@@ -182,11 +223,12 @@ def bake(p, i):
             vline = p.grid_v[k] * (1 - (t - k)) + p.grid_v[k + 1] * (t - k)
             xx[row] = np.interp(target, vline, source)
     result = []
-    for j, data in enumerate(
-        [col / 255, ts * 0.5 + 0.5, np.stack([ao, sat(rough), curve, th], 2)]
-    ):
+    layers = [col / 255, ts * 0.5 + 0.5, np.stack([ao, sat(rough), curve, th], 2)]
+    if layered and p.sheet == "Plate":
+        layers.append(0.5 + getattr(p, "relief_cm", np.zeros(dims, "f")) / 0.84)
+    for j, data in enumerate(layers):
         a = cv2.remap(data, xx, yy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
-        if j == 0:
+        if j == 0 and not layered:
             fine = rng.standard_normal(a.shape[:2], dtype="f")
             a *= 1 + 0.027 * fine[..., None]
             if m == "Chitin":
@@ -199,29 +241,35 @@ def bake(p, i):
     return result
 
 
-def run(folder):
+def run(folder, layered=False):
     with (folder / "master.pkl").open("rb") as f:
         pieces = pickle.load(f)
     for sheet, size in [("Plate", 4096), ("Body", 2048)]:
         maps = [np.zeros((size, size, 3), "uint8") for j in range(2)] + [
             np.zeros((size, size, 4), "uint8")
         ]
+        labels = ["Color", "Normal", "ARCT"]
+        if layered and sheet == "Plate":
+            maps.append(np.full((size, size), 128, "uint8"))
+            labels.append("Height")
         maps[1][:] = [128, 128, 255]
         for i, p in enumerate(pieces):
             if p.sheet != sheet:
                 continue
             x, y, w, h = p.rect
-            for dest, part in zip(maps, bake(p, i)):
+            for dest, part in zip(maps, bake(p, i, layered)):
                 if not p.rot:
-                    part = part.transpose(1, 0, 2)
+                    part = part.swapaxes(0, 1)
                 dest[y - 8 : y + h + 8, x - 8 : x + w + 8] = np.pad(
-                    part, ((8, 8), (8, 8), (0, 0)), mode="edge"
+                    part, [(8, 8), (8, 8)] + [(0, 0)] * (part.ndim - 2), mode="edge"
                 )
-        for label, im in zip(("Color", "Normal", "ARCT"), maps):
+        for label, im in zip(labels, maps):
             path = folder / ("Runner_" + sheet + "_" + label + ".png")
             assert cv2.imwrite(
                 str(path),
-                cv2.cvtColor(
+                im[::-1]
+                if im.ndim == 2
+                else cv2.cvtColor(
                     im[::-1],
                     cv2.COLOR_RGB2BGR if im.shape[2] == 3 else cv2.COLOR_RGBA2BGRA,
                 ),
@@ -350,5 +398,5 @@ def compact(folder):
 if __name__ == "__main__":
     folder = Path(sys.argv[1])
     if "compact" not in sys.argv:
-        run(folder)
+        run(folder, "04" in sys.argv)
     compact(folder)

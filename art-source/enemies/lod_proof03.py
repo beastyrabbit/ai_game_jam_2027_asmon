@@ -8,9 +8,12 @@ import numpy as np, cv2
 cv2.setNumThreads(1)
 src = Path(sys.argv[1])
 repo = Path(__file__).resolve().parents[2]
-root = repo / "art-source/export/enemies/RunnerUE03"
+layered = "04" in sys.argv
+name = "Runner04" if layered else "RunnerUE03"
+prefix = "laeufer-04" if layered else "laeufer-ue"
+root = repo / "art-source/export/enemies" / name
 doc = repo / "_bmad-output/gegner-3d"
-meta = json.loads((root / "RunnerUE03.json").read_text())
+meta = json.loads((root / (name + ".json")).read_text())
 poses = [np.load(src / f"LOD{i}.npz") for i in range(4)]
 font = ImageFont.truetype("DejaVuSans.ttf", 24)
 small = ImageFont.truetype("DejaVuSans.ttf", 19)
@@ -31,7 +34,7 @@ for i, (lod, total) in enumerate(meta["lods"].items()):
     ground = Image.new("RGB", shot.size, "#283432")
     ground.paste(shot, mask=shot.getchannel("A"))
     sheet.paste(ground, (x, y + 51))
-sheet.save(doc / "laeufer-ue-stufen.webp", quality=95, method=5)
+sheet.save(doc / f"{prefix}-stufen.webp", quality=95, method=5)
 
 
 def unit(x):
@@ -135,5 +138,5 @@ for x, text, color in [
 ]:
     draw.rectangle((x, 666, x + 24, 690), fill=color)
     draw.text((x + 38, 666), text, font=small, fill="#e1dfce")
-board.save(doc / "laeufer-ue-wechsel.webp", quality=96, method=5)
+board.save(doc / f"{prefix}-wechsel.webp", quality=96, method=5)
 (root / "transitions.json").write_text(json.dumps(report, indent=2) + "\n")

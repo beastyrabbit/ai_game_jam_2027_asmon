@@ -14,11 +14,19 @@ old = "old" in args
 test = "test" in args
 small = "2048" in args
 day = "day" in args
-src = here / "Runner02.blend" if old else root / "Runner03.blend"
+layered = "04" in args
+model = "Runner04" if layered else "Runner03"
+src = here / "Runner02.blend" if old else root / (model + ".blend")
 bpy.ops.wm.open_mainfile(filepath=str(src))
 sc = bpy.context.scene
 arm = bpy.data.objects["Armature"]
-obj = bpy.data.objects["SK_Runner02" if old else "SK_Runner03"]
+obj = bpy.data.objects["SK_Runner02" if old else "SK_" + model]
+seed = next((int(s[4:]) for s in args if s.startswith("seed")), None)
+if seed is not None:
+    sys.path.insert(0, str(here))
+    from growth04 import dress
+
+    dress(obj, seed)
 for image in bpy.data.images:
     if image.source == "FILE" and not image.packed_file:
         if not old:
@@ -298,7 +306,7 @@ for label, (target, offset, lens, key, frame) in views.items():
         sc.cycles.adaptive_threshold = 0.012
     rigkit.play(arm, bpy.data.actions[key])
     sc.frame_set(frame)
-    if label in ["wire", "clay"]:
+    if label in ["wire", "clay"] or "grey" in args:
         m = bpy.data.materials.new(label)
         m.use_nodes = True
         bs = m.node_tree.nodes["Principled BSDF"]
@@ -324,6 +332,8 @@ for label, (target, offset, lens, key, frame) in views.items():
     )
     path = root / (
         ("test-" if test else "")
+        + (f"seed{seed}-" if seed is not None else "")
+        + ("grey-" if "grey" in args else "")
         + ("old-" if old else "")
         + ("day-" if day else "")
         + ("2048-" if small else "")

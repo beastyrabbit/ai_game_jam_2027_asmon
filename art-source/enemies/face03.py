@@ -10,7 +10,7 @@ import blkit as bk, rigkit
 from check_ground import import_fbx
 
 src = Path(__file__).resolve().parents[1] / "export/enemies"
-meta = json.loads((src / "Runner03/Runner03.json").read_text())
+
 bk.reset()
 lod = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else None
 target = src / "RunnerUE03" if lod else src / "Runner03"
@@ -19,6 +19,13 @@ path = (
     if lod
     else "SK_Runner03.fbx"
 )
+if "--" in sys.argv and len(sys.argv) > sys.argv.index("--") + 2:
+    target = Path(sys.argv[sys.argv.index("--") + 2])
+    path = "SK_Runner04" + ("" if lod == "LOD0" else "_" + lod) + ".fbx"
+    info = target / "Runner04.json"
+else:
+    info = src / "Runner03/Runner03.json"
+meta = json.loads(info.read_text())
 arm, (ob,) = import_fbx(target / path)
 import_fbx(src / "Runner02/AS_Runner02.fbx")
 arm.animation_data_create()
