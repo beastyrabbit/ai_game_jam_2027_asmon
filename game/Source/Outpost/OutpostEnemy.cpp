@@ -2990,6 +2990,10 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 		NoticedPlayer = nullptr;
 		for (AOutpostCharacter* Player : Cache.LivingPlayers)
 		{
+			if (!IsValid(Player) || !IsTargetableCombatPlayer(Player))
+			{
+				continue;
+			}
 			const float DistSq = FVector::DistSquared(Player->GetActorLocation(), CurrentLocation);
 			if (DistSq < NearestDistSq)
 			{
@@ -3107,6 +3111,10 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 		float BestNearDistSq = TNumericLimits<float>::Max();
 		for (AOutpostCharacter* Player : Cache.LivingPlayers)
 		{
+			if (!IsValid(Player) || !IsTargetableCombatPlayer(Player))
+			{
+				continue;
+			}
 			const float DistSq = FVector::DistSquared(Player->GetActorLocation(), CurrentLocation);
 			if (DistSq > AcquireRadiusSq || DistSq >= BestNearDistSq)
 			{
