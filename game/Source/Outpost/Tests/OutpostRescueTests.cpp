@@ -33,7 +33,7 @@ namespace OutpostRescueTestHelpers
 		AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(Location, FRotator::ZeroRotator, Params);
 		if (OutPC && Char)
 		{
-			OutLP = NewObject<ULocalPlayer>(World->GetGameInstance());
+			OutLP = NewObject<ULocalPlayer>(GEngine);
 			OutPC->SetPlayer(OutLP);
 			OutPC->ResetIgnoreInputFlags();
 			OutPC->Possess(Char);
@@ -332,6 +332,7 @@ bool FOutpostRescueUnreachableBodyAndAllyBossSaveTest::RunTest(const FString&)
 		USceneComponent* Root = NewObject<USceneComponent>(BlockerActor);
 		BlockerActor->SetRootComponent(Root);
 		Root->RegisterComponent();
+		Root->SetWorldLocation(ClearFloor);
 		UStaticMeshComponent* BlockerBox = OutpostShapes::Add(BlockerActor, Root, OutpostShapes::EShape::Cube, FVector::ZeroVector, FVector(180.f, 180.f, 260.f), FLinearColor::Gray);
 		BlockerBox->SetCollisionProfileName(TEXT("BlockAll"));
 	}
@@ -355,7 +356,7 @@ bool FOutpostRescueUnreachableBodyAndAllyBossSaveTest::RunTest(const FString&)
 	APlayerController* PC2 = nullptr;
 	ULocalPlayer* LP2 = nullptr;
 	AOutpostCharacter* Player1 = OutpostRescueTestHelpers::SpawnPossessedPlayer(World, FVector(-3600.f, -8200.f, 110.f), PC1, LP1);
-	AOutpostCharacter* Player2 = OutpostRescueTestHelpers::SpawnPossessedPlayer(World, FVector(-3520.f, -8200.f, 110.f), PC2, LP2);
+	AOutpostCharacter* Player2 = OutpostRescueTestHelpers::SpawnPossessedPlayer(World, FVector(-2600.f, -8200.f, 110.f), PC2, LP2);
 	FActorSpawnParameters EnemyParams;
 	EnemyParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	AOutpostEnemy* Runner = World->SpawnActor<AOutpostEnemy>(FVector(-3400.f, -8200.f, 100.f), FRotator::ZeroRotator, EnemyParams);
@@ -364,6 +365,7 @@ bool FOutpostRescueUnreachableBodyAndAllyBossSaveTest::RunTest(const FString&)
 		Runner->Activate(0, FVector(-3400.f, -8200.f, 0.f));
 		TestTrue(TEXT("Real Runner attacks downed Player1"),
 			OutpostRescueTestHelpers::DownPlayerViaRealEnemyAttacks(WorldWrapper, World, Runner, Player1, TEXT("bite")));
+		Player2->SetActorLocation(Player1->GetActorLocation() + FVector(80.f, 0.f, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
 
 		// B9: Spamming ServerTickAllyRevive 60 times in the SAME server tick must NOT complete revive!
 		for (int32 Spam = 0; Spam < 60; ++Spam)
