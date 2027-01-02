@@ -47,6 +47,7 @@
 #include "OutpostSave.h"
 #include "OutpostSession.h"
 #include "OutpostSettings.h"
+#include "OutpostShapes.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "UnrealClient.h"

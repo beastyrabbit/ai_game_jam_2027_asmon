@@ -3187,7 +3187,7 @@ bool FOutpostQuestK1PropsA2EggsAndOverflightTest::RunTest(const FString& Paramet
 	TestTrue(TEXT("TriggerTransientCoreWorldEvent('overflight') repeatable"), QuestSys->TriggerTransientCoreWorldEvent(FName(TEXT("overflight"))));
 	const int32 OverflightAfter = LiveCoreEvents.FilterByPredicate([](FName N) { return N == FName(TEXT("overflight")); }).Num();
 	TestEqual(TEXT("K1 overflight fired a second time cleanly"), OverflightAfter, OverflightBefore + 1);
-	FOutpostPlayerQuestSave Exported;
+	FOutpostPlayerQuestSaveData Exported;
 	TestTrue(TEXT("Export save"), QuestSys->ExportPlayerQuestSave(Key, Exported));
 	TestTrue(TEXT("Exported save persists a2_welded"), Exported.AppliedCoreEventNames.Contains(FName(TEXT("a2_welded"))));
 	TestFalse(TEXT("Exported save does NOT persist overflight"), Exported.AppliedCoreEventNames.Contains(FName(TEXT("overflight"))));
