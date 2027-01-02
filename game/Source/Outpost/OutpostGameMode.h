@@ -90,6 +90,8 @@ public:
 	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
 	virtual void InitGameState() override;
 	virtual void PostLogin(APlayerController* NewPlayer) override;
+	/** Initializes standalone solo loadout ONLY when not held by the solo Main Menu (unlocks Patience before first clamp). */
+	void InitializeStandalonePlayerLoadoutIfReady(APlayerController* NewPlayer);
 	virtual void HandleStartingNewPlayer_Implementation(APlayerController* NewPlayer) override;
 	virtual bool PlayerCanRestart_Implementation(APlayerController* Player) override;
 	virtual void Logout(AController* Exiting) override;
