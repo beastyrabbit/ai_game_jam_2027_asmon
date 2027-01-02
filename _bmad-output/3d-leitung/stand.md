@@ -24,6 +24,14 @@ Das GPT-Limit ist aufgebraucht. Auf Anordnung des Users laufen Leitung, Ovid und
 
 Rechnungen: [Sparliste Welt](sparliste-welt.md) · [Gegner in drei Fällen](gegnergroesse.md) · [Schulterpunkte](schulterpunkte.md)
 
+## Entscheidungen von Main · 2. Januar
+
+- **Welt:** Gerechnet wird mit 114,53 MB, der Schrein zählt nur einmal. Die Posten 2 bis 6 der Sparliste erst nach Packmessung und Bildvergleich umsetzen.
+- **Boden und Wand:** eigene Bruchwand mit gebackenen Details statt mehr Dreiecken.
+- **Gegner:** Fall 3 mit vollen Köpfen vorbereiten. Nach bestandener Kopfform an 3D-Gegner weitergeben. Die Karten der Bosse bleiben bis zur Entscheidung von Main bei 4096.
+- **Neon:** Besteht eine der beiden Proben, Pflanze mit Baumansatz oder Bruchwand, auch nach einer Korrekturrunde nicht, Main melden. Main stellt den Thread dann auf Opus um.
+- **Läuferkopf und Ovid:** Sobald einer besteht, sofort an Main melden.
+
 ## Prüfprotokoll · 2. Januar
 
 **Nordzufahrt 04 zurückgegeben.** Elf Originale geprüft. Blattadern der Großblattpflanze laufen im Zickzack, Blattspitzen sind flach gefaltet. Äste und Stützwurzeln stecken als glatte Rohre mit Schnittlinie im Stamm. Baumpilze sehen wie Bretter aus. Kannenkragen gezackt, Texturnaht vorn. Laub in den Boden gemalt. Beton wirkt wie Holz. Knittermuster im Himmel. Verlauf, Blickachse, Staffelung, Licht und Rinde der Brettwurzel bleiben.
