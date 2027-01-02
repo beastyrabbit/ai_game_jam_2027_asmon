@@ -4395,7 +4395,7 @@ bool UOutpostMenuSubsystem::ShouldAutoOpenMainMenu(const UWorld* World) const
 	{
 		return true;
 	}
-	if (IsRunningCommandlet() || !FSlateApplication::IsInitialized())
+	if (GIsAutomationTesting || IsRunningCommandlet() || !FSlateApplication::IsInitialized())
 	{
 		return false;
 	}

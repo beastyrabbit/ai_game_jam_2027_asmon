@@ -191,6 +191,13 @@ AOutpostEnemy::AOutpostEnemy()
 	EggWeakspotZone->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 
 	Boss = CreateDefaultSubobject<UOutpostBossComponent>(TEXT("Boss"));
+
+	CapsulePointLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("CapsulePointLight"));
+	CapsulePointLight->SetupAttachment(Visual);
+	CapsulePointLight->SetCastShadows(false);
+	CapsulePointLight->SetVisibility(false);
+	CapsulePointLight->SetIntensity(0.f);
+	CapsulePointLight->SetAttenuationRadius(260.f);
 }
 
 void AOutpostEnemy::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -295,13 +302,6 @@ void AOutpostEnemy::BuildParts()
 	ReviveBeamMesh = Add(this, GetRootComponent(), EShape::Cylinder, FVector::ZeroVector, FVector(14, 14, 100), FLinearColor(1.0f, 0.78f, 0.15f));
 	ReviveBeamMesh->SetCastShadow(false);
 	ReviveBeamMesh->SetVisibility(false);
-
-	CapsulePointLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("CapsulePointLight"));
-	CapsulePointLight->SetupAttachment(Visual);
-	CapsulePointLight->SetCastShadows(false);
-	CapsulePointLight->SetVisibility(false);
-	CapsulePointLight->SetIntensity(0.f);
-	CapsulePointLight->SetAttenuationRadius(260.f);
 }
 
 bool AOutpostEnemy::IsWeakspot(int32 Part) const
@@ -4176,7 +4176,7 @@ void AOutpostEnemy::Tick(float DeltaSeconds)
 			PlayShooterMuzzleEffects();
 		}
 	}
-	if (bUsingRealModel)
+	if (bUsingRealModel || Parts.Num() < AccessoryPart)
 	{
 		return;
 	}

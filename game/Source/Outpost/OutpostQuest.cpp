@@ -7808,7 +7808,12 @@ bool UOutpostQuestSubsystem::JumpToQuest(FName TargetQuestId, const FString& InP
 	};
 	Visit(TargetQuestId);
 
-	FPlayerProgress& Progress = PlayersByKey[PlayerKey];
+	FPlayerProgress* ProgressPtr = PlayersByKey.Find(PlayerKey);
+	if (!ProgressPtr)
+	{
+		return false;
+	}
+	FPlayerProgress& Progress = *ProgressPtr;
 	Progress.ActiveQuests.Reset();
 	Progress.CompletedQuests.Reset();
 	Progress.TrackedEntryIds.Reset();
