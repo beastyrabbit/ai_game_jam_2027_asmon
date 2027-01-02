@@ -159,7 +159,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 - Hosting: Ein Mietserver für etwa 30 Euro im Monat ist vom User für ein bis zwei Monate genehmigt. Bestellt wird erst, wenn er gebraucht wird. Standort und Laufzeit nach dem Jam sind offen.
 - Abstand zu Warhammer: Die großen Schulterplatten, der hohe Kragen und der Held ohne Helm auf dem Titelbild erinnern an Space Marines. Beim Abgleich mit den 3D-Modellen Umriss und Schultern deutlicher eigenständig machen.
 - Rüstungen: Grundkörper mit einzeln wechselbaren Teilen. **Zwölf Designs, jedes in Leicht, Mittel und Schwer, zusammen 180 Teile, alle frei mischbar und schon in der Demo.** Aufbau, Prüfung und Platz in `spieldetails/ruestungen.md`. [User, 2027-01-01]
-- Repo: GitHub gibt 10 GiB LFS-Speicher und 10 GiB Datenverkehr im Monat kostenlos. Nur geprüfte Fassungen einchecken. Kein GitHub-Runner auf privaten Rechnern.
+- **Repo: LFS-Speicher am 2. Januar bei rund 4,8 von 10 GiB**, 10 GiB Datenverkehr im Monat sind kostenlos, Verbrauch unbekannt. Ist er aufgebraucht, sperrt GitHub die großen Dateien bis zum nächsten Monat. Regeln in `technik/qualitaet-modelle.md`. Nur geprüfte Fassungen einchecken. Kein GitHub-Runner auf privaten Rechnern.
 - Animationen: Eine gute Quelle für Gewehr-Animationen fehlt noch. Das Game Animation Sample von Epic trägt den Hinweis "Allows usage with AI: No" und wird ohne Klärung nicht benutzt.
 - Was passiert, wenn der Spielserver ausfällt? Das Spiel muss allein spielbar und für die Organisatoren prüfbar bleiben.
 - **Regeln am 2027-01-01 geändert**, siehe `docs/rule-changes-2027-01-01.md`: mindestens 15 Minuten Spielzeit, Trailer höchstens 60 Sekunden, spielbar ohne eigenes Konto und ohne Zusatzinstallation.

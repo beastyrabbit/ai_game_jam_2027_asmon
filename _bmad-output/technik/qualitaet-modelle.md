@@ -55,7 +55,25 @@ Alles Rohdaten vor dem Packen. Was davon im ZIP landet, zeigt erst der gepackte 
 | Alle Gegner des Kerns mit Varianten, Brutling, Eiern und beiden Bossen | 2048, Bosse zusätzlich je einmal 4096, gleiche Werkstoffe geteilt | rund 345 MB |
 | Dasselbe | alle Karten getrennt, je Boss zweimal 4096 | rund 470 MB |
 | Figuren: Ovid, Spare mit drei Rüstungen, fünf vom Trupp | folgt von 3D-Modelle | offen |
-| Kernwald mit 8 Pflanzenarten und 3 Baumfamilien | folgt von 3D-Pflanzen | offen |
+| Kernwald mit 8 Pflanzenarten und 3 Baumfamilien | 4 Kartensätze 4096, 24 mit 2048, Detailstufen ohne Nanite | 936 bis 1.040 MiB, davon allein Texturen nach BC-Kompression rund 533 MiB. **Passt nicht ins ZIP** |
+
+### Vorläufige Aufteilung des ZIP
+
+Vorschlag von Main, gepackte Größe. Der erste gepackte Bau entscheidet, ob sie stimmt.
+
+| Bereich | Höchstens |
+| --- | ---: |
+| Wald, Boden, Straßen | 120 MB |
+| Welt mit Räumen und Nest | 90 MB |
+| Gegner und Bosse | 100 MB |
+| Figuren und Waffen | 80 MB |
+| Drohnen | 10 MB |
+| Ton, Musik, Stimmen | 40 MB |
+| Programm, Interface, Reserve | 60 MB |
+
+### Speicher im Repo
+
+GitHub gibt 10 GiB LFS-Speicher kostenlos, am 2. Januar waren rund 4,8 GiB belegt. Jede Fassung zählt dauerhaft, die Historie bleibt unverändert. Deshalb: Hochmodelle, 4096er-Sätze und Vergleichsfassungen bleiben gesichert auf dem Rechner des Threads. Ins Repo kommt nur, was importiert wird. Mehr als 100 MB in einem Push nur nach Rückfrage bei Main.
 
 Normale Gegner bekommen 2048. Beim Läufer war aus 2 m fast kein Unterschied zu 4096 zu sehen, 37 statt 79 MB. [Main]
 
