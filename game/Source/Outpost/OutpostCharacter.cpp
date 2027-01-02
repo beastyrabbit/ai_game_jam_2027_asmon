@@ -352,6 +352,7 @@ void AOutpostCharacter::BeginPlay()
 	CachedMainWeaponDefId = FName(*WeaponForSlot(0).Id);
 	CachedMainWeaponInstanceId = GetActiveWeaponInstanceId(0);
 	CachedSidearmInstanceId = GetActiveWeaponInstanceId(1);
+	bHadEquippedMainWeapon = HasEquippedMainWeapon();
 	if (CachedMainWeaponInstanceId > 0)
 	{
 		AmmoByInstanceId.Add(CachedMainWeaponInstanceId, Ammo[0]);
