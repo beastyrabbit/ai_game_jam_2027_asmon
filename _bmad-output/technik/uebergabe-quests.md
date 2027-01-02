@@ -1,8 +1,24 @@
 # Übergabe Auftrag Q1: Quest- und Dialogsystem
 
 **Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).  
-**Branch:** `jam/quests` (enthält den 4. gemeinsamen Stand `origin/jam/spiel` bis Commit `a736475` inkl. Gegner Auftrag 4, Menüs I5/I6, `OutpostBoss`, `OutpostRescue`, `OutpostAudio` T1, `OutpostInputRouter`, `OutpostLadder`, `OutpostLift`, `OutpostSave`, `OutpostSession`, `OutpostInventory`).  
+**Branch:** `jam/quests` (enthält den 5. gemeinsamen Stand `origin/jam/spiel` bis Commit `28441c8`).  
 **Hinweis zu `t3_thread_send`:** Die Umgebung von Main war von hier aus nicht verlinkt, daher liegt der vollständige Bericht zusätzlich hier.
+
+## 20. Merge 5. gemeinsamer Stand (`28441c8`) & Ausbau Spiel-Bot (`OutpostPlaytestBot.*`)
+
+**Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).  
+**Basis-Merge:** `e74e775` (`origin/jam/spiel` `28441c8` sauber zusammengeführt; die drei kleinen K1-Konflikte in `OutpostBoss.cpp`, `OutpostQuest.h`, `OutpostQuest.cpp` unter Erhalt beider Seiten aufgelöst).
+
+### Ergänzungen am Spiel-Bot (`OutpostPlaytestBot.h/.cpp`, Commit `653edb0`)
+1. **Volltest-Variante (`volltest` / `audit` -> `FullCampaignAudit`) & 45-%-Vorgabe:**
+   - Standard-Treffsicherheit für `normal` und `volltest` auf ehrliche **45 %** (`0.45f`, einstellbar über `-BotHitRate`, `outpost.Bot.HitRate` oder Konsole) gesetzt.
+   - `volltest` (sowie Einzelschalter `-BotDeathPerQuest`, `-BotReloadPerQuest`, `-BotLoseEachBoss`) prüft H1 bis H9 allein ohne Questbefehle mit je einem kontrollierten Tod und einem Speichern/Neuladen pro Quest sowie einer kontrollierten Niederlage gegen The Porter und gegen Die Brutmutter.
+   - **Gespräche & Leiter wie ein Spieler:** `HandleSafeConversation` hört in `I6a`-Gesprächen mit Auto zu und wählt bei `H2-14` eine stille Geste über `RequestSelectDialogChoice`; `HandleLadderNavigation` klettert am Uhrturm per echtem `Use` (`E`) und Vorwärts-Eingabe über `UOutpostInputRouter`.
+2. **Vollständiger Bericht (JSON + Markdown):**
+   - Zeit je **Quest** und je **Ziel**, **Gesamtzeit ohne Bot-Pausen** (`netPlaytimeSeconds` = Brutto minus Lade-/Weltwarte- und Test-Tod-Pausen), Dauer beider **Bosskämpfe** (Sieglauf ohne Test-Niederlage), **Munition am Ende jedes Kampfes**, **Tode** mit Ort/Ursache, **Hänger (> 20 s)** mit Koordinaten/Ziel, sowie alle **Protokoll-Fehler und -Warnungen** per thread-sicherem `FOutputDevice` (`GLog->AddOutputDevice`).
+   - Klare, ungeschönte Zielbewertung direkt im Kopf: **Jam-Regel (>= 15:00 netto mit Anfang & Ende)**, **The Porter (>= 2:00)**, **Die Brutmutter (>= 3:00)** und gemessene Trefferquote vs. 45-%-Vorgabe.
+3. **Abbruch & Bild bei Hänger:** Bricht nach `AbortOnStuckSeconds` (Standard 90 s) bzw. `MaxRunDurationSeconds` ab, schreibt den Bericht, fordert bei aktivem Renderer ein Bild via `FScreenshotRequest::RequestScreenshot(..., true, false)` an und wartet 0,6 s vor `RequestExit(false)`, damit das `.png` vollständig auf Platte landet.
+4. **Anleitung & Tests:** Kurzanleitung für Bau & Test in `_bmad-output/technik/spiel-bot.md`; neuer Regressionstest `Outpost.PlaytestBot.FullCampaignAuditGoalsLogsAndConversation` in `game/Source/Outpost/Tests/OutpostPlaytestBotTests.cpp`.
 
 ## 19. K1-Nachtrag (`origin/jam/welt` `24bbfc8`: `a2_welded`, `egg_group_0..3`, `overflight`)
 
