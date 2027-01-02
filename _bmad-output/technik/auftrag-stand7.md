@@ -38,3 +38,5 @@ Dateien: `OutpostCharacter.*`, `OutpostMovement.cpp`, `OutpostRescue.cpp`, `Outp
 ## Freigabe
 
 Ein erster Versuch zum Kompilieren und Linken mit 95bc667 ist freigegeben, sobald der PC frei ist. Importieren, Tests mit Spielständen und Packen erst mit den Korrekturen aus A bis C. Ob sich das Schießen genau wie 7f5a804 anfühlt, klärt der Schießraum.
+
+**Ausnahme nur zum Messen:** Sobald 95bc667 oder ein neuerer Stand in Shipping linkt, einmal mit `build.ps1` ohne importierte Modelle packen. Gesucht ist die Größe von Engine und Programm im ZIP, mit den zwanzig größten Dateien. Dieses Paket wird nicht gespielt und nicht weitergegeben. Nach dem ersten Import dieselben Inhalte zweimal packen: mit den jetzigen Einstellungen und mit der verlustarmen Oodle-Texturkompression (RDO), nach der Dokumentation zu Unreal 5.9. Größen und Nahbilder nebeneinander melden, nichts davon ohne Main übernehmen.
