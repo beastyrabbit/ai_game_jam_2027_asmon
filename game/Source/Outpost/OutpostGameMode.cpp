@@ -731,11 +731,13 @@ void AOutpostGameMode::InitializeStandalonePlayerLoadoutIfReady(APlayerControlle
 	{
 		return;
 	}
+	bool bJustLoadedProfile = false;
 	if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
 	{
 		if (!Save->HasLoadedAnyProfile())
 		{
 			Save->SetActiveProfile(EOutpostProfileMode::Offline);
+			bJustLoadedProfile = true;
 		}
 	}
 	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
@@ -753,6 +755,12 @@ void AOutpostGameMode::InitializeStandalonePlayerLoadoutIfReady(APlayerControlle
 	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
 	{
 		QuestSys->SyncPlayerWeaponUnlocks();
+	}
+	// N1: On direct solo start without Main Menu (outpost.StartInMenu 0 / autopilot), RestartPlayer ran before the
+	// Offline profile was loaded. Restore the saved world place once now unless an explicit room/spawn override is set.
+	if (bJustLoadedProfile && bUseGraybox && !bDistributedSpawns && ActivePlayerSpawnIndex == INDEX_NONE && NewPlayer->GetPawn())
+	{
+		TeleportPlayerToSafeSpawn(NewPlayer, 0);
 	}
 }
 
