@@ -1166,9 +1166,30 @@ namespace OutpostHudLayout
 			return bFound;
 		}
 
-		// Remote-client fallback: resolve PrimaryQuestId/PrimaryObjectiveId + tracked quests against local quests.json.
+		// Remote-client path: use authoritative replicated ActionableInteractTargets (KO1-6: hides collected H2b parts, shows all open side objectives).
 		if (OptionalSummary)
 		{
+			if (!OptionalSummary->ActionableInteractTargets.IsEmpty())
+			{
+				for (const FOutpostReplicatedInteractTarget& Tgt : OptionalSummary->ActionableInteractTargets)
+				{
+					const float DistSq = static_cast<float>(FVector::DistSquared(PlayerLocation, Tgt.LocationCm));
+					const float RadiusSq = FMath::Square(FMath::Max(1.f, Tgt.RadiusCm));
+					if (DistSq <= RadiusSq && DistSq < BestDistSq)
+					{
+						const FString Label = (bGerman && !Tgt.LabelDe.IsEmpty()) ? Tgt.LabelDe : Tgt.LabelEn;
+						if (!Label.IsEmpty())
+						{
+							BestDistSq = DistSq;
+							OutActionLabel = Label;
+							bFound = true;
+						}
+					}
+				}
+				return bFound;
+			}
+
+			// Legacy fallback for synthetic summaries in unit tests without ActionableInteractTargets.
 			if (!OptionalSummary->PrimaryQuestId.IsNone() && !OptionalSummary->PrimaryObjectiveId.IsNone())
 			{
 				if (const FOutpostQuestDef* QDef = QuestData->FindQuest(OptionalSummary->PrimaryQuestId))

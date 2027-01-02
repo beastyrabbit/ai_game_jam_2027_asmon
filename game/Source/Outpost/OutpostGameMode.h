@@ -10,6 +10,7 @@
 class AOutpostArena;
 class AOutpostEnemy;
 struct FOutpostGrayboxMarker;
+struct FOutpostWorldPlaceSave;
 
 /** Exists on server and clients, so it is the place that builds the room on both. */
 UCLASS()
@@ -127,6 +128,11 @@ public:
 private:
 	FVector SpawnPoint() const;
 	FTransform GrayboxSpawnTransform(int32 Slot) const;
+	bool ResolveSafeSavedWorldPlace(
+		const FOutpostWorldPlaceSave& SavedPlace,
+		const FString& PlayerKey,
+		bool bCheckQuestCompatibility,
+		FTransform& OutTransform) const;
 	FTransform RangeSpawnTransform(int32 Slot) const;
 	bool FindSafeSpawnTransform(const AActor* ActorToPlace, int32 Slot, FTransform& OutTransform) const;
 	void TickGrayboxEnemies(float DeltaSeconds);

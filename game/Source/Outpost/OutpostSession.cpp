@@ -41,8 +41,8 @@ AOutpostSessionAuthProxy::AOutpostSessionAuthProxy()
 void AOutpostSessionAuthProxy::BeginPlay()
 {
 	Super::BeginPlay();
-	// Owning client submits its accountless key once over a reliable RPC (never in travel URLs or logs).
-	if (!HasAuthority() && !bSubmittedFromClient)
+	// KO1-8: Submit accountless key once for every locally-controlled player (remote clients AND listen-server host).
+	if (!bSubmittedFromClient)
 	{
 		const APlayerController* PC = Cast<APlayerController>(GetOwner());
 		if (PC && PC->IsLocalController())
@@ -50,7 +50,15 @@ void AOutpostSessionAuthProxy::BeginPlay()
 			if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
 			{
 				bSubmittedFromClient = true;
-				ServerAuthenticateKey(Save->GetOrCreateClientKey());
+				const FString ClientKey = Save->GetOrCreateClientKey();
+				if (HasAuthority())
+				{
+					ServerAuthenticateKey_Implementation(ClientKey);
+				}
+				else
+				{
+					ServerAuthenticateKey(ClientKey);
+				}
 			}
 		}
 	}

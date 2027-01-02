@@ -520,6 +520,21 @@ struct FOutpostReplicatedPartyMember
 	UPROPERTY() bool bIsSelf = false;
 };
 
+/** One currently actionable interactable target replicated for remote-client [E] prompts (KO1-6: hides collected H2b parts, shows all open side objectives). */
+USTRUCT()
+struct FOutpostReplicatedInteractTarget
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FName QuestId = NAME_None;
+	UPROPERTY() FName ObjectiveId = NAME_None;
+	UPROPERTY() FName PartId = NAME_None;
+	UPROPERTY() FVector LocationCm = FVector::ZeroVector;
+	UPROPERTY() float RadiusCm = 350.f;
+	UPROPERTY() FString LabelEn;
+	UPROPERTY() FString LabelDe;
+};
+
 /** Compact per-player active objective summary replicated for HUD & map objective markers. */
 USTRUCT()
 struct FOutpostReplicatedQuestSummary
@@ -552,6 +567,7 @@ struct FOutpostReplicatedQuestSummary
 	UPROPERTY() int32 TotalQuestCount = 0;
 	UPROPERTY() float PlaytimeSeconds = 0.f;
 	UPROPERTY() TArray<FOutpostTrackedQuestRef> TrackedQuests;
+	UPROPERTY() TArray<FOutpostReplicatedInteractTarget> ActionableInteractTargets;
 	UPROPERTY() FOutpostReplicatedDialogState ActiveDialog;
 	UPROPERTY() bool bInSafeConversation = false;
 	UPROPERTY() bool bCampaignEnded = false;

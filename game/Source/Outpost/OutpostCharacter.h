@@ -309,6 +309,8 @@ private:
 	void OnRep_RescueRepState();
 	UFUNCTION()
 	void OnRep_ServerWeaponSwapSeq();
+	UFUNCTION()
+	void OnRep_PatienceUnlocked();
 	void BindDeathUiDelegates();
 	void UnbindDeathUiDelegates();
 	void PushDeathUiState();
@@ -418,8 +420,8 @@ private:
 	UPROPERTY(Replicated) double ReplicatedActionStartServerTime = -100.0;
 	/** Quest buff reload speed multiplier (e.g. > 1.0 when Outpost.Buff.SpeakersMusic is active). */
 	UPROPERTY(Replicated) float ReloadSpeedMultiplier = 1.f;
-	/** Quest unlock flag for Player.Weapon.Patience. */
-	UPROPERTY(Replicated) bool bPatienceUnlocked = false;
+	/** Quest unlock flag for Player.Weapon.Patience (KO1-7: OnRep refreshes magazine capacity & slot immediately on clients). */
+	UPROPERTY(ReplicatedUsing = OnRep_PatienceUnlocked) bool bPatienceUnlocked = false;
 	/** Replicated ladder remount cooldown duration (0.45s normal, 0.65s damage knock-off) so client & server stay identical. */
 	UPROPERTY(Replicated) float ReplicatedLadderCooldownSeconds = 0.45f;
 

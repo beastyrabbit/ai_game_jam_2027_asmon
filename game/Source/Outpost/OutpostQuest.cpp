@@ -5474,6 +5474,8 @@ bool UOutpostQuestSubsystem::NotifyPlayerInteractByKey(const FString& PlayerKey,
 	CollectPartyMembers(PlayerKey, Party, &Location, OutpostQuestRules::PartyShareProximityRadiusCm);
 
 	bool bAnyProgressed = false;
+	bool bTriggeredRoofFinale = false;
+	FVector RoofFinaleLocation = FVector::ZeroVector;
 	for (FPlayerProgress* Member : Party)
 	{
 		for (int32 qIdx = Member->ActiveQuests.Num() - 1; qIdx >= 0; --qIdx)
@@ -5504,10 +5506,30 @@ bool UOutpostQuestSubsystem::NotifyPlayerInteractByKey(const FString& PlayerKey,
 						&& FVector::DistSquared(Location, ObjDef.FallbackLocation) <= FMath::Square(ObjDef.FallbackRadiusCm);
 					if (bTagMatch || bInPrimaryRange || bInFallbackRange)
 					{
+						// KO1-5: Roof ending talk (H9 Garrity on roof Z >= 2000 cm) only pulls party members who are
+						// actually on the roof; teammates below receive a hint and can come up afterward.
+						const bool bIsRoofEndingTalk = (ObjDef.Id == FName(TEXT("h9_report_foreman")))
+							|| (ObjDef.Type == EOutpostObjectiveType::TalkTo && TargetLoc.Z >= 2000.f);
+						if (bIsRoofEndingTalk && !Member->PlayerKey.Equals(PlayerKey, ESearchCase::IgnoreCase))
+						{
+							if (const AOutpostCharacter* MemberChar = FindCharacterForPlayerKey(GetWorld(), Member->PlayerKey))
+							{
+								const FVector MLoc = MemberChar->GetActorLocation();
+								if (MLoc.Z < 2000.f || FVector::Dist2D(MLoc, TargetLoc) > 3500.f)
+								{
+									continue;
+								}
+							}
+						}
 						ObjProg.Count = ObjDef.RequiredCount;
 						CompleteObjective(*Member, Inst, *Def, ObjIdx, true);
 						bQuestProgressed = true;
 						bAnyProgressed = true;
+						if (bIsRoofEndingTalk)
+						{
+							bTriggeredRoofFinale = true;
+							RoofFinaleLocation = TargetLoc;
+						}
 					}
 				}
 				else if (ObjDef.Type == EOutpostObjectiveType::CollectAndInstall)
@@ -5564,6 +5586,40 @@ bool UOutpostQuestSubsystem::NotifyPlayerInteractByKey(const FString& PlayerKey,
 			if (bQuestProgressed)
 			{
 				TryCompleteQuest(*Member, qIdx, true);
+			}
+		}
+	}
+
+	// KO1-5: Notify connected party members who were NOT on the roof when H9 began so they know they can climb up and join.
+	if (bTriggeredRoofFinale && Source->PartyId > 0)
+	{
+		TArray<FPlayerProgress*> FullParty;
+		CollectPartyMembers(PlayerKey, FullParty, nullptr);
+		static uint32 RoofNoticeSerial = 900000;
+		for (FPlayerProgress* Mate : FullParty)
+		{
+			if (!Mate || Mate->PlayerKey.Equals(PlayerKey, ESearchCase::IgnoreCase))
+			{
+				continue;
+			}
+			const AOutpostCharacter* MateChar = FindCharacterForPlayerKey(GetWorld(), Mate->PlayerKey);
+			const bool bMateOnRoof = !MateChar
+				|| (MateChar->GetActorLocation().Z >= 2000.f && FVector::Dist2D(MateChar->GetActorLocation(), RoofFinaleLocation) <= 3500.f);
+			if (!bMateOnRoof && !Mate->bCampaignEnded && !Mate->bPendingEnding)
+			{
+				FOutpostDialogActiveSubtitle Notice;
+				Notice.LineId = FName(TEXT("H9.RoofWaitingNotice"));
+				Notice.Speaker = TEXT("Garrity");
+				Notice.TextEn = TEXT("Your squad is on the roof — come up to Garrity to join the finale.");
+				Notice.TextDe = TEXT("Deine Gruppe wartet auf dem Dach — komm zu Garrity hinauf.");
+				Notice.Priority = 45;
+				Notice.bRadio = true;
+				Notice.bCallout = false;
+				Notice.SceneMode = EOutpostDialogSceneMode::SubtitleOnly;
+				Notice.DurationSeconds = 6.0f;
+				Notice.RemainingSeconds = 6.0f;
+				Notice.Serial = ++RoofNoticeSerial;
+				BroadcastDialogLineForPlayer(Mate->PlayerKey, Notice);
 			}
 		}
 	}
@@ -8124,6 +8180,89 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 
 	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
 	Out.TotalQuestCount = Data ? Data->Quests().Num() : 0;
+
+	// KO1-6: Replicate ALL currently actionable interact targets across main & side quests (omitting already-collected H2b parts)
+	// so remote clients never see [E] prompts on collected parts and always see [E] prompts on open side objectives.
+	if (Data && Data->IsLoaded())
+	{
+		for (const FActiveQuestInstance& Inst : Progress.ActiveQuests)
+		{
+			const FOutpostQuestDef* QDef = Data->FindQuest(Inst.QuestId);
+			if (!QDef) { continue; }
+			TArray<int32> ActionableIds;
+			GetCurrentActionableObjectiveIndices(Inst, *QDef, ActionableIds);
+			for (int32 ObjIdx : ActionableIds)
+			{
+				if (!QDef->Objectives.IsValidIndex(ObjIdx) || !Inst.Objectives.IsValidIndex(ObjIdx)) { continue; }
+				const FOutpostQuestObjectiveDef& ObjDef = QDef->Objectives[ObjIdx];
+				const FObjectiveProgress& ObjProg = Inst.Objectives[ObjIdx];
+				if (ObjDef.Type == EOutpostObjectiveType::Interact || ObjDef.Type == EOutpostObjectiveType::TalkTo)
+				{
+					FString ResolvedEn = ObjDef.LabelEn;
+					FString ResolvedDe = ObjDef.LabelDe;
+					if (ObjDef.Type == EOutpostObjectiveType::TalkTo && !ObjDef.SpeakerName.IsEmpty())
+					{
+						if (ResolvedEn.IsEmpty()) { ResolvedEn = FString::Printf(TEXT("Talk to %s"), *ObjDef.SpeakerName); }
+						if (ResolvedDe.IsEmpty()) { ResolvedDe = FString::Printf(TEXT("Mit %s sprechen"), *ObjDef.SpeakerName); }
+					}
+					FOutpostReplicatedInteractTarget Tgt;
+					Tgt.QuestId = QDef->Id;
+					Tgt.ObjectiveId = ObjDef.Id;
+					Tgt.LocationCm = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
+					Tgt.RadiusCm = FMath::Max(1.f, ObjDef.RadiusCm);
+					Tgt.LabelEn = ResolvedEn;
+					Tgt.LabelDe = ResolvedDe;
+					Out.ActionableInteractTargets.Add(MoveTemp(Tgt));
+
+					if (IsFallbackLocationActiveForHud(ObjDef))
+					{
+						FOutpostReplicatedInteractTarget Fb;
+						Fb.QuestId = QDef->Id;
+						Fb.ObjectiveId = ObjDef.Id;
+						Fb.LocationCm = ObjDef.FallbackLocation;
+						Fb.RadiusCm = FMath::Max(1.f, ObjDef.FallbackRadiusCm);
+						Fb.LabelEn = ResolvedEn;
+						Fb.LabelDe = ResolvedDe;
+						Out.ActionableInteractTargets.Add(MoveTemp(Fb));
+					}
+				}
+				else if (ObjDef.Type == EOutpostObjectiveType::CollectAndInstall)
+				{
+					const bool bAllCollected = ObjDef.Parts.Num() > 0 && ObjProg.CollectedParts.Num() >= ObjDef.Parts.Num();
+					if (!bAllCollected)
+					{
+						for (const FOutpostQuestPartDef& Part : ObjDef.Parts)
+						{
+							if (ObjProg.CollectedParts.Contains(Part.Id))
+							{
+								continue; // Already collected: never show [E] prompt on clients!
+							}
+							FOutpostReplicatedInteractTarget Tgt;
+							Tgt.QuestId = QDef->Id;
+							Tgt.ObjectiveId = ObjDef.Id;
+							Tgt.PartId = Part.Id;
+							Tgt.LocationCm = UOutpostQuestData::ResolveLocation(this, Part.MarkerName, Part.Location);
+							Tgt.RadiusCm = FMath::Max(1.f, Part.RadiusCm);
+							Tgt.LabelEn = Part.LabelEn;
+							Tgt.LabelDe = Part.LabelDe;
+							Out.ActionableInteractTargets.Add(MoveTemp(Tgt));
+						}
+					}
+					else
+					{
+						FOutpostReplicatedInteractTarget Tgt;
+						Tgt.QuestId = QDef->Id;
+						Tgt.ObjectiveId = ObjDef.Id;
+						Tgt.LocationCm = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
+						Tgt.RadiusCm = FMath::Max(1.f, ObjDef.RadiusCm);
+						Tgt.LabelEn = ObjDef.LabelEn;
+						Tgt.LabelDe = ObjDef.LabelDe;
+						Out.ActionableInteractTargets.Add(MoveTemp(Tgt));
+					}
+				}
+			}
+		}
+	}
 	// Count distinct Questbook entries (so H2b trio counts as 1 active entry — Finding 13).
 	TSet<FName> DistinctActiveEntries;
 	if (Data && Data->IsLoaded())
