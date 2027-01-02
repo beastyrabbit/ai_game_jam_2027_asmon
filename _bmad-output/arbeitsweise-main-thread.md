@@ -73,16 +73,11 @@ Vorgabe des Users vom 2027-01-01: Claude sparsam einsetzen und die Arbeit auf me
 | Gegenprüfung von Code | GPT 6.3 Astra | High |
 | Main, schwierige Technik, Gespräche zu Gestaltung und Story | Claude Opus | so wenig wie möglich |
 
-**Übergang seit 2. Januar 2027, 05:25 Uhr:** Das GPT-Limit ist aufgebraucht, der User kann es gerade nicht zurücksetzen. Seine Vorgabe: bestehende Threads umstellen auf Opus oder Gemini Neon, Grok als Alternative. Bis er GPT wieder freigibt, startet niemand GPT-Threads oder GPT-Unteragenten. [User]
+**Übergang seit 2. Januar 2027, 05:40 Uhr: zuerst Gemini Neon, und nur Neon.** Der User will das Limit von Neon so weit wie möglich aufbrauchen. Astra ist wieder verfügbar, bleibt aber vorerst aus. Das gilt für alle Threads außer Main, auch für 3D, Concept Art und Gegenprüfungen, und geht der Tabelle oben und dem Text der stündlichen Kontrolle vor. [User]
 
-| Arbeit | Modell im Übergang |
-| --- | --- |
-| 3D-Leitung, Ovid, Läuferkopf | Claude Opus 5.6 |
-| Welt, Pflanzen und Straßen, Sturmgewehr, Spare, Drohnen, Concept Art | Gemini 4 Neon |
-| Programmieren | Gemini 4 Neon |
-| Gegenprüfung von Code | Grok 4.7, Main prüft jeden Fund am Code nach |
-
-Reicht Neon bei einem Modell nicht an den Qualitätsmaßstab heran, meldet die 3D-Leitung das, und Main stellt den Thread auf Opus um. Die Verteilung auf die Threads ist von Main. [Main]
+- Gegenprüfungen macht ein frischer Neon-Thread, nie der Autor. Main prüft jeden Fund am Code nach.
+- Ist das Limit von Neon erreicht, pausieren die Threads und laufen später von selbst weiter. Dringendes geht dann an Astra. [Main]
+- Der Qualitätsmaßstab bleibt. Besteht ein 3D-Modell mit Neon auch nach einer Korrekturrunde nicht, legt Main dem User den Vergleich vor und schlägt für dieses Modell Astra vor. [Main]
 
 - **Rote Tests:** Der Code muss besser werden, nicht der Test leichter. Gelockerte Grenzen, entfernte Zähler oder umgangene Abläufe gelten nicht als Korrektur. Jede Gegenprüfung sieht gezielt danach. [Main, 2027-01-01, nach einem entfernten Zähler bei den NPC-Wegen]
 - Neue Threads starten nach dieser Tabelle. Claude ist nicht mehr die Voreinstellung.
