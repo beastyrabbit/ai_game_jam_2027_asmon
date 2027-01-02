@@ -151,3 +151,22 @@ Für die [Modulprobe](modulprobe.md) testete OpenAI Codex (GPT-6.3-Astra) wieder
 Für die zweite Bodenprobe überarbeitete OpenAI Codex (GPT-6.3-Astra) die Texturkoordinaten und die Moosverteilung beider HLSL-Stufen. Blender, Python, NumPy, Pillow und ImageMagick dienten dem Vergleich von oben und aus Augenhöhe, glslangValidator und SPIR-V Tools der Prüfung der Texturzugriffe. Die Quellen der ersten Bodenprobe bleiben gleich.
 
 OpenAI Codex (GPT-6.3-Astra) hat für die [neuen Oberflächen](zufahrt.md) den Nutzerscreenshot geprüft, die UV-Übernahme und Materialzuweisung überarbeitet und die sechs Karten T_Organe, T_Fahrbahn und T_Wildspur samt DirectX-Normalen prozedural mit Python, NumPy und Pillow erzeugt. Blender diente der Modellierung, dem Export und den Vergleichsaufnahmen, ImageMagick der Bildkontrolle. Die übrigen Modelle und Texturen stammen aus den oben erfassten Quellen. Der Screenshot ging nicht in die Texturen ein.
+
+## Bruchstelle, Einzelprobe vom 2. Januar 2027
+
+OpenAI Codex (GPT-6.3-Astra) hat die Szene, Modelle, Verformungen, Textur- und Materialrezepte, Kameras sowie die Prüfskripte für das [8 × 8 m große Musterstück](bruchstelle.md) erstellt. Verwendet wurden Blender 5.3.1 mit Cycles, Python, NumPy, Pillow, curl und die öffentliche Poly-Haven-API. Die Referenz Helldivers diente als Qualitätsmaßstab. Formen, Markierungen, Bekleidung der Straße und Vegetation wurden für diese Probe entworfen. Der Wald hinter dem Ausschnitt und das Umgebungslicht stammen aus dem Rundumbild.
+
+Alle folgenden Quellen stehen unter [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), siehe auch [Poly Haven](https://polyhaven.com/license). Die Karten dienen als Ausgangsmaterial für die Höhenfelder, für Farb- und Reliefmischungen und als Materialdetails.
+
+| Quelle | Urheber laut Poly Haven | Einsatz |
+|---|---|---|
+| [Forest Grove](https://polyhaven.com/a/forest_grove) | Dimitrios Savva und Jarod Guest | HDRI, Licht und Hintergrund |
+| [Bark Willow](https://polyhaven.com/a/bark_willow) | Dimitrios Savva und Dario Barresi | Stamm und Brettwurzeln |
+| [Concrete Floor Damaged 01](https://polyhaven.com/a/concrete_floor_damaged_01) | Rob Tuytel | Fahrbahndecke |
+| [Forest Floor](https://polyhaven.com/a/forest_floor) | eye-candy.xyz | Waldboden |
+| [Brown Mud Rocks 01](https://polyhaven.com/a/brown_mud_rocks_01) | Rob Tuytel | Schlamm, Erde an Wurzelballen |
+| [Gravel Stones](https://polyhaven.com/a/gravel_stones) | Amal Kumar | Zuschlag und lose Steine |
+| [Forest Leaves 03](https://polyhaven.com/a/forest_leaves_03) | Dimitrios Savva und Rob Tuytel | Laub im Boden |
+| [Chipped Concrete](https://polyhaven.com/a/chipped_concrete) | Amal Kumar | Betonsperre und Abbruchflächen |
+| [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) | Rob Tuytel | Rippenstahl, Schild und Kabeltrommel |
+| [Mossy Rock](https://polyhaven.com/a/mossy_rock) | Rob Tuytel | Flechtenbewuchs |
