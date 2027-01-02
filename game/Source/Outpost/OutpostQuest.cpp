@@ -2324,7 +2324,20 @@ FString UOutpostQuestSubsystem::ResolvePlayerKey(const AController* Controller)
 	{
 		return TEXT("local");
 	}
-	// Primary source of truth: authenticated session identity (SHA-1 hash online, "local" in solo offline) from PlayerState inventory.
+	// KO1-N2-2: Check server-side GameMode session auth FIRST so ResolvePlayerKey works during RegisterAuthenticatedPlayer
+	// before UOutpostInventoryComponent::InitializeLoadout populates OwnerPlayerId.
+	if (const UWorld* World = Controller->GetWorld())
+	{
+		if (const AOutpostGameMode* OutpostGM = World->GetAuthGameMode<AOutpostGameMode>())
+		{
+			const FString AuthKey = OutpostGM->GetAuthenticatedPlayerKey(Controller);
+			if (!AuthKey.IsEmpty())
+			{
+				return AuthKey;
+			}
+		}
+	}
+	// Primary source of truth on clients / solo: authenticated session identity from PlayerState inventory.
 	if (const AOutpostPlayerState* OutpostPS = AOutpostPlayerState::FromController(Controller))
 	{
 		if (const UOutpostInventoryComponent* Inv = OutpostPS->GetInventory(); Inv && !Inv->GetOwnerPlayerId().IsEmpty())
@@ -2366,6 +2379,20 @@ FString UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(const AOutpostChara
 	if (!Character)
 	{
 		return TEXT("local");
+	}
+	if (const AController* Ctrl = Character->GetController())
+	{
+		if (const UWorld* World = Ctrl->GetWorld())
+		{
+			if (const AOutpostGameMode* OutpostGM = World->GetAuthGameMode<AOutpostGameMode>())
+			{
+				const FString AuthKey = OutpostGM->GetAuthenticatedPlayerKey(Ctrl);
+				if (!AuthKey.IsEmpty())
+				{
+					return AuthKey;
+				}
+			}
+		}
 	}
 	if (const AOutpostPlayerState* OutpostPS = AOutpostPlayerState::FromPawn(Character))
 	{
@@ -2457,6 +2484,10 @@ void UOutpostQuestSubsystem::RegisterOrRestorePlayer(const FString& PlayerKey, i
 	{
 		// Reconnect: restore complete quest and objective state without losing anything.
 		Existing->bConnected = true;
+		if (const bool* PendingDecline = PendingDeclinePartyInvitesByKey.Find(PlayerKey))
+		{
+			Existing->bDeclinePartyInvites = *PendingDecline;
+		}
 		EvaluateAutoStartQuests(*Existing, true);
 		bStateDirty = true;
 		SyncReplicatedState();
@@ -2467,6 +2498,10 @@ void UOutpostQuestSubsystem::RegisterOrRestorePlayer(const FString& PlayerKey, i
 	Created.PlayerKey = PlayerKey;
 	Created.PartyId = DefaultPartyId;
 	Created.bConnected = true;
+	if (const bool* PendingDecline = PendingDeclinePartyInvitesByKey.Find(PlayerKey))
+	{
+		Created.bDeclinePartyInvites = *PendingDecline;
+	}
 
 	if (PrimarySavedPlayerKey.IsEmpty() && !UsePerPlayerServerStorage())
 	{
@@ -2972,6 +3007,7 @@ void UOutpostQuestSubsystem::SetPlayerDeclinePartyInvites(const FString& PlayerK
 	{
 		return;
 	}
+	PendingDeclinePartyInvitesByKey.Add(PlayerKey, bDecline);
 	FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey);
 	if (!Progress)
 	{
@@ -3662,21 +3698,39 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 				}
 				if (E.Type == EOutpostEffectType::SetCourtyardState)
 				{
-					// KO1-N7: Courtyard state lives in E.Target (fallback to StringValue only if empty).
-					const FString StateToken = !E.Target.IsEmpty() ? E.Target : E.StringValue;
+					// KO1-N7: Courtyard state lives in E.Target.
 					EOutpostCourtyardState Target = EOutpostCourtyardState::Ruine;
 					const EOutpostCourtyardState Current = AOutpostScene::GetCourtyardState(World);
-					if (!OutpostSceneRules::ParseCourtyardState(StateToken, Target)
+					if (!OutpostSceneRules::ParseCourtyardState(E.Target, Target)
 						|| static_cast<uint8>(Target) <= static_cast<uint8>(Current))
+					{
+						continue;
+					}
+				}
+				if (E.Type == EOutpostEffectType::SetSceneSwitch && !E.bBoolValue)
+				{
+					const FName SwName(*E.Target);
+					if (AOutpostScene::IsSceneSwitchActive(World, SwName))
 					{
 						continue;
 					}
 				}
 				if (E.Type == EOutpostEffectType::TriggerLight)
 				{
-					const bool bCurrentlyNight = ActiveWave.bActive
-						|| ReplicatedLight.PresetName.ToString().Equals(TEXT("night"), ESearchCase::IgnoreCase);
-					if (bCurrentlyNight && !E.Target.Equals(TEXT("night"), ESearchCase::IgnoreCase))
+					auto LightRank = [](const FString& Preset) -> int32
+					{
+						if (Preset.IsEmpty() || Preset.Equals(TEXT("day"), ESearchCase::IgnoreCase)) return 0;
+						if (Preset.Equals(TEXT("night"), ESearchCase::IgnoreCase)) return 1;
+						if (Preset.Equals(TEXT("breach"), ESearchCase::IgnoreCase)) return 2;
+						if (Preset.Equals(TEXT("outpost_finished"), ESearchCase::IgnoreCase)) return 3;
+						return 4;
+					};
+					if (ActiveWave.bActive && !E.Target.Equals(TEXT("night"), ESearchCase::IgnoreCase))
+					{
+						continue;
+					}
+					if (!ReplicatedLight.PresetName.IsNone()
+						&& LightRank(E.Target) < LightRank(ReplicatedLight.PresetName.ToString()))
 					{
 						continue;
 					}
@@ -3910,7 +3964,7 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 					else if (!bRestartedDialog)
 					{
 						UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: [%s] closing dialog restart failed during reload (waitLine='%s'); keeping pending ending for recovery retries"),
-							*MutableProg->PlayerKey, *E.WaitForDialogLineId.ToString());
+							*RedactPlayerKeyForLog(MutableProg->PlayerKey), *E.WaitForDialogLineId.ToString());
 					}
 				}
 			}
@@ -5044,7 +5098,18 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 	{
 		if (!Effect.Target.IsEmpty())
 		{
-			AOutpostScene::SetSceneSwitchOnServer(World, FName(*Effect.Target), Effect.bBoolValue);
+			const FName SwName(*Effect.Target);
+			// KO1-N2-6: On multiplayer servers where other players are already further ahead, an H1 newcomer must never switch off bruch/luke/zeichen/bolzen.
+			const bool bIsH1ResetSwitch = !Effect.bBoolValue && (
+				SwName == FName(TEXT("bruch"))
+				|| SwName == FName(TEXT("luke"))
+				|| SwName == FName(TEXT("zeichen"))
+				|| SwName == FName(TEXT("bolzen")));
+			if (UsePerPlayerServerStorage() && bIsH1ResetSwitch && AOutpostScene::IsSceneSwitchActive(World, SwName))
+			{
+				break;
+			}
+			AOutpostScene::SetSceneSwitchOnServer(World, SwName, Effect.bBoolValue);
 		}
 		break;
 	}
@@ -5100,14 +5165,30 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 	}
 	case EOutpostEffectType::TriggerLight:
 	{
-		// KO1-N7: On a multiplayer server, a newly joining player's day/neutral light effect must never override an active night (e.g. H7 wave).
-		const bool bCurrentlyNight = ActiveWave.bActive
-			|| ReplicatedLight.PresetName.ToString().Equals(TEXT("night"), ESearchCase::IgnoreCase);
-		const bool bIsDayOrNeutral = !Effect.Target.Equals(TEXT("night"), ESearchCase::IgnoreCase);
-		const bool bIsWaveEndRestore = (ContextQuestId == FName(TEXT("h7_great_wave"))) && !ActiveWave.bActive;
-		if (UsePerPlayerServerStorage() && bCurrentlyNight && bIsDayOrNeutral && !bIsWaveEndRestore)
+		// KO1-N2-4: While the Great Wave is active, keep night. Afterwards, only block light presets from an earlier quest stage
+		// than the current light (so H8 breach and H9 outpost_finished advance normally after H7 night, while H1 day cannot regress).
+		if (UsePerPlayerServerStorage())
 		{
-			break;
+			auto LightRank = [](const FString& Preset) -> int32
+			{
+				if (Preset.IsEmpty() || Preset.Equals(TEXT("day"), ESearchCase::IgnoreCase)) return 0;
+				if (Preset.Equals(TEXT("night"), ESearchCase::IgnoreCase)) return 1;
+				if (Preset.Equals(TEXT("breach"), ESearchCase::IgnoreCase)) return 2;
+				if (Preset.Equals(TEXT("outpost_finished"), ESearchCase::IgnoreCase)) return 3;
+				return 4;
+			};
+			if (ActiveWave.bActive && !Effect.Target.Equals(TEXT("night"), ESearchCase::IgnoreCase))
+			{
+				break;
+			}
+			const bool bAllowWaveStartNight = Effect.Target.Equals(TEXT("night"), ESearchCase::IgnoreCase)
+				&& ContextQuestId == FName(TEXT("h7_great_wave"));
+			if (!bAllowWaveStartNight
+				&& !ReplicatedLight.PresetName.IsNone()
+				&& LightRank(Effect.Target) < LightRank(ReplicatedLight.PresetName.ToString()))
+			{
+				break;
+			}
 		}
 		ReplicatedLight.PresetName = FName(*Effect.Target);
 		ReplicatedLight.bHasLocation = Effect.bHasLocation;
@@ -6876,6 +6957,50 @@ void UOutpostQuestSubsystem::ResumeWave(FName WaveId, int32 NextStageIndex)
 	bStateDirty = true;
 }
 
+void UOutpostQuestSubsystem::ExecuteWaveEffects(
+	const FOutpostWaveConfigDef& Config,
+	const TArray<FOutpostQuestEffectDef>& Effects,
+	const TArray<FString>* OptionalParticipantKeys)
+{
+	if (Effects.IsEmpty())
+	{
+		return;
+	}
+	TArray<FString> ParticipantKeys;
+	if (OptionalParticipantKeys && !OptionalParticipantKeys->IsEmpty())
+	{
+		ParticipantKeys = *OptionalParticipantKeys;
+	}
+	else if (const UOutpostQuestData* Data = UOutpostQuestData::Find(this))
+	{
+		for (const TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+		{
+			if (IsPlayerParticipatingInWave(Pair.Value, Config, *Data, false, false))
+			{
+				ParticipantKeys.Add(Pair.Key);
+			}
+		}
+	}
+	const FString PrimaryKey = !ParticipantKeys.IsEmpty()
+		? ParticipantKeys[0]
+		: GetPrimaryPlayerKeyInWorld(GetWorld());
+	for (const FOutpostQuestEffectDef& Effect : Effects)
+	{
+		// KO1-N2-7: Deliver wave radio/dialog cues to ALL wave participants, not only the first player in the world.
+		if (Effect.Type == EOutpostEffectType::TriggerDialog && !ParticipantKeys.IsEmpty())
+		{
+			for (const FString& PKey : ParticipantKeys)
+			{
+				ExecuteSingleEffect(Effect, PKey, FName(TEXT("h7_great_wave")));
+			}
+		}
+		else
+		{
+			ExecuteSingleEffect(Effect, PrimaryKey, FName(TEXT("h7_great_wave")));
+		}
+	}
+}
+
 void UOutpostQuestSubsystem::BeginWaveStage(const FOutpostWaveConfigDef& Config, int32 StageIdx)
 {
 	if (!Config.Stages.IsValidIndex(StageIdx))
@@ -6907,7 +7032,7 @@ void UOutpostQuestSubsystem::BeginWaveStage(const FOutpostWaveConfigDef& Config,
 		ActiveWave.StageSpawns.Add(MoveTemp(Rt));
 	}
 
-	ExecuteEffects(Stage.OnWarningEffects, GetPrimaryPlayerKeyInWorld(GetWorld()));
+	ExecuteWaveEffects(Config, Stage.OnWarningEffects);
 	bStateDirty = true;
 
 	UE_LOG(LogTemp, Display, TEXT("outpost.Wave '%s' attempt %d: stage %d warning (%.1fs, bells=%d, players=%d)"),
@@ -6964,7 +7089,7 @@ void UOutpostQuestSubsystem::FailActiveWave(const FOutpostWaveConfigDef& Config,
 	FailNotice.RemainingSeconds = 5.0f;
 	BroadcastDialogLine(FailNotice);
 
-	ExecuteEffects(Config.OnFailEffects, GetPrimaryPlayerKeyInWorld(GetWorld()));
+	ExecuteWaveEffects(Config, Config.OnFailEffects);
 	bStateDirty = true;
 }
 
@@ -7124,7 +7249,7 @@ void UOutpostQuestSubsystem::TickWave(float DeltaSeconds)
 		if (ActiveWave.WarningTimer <= 0.f)
 		{
 			ActiveWave.bWarningPhase = false;
-			ExecuteEffects(Stage.OnStartEffects, GetPrimaryPlayerKeyInWorld(GetWorld()));
+			ExecuteWaveEffects(*Config, Stage.OnStartEffects);
 		}
 		return;
 	}
@@ -7241,7 +7366,16 @@ void UOutpostQuestSubsystem::TickWave(float DeltaSeconds)
 	if (PendingToSpawn == 0 && AliveWaveEnemies == 0)
 	{
 		const int32 FinishedStage = ActiveWave.StageIndex;
-		ExecuteEffects(Stage.OnCompleteEffects, GetPrimaryPlayerKeyInWorld(GetWorld()));
+		// Snapshot active wave participants BEFORE CompleteWaveStageObjectives completes h7_great_wave so OnWinEffects reaches all winners.
+		TArray<FString> StageParticipants;
+		for (const TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+		{
+			if (IsPlayerParticipatingInWave(Pair.Value, *Config, *Data, false, false))
+			{
+				StageParticipants.Add(Pair.Key);
+			}
+		}
+		ExecuteWaveEffects(*Config, Stage.OnCompleteEffects, &StageParticipants);
 		CompleteWaveStageObjectives(ActiveWave.WaveId, FinishedStage);
 
 		if (Stage.bPauseAfterStage && !ShouldSkipWavePause(*Config) && !ActiveWave.bResumedInAttempt)
@@ -7259,7 +7393,7 @@ void UOutpostQuestSubsystem::TickWave(float DeltaSeconds)
 			ActiveWave.bWon = true;
 			ActiveWave.bActive = false;
 			SyncCharacterQuestBuffs();
-			ExecuteEffects(Config->OnWinEffects, GetPrimaryPlayerKeyInWorld(GetWorld()));
+			ExecuteWaveEffects(*Config, Config->OnWinEffects, &StageParticipants);
 			UE_LOG(LogTemp, Display, TEXT("outpost.Wave '%s': WON on attempt %d"),
 				*Config->Id.ToString(), ActiveWave.AttemptNumber);
 		}
@@ -9104,6 +9238,7 @@ void UOutpostQuestSubsystem::ResetAllProgress()
 	PartiesById.Reset();
 	LastPartyMemberVisualHashByKey.Reset();
 	LastPendingInviteSecondByTarget.Reset();
+	PendingDeclinePartyInvitesByKey.Reset();
 	if (AOutpostQuestState* State = QuestStateActor.Get())
 	{
 		State->SetWorldTags(WorldTags);

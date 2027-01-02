@@ -600,6 +600,17 @@ bool AOutpostGameMode::IsPlayerAuthenticated(const AController* Controller) cons
 	return Hash != nullptr && !Hash->IsEmpty();
 }
 
+FString AOutpostGameMode::GetAuthenticatedPlayerKey(const AController* Controller) const
+{
+	const APlayerController* PC = Cast<APlayerController>(Controller);
+	if (!PC)
+	{
+		return FString();
+	}
+	const FString* Hash = AuthenticatedPlayersByController.Find(PC);
+	return (Hash && !Hash->IsEmpty()) ? *Hash : FString();
+}
+
 bool AOutpostGameMode::RegisterAuthenticatedPlayer(APlayerController* PC, const FString& IdentityHash, FString& OutRejectReason)
 {
 	OutRejectReason.Reset();
@@ -658,6 +669,8 @@ bool AOutpostGameMode::RegisterAuthenticatedPlayer(APlayerController* PC, const 
 	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
 	{
 		QuestSys->SyncPlayerWeaponUnlocks();
+		// KO1-N2-2: Explicitly push personal quest & party state after login/inventory/pawn setup.
+		QuestSys->SyncReplicatedStateNow();
 	}
 	// B11 / KO1-2 / KO1-3: Restore this specific player's persisted safe world place on multiplayer rejoin
 	// using the EXACT same lift-shaft & post-boss safety checks as solo, plus quest-progress compatibility.
@@ -762,6 +775,8 @@ void AOutpostGameMode::InitializeStandalonePlayerLoadoutIfReady(APlayerControlle
 	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
 	{
 		QuestSys->SyncPlayerWeaponUnlocks();
+		// KO1-N2-2: Explicitly push personal quest & party state after login/inventory/pawn setup.
+		QuestSys->SyncReplicatedStateNow();
 	}
 	// N1: On direct solo start without Main Menu (outpost.StartInMenu 0 / autopilot), RestartPlayer ran before the
 	// Offline profile was loaded. Restore the saved world place once now unless an explicit room/spawn override is set.

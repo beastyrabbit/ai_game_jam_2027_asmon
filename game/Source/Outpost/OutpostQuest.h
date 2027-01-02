@@ -1006,6 +1006,8 @@ public:
 
 	/** Applies quest-driven weapon unlocks (e.g. Player.Weapon.Patience) & buffs to spawned characters immediately. */
 	void SyncPlayerWeaponUnlocks() { SyncCharacterQuestBuffs(); }
+	/** Explicitly pushes replicated quest & owner-only personal/party state (called after server auth login). */
+	void SyncReplicatedStateNow() { SyncReplicatedState(); }
 
 	/** Returns per-player ending & completion summary (bEndingReached, title, playtime, completed quests) for Menu I5. */
 	bool GetPlayerEndingInfo(const FString& PlayerKey, FOutpostPlayerEndingInfo& OutInfo) const;
@@ -1209,6 +1211,7 @@ private:
 	void CollectEligiblePartyMembers(const FString& SourcePlayerKey, FName RequiredQuestId, bool bAllowCompleted, TArray<FPlayerProgress*>& OutMembers, FName RequiredObjectiveId = NAME_None);
 
 	void ExecuteEffects(const TArray<FOutpostQuestEffectDef>& Effects, const FString& ContextPlayerKey, FName ContextQuestId = NAME_None, FName ContextObjectiveId = NAME_None);
+	void ExecuteWaveEffects(const FOutpostWaveConfigDef& Config, const TArray<FOutpostQuestEffectDef>& Effects, const TArray<FString>* OptionalParticipantKeys = nullptr);
 	void ExecuteSingleEffect(const FOutpostQuestEffectDef& Effect, const FString& ContextPlayerKey, FName ContextQuestId = NAME_None, FName ContextObjectiveId = NAME_None);
 	bool GrantQuestItemEffectForPlayer(const FString& PlayerKey, const FOutpostQuestEffectDef& Effect, FName GrantKey = NAME_None, bool* bOutDeferredMissingInventory = nullptr);
 	void ProcessPendingItemGrants();
@@ -1298,6 +1301,7 @@ private:
 	TArray<FPartyInviteCooldown> PartyInviteCooldowns;
 	TMap<FString, uint32> LastPartyMemberVisualHashByKey;
 	TMap<FString, int32> LastPendingInviteSecondByTarget;
+	TMap<FString, bool> PendingDeclinePartyInvitesByKey;
 	int32 NextPartyId = 100;
 	uint32 NextPartyInviteId = 1;
 	float PartyHudRefreshTimer = 0.f;

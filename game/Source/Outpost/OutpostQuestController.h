@@ -153,6 +153,7 @@ private:
 	UPROPERTY(Replicated)
 	bool bHasPersonalQuestSummary = false;
 
+	bool bSyncedDeclineSettingAfterSummary = false;
 	bool bDirectInputBindingEnabled = false;
 	FDelegateHandle UseActionHandle;
 	FDelegateHandle PartyInviteActionHandle;

@@ -66,6 +66,11 @@ void UOutpostQuestControllerComponent::SetPersonalQuestSummaryOnServer(const FOu
 		{
 			State->RefreshLocalClientState();
 		}
+		if (!bSyncedDeclineSettingAfterSummary)
+		{
+			bSyncedDeclineSettingAfterSummary = true;
+			SyncDeclinePartyInvitesSettingToServer();
+		}
 	}
 }
 
@@ -74,6 +79,12 @@ void UOutpostQuestControllerComponent::OnRep_PersonalQuestSummary()
 	if (AOutpostQuestState* State = AOutpostQuestState::Find(GetWorld()))
 	{
 		State->RefreshLocalClientState();
+	}
+	// KO1-N2-3: Re-send "Decline party invites" once the first personal summary arrives (after login & after every reconnect).
+	if (!bSyncedDeclineSettingAfterSummary)
+	{
+		bSyncedDeclineSettingAfterSummary = true;
+		SyncDeclinePartyInvitesSettingToServer();
 	}
 }
 
@@ -166,6 +177,7 @@ void UOutpostQuestControllerComponent::UnbindRouterInput()
 		}
 		SettingsChangedHandle.Reset();
 	}
+	bSyncedDeclineSettingAfterSummary = false;
 }
 
 void UOutpostQuestControllerComponent::SyncDeclinePartyInvitesSettingToServer()

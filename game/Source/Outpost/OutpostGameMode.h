@@ -117,6 +117,8 @@ public:
 
 	/** Server-side accountless session auth registry (one identity per connection, rejects duplicate active sessions). */
 	bool IsPlayerAuthenticated(const AController* Controller) const;
+	/** Returns the authenticated SHA-1 identity hash for Controller on the server, or empty if unauthenticated. */
+	FString GetAuthenticatedPlayerKey(const AController* Controller) const;
 	bool RegisterAuthenticatedPlayer(APlayerController* PC, const FString& IdentityHash, FString& OutRejectReason);
 	void RejectUnauthenticatedPlayer(APlayerController* PC, const FText& Reason);
 	void SetRequireAuthForTests(bool bInRequire) { bForceRequireAuthForTests = bInRequire; }
