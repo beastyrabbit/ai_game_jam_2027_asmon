@@ -22,6 +22,8 @@ import math
 import os
 import pathlib
 import posixpath
+import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -2754,6 +2756,7 @@ def process_skeletal_character(
 
     # 4. Animations (supports per-clip FBX OR single multi-take animBundleFile like AS_Shepherd02.fbx)
     anim_prefix = str(entry.get("animPrefix", "AS_"))
+    anim_dest = str(entry.get("animDestContentPath") or f"{dest}/Animations")
     anim_bundle_name = str(entry.get("animBundleFile", ""))
     anim_bundle_file = (src_dir / anim_bundle_name) if anim_bundle_name else None
     expected_fps = int(entry.get("expectedAnimFps", 30))
@@ -2764,7 +2767,7 @@ def process_skeletal_character(
         mismatches.append(f"Animations-Buendel fehlt: {anim_bundle_file.name}")
     elif anim_bundle_file is not None and IN_UNREAL and skeleton is not None:
         _, changed = ue_import_animation(
-            anim_bundle_file, skeleton, f"{dest}/Animations", options, state, force, additive_local_frame_zero=False
+            anim_bundle_file, skeleton, anim_dest, options, state, force, additive_local_frame_zero=False
         )
         changed_count += int(changed)
         bundle_imported = True
@@ -2804,16 +2807,24 @@ def process_skeletal_character(
             mismatches.append(f"Animation fehlt: {afile.name}")
         elif IN_UNREAL and skeleton is not None:
             if bundle_imported:
-                # Multi-take FBX imports takes under dest/Animations/<TakeName> or <Stem>_Anim_<TakeName>.
+                # Multi-take FBX imports takes under anim_dest/<TakeName> or <Stem>_Anim_<TakeName>.
+                # Normalize imported take asset name to exact {anim_dest}/{anim_prefix}{clip_name} expected by game JSONs.
+                target_path = f"{anim_dest}/{anim_prefix}{clip_name}"
                 cand_paths = [
-                    f"{dest}/Animations/{clip_name}",
-                    f"{dest}/Animations/{asset_name_from_file(anim_bundle_file.name)}_{clip_name}",
-                    f"{dest}/Animations/{anim_prefix}{clip_name}",
+                    target_path,
+                    f"{anim_dest}/{clip_name}",
+                    f"{anim_dest}/{asset_name_from_file(anim_bundle_file.name)}_{clip_name}",
+                    f"{anim_dest}/{asset_name_from_file(anim_bundle_file.name)}_Anim_{clip_name}",
                 ]
-                anim = next((unreal.EditorAssetLibrary.load_asset(p) for p in cand_paths if unreal.EditorAssetLibrary.does_asset_exist(p)), None)
+                found_path = next((p for p in cand_paths if unreal.EditorAssetLibrary.does_asset_exist(p)), None)
+                if found_path and found_path != target_path:
+                    if unreal.EditorAssetLibrary.rename_asset(found_path, target_path):
+                        found_path = target_path
+                        changed_count += 1
+                anim = unreal.EditorAssetLibrary.load_asset(found_path) if found_path else None
             else:
                 anim, changed = ue_import_animation(
-                    afile, skeleton, f"{dest}/Animations", options, state, force, additive_local_frame_zero=is_additive_f0
+                    afile, skeleton, anim_dest, options, state, force, additive_local_frame_zero=is_additive_f0
                 )
                 changed_count += int(changed)
             if anim is None:
@@ -2837,7 +2848,7 @@ def process_skeletal_character(
                         "frames_ist": actual_frames,
                         "fps_ist": actual_fps,
                         "length_s_ist": play_len,
-                        "uasset_bytes": uasset_disk_bytes(project_content_dir, f"{dest}/Animations", asset_name_from_file(afile.name)),
+                        "uasset_bytes": uasset_disk_bytes(project_content_dir, anim_dest, f"{anim_prefix}{clip_name}"),
                         "status": "OK" if ok else "MISMATCH",
                     }
                 )
@@ -2864,6 +2875,7 @@ def process_skeletal_character(
         pivot_cm = pmeta.get("pivot_cm", [])
         prow: dict[str, Any] = {
             "part": part_name,
+            "asset": asset_name_from_file(pfile.name),
             "triangles_soll": expected_tris,
             "pivot_cm_soll": pivot_cm,
         }
@@ -3649,6 +3661,57 @@ def process_world_bundle_entry(
         terrain_coll_count, terrain_coll_errs = ue_enable_terrain_collision(src_dir / "terrain" / "szene.json", dest_meshes)
         mismatches.extend(terrain_coll_errs)
 
+    # 5. Run core_install.py from staged world commit to generate merged bastion/landing/fertig scenes & World/core.json.
+    core_install_status = "SKIPPED"
+    core_script_rel = str(entry.get("coreInstallScript", "")).strip()
+    if core_script_rel:
+        core_script_path = resolve_staged_file(staging_root, entry_id, core_script_rel)
+        core_kits = [str(k) for k in entry.get("coreInstallKits", ["service", "altar", "passage", "outlook", "ringfall", "props"])]
+        if not core_script_path.is_file():
+            mismatches.append(f"core_install.py fehlt im Staging: {core_script_rel}")
+            core_install_status = "MISSING"
+        else:
+            core_out_dir = staging_root / entry_id / "_core_install_out"
+            if core_out_dir.exists():
+                shutil.rmtree(core_out_dir)
+            py_exe = sys.executable or "python"
+            try:
+                res = subprocess.run(
+                    [py_exe, str(core_script_path), str(core_out_dir), *core_kits],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                gen_core = core_out_dir / "World" / "core.json"
+                if not gen_core.is_file():
+                    mismatches.append("core_install.py erzeugte keine World/core.json")
+                    core_install_status = "FAIL"
+                else:
+                    core_doc = load_json(gen_core)
+                    if "h8_brood_release" not in (core_doc.get("events") or {}):
+                        mismatches.append("World/core.json fehlt events.h8_brood_release")
+                    if "props" not in core_doc:
+                        mismatches.append("World/core.json fehlt props")
+                    if IN_UNREAL:
+                        # Copy generated merged scene JSONs and World/core.json into game/Content/Data.
+                        data_root = project_content_dir / "Data"
+                        for gen_file in core_out_dir.rglob("*.json"):
+                            rel_out = gen_file.relative_to(core_out_dir)
+                            dst_file = data_root / rel_out
+                            dst_file.parent.mkdir(parents=True, exist_ok=True)
+                            shutil.copy2(gen_file, dst_file)
+                        if not (data_root / "World" / "core.json").is_file():
+                            mismatches.append("World/core.json fehlt nach Installation in Content/Data/World/core.json")
+                        core_install_status = "INSTALLED"
+                    else:
+                        core_install_status = "DRY_RUN_OK"
+            except Exception as exc:
+                mismatches.append(f"core_install.py fehlgeschlagen: {exc}")
+                core_install_status = "ERROR"
+            finally:
+                if core_out_dir.exists():
+                    shutil.rmtree(core_out_dir, ignore_errors=True)
+
     return {
         "id": entry_id,
         "label": entry["label"],
@@ -3657,6 +3720,7 @@ def process_world_bundle_entry(
         "changed_assets": changed_count,
         "materials_count": len(merged_mats),
         "terrain_complex_collision_tiles": terrain_coll_count,
+        "core_install_status": core_install_status,
         "textures": tex_results,
         "meshes": mesh_rows,
         "mismatches": mismatches,
@@ -4041,6 +4105,16 @@ def stage_entry_from_git(entry: dict[str, Any], repo_root: pathlib.Path, staging
                     paths.add(line)
             if meta_dir:
                 paths.add(f"{meta_dir}/messwerte-{kit}.json")
+        if entry.get("coreInstallScript"):
+            for helper_rel in (
+                str(entry["coreInstallScript"]),
+                "art-source/world/terrain_install.py",
+                "art-source/world/terrain.py",
+                f"{entry['sourceDir']}/graybox/graybox.json",
+                f"{entry['sourceDir']}/zustaende/fertig.json",
+                f"{entry['sourceDir']}/horizon/sun.json",
+            ):
+                paths.add(helper_rel)
         for tdir in tex_dirs:
             ls = subprocess.run(
                 ["git", "-C", str(repo_root), "ls-tree", "-r", "--name-only", commit, f"{entry['sourceDir']}/{tdir}"],
@@ -4093,6 +4167,257 @@ def stage_entry_from_git(entry: dict[str, Any], repo_root: pathlib.Path, staging
     return len(paths)
 
 
+def _collect_expected_import_targets(
+    manifest: dict[str, Any],
+    results: list[dict[str, Any]],
+) -> dict[str, list[str]]:
+    """Builds a map of every /Game/... asset path produced by the import manifest & run results -> [entry_id, ...]."""
+    targets: dict[str, list[str]] = {}
+    entry_by_id = {e["id"]: e for e in manifest.get("entries", [])}
+
+    def add(path: str, eid: str) -> None:
+        clean = path.rstrip("/")
+        if clean:
+            targets.setdefault(clean, [])
+            if eid not in targets[clean]:
+                targets[clean].append(eid)
+
+    for r in results:
+        eid = r.get("id", "")
+        e = entry_by_id.get(eid)
+        if not e:
+            continue
+        etype = e.get("type", "")
+        if etype == "skeletal_character":
+            dest = str(e["destContentPath"]).rstrip("/")
+            anim_dest = str(e.get("animDestContentPath") or f"{dest}/Animations").rstrip("/")
+            mod_dest = str(e.get("moduleDestContentPath") or f"{dest}/Modules").rstrip("/")
+            sk_name = asset_name_from_file(str(e["skeletalMesh"]))
+            add(f"{dest}/{sk_name}", eid)
+            add(f"{dest}/{sk_name}_Skeleton", eid)
+            anim_prefix = str(e.get("animPrefix", "AS_"))
+            for a in r.get("animations", []):
+                add(f"{anim_dest}/{anim_prefix}{a['clip']}", eid)
+            part_prefix = str(e.get("partPrefix", "SM_"))
+            for p in r.get("parts", []):
+                p_asset = str(p.get("asset") or f"{part_prefix}{p['part']}")
+                add(f"{dest}/Parts/{p_asset}", eid)
+            for mod_spec in e.get("moduleMeshes", []):
+                rf = mod_spec["file"] if isinstance(mod_spec, dict) else str(mod_spec)
+                add(f"{mod_dest}/{asset_name_from_file(pathlib.Path(rf).name)}", eid)
+            if e.get("staticFarMesh"):
+                add(f"{dest}/{asset_name_from_file(pathlib.Path(str(e['staticFarMesh'])).name)}", eid)
+            # Materials created for this entry
+            tex_dest_dir = dest
+            for t in e.get("textures", []):
+                tex_dest_dir = str(t["destContentPath"]).rstrip("/")
+                add(f"{tex_dest_dir}/{asset_name_from_file(pathlib.Path(t['sourceFile']).name)}", eid)
+            mat_profile = str(e.get("materialProfile", "")).strip().lower()
+            mat_name = str(e.get("materialName", "M_Beetle"))
+            if mat_profile == "beetle":
+                add(f"{tex_dest_dir}/{mat_name}", eid)
+            elif mat_profile == "spare_orm":
+                for mn in (mat_name, "M_Health", "M_Spare_Ochre", "M_Spare_Bronze"):
+                    add(f"{tex_dest_dir}/{mn}", eid)
+            elif mat_profile == "field_orm":
+                gslot = str(e.get("gaugeSlot", "M_Ammo_Rifle"))
+                for mn in (mat_name, gslot, f"{mat_name}_Ochre", f"{mat_name}_Bronze"):
+                    add(f"{tex_dest_dir}/{mn}", eid)
+            elif mat_profile == "multi_orm":
+                gslot = str(e.get("gaugeSlot", "")).strip()
+                if gslot:
+                    add(f"{tex_dest_dir}/{gslot}", eid)
+        elif etype in ("drone_sky_catalog", "static_mesh_set", "static_mesh"):
+            dest = str(e["destContentPath"]).rstrip("/")
+            for m in r.get("meshes", []):
+                add(f"{dest}/{m['asset']}", eid)
+            if etype == "drone_sky_catalog":
+                add(f"{dest}/{e.get('materialName', 'M_DCH_Sky')}", eid)
+        elif etype == "world_bundle":
+            dest_m = str(e["destMeshPath"]).rstrip("/")
+            for m in r.get("meshes", []):
+                add(f"{dest_m}/{m['asset']}", eid)
+        elif etype == "plant_library":
+            dest_m = str(e["destMeshPath"]).rstrip("/")
+            sub_map = {str(s["sourceSubdir"]).lower(): str(s["destSubdir"]) for s in e.get("subfolders", [])}
+            for m in r.get("meshes", []):
+                asset_n = str(m["asset"])
+                placed = False
+                for sub_d in sub_map.values():
+                    if sub_d == "Wahrzeichen" and asset_n == "SM_Totholz":
+                        add(f"{dest_m}/{sub_d}/{asset_n}", eid)
+                        placed = True
+                if not placed:
+                    add(f"{dest_m}/{asset_n}", eid)
+                for sub_d in sub_map.values():
+                    add(f"{dest_m}/{sub_d}/{asset_n}", eid)
+            if e.get("destSpeciesPath"):
+                add(f"{str(e['destSpeciesPath']).rstrip('/')}/__species__", eid)
+        elif etype == "modular_kit":
+            dest = str(e["destContentPath"]).rstrip("/")
+            for m in r.get("meshes", []):
+                add(f"{dest}/{m['asset']}", eid)
+    return targets
+
+
+def _extract_game_refs_from_json_obj(
+    obj: Any,
+    source_file: str,
+    active_refs: dict[str, set[str]],
+    fallback_refs: dict[str, set[str]],
+    in_fallback: bool = False,
+) -> None:
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            is_fb = in_fallback or str(k).lower().startswith("fallback")
+            _extract_game_refs_from_json_obj(v, source_file, active_refs, fallback_refs, is_fb)
+    elif isinstance(obj, list):
+        for item in obj:
+            _extract_game_refs_from_json_obj(item, source_file, active_refs, fallback_refs, in_fallback)
+    elif isinstance(obj, str) and obj.startswith("/Game/"):
+        p = obj
+        if "." in p.rsplit("/", 1)[-1]:
+            p = p.split(".", 1)[0]
+        bucket = fallback_refs if in_fallback else active_refs
+        bucket.setdefault(p, set()).add(source_file)
+
+
+def audit_game_asset_paths(
+    repo_root: pathlib.Path,
+    manifest: dict[str, Any],
+    results: list[dict[str, Any]],
+    git_refs: list[str] | None = None,
+) -> dict[str, Any]:
+    """Compares every /Game/... path referenced in game JSONs & C++ code against import manifest targets.
+    Active references missing from import targets cause the run to fail (exit code != 0)."""
+    targets = _collect_expected_import_targets(manifest, results)
+    targets_lower = {k.lower(): (k, v) for k, v in targets.items()}
+
+    # Collect source texts either from local checkout OR merged Git refs (later ref overrides earlier per changed file).
+    file_texts: dict[str, str] = {}
+    if git_refs:
+        # Load base files from the first ref, then overlay files modified on subsequent refs relative to merge-base.
+        base_ref = git_refs[0]
+        ls_base = subprocess.run(
+            ["git", "-C", str(repo_root), "ls-tree", "-r", "--name-only", base_ref, "game/Source/Outpost", "game/Content/Data"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        for rel in ls_base.stdout.splitlines():
+            rel = rel.strip()
+            if not rel or "Tests/" in rel or not rel.endswith((".h", ".cpp", ".json")):
+                continue
+            res = subprocess.run(["git", "-C", str(repo_root), "show", f"{base_ref}:{rel}"], capture_output=True, check=True)
+            file_texts[rel] = res.stdout.decode("utf-8", errors="replace")
+        for extra_ref in git_refs[1:]:
+            mb = subprocess.run(
+                ["git", "-C", str(repo_root), "merge-base", base_ref, extra_ref],
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout.strip()
+            diff_files = subprocess.run(
+                ["git", "-C", str(repo_root), "diff", "--name-only", f"{mb}..{extra_ref}", "--", "game/Source/Outpost", "game/Content/Data"],
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout.splitlines()
+            for rel in diff_files:
+                rel = rel.strip()
+                if not rel or "Tests/" in rel or not rel.endswith((".h", ".cpp", ".json")):
+                    continue
+                show = subprocess.run(["git", "-C", str(repo_root), "show", f"{extra_ref}:{rel}"], capture_output=True)
+                if show.returncode == 0:
+                    file_texts[rel] = show.stdout.decode("utf-8", errors="replace")
+    else:
+        for base_dir in (repo_root / "game" / "Source" / "Outpost", repo_root / "game" / "Content" / "Data"):
+            if not base_dir.exists():
+                continue
+            for p in base_dir.rglob("*"):
+                if not p.is_file():
+                    continue
+                rel = p.relative_to(repo_root).as_posix()
+                if "Tests/" in rel or not rel.endswith((".h", ".cpp", ".json")):
+                    continue
+                file_texts[rel] = p.read_text(encoding="utf-8", errors="replace")
+
+    active_refs: dict[str, set[str]] = {}
+    fallback_refs: dict[str, set[str]] = {}
+    prefix_refs: dict[str, set[str]] = {}
+
+    for rel, txt in sorted(file_texts.items()):
+        if rel.endswith(".json"):
+            try:
+                doc = json.loads(txt)
+                _extract_game_refs_from_json_obj(doc, rel, active_refs, fallback_refs, False)
+            except Exception:
+                pass
+        else:
+            for m in re.finditer(r'(/Game/[A-Za-z0-9_/\-\.]+)', txt):
+                p = m.group(1)
+                if "." in p.rsplit("/", 1)[-1]:
+                    p = p.split(".", 1)[0]
+                if p.endswith("/") or p.endswith("_"):
+                    prefix_refs.setdefault(p, set()).add(rel)
+                else:
+                    active_refs.setdefault(p, set()).add(rel)
+
+    matched_target_lowers: set[str] = set()
+    missing_active: list[dict[str, Any]] = []
+    missing_fallback: list[dict[str, Any]] = []
+    case_warnings: list[dict[str, Any]] = []
+
+    for ref_path, srcs in sorted(active_refs.items()):
+        rl = ref_path.lower()
+        if rl in targets_lower:
+            exact_t, _ = targets_lower[rl]
+            matched_target_lowers.add(rl)
+            if exact_t != ref_path:
+                case_warnings.append({"ref": ref_path, "target": exact_t, "sources": sorted(srcs)})
+        else:
+            missing_active.append({"path": ref_path, "sources": sorted(srcs)})
+
+    for ref_path, srcs in sorted(fallback_refs.items()):
+        rl = ref_path.lower()
+        if rl in targets_lower:
+            matched_target_lowers.add(rl)
+        else:
+            missing_fallback.append({"path": ref_path, "sources": sorted(srcs)})
+
+    # Prefix references (e.g. /Game/World/Meshes/, /Game/Characters/Spare/Modules/SK_Spare_) mark matching targets as used.
+    for pref, srcs in sorted(prefix_refs.items()):
+        pl = pref.lower()
+        pref_hits = [tl for tl in targets_lower if tl.startswith(pl)]
+        if pref_hits:
+            matched_target_lowers.update(pref_hits)
+        else:
+            missing_active.append({"path": pref, "sources": sorted(srcs)})
+
+    # Unused non-texture, non-skeleton primary assets (grouped by manifest entry for readability).
+    unused_by_entry: dict[str, list[str]] = {}
+    for tl, (exact_t, eids) in sorted(targets_lower.items()):
+        if tl in matched_target_lowers:
+            continue
+        base_name = exact_t.rsplit("/", 1)[-1]
+        if base_name.startswith(("T_", "M_", "MI_", "__")) or base_name.endswith("_Skeleton"):
+            continue
+        for eid in eids:
+            unused_by_entry.setdefault(eid, []).append(exact_t)
+
+    return {
+        "audit_sources": git_refs if git_refs else ["working_tree"],
+        "active_refs_count": len(active_refs),
+        "prefix_refs_count": len(prefix_refs),
+        "fallback_refs_count": len(fallback_refs),
+        "import_targets_count": len(targets),
+        "missing_active": missing_active,
+        "missing_fallback": missing_fallback,
+        "case_warnings": case_warnings,
+        "unused_by_entry": unused_by_entry,
+    }
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Outpost headless model importer and Soll/Ist checker")
     parser.add_argument("--manifest", default=os.environ.get("OUTPOST_IMPORT_MANIFEST", ""))
@@ -4104,6 +4429,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--stage-from-git", action="store_true", help="Stage source files from Git commits before running")
     parser.add_argument("--stage-only", action="store_true", help="Only stage source files from Git (for copying to a build PC without Git)")
     parser.add_argument("--resolve-lfs", action="store_true", help="Run 'git lfs smudge' on LFS pointer files during staging")
+    parser.add_argument("--audit-paths", action="store_true", help="Verify all /Game/... references in game JSONs & C++ against import targets")
+    parser.add_argument("--audit-git-refs", default="", help="Comma-separated Git refs (base,overlay,...) to audit /Game/... paths against")
     return parser.parse_args()
 
 
@@ -4195,18 +4522,60 @@ def main() -> int:
     if IN_UNREAL and not args.dry_run:
         save_state(state_path, state)
 
+    path_audit: dict[str, Any] | None = None
+    run_audit = args.audit_paths or bool(args.audit_git_refs) or (args.entry == "all")
+    if run_audit:
+        audit_refs = [r.strip() for r in args.audit_git_refs.split(",") if r.strip()] if args.audit_git_refs else None
+        path_audit = audit_game_asset_paths(repo_root, manifest, results, git_refs=audit_refs)
+
     mode_label = "Unreal 5.9 Headless Import" if (IN_UNREAL and not args.dry_run) else "Dry-Run (ohne Unreal)"
     report_md = render_markdown_report(results, mode_label)
+    if path_audit is not None:
+        audit_lines = [
+            "",
+            "## Pfad-Abgleich Spiel (/Game/...) gegen Importziele",
+            "",
+            f"- Quellen: `{', '.join(path_audit['audit_sources'])}`",
+            f"- Aktive Referenzen: **{path_audit['active_refs_count']}** (+ {path_audit['prefix_refs_count']} Praefixe, {path_audit['fallback_refs_count']} optionale Fallbacks)",
+            f"- Importziele gesamt: **{path_audit['import_targets_count']}**",
+            f"- Fehlende aktive Ziele: **{len(path_audit['missing_active'])}**",
+            f"- Fehlende optionale Fallback-Ziele: **{len(path_audit['missing_fallback'])}**",
+            f"- Gross-/Kleinschreibung-Hinweise: **{len(path_audit['case_warnings'])}**",
+            f"- Nie benutzte Importziele (Eintraege): **{sum(len(v) for v in path_audit['unused_by_entry'].values())}**",
+        ]
+        if path_audit["missing_active"]:
+            audit_lines.extend(["", "### Fehlende aktive Ziele (FEHLER)", ""])
+            for item in path_audit["missing_active"]:
+                audit_lines.append(f"- `{item['path']}` (referenziert in {', '.join(item['sources'])})")
+        if path_audit["missing_fallback"]:
+            audit_lines.extend(["", "### Fehlende optionale Fallback-Pfade", ""])
+            for item in path_audit["missing_fallback"]:
+                audit_lines.append(f"- `{item['path']}` (Fallback in {', '.join(item['sources'])})")
+        if path_audit["unused_by_entry"]:
+            audit_lines.extend(["", "### Nie benutzte Importziele", ""])
+            for eid, paths_list in sorted(path_audit["unused_by_entry"].items()):
+                preview = ", ".join(f"`{p}`" for p in paths_list[:5])
+                suffix = f" (+{len(paths_list) - 5} weitere)" if len(paths_list) > 5 else ""
+                audit_lines.append(f"- `{eid}` ({len(paths_list)}): {preview}{suffix}")
+        report_md += "\n".join(audit_lines) + "\n"
+
     report_path.parent.mkdir(parents=True, exist_ok=True)
     report_path.write_text(report_md, encoding="utf-8")
     report_json_path = report_path.with_suffix(".json")
-    report_json_path.write_text(json.dumps({"mode": mode_label, "results": results}, indent=2, ensure_ascii=False), encoding="utf-8")
+    report_json_path.write_text(
+        json.dumps({"mode": mode_label, "results": results, "path_audit": path_audit}, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
 
     total_mismatches = sum(len(r["mismatches"]) for r in results)
+    missing_active_count = len(path_audit["missing_active"]) if path_audit else 0
     total_changed = sum(int(r["changed_assets"]) for r in results)
-    print(f"Importtest abgeschlossen ({mode_label}): {len(results)} Eintraege, {total_changed} geaenderte Assets, {total_mismatches} Abweichungen.")
+    print(
+        f"Importtest abgeschlossen ({mode_label}): {len(results)} Eintraege, {total_changed} geaenderte Assets, "
+        f"{total_mismatches} Import-Abweichungen, {missing_active_count} fehlende Spiel-Pfade."
+    )
     print(f"Bericht: {report_path}")
-    return 1 if total_mismatches > 0 else 0
+    return 1 if (total_mismatches > 0 or missing_active_count > 0) else 0
 
 
 if __name__ == "__main__":

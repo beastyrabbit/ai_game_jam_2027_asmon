@@ -87,6 +87,15 @@
 			"destMeshPath": "/Game/World/Meshes",
 			"destTexturePath": "/Game/World/Textures",
 			"destMaterialPath": "/Game/World/Materials",
+			"coreInstallScript": "art-source/world/core_install.py",
+			"coreInstallKits": [
+				"service",
+				"altar",
+				"passage",
+				"outlook",
+				"ringfall",
+				"props"
+			],
 			"importOptions": {
 				"uniformScale": 1.0,
 				"importMeshLods": true,
@@ -196,6 +205,7 @@
 			"sourceDir": "art-source/export/drone",
 			"metadataJson": "art-source/export/drone/Rescue.json",
 			"destContentPath": "/Game/Drone",
+			"animDestContentPath": "/Game/Drone",
 			"skeletalMesh": "SK_Rescue.fbx",
 			"lodFiles": [
 				"SK_Rescue_LOD1.fbx",
@@ -461,7 +471,7 @@
 			"sourceDir": "art-source/export/enemies/Runner02",
 			"metadataJson": "art-source/export/enemies/Runner02/Runner02.json",
 			"fragmentsJson": "art-source/export/enemies/Runner02/fragments.json",
-			"destContentPath": "/Game/Enemies/Runner02",
+			"destContentPath": "/Game/Enemies/Runner",
 			"skeletalMesh": "SK_Runner02.fbx",
 			"lodFiles": [
 				"SK_Runner02_LOD1.fbx",
@@ -501,7 +511,7 @@
 			"sourceDir": "art-source/export/enemies/Spitter02",
 			"metadataJson": "art-source/export/enemies/Spitter02/Spitter02.json",
 			"fragmentsJson": "art-source/export/enemies/Spitter02/fragments.json",
-			"destContentPath": "/Game/Enemies/Spitter02",
+			"destContentPath": "/Game/Enemies/Spitter",
 			"skeletalMesh": "SK_Spitter02.fbx",
 			"lodFiles": [
 				"SK_Spitter02_LOD1.fbx",
@@ -540,8 +550,8 @@
 			"sourceCommit": "d30d56a",
 			"sourceDir": "art-source/export/enemies/Hatchling02",
 			"metadataJson": "art-source/export/enemies/Hatchling02/Hatchling02.json",
-			"destContentPath": "/Game/Enemies/Hatchling02",
-			"sharedSkeletonAsset": "/Game/Enemies/Runner02/SK_Runner02_Skeleton",
+			"destContentPath": "/Game/Enemies/Hatchling",
+			"sharedSkeletonAsset": "/Game/Enemies/Runner/SK_Runner02_Skeleton",
 			"skeletalMesh": "SK_Hatchling02.fbx",
 			"lodFiles": [
 				"SK_Hatchling02_LOD1.fbx"
