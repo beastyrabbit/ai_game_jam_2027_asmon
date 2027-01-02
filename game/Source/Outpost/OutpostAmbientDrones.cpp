@@ -602,7 +602,10 @@ namespace OutpostAmbientDroneRules
 			{
 				Entry.Cargo = FName(*CargoStr);
 			}
-			Obj->TryGetStringField(TEXT("file"), Entry.RelativeMeshPath);
+			if (!Obj->TryGetStringField(TEXT("mesh"), Entry.RelativeMeshPath))
+			{
+				Obj->TryGetStringField(TEXT("file"), Entry.RelativeMeshPath);
+			}
 			ReadVec3(Obj, TEXT("size_cm"), Entry.SizeCm);
 			ReadVec3(Obj, TEXT("offset_cm"), Entry.OffsetCm);
 			ReadRgb(Obj, TEXT("paint_rgb_linear"), Entry.PaintRgbLinear);
