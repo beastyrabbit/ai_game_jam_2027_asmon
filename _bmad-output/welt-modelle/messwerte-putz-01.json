@@ -1,0 +1,28 @@
+{
+  "size_m": [
+    1.0,
+    1.0
+  ],
+  "high_triangles": 367783,
+  "low_triangles": 13566,
+  "reimported_triangles": 13566,
+  "zero_uv_triangles": 0,
+  "uv_bounds": [
+    [
+      0.002,
+      0.014
+    ],
+    [
+      0.985,
+      0.982
+    ]
+  ],
+  "fbx_bytes": 388892,
+  "textures": {
+    "PlasterSand_C.png": 498137,
+    "PlasterSand_DX.png": 639987,
+    "PlasterWall_ACTR.png": 4559149,
+    "PlasterWall_C.png": 3456565,
+    "PlasterWall_DX.png": 5019524
+  }
+}
