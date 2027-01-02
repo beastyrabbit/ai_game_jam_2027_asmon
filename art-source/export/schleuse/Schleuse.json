@@ -1,0 +1,426 @@
+{
+  "bones": 8,
+  "lods": {
+    "LOD0": {
+      "Schleuse_Body": 7696,
+      "Schleuse_Bolt": 3212,
+      "Schleuse_Trigger": 204,
+      "Schleuse_Loops": 4888,
+      "Schleuse_Magazine": 2668,
+      "Schleuse_Sight": 736,
+      "Schleuse_Stock": 2732,
+      "Schleuse_Bells": 2720,
+      "Ammo_Schleuse": 4
+    },
+    "LOD1": {
+      "Schleuse_Body_LOD1": 3770,
+      "Schleuse_Bolt_LOD1": 1574,
+      "Schleuse_Trigger_LOD1": 100,
+      "Schleuse_Loops_LOD1": 2394,
+      "Schleuse_Magazine_LOD1": 1306,
+      "Schleuse_Sight_LOD1": 360,
+      "Schleuse_Stock_LOD1": 1338,
+      "Schleuse_Bells_LOD1": 1332,
+      "Ammo_Schleuse_LOD1": 4
+    },
+    "LOD2": {
+      "Schleuse_Body_LOD2": 1372,
+      "Schleuse_Bolt_LOD2": 578,
+      "Schleuse_Trigger_LOD2": 36,
+      "Schleuse_Loops_LOD2": 880,
+      "Schleuse_Magazine_LOD2": 480,
+      "Schleuse_Sight_LOD2": 132,
+      "Schleuse_Stock_LOD2": 489,
+      "Schleuse_Bells_LOD2": 488,
+      "Ammo_Schleuse_LOD2": 4
+    }
+  },
+  "clips": {
+    "Fire": 19,
+    "Reload": 73
+  },
+  "design": 4,
+  "item_id": "schrotflinte",
+  "magazine": 6,
+  "rounds_per_minute": 95,
+  "grip_cm": [
+    0,
+    0,
+    0
+  ],
+  "spare_reference": "../spare/modules/sizes.json",
+  "muzzle_cm": [
+    51,
+    0,
+    5.88
+  ],
+  "ue_reference_sockets": {
+    "Grip_R": {
+      "bone": "root",
+      "position_cm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Foregrip_L": {
+      "bone": "bolt",
+      "position_cm": [
+        26.25,
+        2.44,
+        -2.02
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Stock": {
+      "bone": "root",
+      "position_cm": [
+        -33.54,
+        -2.38,
+        -4.25
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.06104855,
+        0.99813479
+      ]
+    },
+    "Muzzle": {
+      "bone": "bells",
+      "position_cm": [
+        51.0,
+        0.0,
+        5.88
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Muzzle_L": {
+      "bone": "bells",
+      "position_cm": [
+        51.0,
+        -2.44,
+        5.88
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Muzzle_R": {
+      "bone": "bells",
+      "position_cm": [
+        51.0,
+        2.44,
+        5.88
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Eject": {
+      "bone": "root",
+      "position_cm": [
+        10.0,
+        4.45,
+        6.51
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Sight": {
+      "bone": "root",
+      "position_cm": [
+        2.65,
+        0.0,
+        9.92
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Magazine": {
+      "bone": "magazine",
+      "position_cm": [
+        10.04,
+        -2.84,
+        -0.83
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "MagTarget": {
+      "bone": "root",
+      "position_cm": [
+        10.04,
+        0.0,
+        -2.66
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Charm": {
+      "bone": "stock",
+      "position_cm": [
+        -28.13,
+        -3.18,
+        -1.34
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Seal": {
+      "bone": "root",
+      "position_cm": [
+        8.3,
+        -4.45,
+        6.25
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "ShellLoop": {
+      "bone": "stock",
+      "position_cm": [
+        -18.5,
+        -2.75,
+        4.0
+      ],
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  },
+  "ue_bounds_cm": {
+    "min": [
+      -33.68406,
+      -5.2745,
+      -11.2
+    ],
+    "max": [
+      51.0,
+      5.2745,
+      11.06
+    ],
+    "size": [
+      84.68406,
+      10.549,
+      22.26
+    ]
+  },
+  "pickup_collision": {
+    "shape": "box",
+    "bone": "root",
+    "mode": "QueryOnly",
+    "overlap": "Pawn",
+    "center_cm": [
+      8.65797,
+      0.0,
+      -0.07
+    ],
+    "half_extents_cm": [
+      43.34203,
+      6.2745,
+      12.13
+    ]
+  },
+  "slots": {
+    "visier": "Sight",
+    "magazin": "Magazine",
+    "haken": "Charm",
+    "siegel": "Seal"
+  },
+  "meshes_by_bone": {
+    "root": "Schleuse_Body",
+    "bolt": "Schleuse_Bolt",
+    "trigger": "Schleuse_Trigger",
+    "loops": "Schleuse_Loops",
+    "magazine": "Schleuse_Magazine",
+    "sight": "Schleuse_Sight",
+    "stock": "Schleuse_Stock",
+    "bells": "Schleuse_Bells"
+  },
+  "removable_bones": [
+    "loops",
+    "magazine",
+    "sight",
+    "stock",
+    "bells"
+  ],
+  "ammo": {
+    "material": "M_Ammo_Schleuse",
+    "parameter": "Fill",
+    "formula": "saturate(rounds / capacity)",
+    "emission": "UV0.x < Fill",
+    "capacity": 6
+  },
+  "animation": {
+    "fps": 30,
+    "seconds": {
+      "Fire": 0.6,
+      "Reload": 2.4
+    },
+    "events_seconds": {
+      "Fire": {
+        "shot": 0,
+        "kick": 0.0666666667,
+        "draw": 0.17,
+        "eject": 0.3,
+        "open": 0.34,
+        "lock": 0.52,
+        "reset": 0.6
+      },
+      "Reload": {
+        "release": 0.36,
+        "clear": 0.66,
+        "exchange": 0.96,
+        "insert": 1.56,
+        "draw": 1.74,
+        "open": 1.98,
+        "lock": 2.25,
+        "ready": 2.4
+      }
+    },
+    "insert_fraction": 0.65,
+    "moving_bones": [
+      "magazine",
+      "bolt",
+      "trigger"
+    ]
+  },
+  "surface": {
+    "tiles": "../spare/helmet01-stock/T_Stock_{tile}_{C,N,ORM}.png",
+    "linear": true,
+    "normal": "DirectX",
+    "uv0": "Stock",
+    "uv1": "Scuffs",
+    "wear": "../field/T_Service_Wear.png",
+    "contact": [
+      "edge",
+      "dirt",
+      "rub",
+      "reserved"
+    ],
+    "materials": {
+      "M_Service_1_Steel": {
+        "tile": "Steel",
+        "tint": [
+          0.77,
+          0.77,
+          0.77
+        ]
+      },
+      "M_Service_2_Rubber": {
+        "tile": "Rubber",
+        "tint": [
+          1,
+          1,
+          1
+        ]
+      },
+      "M_Service_3_Paint": {
+        "tile": "Paint",
+        "tint": [
+          0.52,
+          0.087,
+          0.078
+        ]
+      },
+      "M_Service_4_Steel": {
+        "tile": "Steel",
+        "tint": [
+          1.94,
+          1.94,
+          1.94
+        ]
+      },
+      "M_Service_5_Visor": {
+        "tile": "Visor",
+        "tint": [
+          1,
+          1,
+          1
+        ]
+      },
+      "M_Service_6_Brass": {
+        "tile": "Brass",
+        "tint": [
+          1.29,
+          1.29,
+          1.29
+        ]
+      },
+      "M_Service_8_Hide": {
+        "tile": "Hide",
+        "tint": [
+          1,
+          1,
+          1
+        ]
+      }
+    }
+  },
+  "reserve_loop_mesh": "Schleuse_Loops",
+  "pump_travel_cm": 3.35,
+  "shell_loop_item": "magazin-schlaufe",
+  "files_bytes": {
+    "AS_Schleuse_Fire.fbx": 77180,
+    "AS_Schleuse_Reload.fbx": 98700,
+    "SK_Schleuse.fbx": 1009868,
+    "SK_Schleuse_LOD1.fbx": 797676,
+    "SK_Schleuse_LOD2.fbx": 419468
+  },
+  "triangles": {
+    "LOD0": 24860,
+    "LOD1": 12178,
+    "LOD2": 4459
+  },
+  "bytes_fbx": 2402892
+}

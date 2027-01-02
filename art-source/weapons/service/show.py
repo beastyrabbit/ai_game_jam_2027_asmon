@@ -47,7 +47,8 @@ for pos, energy, size, height, col in [
 center = (V(spec["ue_bounds_cm"]["min"]) + V(spec["ue_bounds_cm"]["max"])) / 2
 length = spec["ue_bounds_cm"]["size"][0]
 fill = bpy.data.materials[spec["ammo"]["material"]].node_tree.nodes["Fill"].outputs[0]
-fill.default_value = 0.72
+loaded = round(spec["magazine"] * 0.72)
+fill.default_value = loaded / spec["magazine"]
 
 
 def render(label, loc, at, lens=53, ortho=None):
@@ -57,7 +58,7 @@ def render(label, loc, at, lens=53, ortho=None):
 
 
 render("side", center + V((0, 160, 1)), center, ortho=length * 1.105)
-render("hero", center + V((89, 135, 45)), center, lens=51)
+render("hero", center + V((89, 135, 45)), center, lens=51 if slug == "patience" else 60)
 detail = V((-12, 0, 6)) if slug == "patience" else V((-13, 0, 3))
 render("detail", detail + V((11, 48, 9)), detail, lens=54)
 rigkit.play(arm, bpy.data.actions["Reload"])
@@ -67,7 +68,7 @@ render(
     "change", center + V((-37, 164, 37)), center + V((0, 0, -13)), ortho=length * 1.22
 )
 scene.frame_set(0)
-fill.default_value = 0.72
+fill.default_value = loaded / spec["magazine"]
 soldier, parts = fit.load_spare()
 pose, gun, _, _ = fit.solve(spec)
 fit.apply(soldier, pose)
@@ -81,3 +82,14 @@ render("player", gun @ V((-145, -27, 34)), gun @ V((105, 6, 12)), lens=38)
 for o in parts[1:]:
     o.hide_render = True
 render("hands", gun @ V((-39, 14, 22)), gun @ V((41, 3, 7)), lens=25)
+if "pump_travel_cm" in spec:
+    for o in parts[1:]:
+        o.hide_render = False
+    rigkit.play(arm, bpy.data.actions["Fire"])
+    scene.frame_set(round(spec["animation"]["events_seconds"]["Fire"]["open"] * 30))
+    bolt = arm.pose.bones["bolt"]
+    dx = (bolt.matrix @ bolt.bone.matrix_local.inverted()).translation.x
+    assert abs(dx + spec["pump_travel_cm"]) < 0.03
+    fit.apply(soldier, fit.solve(spec, dx)[0])
+    fill.default_value = (loaded - 1) / spec["magazine"]
+    render("pump", gun @ V((91, 139, 32)), gun @ V((6, 0, -6)), lens=36)

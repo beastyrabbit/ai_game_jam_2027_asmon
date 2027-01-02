@@ -4,6 +4,7 @@ import sys, json, importlib
 from pathlib import Path
 import bpy
 import numpy as np
+from mathutils import Matrix
 
 here = Path(__file__).resolve().parent
 src = here.parents[1]
@@ -80,12 +81,15 @@ box = spec["pickup_collision"]
 assert box["mode"] == "QueryOnly" and box["overlap"] == "Pawn"
 hit = {}
 geometry = {}
+levels = []
 for i, (lod, parts) in enumerate(spec["lods"].items()):
     suffix = "" if i == 0 else "_" + lod
     rig, objs = import_fbx(root / ("SK_" + name + suffix + ".fbx"))
     assert set(rig.data.bones.keys()) == set(config.heads)
     assert {ob.name: bk.tris(ob) for ob in objs} == parts
     assert len(objs) == len(config.parts) + 1
+    level = {}
+    levels.append(level)
     for ob in objs:
         p = np.array([v.co[:] for v in ob.data.vertices])
         assert np.isfinite(p).all()
@@ -111,6 +115,7 @@ for i, (lod, parts) in enumerate(spec["lods"].items()):
             for v in ob.data.vertices
         )
         geom = fit.geometry(ob)
+        level[bone if not ob.name.startswith("Ammo_") else "display"] = (ob, geom)
         overlaps = sum(len(region.overlap(geom)) for region in regions)
         if overlaps:
             hit[ob.name] = overlaps
@@ -126,6 +131,46 @@ for i, (lod, parts) in enumerate(spec["lods"].items()):
 print("contacts", hit, report, flush=True)
 assert not hit, hit
 report["aim_intersections"] = hit
+if "pump_travel_cm" in spec:
+    # The hand follows the moving fore-end. Include the exact turn-around between frames.
+    offsets = {-spec["pump_travel_cm"]}
+    for clip, n in spec["clips"].items():
+        offsets.update(
+            config.frame(i / 30, clip)["bolt"].translation.x for i in range(n)
+        )
+    for dx in sorted(offsets):
+        if not dx:
+            continue
+        moving_pose, _, _, moving_reach = fit.solve(spec, dx)
+        fit.apply(soldier, moving_pose)
+        graph = bpy.context.evaluated_depsgraph_get()
+        posed = [
+            fit.geometry(o.evaluated_get(graph), space=gun.inverted() @ o.matrix_world)
+            for o in body
+        ]
+        if dx == min(offsets):
+            report["pump_reach_and_limit_cm"] = moving_reach
+        for level in levels:
+            pump = fit.geometry(level["bolt"][0], space=Matrix.Translation((dx, 0, 0)))
+            assert not pump.overlap(level["magazine"][1]), dx
+            for bone, (ob, rest) in level.items():
+                tree = pump if bone == "bolt" else rest
+                assert not any(tree.overlap(region) for region in posed), (ob.name, dx)
+    report["pump_positions_checked"] = len(offsets)
+    report["pump_intersections"] = {}
+    # While the trigger or cassette moves, the pump stays forward.
+    for clip, n in spec["clips"].items():
+        for i in range(n):
+            matrices = config.frame(i / 30, clip)
+            for bone in ("magazine", "trigger"):
+                if matrices[bone] == Matrix.Identity(4):
+                    continue
+                assert matrices["bolt"] == Matrix.Identity(4)
+                for level in levels:
+                    ob = level[bone][0]
+                    moving = fit.geometry(ob, space=matrices[bone])
+                    assert not moving.overlap(level["bolt"][1]), (ob.name, i)
+                    assert not any(moving.overlap(r) for r in regions), (ob.name, i)
 report["socket_surface_cm"] = {}
 for key in ("Stock", "Foregrip_L", "Sight", "Magazine", "MagTarget", "Seal", "Charm"):
     point = fit.decode(sockets[key]).translation

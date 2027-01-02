@@ -1,0 +1,44 @@
+{
+  "reach_and_limit_cm": {
+    "r": [
+      39.1059,
+      47.7197
+    ],
+    "l": [
+      44.926,
+      47.7197
+    ]
+  },
+  "aim_intersections": {},
+  "pump_reach_and_limit_cm": {
+    "r": [
+      39.1059,
+      47.7197
+    ],
+    "l": [
+      43.2912,
+      47.7197
+    ]
+  },
+  "pump_positions_checked": 25,
+  "pump_intersections": {},
+  "socket_surface_cm": {
+    "Stock": 0.00015,
+    "Foregrip_L": 0.0,
+    "Sight": 0.0,
+    "Magazine": 0.0,
+    "MagTarget": 0.0,
+    "Seal": 0.0,
+    "Charm": 0.0
+  },
+  "Fire": {
+    "frames": 19,
+    "max_matrix_delta": 9.5367431640625e-07
+  },
+  "Reload": {
+    "frames": 73,
+    "max_matrix_delta": 9.5367431640625e-07
+  },
+  "verified_lods": 3,
+  "pickup_contains_rest_mesh": true
+}

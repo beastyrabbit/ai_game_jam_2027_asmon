@@ -13,6 +13,8 @@ run_blender "$here/build.py" -- "$slug" "$out"
 run_blender "$here/../../lib/check_fbx.py" -- "$out/$slug"
 run_blender "$here/check.py" -- "$slug" "$out"
 run_blender "$here/show.py" -- "$slug" "$out"
-for view in hero side detail change held player hands; do
+views=(hero side detail change held player hands)
+if [[ "$slug" == schleuse ]]; then views+=(pump); fi
+for view in "${views[@]}"; do
     nice -n 15 cwebp -quiet -q 95 -metadata none "$out/$view.png" -o "$out/waffen-$slug-$view.webp"
 done

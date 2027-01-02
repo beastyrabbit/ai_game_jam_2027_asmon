@@ -105,7 +105,7 @@ def check_export(directory):
         if "lods" not in data and "clips" not in data:
             continue
         # Held equipment uses the grip, not the floor, as its origin.
-        if path.stem in ("Pistol", "Rifle", "Patience"):
+        if path.stem in ("Pistol", "Rifle", "Patience", "Schleuse"):
             return
         expected = {f"AS_{path.stem}_{key}.fbx" for key in data["clips"]}
         expected.update(f"SK_{path.stem}{'' if lod == 'LOD0' else '_' + lod}.fbx" for lod in data["lods"])

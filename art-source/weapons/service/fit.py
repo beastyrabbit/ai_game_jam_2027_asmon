@@ -43,13 +43,14 @@ def geometry(o, transforms=None, space=None):
     return BVHTree.FromPolygons(vertices, faces, all_triangles=True)
 
 
-def solve(meta):
+def solve(meta, pump_x=0):
     bones = spare.skeleton()
     pose, _ = portrait.grasp(bones)
     contacts = json.loads((src / "export/spare/modules/sizes.json").read_text())[
         "ue_reference_sockets"
     ]
     sockets = {k: decode(v) for k, v in meta["ue_reference_sockets"].items()}
+    sockets["Foregrip_L"][0][3] += pump_x
     gun = decode(contacts["Shoulder_R"]) @ sockets["Stock"].inverted()
     result = {k: M.Identity(4) for k in bones}
     p = M.Translation(bones["head"][0])

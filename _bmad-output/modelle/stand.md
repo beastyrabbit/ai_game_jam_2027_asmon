@@ -2,6 +2,24 @@
 
 Stand 2. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
+## Schleuse · H2, Waffenschrank Post 142
+
+[Vorn](bilder/waffen-schleuse-hero.webp) · [Seite](bilder/waffen-schleuse-side.webp) · [Nahansicht](bilder/waffen-schleuse-detail.webp) · [In Spares Händen](bilder/waffen-schleuse-held.webp) · [Durchladen](bilder/waffen-schleuse-pump.webp) · [Schulterblick](bilder/waffen-schleuse-player.webp) · [Ich-Perspektive](bilder/waffen-schleuse-hands.webp) · [Nachladen](bilder/waffen-schleuse-change.webp)
+
+[Blender](../../art-source/weapons/schleuse.blend) · [Spieldatei](../../art-source/export/schleuse/SK_Schleuse.fbx) · [Maße und Zeitmarken](../../art-source/export/schleuse/Schleuse.json) · [Messwerte](../../art-source/export/schleuse/checks.json)
+
+Entwurf 04 mit Doppellauf, beschlagenem Kolben und roten Reservepatronen in den Schlaufen. Visier, Schlaufen, Kassette, Kolben und Mündungsaufsätze lassen sich über die in `removable_bones` genannten Knochen einzeln ausblenden und ersetzen. Außenmaße 84,68 × 10,55 × 22,26 cm. Die drei Stufen haben 24.860, 12.178 und 4.459 Dreiecke. Vor dem Packen 2.402.892 Byte für fünf FBX, mit den beiden JSON-Dateien 2.411.005 Byte. Die [gemeinsame Maske](../../art-source/export/field/T_Service_Wear.png) mit 468.109 Byte und 18 vorhandene [Stock01-Kacheln](../../art-source/export/spare/helmet01-stock/) mit 326.584 Byte werden wiederverwendet.
+
+**Spielwerte.** `schrotflinte` heißt im Spielstand `9aa661f` noch „Door Opener“. Sechs Schuss, 95 pro Minute. Schussbewegung 0,60 s, Auswurf bei 0,30 s. Nachladen dauert 2,40 s. Die Kassette löst sich bei 0,36 s und sitzt bei 65 % wieder fest, also nach 1,56 s. Die Spielzeit gilt auch zwischen Einzelbildern. Bei Boni die Zeitmarken proportional verschieben. `Fill` ist die Zahl geladener Patronen geteilt durch sechs, verglichen mit UV0.x. Die roten Patronen am Kolben zeigen die Reserve als Schmuck. Sie bleiben beim Nachladen am Kolben.
+
+**Einbau.** Die Anschlüsse in `ue_reference_sockets` stehen in Unreal-Modellachsen. Über die inverse Ruhepose des jeweiligen Knochens in lokale Punkte umrechnen. `Grip_R` auf `Weapon_R`, `Stock` an `Shoulder_R` aus [Spare](../../art-source/export/spare/modules/sizes.json). Die linke Hand mit `Palm_L` am bewegten `Foregrip_L` führen. Der Vordergriff auf `bolt` fährt bis zu 3,35 cm zurück. `MagTarget` bleibt am Gehäuse, `Magazine` folgt der Kassette. `Muzzle` liegt mittig zwischen den beiden Öffnungen, `Muzzle_L` und `Muzzle_R` sitzen an den Läufen für die Effekte. `Eject` sitzt rechts. `slots` liefert die Punkte für Visier, Magazin, Anhänger und Siegel. `ShellLoop` gehört zur abnehmbaren Schlaufe. Die Aufhebebox aus `pickup_collision` mit Mittelpunkt und Halbausdehnungen in cm nur für die Überlappungsabfrage bei liegender Beute verwenden.
+
+**Prüfung.** In Blender alle fünf FBX zurückgelesen. 19 Bilder Schuss und 73 Bilder Nachladen nachgemessen. Mit Spare Set 01 in allen drei Stufen an 25 Stellungen des Vordergriffs einschließlich Umkehrpunkt keine Überschneidung zwischen Waffe und Figur oder zwischen Vordergriff und Kassette. Auch Abzug und Kassette gegen die Zielhaltung geprüft. Die Bilder zeigen die Blender-Probe. In Unreal 5.9 noch die eigenen Griffwerte anstelle der festen Gewehrwerte einsetzen, die Hand beim Magazinwechsel animieren, Material wie bei Patience einrichten und Aufhebebox, Anzeige und Zeitmarken im Spiel prüfen.
+
+```sh
+bash art-source/weapons/service/release.sh schleuse /tmp/dch-schleuse
+```
+
 ## Patience · H7
 
 [Vorn](bilder/waffen-patience-hero.webp) · [Seite](bilder/waffen-patience-side.webp) · [Nahansicht](bilder/waffen-patience-detail.webp) · [In Spares Händen](bilder/waffen-patience-held.webp) · [Schulterblick](bilder/waffen-patience-player.webp) · [Ich-Perspektive](bilder/waffen-patience-hands.webp) · [Nachladen](bilder/waffen-patience-change.webp)
