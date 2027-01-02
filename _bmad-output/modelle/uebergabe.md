@@ -18,6 +18,51 @@ Wörtliche Rückmeldungen in zeitlicher Folge:
 
 > Wir wollen richtig geile Charaktere haben. Wir wollen richtig geilen Stoff haben und wir wollen richtig geile Haut haben, und, und, und, und, und, alles.
 
+## Stand am 2. Januar 2027 · Feinschliff Hochmodell & Unreal-5.9-Spielfassung (`SM_Ovid_Game` · Gemini Neon)
+
+### 1. Kleine Korrekturrunde am Hochmodell (`Ovid_Master.blend`, lokal)
+
+Arbeitsordner im lokalen Modellarchiv ist `ovid-master-3bd3cf6`, die Datei heißt `Ovid_Master.blend` (rund 138 MB, bleibt lokal und wird nicht ins Repo gepusht; alle älteren Fassungen bleiben unverändert).
+
+Alle sechs Rückmeldungen von Main und 3D-Leitung sowie die drei Gewandpunkte sind umgesetzt und vor dem Backen im Hochmodell geprüft:
+1. **Lichtpunkt im Auge:** Hornhaut als echte sphärische Kuppel (`RC = 0,86 cm`) statt abgeflachter Kuppe – der Lichtreflex sitzt jetzt als kleiner runder Punkt auf der Iris neben der Pupille, kein weißer Strich mehr am Oberlid.
+2. **Schläfen- und Jochbeinübergang:** Mulde unter der Schläfe im Profil weich ausgeblendet, keine gerade dunkle Linie mehr zwischen Ohr und Auge.
+3. **Bartstoppeln:** Weniger, feinere, flach anliegende gerichtete Härchen an Wange und Kinn statt dunkler Pünktchen.
+4. **Ärmelschlaufen:** Beide losen Goldschlaufen am unteren Saum von `Ovid_Sleeve_r` und `Ovid_Sleeve_l` entfernt.
+5. **Lippen (3D-Leitung):** Eigene gedeckte Lippenfarbe, feine senkrechte Lippenrisse und leichter Feuchtekontrast statt hautfarbener Linie.
+6. **Nacken-Haaransatz (3D-Leitung):** Unregelmäßig auslaufender Haaransatz hinter dem Ohr statt gerader Kante.
+7. **Gewandpunkte für die Spielfassung:** Stehkragen (`Ovid_Collar`) enger an den Hals gelegt, Werkzeugtasche (`Pocket`) voller ausgeformt, dezente Gebrauchs-Patina auf der Fächerkrone (`Ovid_Fan`).
+8. **56-Bilder-Griffprüfung:** `check.py` läuft auf `Ovid_Master.blend` weiter über alle 56 Bilder (`0..55`) fehlerfrei durch (`head contact 0 0`, alle fünf Gruppen `[0, 0, 0, 0, 0]`; Kuppenabstände in der Haltepose: 0,041 bis 0,417 mm).
+
+### 2. Spielfassung für Unreal 5.9 (`art-source/export/ovid-game/`)
+
+Erzeugt durch die modularen Skripte in `art-source/soldiers/ovid/GameBuild/` (`common.py`, `step1_reduce_uv.py`, `step2_bake.py`, `step3_export_verify.py`, `step4_compare.py`). Alle Details sind direkt aus dem 9,72-Mio.-Dreiecke-Hochmodell (`Ovid_Master.blend`, Bild 39) gebacken.
+
+| Kennzahl | Ziel (`qualitaet-modelle.md`) | Ergebnis `SM_Ovid_Game` |
+| --- | --- | --- |
+| Dreiecke gesamt | 120.000 – 250.000 (Hauptfigur) | **228.066** (Haut 41.999, Augen 2.799, Hornhaut 2.400, Haarkarten 32.896, Gewand/Krone/Ausrüstung 147.972) |
+| Maße (cm, +X vorn, +Z oben) | ~224 cm mit Fächerkrone | **72,36 × 96,16 × 224,51 cm** |
+| Hautkarte (Kopf, Hals, Hände) | Volle Kartengröße (2K) | **2048 × 2048** exklusiv für Kopf, Hals & beide Hände (`Ovid_Skin_{Base,Normal,ORM,CT}.png`, ~17 px/cm) |
+| Augen & Hornhaut | Eigene Karte + Fresnel-Kuppel | **1024 × 1024** (`Ovid_Eyes_{Base,Normal,ORM}.png`) + transparente `M_Ovid_Cornea` |
+| Gewand, Krone & Ausrüstung | 2K + gemeinsame 512er Detailkarten | **2048 × 2048** (`Ovid_Garment_{Base,Normal,ORM,CT}.png`) + 5 gemeinsame **512 × 512** Detailkacheln (`shared/{Silk,Linen,Hide,Brush,Enamel}.png`) |
+| Haarkarten | Sparsame Streifen | **256 × 16** Farbstreifen (`Ovid_Hair_Base.png`) + 32.896 verjüngte 3D-Bänder |
+| Rückimport-Prüfung (FBX) | 0 Fehler, 0 Pfade, 0 Überlappung | **`max_reimport_error = 0,0`**, 0 eingebettete Pfade, **0 UV-Überlappungen** in allen 3 Atlanten (`Skin=0, Eyes=0, Garment=0`), 0 `flat_xyz`, 0 `flat_uv`, maximale Verzerrung **1,953** (< 2,2) |
+| Paketgröße gesamt | ~25 – 50 MB je Hauptfigur | **37,45 MB roh / 36,41 MB gepackt (Deflate-9)** (`SM_Ovid_Game.fbx` 8,91 MB) |
+
+### 3. Vergleich Hochmodell vs. rückimportierte Spielfassung (identisches Werkstattlicht, 24 Samples)
+
+| Ansicht & Abstand | Links: Hochmodell (9,72 Mio.) vs. Rechts: Spielfassung (228k, Rückimport) | Ehrliche Restpunkte |
+| --- | --- | --- |
+| **50 cm Gesicht** ([Vergleich](bilder/spare-ovid-game-50cm-gesicht.webp)) | Augenreflex auf der Iris, Falten, Porenzonen, Lippenfarbe/-risse, Ohrmuschel, mattes Kalbsleder und goldene Reifstreifen sitzen deckungsgleich | Hautglanz an Stirn, Wange und Hals wirkt in der Cycles-Vorschau der Spielfassung noch etwas feuchter als im Hochmodell – in Unreal 5.9 direkt über den Roughness-/Coat-Regler der Material-Instanz einstellbar |
+| **50 cm Profil** ([Vergleich](bilder/spare-ovid-game-50cm-profil.webp)) | Weicher Schläfenübergang, Ohrrelief, Nase, Kiefer, Nackenansatz und Reif sitzen sauber | Haarkarten an Schläfe und Bartstoppeln sind wegen des 250k-Budgets etwas lichter als die Kurvensträhnen im Hochmodell (bei Bedarf später feiner über dichtere Karten oder Unreal-Groom) |
+| **50 cm Hand** ([Vergleich](bilder/spare-ovid-game-50cm-hand.webp)) | Adern, Sehnen, Knöchel, matte Handhaut, Ledergriff, Messingringe, Kette und Manschette sind aus 50 cm kaum unterscheidbar | — |
+| **2 m Oberkörper** ([Vergleich](bilder/spare-ovid-game-2m-koerper.webp)) | Fächerkrone mit Patina, Stehkragen, Brustsonne, Schulterumhang mit durchgehenden Goldfäden, Gürtel, pralle Werkzeugtasche und Manschetten tragen deckungsgleich | — |
+| **Spielfassung allein** | [Ganzfigur](bilder/spare-ovid-game-figur.webp) (960 × 1640) · [Form in Grau](bilder/spare-ovid-game-grau.webp) (960 × 960) · [Dreiecksgitter](bilder/spare-ovid-game-gitter.webp) (960 × 960) | Skelett-/Rig-Übertragung, Grifffilm und Mimik warten vereinbarungsgemäß auf das Urteil des Users; Unreal-5.9-Sichtprüfung und MetaHuman-Vergleich warten auf den Bau-PC |
+
+Export-Paket im Repo: `art-source/export/ovid-game/SM_Ovid_Game.fbx`, `Materials.json`, `Checks.json`, 12 gebackene PNG-Karten und 5 gemeinsame Detailkarten unter `art-source/export/ovid-game/shared/`.
+
+Nächster Schritt: Sichtprüfung durch 3D-Leitung und Main; Grifffilm und Mimik nach Urteil des Users; Prüfung in Unreal 5.9 sobald der Bau-PC frei ist.
+
 ## Stand am 2. Januar 2027 · Hautzonen, Glanz, hagere Form, Ohr und Hand (Runde 2 · Gemini Neon)
 
 Arbeitsordner im lokalen Modellarchiv ist `ovid-neon-b3eac69`, die Datei heißt `Ovid_Neon2.blend` (137.908.611 Byte). `Ovid_Neon.blend`, `Ovid_Alter.blend` und alle älteren Fassungen bleiben unverändert.

@@ -1,0 +1,202 @@
+{
+  "triangles": 228066,
+  "corners": 684198,
+  "dimensions_cm": [
+    72.36,
+    96.16,
+    224.51
+  ],
+  "max_reimport_error": 0.0,
+  "atlas_overlaps": {
+    "Skin": 0,
+    "Eyes": 0,
+    "Garment": 0
+  },
+  "raw_total_bytes": 37452531,
+  "raw_total_mb": 37.45,
+  "deflate9_zip_bytes": 36412631,
+  "deflate9_zip_mb": 36.41,
+  "files": {
+    "Materials.json": 10947,
+    "Ovid_Eyes_Base.png": 299693,
+    "Ovid_Eyes_Normal.png": 131859,
+    "Ovid_Eyes_ORM.png": 14378,
+    "Ovid_Garment_Base.png": 4505927,
+    "Ovid_Garment_CT.png": 1016472,
+    "Ovid_Garment_Normal.png": 4660738,
+    "Ovid_Garment_ORM.png": 5106762,
+    "Ovid_Hair_Base.png": 172,
+    "Ovid_Skin_Base.png": 2424849,
+    "Ovid_Skin_CT.png": 1339828,
+    "Ovid_Skin_Normal.png": 4820053,
+    "Ovid_Skin_ORM.png": 3002315,
+    "SM_Ovid_Game.fbx": 8916476,
+    "shared/Brush.png": 241853,
+    "shared/Enamel.png": 223987,
+    "shared/Hide.png": 237022,
+    "shared/Linen.png": 252692,
+    "shared/Silk.png": 246508
+  },
+  "slots": {
+    "M_Ovid_Skin": {
+      "triangles": 41999,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": null,
+      "stretch_max": 1.563,
+      "stretch_p95": 1.49,
+      "coverage_cm2": 3166.0,
+      "images": []
+    },
+    "M_Ovid_Eyes": {
+      "triangles": 2799,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": null,
+      "stretch_max": 1.613,
+      "stretch_p95": 1.54,
+      "coverage_cm2": 48.78,
+      "images": []
+    },
+    "M_Ovid_Cornea": {
+      "triangles": 2400,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": null,
+      "stretch_max": 1.818,
+      "stretch_p95": 1.72,
+      "coverage_cm2": 40.96,
+      "images": []
+    },
+    "M_Ovid_Hair": {
+      "triangles": 32896,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": null,
+      "stretch_max": 112.399,
+      "stretch_p95": 25.63,
+      "coverage_cm2": 86.02,
+      "images": []
+    },
+    "M_Ovid_Pearl": {
+      "triangles": 31968,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": null,
+      "stretch_max": 1.826,
+      "stretch_p95": 1.59,
+      "coverage_cm2": 89434.16,
+      "images": []
+    },
+    "M_Ovid_Braid": {
+      "triangles": 9819,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": null,
+      "stretch_max": 1.785,
+      "stretch_p95": 1.63,
+      "coverage_cm2": 5570.4,
+      "images": []
+    },
+    "M_Ovid_Gilt": {
+      "triangles": 21868,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": null,
+      "stretch_max": 1.791,
+      "stretch_p95": 1.64,
+      "coverage_cm2": 1049.92,
+      "images": []
+    },
+    "M_Ovid_Couching": {
+      "triangles": 19296,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": null,
+      "stretch_max": 1.787,
+      "stretch_p95": 1.53,
+      "coverage_cm2": 2222.14,
+      "images": []
+    },
+    "M_Ovid_Niello": {
+      "triangles": 8296,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": null,
+      "stretch_max": 1.79,
+      "stretch_p95": 1.66,
+      "coverage_cm2": 2446.79,
+      "images": []
+    },
+    "M_Ovid_Vermilion": {
+      "triangles": 252,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": null,
+      "stretch_max": 1.785,
+      "stretch_p95": 1.33,
+      "coverage_cm2": 173.34,
+      "images": []
+    },
+    "M_Ovid_Ink": {
+      "triangles": 1807,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": null,
+      "stretch_max": 1.78,
+      "stretch_p95": 1.52,
+      "coverage_cm2": 3738.11,
+      "images": []
+    },
+    "M_Ovid_CalfLeather": {
+      "triangles": 2283,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": null,
+      "stretch_max": 1.785,
+      "stretch_p95": 1.58,
+      "coverage_cm2": 401.06,
+      "images": []
+    },
+    "M_Ovid_Hide": {
+      "triangles": 12215,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": null,
+      "stretch_max": 1.796,
+      "stretch_p95": 1.55,
+      "coverage_cm2": 7415.33,
+      "images": []
+    },
+    "M_Ovid_Linen": {
+      "triangles": 21276,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": null,
+      "stretch_max": 1.953,
+      "stretch_p95": 1.63,
+      "coverage_cm2": 29028.84,
+      "images": []
+    },
+    "M_Ovid_OiledBrass": {
+      "triangles": 17658,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": null,
+      "stretch_max": 1.786,
+      "stretch_p95": 1.66,
+      "coverage_cm2": 1948.17,
+      "images": []
+    },
+    "M_Ovid_Steel": {
+      "triangles": 1234,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": null,
+      "stretch_max": 1.785,
+      "stretch_p95": 1.66,
+      "coverage_cm2": 186.29,
+      "images": []
+    }
+  }
+}
