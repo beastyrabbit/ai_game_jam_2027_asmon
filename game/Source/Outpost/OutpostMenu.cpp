@@ -4982,10 +4982,9 @@ bool UOutpostMenuSubsystem::NewGameRequested(FString* OutArchivedBackupPath)
 			AOutpostCharacter* Char = PC ? Cast<AOutpostCharacter>(PC->GetPawn()) : nullptr;
 			if (!Char)
 			{
-				for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
+				if (TActorIterator<AOutpostCharacter> It(World); It)
 				{
 					Char = *It;
-					break;
 				}
 			}
 			if (Char)
