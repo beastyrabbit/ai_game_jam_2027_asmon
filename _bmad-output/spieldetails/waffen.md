@@ -57,9 +57,10 @@ Scharfschützengewehr, Sturmgewehr oder Maschinenpistole. Die Schrotflinte finde
 | Maschinenpistole | 16 | 900 | 40 | 7 | 0,4 s | 240 |
 | Scharfschützengewehr | 250 | 50 | 5 | 1 | 0,0 s | 208 |
 | Schrotflinte (8 Kugeln zu 18) | 144 | 70 | 8 | 1 | 0,0 s | 168 |
-| Schweres Maschinengewehr | 30 | 750 | 120 | 4 | 0,2 s | 375 |
+| Schweres Maschinengewehr, Patience | 34 | 520 | 75 | 3 | 0,2 s | 295 |
 | Dienstpistole | 30 | 300 | 12 | 4 | 0,6 s | 150 |
 
+- Im Spiel gelten die Werte aus `weapons.json`. Patience ist am 2. Januar 2027 angeglichen, 600 Schuss Reserve. [Main] Auch die Schrotflinte weicht ab: 6 Schuss, 95 je Minute.
 - Schwachstelle: doppelter Schaden, beim Scharfschützengewehr dreifach.
 - Von hinten: 50 Prozent mehr mit der Maschinenpistole.
 - Das schwere Maschinengewehr braucht etwa eine halbe Sekunde zum Anlaufen. Geschosse gehen durch kleine Gegner hindurch.
