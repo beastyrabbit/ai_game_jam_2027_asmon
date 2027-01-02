@@ -37,7 +37,19 @@ def variation(key):
         )
 
 
-if "film" in args:
+if "strong" in args:
+    from elder02 import activate
+
+    key = "Elder" if runner else "Caustic"
+    params = meta["variants"][key]
+    studio(8, (836, 625))
+    pose("Idle", 0)
+    picture(kind, (0, 0, 85), 379, out / "normal.png", (484, 572, 230))
+    activate(mesh, params)
+    picture(kind, (0, 0, 98), 385, out / "strong.png", (484, 572, 230))
+    pose("ChargeWarn" if runner else "Spit", 7 if runner else 26)
+    picture(kind, (0, 0, 103), 409, out / "tell.png", (681, 330, 186))
+elif "film" in args:
     studio(3, (640, 448))
     scene.render.use_persistent_data = True
     takes = (

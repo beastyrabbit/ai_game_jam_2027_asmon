@@ -149,12 +149,25 @@ for lod, total in meta["lods"].items():
     rig.animation_data_create()
     takes = {a.name.split("|")[-1]: a for a in bpy.data.actions}
     assert set(takes) == set(meta["clips"]), takes.keys()
+    if kind in ("Runner", "Spitter"):
+        assert all(k.value == 0 for k in mesh.data.shape_keys.key_blocks[1:])
     result[lod] = {}
     for variant in meta.get("variants", {"Base": {}}):
         print(lod, variant, flush=True)
-        if kind == "Runner":
+        if mesh.data.shape_keys:
             keys = mesh.data.shape_keys.key_blocks
-            for key in ["Reed", "Flint"]:
-                keys[key].value = float(key == variant)
+            for key in keys[1:]:
+                key.value = float(key.name == variant)
+            if variant in ("Caustic", "Elder"):
+                assert keys[variant].value == 1
+                mask = [c.color[3] for c in mesh.data.color_attributes["Wear"].data]
+                assert min(mask) < 0.2 and max(mask) > 0.8
+                if lod == "LOD0":
+                    q = np.array([v.co[:] for v in keys[variant].data])
+                    assert np.allclose(
+                        [q.min(0), q.max(0)],
+                        meta["variants"][variant]["bounds_cm"],
+                        atol=0.002,
+                    )
         result[lod][variant] = test(mesh, rig, takes, variant in ("Reed", "Flint"))
 (root / "checks.json").write_text(json.dumps(result, indent=2) + "\n")

@@ -134,13 +134,57 @@
         0.78,
         1.36
       ]
+    },
+    "Elder": {
+      "id": "runner_old",
+      "shape": "Elder",
+      "scale": 1.45,
+      "dye": [
+        0.49,
+        0.288,
+        0.77
+      ],
+      "scar": [
+        0.92,
+        0.706,
+        0.436
+      ],
+      "growth": [
+        0.25,
+        0.354,
+        0.065
+      ],
+      "resin": [
+        0.55,
+        0.1,
+        0.95
+      ],
+      "emission": 2.3,
+      "mask": "Wear.a",
+      "color_slots": [
+        "Carapace",
+        "Ivory",
+        "Lining"
+      ],
+      "bounds_cm": [
+        [
+          -137.44537353515625,
+          -130.5711669921875,
+          0.27501678466796875
+        ],
+        [
+          135.7523193359375,
+          130.5711669921875,
+          227.4190673828125
+        ]
+      ]
     }
   },
   "fbx_bytes": {
     "AS_Runner02.fbx": 1308908,
-    "SK_Runner02.fbx": 1420092,
-    "SK_Runner02_LOD1.fbx": 733804,
-    "SK_Runner02_LOD2.fbx": 412460,
-    "SK_Runner02_LOD3.fbx": 239068
+    "SK_Runner02.fbx": 1276988,
+    "SK_Runner02_LOD1.fbx": 647484,
+    "SK_Runner02_LOD2.fbx": 377452,
+    "SK_Runner02_LOD3.fbx": 228620
   }
 }

@@ -8,20 +8,41 @@ Die Modelle sind Vorschläge zur Sichtprüfung. Einbau, Trefferzonen, Effekte, S
 
 [Sichtvergleich auf 50 m](kernwald-50m.webp) · [Importordner](../../art-source/export/enemies/) · [Quellen](../../art-source/enemies/) · [Werkzeuge und Herkunft](ki-und-assets.md)
 
-Nur die vier Figurenordner mit Endung `02` und die zwei Bildordner `stock02` und `husk02` übernehmen. Frühere Fassungen sind zum Vergleich erhalten. Zusammen 34 FBX und 23 PNG mit 24.591.505 Byte vor dem Packen. Mit allen Begleitdaten im Export sind es 24.634.404 Byte. Die vier Blender-Quellen und die Bilder und Filme aus der Dokumentation gehören nicht ins Spiel.
+Für die vier Grundfiguren und ihre Varianten die Ordner Shepherd02, Shooter02, Runner02 und Spitter02 und die zwei Bildordner `stock02` und `husk02` übernehmen. Frühere Fassungen sind zum Vergleich erhalten. Zusammen 34 FBX und 23 PNG mit 24.458.641 Byte vor dem Packen. Mit allen Begleitdaten im Export sind es 24.515.509 Byte. Die vier Blender-Quellen und die Bilder und Filme aus der Dokumentation gehören nicht ins Spiel.
 
 | Figur | FBX in Byte | Nah | Mittel | Fern | Sehr fern | Takes |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Hirte | 7.292.416 | 59.855 | 18.322 | 8.306 | | 9 |
 | Schütze | 6.268.288 | 44.391 | 15.590 | 7.112 | | 10 |
-| Läufer | 4.610.540 | 19.980 | 9.699 | 4.370 | 1.348 | 13 |
-| Spucker | 4.139.820 | 24.979 | 9.699 | 4.370 | 1.365 | 11 |
+| Läufer | 4.335.660 | 19.980 | 9.699 | 4.370 | 1.348 | 13 |
+| Spucker | 4.281.836 | 24.979 | 9.699 | 4.370 | 1.365 | 11 |
 
-Die Dreieckszahlen gelten pro Tier ohne lose Teile. Die Prüfdaten zählen 18.153 Messungen in Blender nach erneutem FBX-Import. Die jeweiligen Gruppen und Ausnahmen stehen bei der Figur. Es gibt keine Garantie für jede Zwischenstellung und verdeckte Verbindung. Die Waldvergleiche sind Montagen. Eine Prüfung der Unterscheidbarkeit von Verbündeten, der Bewegungsübergänge und der Leistung in Unreal steht aus. Die folgenden Befehle verwenden Blender 5.3.1 und für die Auswertung Python mit Pillow.
+Die Dreieckszahlen gelten pro Tier ohne lose Teile. Die Prüfdaten zählen 24.417 Messungen in Blender nach erneutem FBX-Import. Die jeweiligen Gruppen und Ausnahmen stehen bei der Figur. Es gibt keine Garantie für jede Zwischenstellung und verdeckte Verbindung. Die Waldvergleiche sind Montagen. Eine Prüfung der Unterscheidbarkeit von Verbündeten, der Bewegungsübergänge und der Leistung in Unreal steht aus. Die folgenden Befehle verwenden Blender 5.3.1 und für die Auswertung Python mit Pillow.
 
 ```sh
 nice -n 16 python art-source/enemies/audit02.py
 ```
+
+## Alter Läufer und Ätzspucker
+
+[Umrisse auf 50 m](staerkere-50m.webp) · [Alter Läufer](alter-laeufer-02.webp) · [Ätzspucker](aetzspucker-02.webp) · [Läufer im Wald](alter-laeufer-02-kernwald.webp) · [Ätzspucker im Wald](aetzspucker-02-kernwald.webp)
+
+Beide stärkeren Formen stecken in den vorhandenen Netzen. Beim Import die Morph Targets auf allen vier Stufen übernehmen und Scheitelfarben einschließlich Alpha einlesen. Alle Ziele starten auf null. Pro Instanz nur das genannte Ziel auf eins setzen. Der Größenfaktor aus den Spieldaten gilt einmal. Die drei Studioansichten zeigen Grundform, stärkere Form und Ankündigung mit ähnlicher Bildgröße. Im Wald gilt die Spielgröße. Die Aufnahme ist eine Montage unter zwei Sonnen.
+
+| Spielkennung | Netz | Formziel | Faktor | Umriss in Pixeln auf 50 m | Flüssigkeit in linearem RGB |
+| --- | --- | --- | ---: | --- | --- |
+| runner | Runner02 | keines | 1 | 64 × 37 | Bernstein |
+| runner_old | Runner02 | Elder | 1,45 | 93 × 70 | 0,55 / 0,10 / 0,95 |
+| spitter | Spitter02 | keines | 0,95 | 66 × 34 | Bernstein |
+| spitter_caustic | Spitter02 | Caustic | 1,2 | 83 × 55 | 0,12 / 0,90 / 0,72 |
+
+Beim alten Läufer spreizen sich die vernarbten Platten über den Schultern. Der Ätzspucker trägt einen hohen, ungleichmäßigen Kamm hinter der Mündung. Größe und Lage der Schwachstelle am Grundnetz bleiben erhalten. Die Spiellogik für Treffer, Effekte und abgetrennte Teile muss den Instanzfaktor und die Farben übernehmen. Die losen Platten behalten nach dem Abtrennen die Form der mittleren Grundstufe.
+
+Die Werte stehen unter `variants.Elder` und `variants.Caustic` im jeweiligen Importbericht. Nur für diese beiden Varianten bei Carapace, Ivory und Lining die Grundfarbe mit `dye` multiplizieren. Aus dem linearen Alpha von Wear zwei Gewichte bilden. Bewuchs ist `saturate(1 - 2 * a)`, Narben sind `saturate(2 * a - 1)`. Erst mit dem Bewuchsgewicht zu `growth` und Rauheit 0,82 überblenden, dann mit dem Narbengewicht zu `scar`. Für Resin die Farbe `resin` mit dem Blaukanal des vorhandenen Harzbildes multiplizieren. Diese Farbe mit `emission` für das Eigenleuchten skalieren. Die Grundformen ignorieren das zusätzliche Alpha. Die Vorschau baut diese Materialvarianten mit elder02.py auf.
+
+Nach erneutem FBX-Import stimmen die Grundpositionen, Flächenecken, Normalen, RGB-Werte, UVs, Materialplätze, Gewichte und bisherigen Formziele aller acht Netze mit dem Stand vor der Erweiterung überein. Das Skript compare02.py vergleicht zwei Exportordner. Die acht Netze speichern identische Normalen nur einmal und referenzieren sie über Indizes. Die Animationen und Texturen blieben bytegleich. Die Prüfung umfasst die einzelnen Formziele bei voller Stärke. Mischungen sind im Spiel nicht vorgesehen.
+
+Mit Hatchling02 und BroodEgg02 umfasst der Export 43 FBX, 23 PNG und 26.304.093 Byte vor dem Packen. Einschließlich der Begleitdaten sind es 26.373.848 Byte. Die vier ursprünglichen Figuren samt stärkeren Formen bleiben unter 25 MB. Ein Test der Materialschaltung und der Erkennbarkeit in Unreal steht aus.
 
 ## Spucker 02 · A4
 
@@ -30,8 +51,8 @@ nice -n 16 python art-source/enemies/audit02.py
 Die trichterförmige Lippe ist von vorn hell umrandet. Der goldene Kehlsack schwillt an. Falten und Adern bewegen sich auf demselben Knochen mit. Die kurzen Rückenplatten lassen den Fühlern und den angewinkelten Hinterbeinen Platz. Die Mündung liegt im Bindestand bei (114,91 / 0 / 131,54) an `head`. Die Schwachstelle sitzt bei (76,68 / 0 / 71,28) an `organ`. Beim Einbau diese Punkte mit den jeweiligen Knochen mitführen. Den Schuss und die Flüssigkeit übernimmt das Spiel.
 
 - Ursprüngliche Größe rund 295,1 × 282,0 × 160,1 cm. 51 Knochen und elf unveränderte Takes. Spit öffnet den Trichter vor dem Schuss an Bild 26 von 45, nach rund 0,87 s. Die ersten 26 Bilder liefern die Ankündigung. Die bisherigen Zeiten im Spiel beibehalten. Walk und Run haben 116 und 531 cm/s vor Skalierung.
-- 3.060 Messungen in allen vier Detailstufen ohne Schnitte zwischen den gleichen Gruppen wie beim Läufer. Tiefster Punkt zwischen 2,34 mm und 2,19 cm über dem Boden, der größte Abstand beim Rennen. Die Abweichung der gemessenen Knochenpunkte der elf Bewegungen beträgt höchstens 0,0017 mm an den ganzen Bildern. Die Innenseite des Trichters, Augen, Kehlsack und die Verbindungen mit dem Rumpf sind keine getrennten Prüfgruppen.
-- 3.680.924 Byte für die vier Netze und eine Bewegungsdatei, dazu 458.896 Byte für acht lose Teile. Der Spucker teilt alle zehn Bilder mit dem Läufer. Für den Nachbau in den Käferbefehlen `Runner` durch `Spitter` und `Runner02` durch `Spitter02` ersetzen.
+- 6.120 Messungen für beide Formen in allen vier Detailstufen ohne Schnitte zwischen den gleichen Gruppen wie beim Läufer. Tiefster Punkt zwischen 2,34 mm und 2,19 cm über dem Boden, der größte Abstand beim Rennen. Die Abweichung der gemessenen Knochenpunkte der elf Bewegungen beträgt höchstens 0,0017 mm an den ganzen Bildern. Die Innenseite des Trichters, Augen, Kehlsack und die Verbindungen mit dem Rumpf sind keine getrennten Prüfgruppen.
+- 3.822.940 Byte für die vier Netze und eine Bewegungsdatei, dazu 458.896 Byte für acht lose Teile. Der Spucker teilt alle zehn Bilder mit dem Läufer. Für den Nachbau in den Käferbefehlen `Runner` durch `Spitter` und `Runner02` durch `Spitter02` ersetzen.
 
 ### Bruchstücke beider Käfer
 
@@ -53,9 +74,9 @@ Die beiden hohen Rückenplatten und der goldene Rücken bleiben die Erkennungsze
 | Schilf | Reed | 0,93 | 0,49 / 0,79 / 0,63 |
 | Feuerstein | Flint | 1,07 | 0,68 / 0,78 / 1,36 |
 
-- 19.980 / 9.699 / 4.370 / 1.348 Dreiecke. 4.114.332 Byte für fünf FBX und 810.710 Byte für die zehn gemeinsamen Bilder. In Ruhe 273,2 × 261,1 × 170,7 cm. 51 Knochen und die 13 Takes des Läufers mit unveränderten Namen, Laufzeiten und 30 Bildern pro Sekunde. Alle Bewegungen sind in einer AS-Datei. Idle, Walk, Run und ChargeRun sind Schleifen. ChargeWarn kündigt 24 Bilder lang an. AttackLunge trifft bei Bild 12 bis 13. Blink und Snap sind lokale additive Bewegungen mit Bild 0 als Referenz. Die neuen FBX haben eigene Dateinamen.
+- 19.980 / 9.699 / 4.370 / 1.348 Dreiecke. 3.839.452 Byte für fünf FBX und 810.710 Byte für die zehn gemeinsamen Bilder. In Ruhe 273,2 × 261,1 × 170,7 cm. 51 Knochen und die 13 Takes des Läufers mit unveränderten Namen, Laufzeiten und 30 Bildern pro Sekunde. Alle Bewegungen sind in einer AS-Datei. Idle, Walk, Run und ChargeRun sind Schleifen. ChargeWarn kündigt 24 Bilder lang an. AttackLunge trifft bei Bild 12 bis 13. Blink und Snap sind lokale additive Bewegungen mit Bild 0 als Referenz. Die neuen FBX haben eigene Dateinamen.
 - Die Bindematrizen und Eltern stimmen in den vier neu eingelesenen Netzen mit dem alten FBX überein. Für die ursprünglichen Anfangs- und Endpunkte jedes Knochens weicht der neue AS-Import in keinem ganzen Bild um mehr als 0,002 mm von der alten Blender-Bewegung ab.
-- Die Prüfung erfasst alle halben Bilder für alle drei Formen auf allen vier Stufen. Die sechs Beine, Kopfgruppe und zwei Rückenplatten werden paarweise geprüft. Bei den Morphs werden nur Paare mit geänderten Platten erneut geprüft. Bei 9.612 Messungen gab es keine Schnitte zwischen den geprüften Paaren. Der Abstand zum Boden reicht von 0,7 mm bis 3,30 cm in der kurzen Flugphase bei ChargeRun. Die Prüfung umfasst keine innenliegenden Gelenke, Organe und Anschlüsse an den Rumpf, keine Teile innerhalb derselben Gruppe und keine Übergänge zwischen Clips. Die acht Bruchstücke ergänzen 496.208 Byte. Spieltest und Messung im Schwarm stehen aus.
+- Die Prüfung erfasst alle halben Bilder für alle vier Formen auf allen vier Stufen. Die sechs Beine, Kopfgruppe und zwei Rückenplatten werden paarweise geprüft. Bei Schilf und Feuerstein werden nur Paare mit geänderten Platten erneut geprüft. Bei 12.816 Messungen gab es keine Schnitte zwischen den geprüften Paaren. Der Abstand zum Boden reicht von 0,7 mm bis 3,30 cm in der kurzen Flugphase bei ChargeRun. Die Prüfung umfasst keine innenliegenden Gelenke, Organe und Anschlüsse an den Rumpf, keine Teile innerhalb derselben Gruppe und keine Übergänge zwischen Clips. Die acht Bruchstücke ergänzen 496.208 Byte. Spieltest und Messung im Schwarm stehen aus.
 
 ### Gemeinsame Käferwerkstoffe und Nachbau
 

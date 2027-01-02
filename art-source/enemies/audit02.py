@@ -49,6 +49,10 @@ for i, (kind, label, n, cap) in enumerate(
     checks = read("checks")
     assert set(checks) == set(m["lods"])
     for lod, report in checks.items():
+        if bug:
+            assert set(report) == set(m["variants"])
+            strong = "Elder" if kind == "Runner" else "Caustic"
+            assert m["variants"][strong]["shape"] == strong
         if not bug:
             report = {"Base": report}
         for v in report.values():
@@ -80,3 +84,37 @@ assert size < 25000000
 print(len(files), size, count)
 if "--sheet" in sys.argv:
     sheet.save(docs / "kernwald-50m.webp", lossless=True)
+
+
+# The H8 additions are tracked separately from the original four-character cap.
+young = ex / "Hatchling02"
+hatch = json.loads((young / "Hatchling02.json").read_text())
+assert hatch["bones"] == 51 and hatch["shared"] == "Runner02"
+assert hatch["lods"]["LOD0"] <= 4370 and hatch["lods"]["LOD1"] <= 1348
+assert len(hatch["materials"]) == 2 and all(
+    m["map"] == "Resin" for m in hatch["materials"].values()
+)
+for filename, n in hatch["fbx_bytes"].items():
+    assert (young / filename).stat().st_size == n
+    files.add(young / filename)
+clips = (
+    json.loads((ex / "Runner02/Runner02.json").read_text())["clips"] | hatch["clips"]
+)
+for lod, values in json.loads((young / "checks.json").read_text()).items():
+    assert set(values["Base"]) == set(clips)
+    for clip, result in values["Base"].items():
+        assert not result["contacts"] and result["min_cm"] >= 0
+        assert result["samples"] == clips[clip]["frames"] * 2 + 1
+        if result["max_cm"] > 1:
+            assert len(result["mesh_z_cm_60hz"]) == result["samples"]
+        count += result["samples"]
+eggs = ex / "BroodEgg02"
+egg = json.loads((eggs / "BroodEgg02.json").read_text())
+assert len(egg["meshes"]) == 6 and len(egg["pulse"]) == 25
+assert egg["pulse"][0][1:] == egg["pulse"][-1][1:] == [1, 1, 1.6]
+assert egg["pulse"][12][1:] == [1.021, 1.082, 7]
+for filename, row in egg["meshes"].items():
+    assert (eggs / filename).stat().st_size == row["bytes"] and row["triangles"] <= 9000
+    files.add(eggs / filename)
+assert files == set(ex.glob("*02/*.fbx")) | set(ex.glob("*02/*.png"))
+print("With H8", len(files), sum(p.stat().st_size for p in files), count)

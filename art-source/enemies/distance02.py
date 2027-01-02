@@ -59,6 +59,13 @@ medium.scale = rig.scale
 medium.rotation_euler = rig.rotation_euler
 for i, m in enumerate(mid.data.materials):
     mid.data.materials[i] = mats[m.name.split(".")[0]]
+if len(args) > 3:
+    from elder02 import activate
+
+    params = meta["variants"][args[3]]
+    assert abs(rig.scale.x - params["scale"]) < 0.0001
+    activate(mesh, params)
+    activate(mid, params, shade=False)
 for dist in (25, 50, 80):
     mid.hide_render = dist != 25
     mesh.hide_render = dist == 25

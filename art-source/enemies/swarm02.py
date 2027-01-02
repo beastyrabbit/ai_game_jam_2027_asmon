@@ -6,7 +6,7 @@ from pathlib import Path
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 from carapace02 import bk, variants, delivery, husk02, object_for
-import runner, rigkit
+import runner, rigkit, elder02
 from check_ground import import_fbx
 
 kind, dest = sys.argv[sys.argv.index("--") + 1 :][:2]
@@ -58,6 +58,12 @@ report = {
 report.update(bounds_cm=bounds.tolist(), lods={}, fps=30)
 if kind == "Runner":
     report["variants"] = {"Chalk": dict(scale=1, dye=[1, 1, 1]), **morphs}
+
+
+params = elder02.spec(kind)
+report.setdefault("variants", {"Base": dict(scale=0.95, dye=[1, 1, 1])})[
+    params["shape"]
+] = params
 
 
 def sculpt(ob):
@@ -114,9 +120,14 @@ for lod, limit in enumerate([19980 if kind == "Runner" else 24980, 9700, 4370, 1
     assert bk.tris(ob) <= limit
     if kind == "Runner":
         sculpt(ob)
+    elder02.sculpt(ob, params, lod)
+    # Explicitly start in the neutral form, including on Blender versions that
+    # create new keys at full weight.
+    for key in ob.data.shape_keys.key_blocks[1:]:
+        key.value = 0.0
     rigkit.bind(ob, arm)
     report["lods"]["LOD" + str(lod)] = bk.tris(ob)
-    delivery.fbx(str(out / (file + ".fbx")), [arm, ob], {"MESH", "ARMATURE"})
+    elder02.export_mesh(str(out / (file + ".fbx")), arm, ob)
     if lod:
         ob.hide_set(True)
         ob.hide_render = True

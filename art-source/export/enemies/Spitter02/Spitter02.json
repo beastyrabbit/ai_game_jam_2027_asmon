@@ -107,11 +107,65 @@
     "LOD3": 1365
   },
   "fps": 30,
+  "variants": {
+    "Base": {
+      "scale": 0.95,
+      "dye": [
+        1,
+        1,
+        1
+      ]
+    },
+    "Caustic": {
+      "id": "spitter_caustic",
+      "shape": "Caustic",
+      "scale": 1.2,
+      "dye": [
+        0.23,
+        0.61,
+        0.72
+      ],
+      "scar": [
+        0.92,
+        0.706,
+        0.436
+      ],
+      "growth": [
+        0.33,
+        0.47,
+        0.105
+      ],
+      "resin": [
+        0.12,
+        0.9,
+        0.72
+      ],
+      "emission": 2.64,
+      "mask": "Wear.a",
+      "color_slots": [
+        "Carapace",
+        "Ivory",
+        "Lining"
+      ],
+      "bounds_cm": [
+        [
+          -148.4409942626953,
+          -141.01686096191406,
+          0.2970181107521057
+        ],
+        [
+          146.6125030517578,
+          141.01686096191406,
+          216.62835693359375
+        ]
+      ]
+    }
+  },
   "fbx_bytes": {
     "AS_Spitter02.fbx": 1248428,
-    "SK_Spitter02.fbx": 1291356,
-    "SK_Spitter02_LOD1.fbx": 586652,
-    "SK_Spitter02_LOD2.fbx": 341756,
-    "SK_Spitter02_LOD3.fbx": 212732
+    "SK_Spitter02.fbx": 1388892,
+    "SK_Spitter02_LOD1.fbx": 611276,
+    "SK_Spitter02_LOD2.fbx": 354924,
+    "SK_Spitter02_LOD3.fbx": 219420
   }
 }
