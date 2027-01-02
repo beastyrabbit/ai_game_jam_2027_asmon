@@ -32,3 +32,16 @@ Gemessen am Stand `db925102` auf jam/welt. Die ersten 20 von 474 Dateien belegen
 - Der rote Höhenkanal in H_Stahl, H_Email und H_Lack ist Pixel für Pixel identisch. Bei H_Email, H_Lack und H_Stoff ist der blaue Kanal überall null. Geprüft mit Pillow an den 1024 × 1024 Bildpunkten. Die Rauheit bleibt je Material eigenständig. Ein leerer Kanal allein spart bei Blockkompression unter Umständen nichts.
 - [Metall, Stoff und Erde](../../art-source/world/photos.py), [Deck und Luke](../../art-source/world/reference/surfaces.py) und [Laufspuren](../../art-source/world/reference/wear.py) enthalten die ursprünglichen Mischungen. Die Vorschläge zu denselben Karten gehören zusammen. Zusätzliche Abfragen im Material müssen mitgemessen werden.
 - [Wände](../../art-source/world/reference/forge.py), [Kapsel](../../art-source/world/landing.py) und [Plane](../../art-source/world/metal.py) enthalten wiederkehrende Bauteile. Bei einer Aufteilung müssen die Kollisionsformen gleich bleiben. Die Zahl der Zeichenaufrufe und die Zeiten beim ersten Auftauchen der Teile mitprüfen.
+
+## Versuch mit vier Steuerkarten · für später zurückgestellt
+
+**Das Format bleibt für den ersten gemeinsamen Bau unverändert.** Eine Probe außerhalb des Projekts mit Pillow ergab eine mögliche Ersparnis von **2.690.102 Bytes im Rohbestand**. H_Stahl bliebe unverändert bei 2.376.290 Bytes. H_Stoff, H_Email und H_Lack belegen zusammen 5.814.001 Bytes. Eine einzige RGBA-Datei mit den unten aufgeführten Kanälen belegte 3.122.249 Bytes bei PNG-Kompressionsstufe 7. Von der Differenz von 2.691.752 Bytes gehen im Versuch 1.650 Bytes für 39 Materialeinträge in sieben Listen ab.
+
+| Lineare Steuerkarte | Rot | Grün | Blau | Alpha |
+| --- | --- | --- | --- | --- |
+| H_Stahl.png | Gemeinsame Höhe für Stahl, Email und Lack | Rauheit Stahl | Metallanteil Stahl | entfällt |
+| H_Stoff.png | Höhe Stoff | Rauheit Stoff | Rauheit Email | Rauheit Lack |
+
+Der Vorschlag lässt `control` auf die Karte mit der Rauheit zeigen. `roughnessChannel` ist standardmäßig `G`, für Email wäre es `B`, für Lack `A`. `heightControl` verweist bei beiden auf `../fotos/H_Stahl.png`, sonst gilt `control`. Der Import müsste diesen relativen Pfad wie `control` auflösen und die aus dieser Karte berechnete Normalenkarte verwenden. Stoff, Email und Lack setzen `metallic` fest auf null. Alpha enthält Daten und muss unabhängig von RGB gelesen werden. H_Email und H_Lack würden erst nach gemeinsamer Umstellung von Generator, Blender-Szenen, Materiallisten und Import entfallen.
+
+In der Probe ließen sich alle drei ursprünglichen RGB-Bilder aus den beiden Karten und dem konstanten Nullwert ohne eine einzige Pixelabweichung wiederherstellen. Das belegt nur die Rohdaten. Die Blockkompression in Unreal kann unabhängige Kanäle gemeinsam verfälschen und zusätzliche Flecken erzeugen. Erst den bisherigen Bau messen. Falls der Platz gebraucht wird, dieselben Kameras, Beleuchtung und Detailstufen im gepackten Spiel vergleichen, besonders Email und Lack im Streiflicht. Auch die tatsächliche Paketgröße einschließlich der erzeugten Normalenkarten prüfen.

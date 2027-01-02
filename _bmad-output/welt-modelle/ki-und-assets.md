@@ -200,3 +200,7 @@ OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python, NumPy und Pillow für Wurze
 ### Größenprüfung des Weltexports
 
 OpenAI Codex (GPT-6.3 Astra), Python und Pillow für die Rangliste der 20 größten Dateien, den Vergleich einzelner Bildkanäle und Vorschläge zur späteren Prüfung in Unreal. Nur eigene Exportdaten ausgewertet. Keine Änderungen an Spielinhalten und keine neuen Fremddaten.
+
+### Probe zur Kanalbelegung
+
+OpenAI Codex (GPT-6.3 Astra), Python und Pillow für einen externen Packversuch und pixelweisen Rückvergleich der eigenen Steuerkarten. Kein geändertes Bild im Projekt, keine Änderung am Import und kein neues Fremdmaterial.
