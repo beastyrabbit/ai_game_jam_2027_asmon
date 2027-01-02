@@ -1,5 +1,6 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "Components/StaticMeshComponent.h"
 #include "Engine/DamageEvents.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -3269,6 +3270,186 @@ bool FOutpostQuestK1PropsA2EggsAndOverflightTest::RunTest(const FString& Paramet
 	Char->SetPlayerState(nullptr);
 	Char->Destroy();
 	PS->Destroy();
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+// ============================================================================
+// 19. Review 28441c8 Findings 2 & 3: ImportPlayerQuestSave double-load exact
+//     enemy counts (1+3 Porter, 4+1 H8 shaft) and full ResetAllProgress (release,
+//     WorldEvents timestamps, normal switches, and simulated client visibility)
+// ============================================================================
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestReview28441c8ImportAndResetTest,
+	"Outpost.Quest.Review28441c8ImportAndReset",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestReview28441c8ImportAndResetTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+	UWorld* World = WorldWrapper.GetTestWorld();
+	if (!TestNotNull(TEXT("World valid"), World))
+	{
+		return false;
+	}
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	if (!TestNotNull(TEXT("QuestSubsystem available"), QuestSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	auto CountLivingByTag = [World](FName Tag) -> int32
+	{
+		int32 Count = 0;
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (It->IsAlive() && It->GetQuestEnemyTag() == Tag)
+			{
+				Count++;
+			}
+		}
+		return Count;
+	};
+
+	auto CountLivingByTagAndDef = [World](FName Tag, const FString& DefId) -> int32
+	{
+		int32 Count = 0;
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (It->IsAlive() && It->GetQuestEnemyTag() == Tag && It->Def().Id.Equals(DefId, ESearchCase::IgnoreCase))
+			{
+				Count++;
+			}
+		}
+		return Count;
+	};
+
+	const FString Key = TEXT("ImportResetTester");
+
+	// --- Finding 2a: ImportPlayerQuestSave at H2 Porter -> load exact same snapshot TWICE => exact 1 Porter + 3 adds! ---
+	QuestSys->ResetAllProgress();
+	TestTrue(TEXT("Jump to h2_power_depot"), QuestSys->JumpToQuest(TEXT("h2_power_depot"), Key, false));
+	TestTrue(TEXT("Complete h2_enter_depot"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h2_clear_depot"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h2_find_switch"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	FOutpostPlayerQuestSaveData PorterSave;
+	TestTrue(TEXT("Export Porter checkpoint save"), QuestSys->ExportPlayerQuestSave(Key, PorterSave));
+
+	QuestSys->ResetAllProgress();
+	TestEqual(TEXT("Zero Porters after reset"), CountLivingByTag(FName(TEXT("Enemy.H2.Porter"))), 0);
+	TestEqual(TEXT("Zero Porter adds after reset"), CountLivingByTag(FName(TEXT("Enemy.H2.PorterAdds"))), 0);
+
+	TestTrue(TEXT("First ImportPlayerQuestSave at Porter"), QuestSys->ImportPlayerQuestSave(PorterSave, true));
+	TestEqual(TEXT("Exact 1 Porter after first import"), CountLivingByTag(FName(TEXT("Enemy.H2.Porter"))), 1);
+	TestEqual(TEXT("Exact 3 Porter adds after first import"), CountLivingByTag(FName(TEXT("Enemy.H2.PorterAdds"))), 3);
+
+	TestTrue(TEXT("Second ImportPlayerQuestSave of SAME Porter snapshot"), QuestSys->ImportPlayerQuestSave(PorterSave, true));
+	TestEqual(TEXT("Still exact 1 Porter after double import"), CountLivingByTag(FName(TEXT("Enemy.H2.Porter"))), 1);
+	TestEqual(TEXT("Still exact 3 Porter adds after double import"), CountLivingByTag(FName(TEXT("Enemy.H2.PorterAdds"))), 3);
+
+	// --- Finding 2b: ImportPlayerQuestSave at H8 shaft -> load exact same snapshot TWICE => exact 4 runners + 1 spitter! ---
+	QuestSys->ResetAllProgress();
+	TestTrue(TEXT("Jump to h8_broodmother"), QuestSys->JumpToQuest(TEXT("h8_broodmother"), Key, false));
+	TestTrue(TEXT("Complete h8_floor_collapse"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	FOutpostPlayerQuestSaveData ShaftSave;
+	TestTrue(TEXT("Export H8 shaft checkpoint save"), QuestSys->ExportPlayerQuestSave(Key, ShaftSave));
+
+	QuestSys->ResetAllProgress();
+	TestEqual(TEXT("Zero H8 shaft enemies after reset"), CountLivingByTag(FName(TEXT("Enemy.H8.Spiral"))), 0);
+
+	TestTrue(TEXT("First ImportPlayerQuestSave at H8 shaft"), QuestSys->ImportPlayerQuestSave(ShaftSave, true));
+	TestEqual(TEXT("Exact 4 runners in H8 shaft after first import"),
+		CountLivingByTagAndDef(FName(TEXT("Enemy.H8.Spiral")), TEXT("runner")), 4);
+	TestEqual(TEXT("Exact 1 spitter in H8 shaft after first import"),
+		CountLivingByTagAndDef(FName(TEXT("Enemy.H8.Spiral")), TEXT("spitter")), 1);
+
+	TestTrue(TEXT("Second ImportPlayerQuestSave of SAME H8 shaft snapshot"), QuestSys->ImportPlayerQuestSave(ShaftSave, true));
+	TestEqual(TEXT("Still exact 4 runners in H8 shaft after double import"),
+		CountLivingByTagAndDef(FName(TEXT("Enemy.H8.Spiral")), TEXT("runner")), 4);
+	TestEqual(TEXT("Still exact 1 spitter in H8 shaft after double import"),
+		CountLivingByTagAndDef(FName(TEXT("Enemy.H8.Spiral")), TEXT("spitter")), 1);
+
+	// --- Finding 3: ResetAllProgress resets BroodRelease, WorldEvents timestamps, normal switches, and client visibility! ---
+	AOutpostGameState* GS = World->GetGameState<AOutpostGameState>();
+	TestNotNull(TEXT("AOutpostGameState spawned"), GS);
+	AOutpostBroodReleaseState* BroodRelease = AOutpostBroodReleaseState::FindOrSpawn(World);
+	AOutpostScene* Scene = AOutpostScene::FindScene(World);
+	if (!Scene)
+	{
+		Scene = World->SpawnActor<AOutpostScene>();
+	}
+
+	// Register a test normal switch component (initially hidden) on Scene so we verify visibility resets on server & client.
+	UStaticMeshComponent* TestSwitchComp = NewObject<UStaticMeshComponent>(Scene);
+	TestSwitchComp->SetMobility(EComponentMobility::Movable);
+	TestSwitchComp->SetupAttachment(Scene->GetRootComponent());
+	TestSwitchComp->RegisterComponent();
+	TMap<int32, UStaticMeshComponent*> EmptyBastion;
+	TMap<int32, UStaticMeshComponent*> EmptyCave;
+	TMap<int32, ULocalLightComponent*> EmptyLights;
+	TMap<FName, TArray<UStaticMeshComponent*>> TestSwitchMap;
+	TestSwitchMap.FindOrAdd(FName(TEXT("uhrlicht"))).Add(TestSwitchComp);
+	Scene->RegisterTimedTrackSetupForTests(FOutpostCoreConfig(), EmptyBastion, EmptyCave, EmptyLights, TestSwitchMap);
+	TestFalse(TEXT("Test switch uhrlicht starts hidden"), TestSwitchComp->IsVisible());
+
+	// Dirty all world state: BroodRelease, WorldEvents timestamps, and normal switches.
+	TestTrue(TEXT("Trigger BroodRelease on server"), BroodRelease && BroodRelease->TriggerReleaseOnServer(false));
+	TestTrue(TEXT("BroodRelease is released before reset"), BroodRelease && BroodRelease->IsReleased());
+
+	const uint16 EpochBefore = GS ? GS->GetWorldResetEpoch() : 0;
+	TestTrue(TEXT("Trigger luke_oeffnen"), AOutpostEvents::luke_oeffnen(World));
+	TestTrue(TEXT("Trigger raeumer_schieben"), AOutpostEvents::raeumer_schieben(World));
+	TestTrue(TEXT("Trigger uhr_starten"), AOutpostEvents::uhr_starten(World));
+	TestTrue(TEXT("Trigger glocke_schlagen"), AOutpostEvents::glocke_schlagen(World, 2));
+	TestTrue(TEXT("Trigger boden_brechen"), AOutpostEvents::boden_brechen(World));
+	AOutpostScene::SetSceneSwitchOnServer(World, FName(TEXT("zeichen")), true);
+	AOutpostScene::SetSceneSwitchOnServer(World, FName(TEXT("uhrlicht")), true);
+	Scene->ApplySwitchState(FName(TEXT("uhrlicht")), true);
+	TestTrue(TEXT("uhrlicht switch active before reset"), AOutpostScene::IsSceneSwitchActive(World, FName(TEXT("uhrlicht"))));
+	TestTrue(TEXT("zeichen switch active before reset"), AOutpostScene::IsSceneSwitchActive(World, FName(TEXT("zeichen"))));
+	TestTrue(TEXT("WorldEvents.HatchOpenStartTime set before reset"), GS && GS->GetWorldEventsState().HatchOpenStartTime >= 0.0);
+	TestTrue(TEXT("WorldEvents.FloorBreakStartTime set before reset"), GS && GS->GetWorldEventsState().FloorBreakStartTime >= 0.0);
+
+	// Now call ResetAllProgress() -> EVERYTHING must return to initial arrival state!
+	QuestSys->ResetAllProgress();
+
+	TestFalse(TEXT("BroodRelease reset to intact after ResetAllProgress"), BroodRelease && BroodRelease->IsReleased());
+	if (TestNotNull(TEXT("GameState valid"), GS))
+	{
+		const FOutpostWorldEventsState& Ev = GS->GetWorldEventsState();
+		TestTrue(TEXT("HatchOpenStartTime reset (< 0)"), Ev.HatchOpenStartTime < 0.0);
+		TestTrue(TEXT("RaeumerPushStartTime reset (< 0)"), Ev.RaeumerPushStartTime < 0.0);
+		TestTrue(TEXT("ClockStartTime reset (< 0)"), Ev.ClockStartTime < 0.0);
+		TestTrue(TEXT("BellRingStartTime reset (< 0)"), Ev.BellRingStartTime < 0.0);
+		TestEqual(TEXT("BellRingStrikes reset to 0"), static_cast<int32>(Ev.BellRingStrikes), 0);
+		TestEqual(TEXT("BellRingSeq reset to 0"), static_cast<int32>(Ev.BellRingSeq), 0);
+		TestTrue(TEXT("FloorBreakStartTime reset (< 0)"), Ev.FloorBreakStartTime < 0.0);
+		TestTrue(TEXT("SwitchOverrides cleared after ResetAllProgress"), GS->GetSwitchOverrides().IsEmpty());
+		TestTrue(TEXT("WorldResetEpoch incremented for client replication"), GS->GetWorldResetEpoch() > EpochBefore);
+		TestFalse(TEXT("uhrlicht switch cleared"), AOutpostScene::IsSceneSwitchActive(World, FName(TEXT("uhrlicht"))));
+		TestFalse(TEXT("zeichen switch cleared"), AOutpostScene::IsSceneSwitchActive(World, FName(TEXT("zeichen"))));
+		TestFalse(TEXT("bruch switch cleared"), AOutpostScene::IsSceneSwitchActive(World, FName(TEXT("bruch"))));
+		TestFalse(TEXT("Scene local switch override cleared"), Scene->HasLocalSwitchOverride(FName(TEXT("uhrlicht"))));
+		TestFalse(TEXT("Scene switch mesh restored to hidden on server"), TestSwitchComp->IsVisible());
+
+		// Simulate client that previously had uhrlicht visible receiving replicated reset epoch + empty SwitchOverrides!
+		Scene->ApplySwitchState(FName(TEXT("uhrlicht")), true);
+		TestTrue(TEXT("Simulated client has uhrlicht override before OnRep"), Scene->HasLocalSwitchOverride(FName(TEXT("uhrlicht"))));
+		GS->SimulateClientWorldResetRepForTests();
+		TestFalse(TEXT("Simulated client cleared uhrlicht override after OnRep"), Scene->HasLocalSwitchOverride(FName(TEXT("uhrlicht"))));
+		TestFalse(TEXT("Simulated client restored uhrlicht mesh hidden after OnRep"), TestSwitchComp->IsVisible());
+	}
+
 	WorldWrapper.DestroyTestWorld(false);
 	return !HasAnyErrors();
 }

@@ -37,6 +37,13 @@ public:
 	bool TriggerGlockeSchlagen(int32 Strikes);
 	bool TriggerBodenBrechen();
 
+	/** Resets replicated world events, scene switch overrides, courtyard state and client scene visibility back to arrival. */
+	void ResetWorldStateToArrival();
+	uint16 GetWorldResetEpoch() const { return WorldResetEpoch; }
+
+	/** Test helper: simulates client receiving replicated empty SwitchOverrides + bumped WorldResetEpoch. */
+	void SimulateClientWorldResetRepForTests();
+
 private:
 	virtual void BeginPlay() override;
 	void SyncArena();
@@ -56,6 +63,9 @@ private:
 	UFUNCTION()
 	void OnRep_WorldEvents();
 
+	UFUNCTION()
+	void OnRep_WorldResetEpoch();
+
 	/** 0 = unset, 1 = shooting range, 2 = graybox. */
 	UPROPERTY(ReplicatedUsing = OnRep_RoomMode)
 	uint8 RoomMode = 0;
@@ -71,6 +81,12 @@ private:
 	/** Replicated shared server timestamps for W2 scripted events (hatch, raeumer, clock, bell, floor collapse). */
 	UPROPERTY(ReplicatedUsing = OnRep_WorldEvents)
 	FOutpostWorldEventsState WorldEvents;
+
+	/** Monotonic counter incremented on full world reset so clients restore initial scene switch visibility/collision. */
+	UPROPERTY(ReplicatedUsing = OnRep_WorldResetEpoch)
+	uint16 WorldResetEpoch = 0;
+
+	uint16 LastAppliedResetEpoch = 0;
 
 	UPROPERTY()
 	TObjectPtr<AOutpostArena> Arena;

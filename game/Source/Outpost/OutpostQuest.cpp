@@ -2575,6 +2575,12 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 	}
 
 	EvaluateAutoStartQuests(Progress, false);
+	if (bReapplyWorldState)
+	{
+		// Review 28441c8 Finding 2: share the exact checkpoint-restore path with LoadPlayerProgressFromSaveSubsystem
+		// so active enemy groups (Porter + 3 adds, H8 shaft 4 runners + 1 spitter, waves) rebuild identically without duplicates.
+		RestoreActiveCheckpointsForProgress(Progress);
+	}
 	PruneAndAutoTrack(Progress, !Progress.bHasExplicitTrackState && Progress.TrackedEntryIds.IsEmpty());
 	SyncCharacterQuestBuffs();
 	bStateDirty = true;
@@ -3036,6 +3042,18 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 	}
 
 	// 6. Rebuild active combat/boss/wave/survive checkpoints cleanly on load (Porter, H2b gun defenders, Wave, Brood Mother).
+	RestoreActiveCheckpointsForProgress(Progress);
+
+	SyncCharacterQuestBuffs();
+}
+
+void UOutpostQuestSubsystem::RestoreActiveCheckpointsForProgress(const FPlayerProgress& Progress)
+{
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	if (!Data || !Data->IsLoaded())
+	{
+		return;
+	}
 	for (const FActiveQuestInstance& Inst : Progress.ActiveQuests)
 	{
 		const FOutpostQuestDef* Q = Data->FindQuest(Inst.QuestId);
@@ -3047,16 +3065,19 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 			const FOutpostQuestObjectiveDef& Obj = Q->Objectives[ObjIdx];
 			if (!Obj.WaveId.IsNone())
 			{
-				const FOutpostWaveConfigDef* WaveCfg = Data->FindWave(Obj.WaveId);
-				const bool bHasResumeTag = WaveCfg && !WaveCfg->SkipPausePlayerTag.IsEmpty()
-					&& Progress.PlayerTags.HasTag(FGameplayTag::RequestGameplayTag(FName(*WaveCfg->SkipPausePlayerTag), false));
-				const int32 StartStage = (Obj.WaveStageIndex >= 2 || bHasResumeTag) ? 2 : 0;
-				StartWave(Obj.WaveId, StartStage);
+				if (!ActiveWave.bActive || ActiveWave.WaveId != Obj.WaveId)
+				{
+					const FOutpostWaveConfigDef* WaveCfg = Data->FindWave(Obj.WaveId);
+					const bool bHasResumeTag = WaveCfg && !WaveCfg->SkipPausePlayerTag.IsEmpty()
+						&& Progress.PlayerTags.HasTag(FGameplayTag::RequestGameplayTag(FName(*WaveCfg->SkipPausePlayerTag), false));
+					const int32 StartStage = (Obj.WaveStageIndex >= 2 || bHasResumeTag) ? 2 : 0;
+					StartWave(Obj.WaveId, StartStage);
+				}
 			}
 			else if (!Obj.EncounterSpawns.IsEmpty())
 			{
-				// Review a736475 Finding 4: restore every missing enemy tag group defined in EncounterSpawns
-				// (e.g. Porter + Porter's 3 adds in H2, and the 4 runners + 1 spitter in the H8 shaft).
+				// Review a736475 Finding 4 + Review 28441c8 Finding 2: restore every missing enemy tag group defined in EncounterSpawns
+				// (e.g. Porter + Porter's 3 adds in H2, and the 4 runners + 1 spitter in the H8 shaft) with zero duplicates on double load.
 				EnsureEncounterSpawnsForObjective(Obj, Progress.PlayerKey, Q->Id);
 			}
 			else
@@ -3066,21 +3087,22 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 				{
 					if (Eff.Type == EOutpostEffectType::ResumeWave && !Eff.Target.IsEmpty())
 					{
-						ActiveWave = FWaveRuntime();
-						ActiveWave.bActive = true;
-						ActiveWave.WaveId = FName(*Eff.Target);
-						ActiveWave.StageIndex = FMath::Max(0, Eff.IntValue - 1);
-						ActiveWave.bWaitingForResume = true;
-						ActiveWave.bResumedInAttempt = false;
-						ActiveWave.AttemptNumber = 1;
+						if (!ActiveWave.bActive || ActiveWave.WaveId != FName(*Eff.Target))
+						{
+							ActiveWave = FWaveRuntime();
+							ActiveWave.bActive = true;
+							ActiveWave.WaveId = FName(*Eff.Target);
+							ActiveWave.StageIndex = FMath::Max(0, Eff.IntValue - 1);
+							ActiveWave.bWaitingForResume = true;
+							ActiveWave.bResumedInAttempt = false;
+							ActiveWave.AttemptNumber = 1;
+						}
 						break;
 					}
 				}
 			}
 		}
 	}
-
-	SyncCharacterQuestBuffs();
 }
 
 void UOutpostQuestSubsystem::HandleBeforeSave(UOutpostSaveSubsystem* SaveSubsystem)
@@ -6327,7 +6349,7 @@ void UOutpostQuestSubsystem::TickEncounterRespawns(float DeltaSeconds)
 					{
 						if (CountLivingEnemiesForObjective(ObjDef) == 0)
 						{
-							ExecuteEffects(ObjDef.EncounterSpawns, PlayerKey, Def->Id);
+							EnsureEncounterSpawnsForObjective(ObjDef, PlayerKey, Def->Id);
 							RespawnedObjectiveKeys.Add(ObjUniqueKey);
 						}
 						else
@@ -7573,15 +7595,19 @@ void UOutpostQuestSubsystem::ResetAllProgress()
 	ManagedQuestEnemies.Reset();
 	ActiveWave = FWaveRuntime();
 	ReplicatedWave = FOutpostReplicatedWaveState();
+	ReplicatedLight = FOutpostReplicatedLightState();
 	ReplicatedEnding = FOutpostReplicatedEndingState();
 	ReplicatedHorizon = FOutpostEndingHorizonState();
 	WorldTags.Reset();
 	ExecutedWorldEffectKeys.Reset();
 	TriggeredWorldEvents.Reset();
 	AppliedCoreWorldEvents.Reset();
-	ReplicatedHorizon = FOutpostEndingHorizonState();
 	if (AOutpostQuestState* State = QuestStateActor.Get())
 	{
+		State->SetWorldTags(WorldTags);
+		State->SetWaveState(ReplicatedWave);
+		State->SetLightState(ReplicatedLight);
+		State->SetEndingState(ReplicatedEnding);
 		State->SetAppliedCoreEvents(AppliedCoreWorldEvents, true);
 		State->SetEndingHorizonState(ReplicatedHorizon);
 	}
@@ -7597,7 +7623,22 @@ void UOutpostQuestSubsystem::ResetAllProgress()
 	if (UWorld* World = GetWorld())
 	{
 		AOutpostGate::ResetGatesToArrival(World);
-		AOutpostScene::SetCourtyardStateOnServer(World, EOutpostCourtyardState::Ruine);
+		if (AOutpostBroodReleaseState* BroodRelease = AOutpostBroodReleaseState::Find(World))
+		{
+			BroodRelease->ResetReleaseOnServer();
+		}
+		if (AOutpostGameState* GS = World->GetGameState<AOutpostGameState>())
+		{
+			GS->ResetWorldStateToArrival();
+		}
+		else
+		{
+			AOutpostScene::SetCourtyardStateOnServer(World, EOutpostCourtyardState::Ruine);
+			if (AOutpostScene* Scene = AOutpostScene::FindScene(World))
+			{
+				Scene->ResetAllSwitchesToInitial();
+			}
+		}
 	}
 	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
 	{

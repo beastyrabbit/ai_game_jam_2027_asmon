@@ -1157,6 +1157,7 @@ private:
 
 	void BuildOutpostQuestProgressSave(const FPlayerProgress& Progress, FOutpostQuestProgressSave& OutSave) const;
 	void ReapplyWorldStateForProgress(const FPlayerProgress& Progress, const TArray<FName>& SavedFlags, uint8 SavedCourtyardState);
+	void RestoreActiveCheckpointsForProgress(const FPlayerProgress& Progress);
 	bool ShouldAutoPersistForPlayer(const FString& PlayerKey) const;
 	FName DetectZoneUnderCharacter(const AOutpostCharacter* Character) const;
 

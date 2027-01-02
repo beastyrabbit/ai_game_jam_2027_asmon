@@ -1045,6 +1045,25 @@ void AOutpostEvents::UpdateFloorCollapse(double ServerTime)
 	const bool bCollapsed = ReplicatedState.FloorBreakStartTime >= 0.0;
 	if (!bCollapsed)
 	{
+		if (bFloorCollapseApplied)
+		{
+			bFloorCollapseApplied = false;
+			bNavRebuiltForCollapse = false;
+			if (AOutpostScene* Scene = SceneRef.Get())
+			{
+				for (FName Zone : CollapseCfg.HideZones)
+				{
+					Scene->SetZoneSuppressed(Zone, false, false);
+				}
+			}
+			for (UStaticMeshComponent* Piece : CosmeticDebrisComponents)
+			{
+				if (Piece)
+				{
+					Piece->SetVisibility(false);
+				}
+			}
+		}
 		return;
 	}
 	const double Elapsed = FMath::Max(0.0, ServerTime - ReplicatedState.FloorBreakStartTime);

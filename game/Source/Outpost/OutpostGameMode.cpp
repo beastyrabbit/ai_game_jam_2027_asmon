@@ -171,6 +171,7 @@ void AOutpostGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME(AOutpostGameState, CourtyardState);
 	DOREPLIFETIME(AOutpostGameState, SwitchOverrides);
 	DOREPLIFETIME(AOutpostGameState, WorldEvents);
+	DOREPLIFETIME(AOutpostGameState, WorldResetEpoch);
 }
 
 bool AOutpostGameState::TriggerLukeOeffnen()
@@ -318,6 +319,52 @@ void AOutpostGameState::ClearSceneSwitchesWithPrefix(const FString& Prefix)
 	}
 }
 
+void AOutpostGameState::ResetWorldStateToArrival()
+{
+	if (!HasAuthority())
+	{
+		return;
+	}
+	WorldEvents = FOutpostWorldEventsState();
+	SwitchOverrides.Reset();
+	CourtyardState = EOutpostCourtyardState::Ruine;
+	WorldResetEpoch++;
+	if (HasActorBegunPlay())
+	{
+		LastAppliedResetEpoch = WorldResetEpoch;
+		SyncCourtyard();
+		if (AOutpostScene* Scene = Arena ? Arena->GetScene() : AOutpostScene::FindScene(GetWorld()))
+		{
+			Scene->ResetAllSwitchesToInitial();
+		}
+		SyncWorldEvents();
+	}
+	ForceNetUpdate();
+}
+
+void AOutpostGameState::SimulateClientWorldResetRepForTests()
+{
+	LastAppliedResetEpoch = 0;
+	OnRep_WorldResetEpoch();
+	OnRep_SwitchOverrides();
+	OnRep_WorldEvents();
+}
+
+void AOutpostGameState::OnRep_WorldResetEpoch()
+{
+	if (HasActorBegunPlay() && LastAppliedResetEpoch != WorldResetEpoch)
+	{
+		LastAppliedResetEpoch = WorldResetEpoch;
+		if (AOutpostScene* Scene = Arena ? Arena->GetScene() : AOutpostScene::FindScene(GetWorld()))
+		{
+			Scene->ResetAllSwitchesToInitial();
+		}
+		SyncCourtyard();
+		SyncSwitches();
+		SyncWorldEvents();
+	}
+}
+
 void AOutpostGameState::OnRep_SwitchOverrides()
 {
 	if (HasActorBegunPlay())
@@ -328,14 +375,16 @@ void AOutpostGameState::OnRep_SwitchOverrides()
 
 void AOutpostGameState::SyncSwitches()
 {
-	if (Arena)
+	if (AOutpostScene* Scene = Arena ? Arena->GetScene() : AOutpostScene::FindScene(GetWorld()))
 	{
-		if (AOutpostScene* Scene = Arena->GetScene())
+		if (SwitchOverrides.IsEmpty() || LastAppliedResetEpoch != WorldResetEpoch)
 		{
-			for (const FOutpostSceneSwitchState& Entry : SwitchOverrides)
-			{
-				Scene->ApplySwitchState(Entry.SwitchName, Entry.bVisible);
-			}
+			LastAppliedResetEpoch = WorldResetEpoch;
+			Scene->ResetAllSwitchesToInitial();
+		}
+		for (const FOutpostSceneSwitchState& Entry : SwitchOverrides)
+		{
+			Scene->ApplySwitchState(Entry.SwitchName, Entry.bVisible);
 		}
 	}
 }
