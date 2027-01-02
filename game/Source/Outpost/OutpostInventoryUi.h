@@ -470,6 +470,7 @@ public:
 
 	bool IsUsingGamepad() const { return bLastInputWasGamepad; }
 	void SetLastInputWasGamepad(bool bGamepad) { bLastInputWasGamepad = bGamepad; }
+	void BindRouterBagActionIfNeeded();
 
 	/** Fired when any inventory window opens or tears down so gameplay stops fire and clears held movement/aim states. */
 	FOnOutpostInvResetGameplayInput OnResetGameplayInput;
@@ -487,6 +488,7 @@ private:
 	void RemoveWidget();
 	void BindInventoryEventsIfNeeded();
 	void UnbindInventoryEvents();
+	void UnbindRouterBagAction();
 	void HandleInventoryChanged(uint32 TransactionSeq);
 	void HandleSoulReadyChanged(int64 ItemInstanceId, bool bReady);
 	void HandleInventoryOpCompleted(uint32 ClientRequestId, EOutpostInventoryOpResult Result, uint32 ServerTransactionSeq);
@@ -508,6 +510,7 @@ private:
 	FDelegateHandle InventoryOpCompletedHandle;
 	FDelegateHandle WorldTearDownHandle;
 	FDelegateHandle AppActivationHandle;
+	FDelegateHandle RouterBagHandle;
 
 	bool bLastInputWasGamepad = false;
 	bool bInputLockApplied = false;

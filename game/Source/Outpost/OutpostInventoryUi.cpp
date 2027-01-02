@@ -26,6 +26,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "OutpostAudio.h"
+#include "OutpostInputRouter.h"
 #include "OutpostMenu.h"
 #include "OutpostSettings.h"
 #include "Rendering/DrawElements.h"
@@ -940,9 +941,14 @@ public:
 			return false;
 		}
 
-		// When closed, check hotkeys C (Character), B (Bag), F (Inspect), Controller D-Pad Right (Bag).
+		// When closed, check keyboard hotkeys C (Character), B (Bag), F (Inspect).
+		// Controller Bag (D-Pad Right) is routed via UOutpostInputRouter so chords like LB + D-Pad Right (PartyAccept) win cleanly.
 		if (OpenWindows.IsEmpty())
 		{
+			if (bGamepad)
+			{
+				return false;
+			}
 			const UOutpostSettings* Settings = UOutpostSettings::Get(Sub);
 			auto Matches = [&](const TCHAR* ActId, const FKey& Fallback)
 			{
@@ -950,19 +956,19 @@ public:
 			};
 			if (Matches(TEXT("Character"), EKeys::C))
 			{
-				Sub->SetLastInputWasGamepad(bGamepad);
+				Sub->SetLastInputWasGamepad(false);
 				Sub->ToggleCharacterWindow();
 				return true;
 			}
-			if (Matches(TEXT("Bag"), EKeys::B) || Key == EKeys::Gamepad_DPad_Right)
+			if (Matches(TEXT("Bag"), EKeys::B))
 			{
-				Sub->SetLastInputWasGamepad(bGamepad);
+				Sub->SetLastInputWasGamepad(false);
 				Sub->ToggleBagWindow();
 				return true;
 			}
 			if (Matches(TEXT("Inspect"), EKeys::F))
 			{
-				Sub->SetLastInputWasGamepad(bGamepad);
+				Sub->SetLastInputWasGamepad(false);
 				Sub->ToggleInspectActiveWeapon();
 				return true;
 			}
@@ -999,7 +1005,7 @@ public:
 		{
 			return Settings ? Settings->IsActionMatchingKey(ActId, Key) : (Key == Fallback);
 		};
-		if (!GridGrab.bActive)
+		if (!GridGrab.bActive && !bGamepad)
 		{
 			if (Matches(TEXT("Character"), EKeys::C)) { Sub->ToggleCharacterWindow(); return true; }
 			if (Matches(TEXT("Bag"), EKeys::B)) { Sub->ToggleBagWindow(); return true; }
@@ -3470,6 +3476,7 @@ void UOutpostInventoryUiSubsystem::Initialize(FSubsystemCollectionBase& Collecti
 
 void UOutpostInventoryUiSubsystem::Deinitialize()
 {
+	UnbindRouterBagAction();
 	ReleaseInputLock();
 	UnbindInventoryEvents();
 	DeactivateInspectStage();
@@ -3562,14 +3569,17 @@ void UOutpostInventoryUiSubsystem::EnsureWidgetAttached()
 	UWorld* World = GI ? GI->GetWorld() : nullptr;
 	if (!World || World->GetNetMode() == NM_DedicatedServer) { return; }
 	UGameViewportClient* ViewportClient = World->GetGameViewport();
-	if (!ViewportClient) { return; }
+	if (!ViewportClient && !GIsAutomationTesting) { return; }
 
 	InventoryWidget = SNew(SOutpostInventoryWidget)
 		.OwnerSubsystem(this)
 		.Config(&Config)
 		.HudConfig(&HudConfig);
 	// ZOrder 35 places floating inventory windows cleanly above combat HUD/Map (10) and below Escape/Main Menu (50).
-	ViewportClient->AddViewportWidgetContent(InventoryWidget.ToSharedRef(), 35);
+	if (ViewportClient)
+	{
+		ViewportClient->AddViewportWidgetContent(InventoryWidget.ToSharedRef(), 35);
+	}
 }
 
 void UOutpostInventoryUiSubsystem::RemoveWidget()
@@ -4011,11 +4021,51 @@ void UOutpostInventoryUiSubsystem::Tick(float DeltaTime)
 	UWorld* World = GI ? GI->GetWorld() : nullptr;
 	if (!World || !World->IsGameWorld()) { return; }
 
+	BindRouterBagActionIfNeeded();
 	BindInventoryEventsIfNeeded();
 	if (InventoryWidget.IsValid() && InventoryWidget->IsAnyWindowOpen())
 	{
 		InventoryWidget->StepTick(DeltaTime);
 	}
+}
+
+void UOutpostInventoryUiSubsystem::BindRouterBagActionIfNeeded()
+{
+	if (RouterBagHandle.IsValid())
+	{
+		return;
+	}
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UOutpostInputRouter* Router = GI->GetSubsystem<UOutpostInputRouter>())
+		{
+			RouterBagHandle = Router->BindActionPressed(FName(TEXT("Bag")), [this]()
+			{
+				if (const UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(this); Menu && !Menu->CanUiLayerReceiveInput(EOutpostUiLayer::Inventory))
+				{
+					return;
+				}
+				SetLastInputWasGamepad(true);
+				ToggleBagWindow();
+			});
+		}
+	}
+}
+
+void UOutpostInventoryUiSubsystem::UnbindRouterBagAction()
+{
+	if (!RouterBagHandle.IsValid())
+	{
+		return;
+	}
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (UOutpostInputRouter* Router = GI->GetSubsystem<UOutpostInputRouter>())
+		{
+			Router->UnbindAction(FName(TEXT("Bag")), RouterBagHandle);
+		}
+	}
+	RouterBagHandle.Reset();
 }
 
 bool UOutpostInventoryUiSubsystem::IsTickable() const

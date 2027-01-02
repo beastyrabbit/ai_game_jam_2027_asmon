@@ -9,8 +9,10 @@
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
+#include "Input/Events.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Guid.h"
@@ -24,6 +26,7 @@
 #include "OutpostHud.h"
 #include "OutpostInputRouter.h"
 #include "OutpostInventory.h"
+#include "OutpostInventoryUi.h"
 #include "OutpostLift.h"
 #include "OutpostMenu.h"
 #include "OutpostQuest.h"
@@ -1641,6 +1644,126 @@ bool FOutpostCoopRealAuthDeclineLightAndWaveDialogsTest::RunTest(const FString&)
 	if (State)
 	{
 		TestEqual(TEXT("Light transitioned from breach to outpost_finished for H9"), State->GetLightState().PresetName, FName(TEXT("outpost_finished")));
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+// ============================================================================
+// Stand 8 Nachbesserung Punkt 1:
+// Controller LB + D-Pad Right (PartyAccept) wird nicht mehr von InventoryUi
+// (Bag = D-Pad Right) abgefangen; D-Pad Right allein oeffnet die Tasche weiterhin.
+// ============================================================================
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostCoopStand8P1ControllerPartyAcceptChordTest,
+	"Outpost.Coop.Stand8P1_ControllerPartyAcceptChordNotStolenByBag",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostCoopStand8P1ControllerPartyAcceptChordTest::RunTest(const FString&)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create Stand8 P1 test world"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	UWorld* World = WorldWrapper.GetTestWorld();
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostInventoryUiSubsystem* InvUi = UOutpostInventoryUiSubsystem::Get(World);
+	UOutpostInputRouter* Router = UOutpostInputRouter::Get(World);
+	UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys)
+		|| !TestNotNull(TEXT("InvUi"), InvUi)
+		|| !TestNotNull(TEXT("Router"), Router))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	if (Menu)
+	{
+		Menu->CloseMenu();
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+	QuestSys->ResetAllProgress();
+
+	// Spawn invitee FIRST so PC_B is the standalone primary controller and binds PartyAccept on UOutpostInputRouter.
+	const FString KeyB = TEXT("Stand8P1_Invitee");
+	const FString KeyA = TEXT("Stand8P1_Inviter");
+	APlayerController* PC_B = nullptr;
+	APlayerController* PC_A = nullptr;
+	AOutpostCharacter* CharB = SpawnCoopTestPlayer(World, KeyB, TEXT("Invitee"), FVector(200.f, 0.f, 100.f), PC_B);
+	AOutpostCharacter* CharA = SpawnCoopTestPlayer(World, KeyA, TEXT("Inviter"), FVector(0.f, 0.f, 100.f), PC_A);
+	if (!TestNotNull(TEXT("CharB"), CharB) || !TestNotNull(TEXT("CharA"), CharA) || !TestNotNull(TEXT("PC_B"), PC_B))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	FActorSpawnParameters HudParams;
+	HudParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostHUD* HudB = World->SpawnActor<AOutpostHUD>(AOutpostHUD::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, HudParams);
+	if (!TestNotNull(TEXT("HudB"), HudB))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	HudB->PlayerOwner = PC_B;
+	PC_B->MyHUD = HudB;
+
+	if (AOutpostPlayerController* OutpostPCB = Cast<AOutpostPlayerController>(PC_B))
+	{
+		if (UOutpostQuestControllerComponent* QuestCtrlB = OutpostPCB->GetQuestControllerComponent())
+		{
+			QuestCtrlB->BindRouterInput();
+		}
+	}
+	InvUi->BindRouterBagActionIfNeeded();
+
+	QuestSys->RegisterOrRestorePlayer(KeyA);
+	QuestSys->RegisterOrRestorePlayer(KeyB);
+	TestTrue(TEXT("Inviter sends party invite to Invitee"), QuestSys->InvitePlayerToParty(KeyA, KeyB));
+	QuestSys->SyncReplicatedStateNow();
+	HudB->RefreshSnapshotForTest(0.016f);
+	TestTrue(TEXT("Invitee HUD sees pending party invite"), HudB->GetSnapshot().bHasPendingPartyInvite);
+
+	auto DispatchKeyDown = [&](const FKey& Key)
+	{
+		const FKeyEvent Ev(Key, FModifierKeysState(), 0, false, 0, 0);
+		if (!InvUi->HandlePreKeyDown(Ev))
+		{
+			Router->HandlePreKeyDown(Ev);
+		}
+	};
+	auto DispatchKeyUp = [&](const FKey& Key)
+	{
+		const FKeyEvent Ev(Key, FModifierKeysState(), 0, false, 0, 0);
+		if (!InvUi->HandlePreKeyUp(Ev))
+		{
+			Router->HandlePreKeyUp(Ev);
+		}
+	};
+
+	// Hold LB + press D-Pad Right: InventoryUi (priority 1) MUST NOT steal D-Pad Right; Router resolves PartyAccept!
+	DispatchKeyDown(EKeys::Gamepad_LeftShoulder);
+	DispatchKeyDown(EKeys::Gamepad_DPad_Right);
+	TestFalse(TEXT("LB + D-Pad Right did NOT open Bag"), InvUi->IsWindowOpen(EOutpostInvWindowKind::Bag));
+	FOutpostReplicatedQuestSummary SumA, SumB;
+	TestTrue(TEXT("Summary A readable"), QuestSys->GetPlayerSummary(KeyA, SumA));
+	TestTrue(TEXT("Summary B readable"), QuestSys->GetPlayerSummary(KeyB, SumB));
+	TestTrue(TEXT("LB + D-Pad Right accepted the pending party invite"),
+		SumB.PartyId > 0 && SumB.PartyId == SumA.PartyId);
+	DispatchKeyUp(EKeys::Gamepad_DPad_Right);
+	DispatchKeyUp(EKeys::Gamepad_LeftShoulder);
+
+	// Plain D-Pad Right without LB still opens Bag via UOutpostInputRouter (when Slate is available).
+	if (FSlateApplication::IsInitialized())
+	{
+		DispatchKeyDown(EKeys::Gamepad_DPad_Right);
+		TestTrue(TEXT("Plain D-Pad Right without LB opens Bag via InputRouter"), InvUi->IsWindowOpen(EOutpostInvWindowKind::Bag));
+		DispatchKeyUp(EKeys::Gamepad_DPad_Right);
+		InvUi->CloseAllWindows();
 	}
 
 	WorldWrapper.DestroyTestWorld(false);
