@@ -7692,18 +7692,6 @@ void UOutpostQuestSubsystem::ResetAllProgress()
 		{
 			BroodRelease->ResetReleaseOnServer();
 		}
-		if (AOutpostGameState* GS = World->GetGameState<AOutpostGameState>())
-		{
-			GS->ResetWorldStateToArrival();
-		}
-		else
-		{
-			AOutpostScene::SetCourtyardStateOnServer(World, EOutpostCourtyardState::Ruine);
-			if (AOutpostScene* Scene = AOutpostScene::FindScene(World))
-			{
-				Scene->ResetAllSwitchesToInitial();
-			}
-		}
 	}
 	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
 	{
@@ -7719,6 +7707,23 @@ void UOutpostQuestSubsystem::ResetAllProgress()
 	for (const TPair<FString, int32>& P : KnownPlayers)
 	{
 		RegisterOrRestorePlayer(P.Key, P.Value);
+	}
+	// Reset GameState/Scene switches AFTER re-registering known players so h1_impact's
+	// initial set_scene_switch(..., false) effects do not re-populate SwitchOverrides.
+	if (UWorld* World = GetWorld())
+	{
+		if (AOutpostGameState* GS = World->GetGameState<AOutpostGameState>())
+		{
+			GS->ResetWorldStateToArrival();
+		}
+		else
+		{
+			AOutpostScene::SetCourtyardStateOnServer(World, EOutpostCourtyardState::Ruine);
+			if (AOutpostScene* Scene = AOutpostScene::FindScene(World))
+			{
+				Scene->ResetAllSwitchesToInitial();
+			}
+		}
 	}
 	bStateDirty = true;
 	SyncReplicatedState();
