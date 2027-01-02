@@ -12,6 +12,8 @@ args = sys.argv[sys.argv.index("--") + 1 :]
 root = Path(args[0]).resolve()
 old = "old" in args
 test = "test" in args
+small = "2048" in args
+day = "day" in args
 src = here / "Runner02.blend" if old else root / "Runner03.blend"
 bpy.ops.wm.open_mainfile(filepath=str(src))
 sc = bpy.context.scene
@@ -20,7 +22,14 @@ obj = bpy.data.objects["SK_Runner02" if old else "SK_Runner03"]
 for image in bpy.data.images:
     if image.source == "FILE" and not image.packed_file:
         if not old:
-            image.filepath = str(root / image.name)
+            image.filepath = str(
+                (
+                    root / "2048"
+                    if small and image.name.startswith("Runner_Plate_")
+                    else root
+                )
+                / image.name
+            )
         assert Path(bpy.path.abspath(image.filepath)).exists(), image.filepath
 width = 820 if test else 1536
 bk.studio(
@@ -61,6 +70,26 @@ for direction, energy, tint, size in [
     ob.rotation_euler = (
         (Vector((0, 0, 66)) - Vector(direction)).to_track_quat("-Z", "Y").to_euler()
     )
+if day:
+    for ob in sc.objects:
+        if ob.type == "LIGHT":
+            ob.hide_render = True
+    world.nodes["Background"].inputs[1].default_value = 1.38
+    sc.view_settings.exposure = 0.34
+    # Match the field camera heading and the two suns in distance02.
+    for az, el, rgb, power in [
+        (156, 4, (1, 0.56, 0.19), 10),
+        (163, 7, (1, 0.18, 0.26), 1.25),
+    ]:
+        a, e = np.radians([az - 36, el])
+        d = Vector((-np.cos(a) * np.cos(e), np.sin(a) * np.cos(e), np.sin(e)))
+        lamp = bpy.data.lights.new("Sun", "SUN")
+        lamp.energy = power
+        lamp.angle = 0.085
+        lamp.color = rgb
+        ob = bpy.data.objects.new(lamp.name, lamp)
+        sc.collection.objects.link(ob)
+        ob.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
 floor = bpy.data.objects["floor"]
 tree = floor.data.materials[0].node_tree
 nd = tree.nodes
@@ -263,6 +292,10 @@ for label, (target, offset, lens, key, frame) in views.items():
         sc.render.resolution_percentage = 91
     else:
         sc.render.resolution_percentage = 100
+    if not test and label in ("back", "head", "amber", "two"):
+        sc.cycles.samples = 24 if label == "back" else 16
+        sc.render.resolution_percentage = 100
+        sc.cycles.adaptive_threshold = 0.012
     rigkit.play(arm, bpy.data.actions[key])
     sc.frame_set(frame)
     if label in ["wire", "clay"]:
@@ -282,12 +315,19 @@ for label, (target, offset, lens, key, frame) in views.items():
         for i in range(len(obj.data.materials)):
             obj.data.materials[i] = m
     cam = bk.camera(np.add(target, offset), target, lens)
-    cam.data.dof.use_dof = True
+    cam.data.dof.use_dof = label not in ("two", "back", "amber", "head")
     cam.data.dof.focus_distance = np.linalg.norm(offset) - dict(
         two=38, full=52, head=1.8, back=1.5
     ).get(label, 0)
     cam.data.dof.aperture_fstop = (
         1.26 if label in ("head", "back", "mouth", "amber") else 0.016
     )
-    path = root / (("test-" if test else "") + ("old-" if old else "") + label + ".png")
+    path = root / (
+        ("test-" if test else "")
+        + ("old-" if old else "")
+        + ("day-" if day else "")
+        + ("2048-" if small else "")
+        + label
+        + ".png"
+    )
     bk.shot(path)

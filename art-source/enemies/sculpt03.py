@@ -55,10 +55,37 @@ def normals(p, flip, wrap):
 
 
 def anatomy():
-    b = runner.build(1.75)
+    # More support on exposed bevels. Simplify the cores under the armour
+    # and the tiny inclusions behind the membrane to pay for these edges.
+    def armour(name, ctrl, nu, nv, *args, **kw):
+        du, dv = {
+            "vane": (18, 3),
+            "vane_ridge": (18, 2),
+            "vane_skirt": (12, 1),
+            "nose": (8, 4),
+            "brow": (5, 2),
+            "crown": (4, 2),
+            "tibia_plate": (3, 5),
+            "femur_plate": (3, 5),
+            "tibia_cuff": (1, 3),
+        }.get(name, (0, 0))
+        return mk.plate(name, ctrl, nu + du, nv + dv, *args, **kw)
+
+    runner.plate = armour
+    try:
+        b = runner.build(1.75)
+    finally:
+        runner.plate = mk.plate
     b.pieces = [p for p in b.pieces if p.chart.mat != mk.MOSS]
     for p in b.pieces:
         c = p.chart
+        if c.mat == mk.CORE:
+            idx = np.ix_(
+                np.linspace(0, len(p.P) - 1, 6).round().astype(int),
+                np.linspace(0, p.P.shape[1] - 1, 10).round().astype(int),
+            )
+            p.P = p.P[idx]
+            p.weights = {k: v[idx] for k, v in p.weights.items()}
         x, y, z = p.P.transpose(2, 0, 1)
         # Relieve the femoral rim against the ground in Death and the
         # opposing shin during ChargeRun. Keep the two return surfaces aligned.
@@ -302,8 +329,8 @@ def anatomy():
                         "inclusion",
                         center,
                         np.diag(rng.uniform(0.24, 1.31) * V(1, 0.82, 1.28)),
-                        6,
-                        7,
+                        5,
+                        5,
                         mk.AMBER,
                     )
                 )
@@ -372,26 +399,54 @@ def layout(pieces):
             "yolk",
         ]:
             gain = 0.54
+        if p.sheet == "Plate":
+            gain = {
+                "vane": 1.95,
+                "vane_skirt": 1.14,
+                "vane_ridge": 1.72,
+                "nose": 2.04,
+                "brow": 2.04,
+                "crown": 1.92,
+                "cheek": 1.72,
+                "tusk": 1.28,
+                "toe_plate": 0.65,
+                "claw": 0.71,
+                "tibia_plate": 1.13,
+                "femur_plate": 1.12,
+            }.get(c.name, 0.89)
+            if c.name.endswith("_in"):
+                gain = 0.26
+        if c.name == "organ":
+            gain = 1.94
         p.desired = p.span * gain
+        if c.name in ("vane", "vane_ridge", "vane_skirt"):
+            p.desired[1] *= 1.23
     for sheet, size in [("Plate", 4096), ("Body", 2048)]:
         group = [p for p in pieces if p.sheet == sheet]
         for factor in np.arange(22, 1, -0.05):
-            x = y = row = 0
+            shelves = []
+            bottom = 0
             for p in sorted(group, key=lambda p: min(p.desired), reverse=True):
                 w, h = sorted(
                     np.maximum(10, np.ceil(p.desired * factor).astype(int)),
                     reverse=True,
                 )
-                if x + w + 16 > size:
-                    x = 0
-                    y += row
-                    row = 0
-                if y + h + 16 > size or w + 16 > size:
+                if w + 16 > size:
                     break
-                p.rect = (x + 8, y + 8, w, h)
+                row = max(
+                    (r for r in shelves if r[0] + w + 16 <= size),
+                    key=lambda r: r[0],
+                    default=None,
+                )
+                if row is None:
+                    if bottom + h + 16 > size:
+                        break
+                    row = [0, bottom]
+                    shelves.append(row)
+                    bottom += h + 16
+                p.rect = (row[0] + 8, row[1] + 8, w, h)
                 p.rot = p.desired[0] < p.desired[1]
-                x += w + 16
-                row = max(row, h + 16)
+                row[0] += w + 16
             else:
                 break
         else:
@@ -460,22 +515,39 @@ def relief(p, index):
         if not p.chart.name.endswith("_in"):
             scar = faults(r, big, p.span)
             scar = np.maximum(scar, cv2.GaussianBlur(scar, (0, 0), 1.6) * 2.1)
-            arc = (u + 0.33 * (v - 0.5) ** 2) * p.span[0] + 0.37 * cloud + 0.052 * grain
-            ring = np.exp(-(((np.sin(arc * 1.17 + index)) / 0.37) ** 2))
-            ridge = np.exp(-(((v - 0.49 - 0.024 * cloud) * p.span[1] / 1.8) ** 2))
-            rim = np.exp(-(((edge - 2.15) / 0.86) ** 2))
-            d = (
-                0.129 * cloud
-                + 0.052 * grain
-                + 0.026 * micro
-                + 0.104 * ring
-                + 0.63 * ridge
-                + 0.27 * rim
-                - 0.43 * scar
+            # Isotropic fields evaluated in centimetres, independent of UV stretching.
+            cloud, grain, micro = [
+                (mk.vnoise(pts / scale, 712 + index * 3 + k) * 2.08).astype("f")
+                for k, scale in enumerate((7.7, 1.21, 0.31))
+            ]
+            du = np.linalg.norm(np.diff(pts, axis=0), axis=2).mean(1)
+            dist = np.r_[0, np.cumsum(du)][:, None]
+            across = np.linalg.norm(np.diff(pts, axis=1), axis=2)
+            width = np.pad(across.cumsum(1), ((0, 0), (1, 0)))
+            cross = width - width[:, -1:] * 0.5
+            edge = np.minimum(
+                np.minimum(dist, dist[-1] - dist),
+                np.minimum(width, width[:, -1:] - width),
             )
-            # Mineral blooms and elliptical impact pits.
-            d += 0.072 * sat((grain + cloud * 0.48 - 1.25) * 2) * micro
-            d -= 0.15 * sat((micro - 1.45) * 2)
+            # Accretion fronts run across the shell. A thin lip, then a step down.
+            arc = dist + cross**2 / (p.span[1] * 1.62) + 0.21 * cloud + 0.042 * grain
+            phase = arc * 0.228 + 0.18 * np.sin(arc * 0.36 + index) + index * 0.43
+            ring = np.exp(-((np.sin(pi * phase) / 0.29) ** 2))
+            rim = np.exp(-(((edge - 2.31) / 0.64) ** 2))
+            chip = sat((3.55 - edge + 0.84 * grain + 0.31 * micro) * 2) * sat(
+                (grain + 0.55 * cloud + 0.19 * micro - 0.56) * 2.9
+            )
+            d = (
+                0.088 * cloud
+                + 0.036 * grain
+                + 0.014 * micro
+                + 0.094 * ring
+                + 0.045 * np.sin(phase * 2 * pi)
+                + 0.18 * rim
+                - 0.41 * scar
+                - 0.34 * chip
+                - 0.092 * sat((micro - 1.42) * 2.6)
+            )
         else:
             d = 0.045 * grain + 0.024 * micro
     elif m in ("Skin", "Tendon", "Mouth", "Joint", "Membrane"):
@@ -490,7 +562,7 @@ def relief(p, index):
         ) ** 4
         d = (0.054 * ring + 0.026 * grain + 0.014 * micro) * (1 - u)
     elif m == "Organ":
-        d = 0.09 * cloud + 0.025 * grain
+        d = 0.21 * cloud + 0.046 * grain + 0.019 * micro
     if p.wrap:
         d *= sat(np.minimum(v, 1 - v) * 28)
         d *= sat(np.minimum(u, 1 - u) * 12)
@@ -506,6 +578,18 @@ def relief(p, index):
         step = np.linalg.norm(np.diff(p.low, axis=i), axis=2).mean(axis=1 - i)
         arc = np.r_[0, np.cumsum(np.maximum(step, step.mean() * 0.18))]
         p.axis.append(arc / arc[-1])
+    p.grid_v = np.broadcast_to(p.axis[1], shape).copy()
+    if m == "Chitin":
+        # Strictly increasing row lengths keep the inverse mapping single valued.
+        step = np.linalg.norm(np.diff(p.low, axis=1), axis=2)
+        step = cv2.GaussianBlur(step, (1, 5), 0.94)
+        local = np.pad(np.maximum(step, step.mean() * 0.09).cumsum(1), ((0, 0), (1, 0)))
+        breadth = np.minimum(
+            1, 0.38 + 0.62 * local[:, -1:] / np.quantile(local[:, -1], 0.82)
+        )
+        p.grid_v = 0.16 * p.grid_v + 0.84 * (
+            0.5 + breadth * (local / local[:, -1:] - 0.5)
+        )
     assert p.low.shape == p.P.shape
 
 

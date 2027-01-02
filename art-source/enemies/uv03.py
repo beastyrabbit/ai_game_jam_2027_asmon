@@ -14,9 +14,10 @@ meta = json.loads((export / "Runner03.json").read_text())
 asset = here / "Runner03.blend" if "publish" in sys.argv else root / "Runner03.blend"
 bpy.ops.wm.open_mainfile(filepath=str(asset))
 src = bpy.data.objects["SK_Runner03"]
-sizes = dict(Body=2048, Plate=4096, Moss=1024)
+sizes = dict(Body=2048, Plate=4096, Moss=512)
 # The exporter strips image paths. Validate the material table used for rebinding.
 links = {}
+settings = {}
 for m, label in zip(src.data.materials, meta["slots"]):
     assert m.name == "Runner_" + label
     sheet = meta["sheets"][label]
@@ -33,6 +34,49 @@ for m, label in zip(src.data.materials, meta["slots"]):
                 == (export / image.name).resolve()
             )
         links[m.name][image.name.split("_")[-1].split(".")[0]] = image.name
+    # Record the values wired into the material source, including varying
+    # transmission through the resin film and thickness-dependent scattering.
+    nodes = m.node_tree.nodes
+    surface = nodes["Principled BSDF"].inputs
+    params = {}
+    for prop in (
+        "Metallic",
+        "IOR",
+        "Transmission Weight",
+        "Subsurface Weight",
+        "Subsurface Scale",
+        "Coat Weight",
+        "Coat Roughness",
+        "Sheen Weight",
+        "Emission Strength",
+    ):
+        sock = surface[prop]
+        if sock.is_linked:
+            mul = sock.links[0].from_node
+            assert mul.operation == "MULTIPLY_ADD" and mul.use_clamp
+            params[prop] = dict(
+                channel="ARCT.G" if prop == "Transmission Weight" else "ARCT.A",
+                multiply=round(mul.inputs[1].default_value, 5),
+                add=round(mul.inputs[2].default_value, 5),
+                clamp=True,
+            )
+        else:
+            params[prop] = round(sock.default_value, 5)
+    params["normal_strength"] = round(
+        next(n for n in nodes if n.type == "NORMAL_MAP")
+        .inputs["Strength"]
+        .default_value,
+        5,
+    )
+    if label == "Moss":
+        params["color_multiplier"] = "0.32 + 1.98 * Relief"
+    settings[m.name] = params
+    if label in meta["detail_normal"]:
+        detail = maps["Runner_" + label + "_Detail.png"]
+        assert (
+            tuple(detail.size) == (512, 512)
+            and detail.colorspace_settings.name == "Non-Color"
+        )
     if label in meta["detail_uv_scale_and_cm"]:
         detail = maps["Runner_" + label + "_Relief.png"]
         assert (
@@ -74,6 +118,18 @@ me.calc_loop_triangles()
 indices = np.array([t.loops[:] for t in me.loop_triangles])
 result = {
     "material_images": links,
+    "texture_settings": {
+        "uv": "Stock",
+        "Color": "sRGB",
+        "ARCT": "linear",
+        "channels": ["AO", "roughness", "curvature", "thickness_cm / 16"],
+        "Normal": "linear tangent +Y",
+        "Detail": "linear tangent +Y",
+        "Relief": "linear height",
+        "Emission Color": "Color",
+    },
+    "material_settings": settings,
+    "plate_density": {},
     "corners": len(st),
     "max_uv_delta": float(np.max(abs(st - uv))),
     "slots": {},
@@ -92,12 +148,12 @@ for i, name in enumerate(meta["slots"]):
     texels = st[triangles] * sizes[sheet]
     rects = [(x, y, w, h) for label, _, x, y, w, h in meta["islands"] if label == name]
     if name == "Moss":
-        cells = (texels // 20).astype(int)
+        cells = (texels // 50).astype(int)
         assert np.all(cells == cells[:, :1])
         used = len(np.unique(cells[:, 0], axis=0))
         assert used == meta["tufts"]
-        counts = np.bincount(cells[:, 0, 0] + 51 * cells[:, 0, 1])
-        assert np.isin(counts, [7, 30]).all()
+        counts = np.bincount(cells[:, 0, 0] + 10 * cells[:, 0, 1])
+        assert np.all(counts == 45), counts
     else:
         used = 0
         count = np.zeros(len(texels), "i")
@@ -133,5 +189,37 @@ for i, name in enumerate(meta["slots"]):
         min_texel_area=float(det.min() * 0.5),
         area_weighted_stretch=pct.round(3).tolist(),
     )
+    if name == "Chitin":
+        for key in [
+            "vane",
+            "vane_ridge",
+            "vane_skirt",
+            "nose",
+            "brow",
+            "tibia_plate",
+            "femur_plate",
+        ]:
+            select = np.zeros(len(area), bool)
+            for slot, part, x, y, w, h in meta["islands"]:
+                if part == key:
+                    select |= (
+                        (lo[:, 0] >= x)
+                        & (hi[:, 0] <= x + w)
+                        & (lo[:, 1] >= y)
+                        & (hi[:, 1] <= y + h)
+                    )
+            assert select.any()
+            order = np.argsort(ratios[select])
+            stretch = np.interp(
+                [0.5, 0.95],
+                np.cumsum(area[select][order]) / area[select].sum(),
+                ratios[select][order],
+            )
+            result["plate_density"][key] = dict(
+                texels_per_cm=round(
+                    float(np.sqrt(det[select].sum() / area[select].sum())), 2
+                ),
+                stretch_median_p95=stretch.round(2).tolist(),
+            )
     print(name, result["slots"][name], flush=True)
 (export / "uv-check.json").write_text(json.dumps(result, indent=2) + "\n")

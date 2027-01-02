@@ -47,7 +47,7 @@ def master():
 
 
 detail = {
-    "Chitin": (21, 0.045),
+    "Moss": (4.7, 0.106),
     "Skin": (17, 0.059),
     "Horn": (21, 0.027),
     "Joint": (19, 0.034),
@@ -80,7 +80,11 @@ def mat(name):
 
     def tex(key, y):
         path = folder / (
-            "Runner_" + (name if key == "Relief" else sheet) + "_" + key + ".png"
+            "Runner_"
+            + (name if key in ("Relief", "Detail") else sheet)
+            + "_"
+            + key
+            + ".png"
         )
         img = bpy.data.images.get(path.name)
         if not img:
@@ -105,6 +109,33 @@ def mat(name):
     ).get(name, 0.72)
     link(normal.outputs[0], nm.inputs["Color"])
     surface = nm.outputs[0]
+    if name == "Chitin":
+        # Whiteout in encoded tangent space. Add slopes and multiply Z.
+        extra = tex("Detail", -490)
+        uv = node("TexCoord", -1570, -436)
+        mult = node("VectorMath", -1310, -436)
+        mult.operation = "SCALE"
+        mult.inputs["Scale"].default_value = 16
+        link(uv.outputs["UV"], mult.inputs[0])
+        link(mult.outputs[0], extra.inputs[0])
+
+        def op(kind, a, b, y):
+            vec = node("VectorMath", -810, y)
+            vec.operation = kind
+            link(a, vec.inputs[0])
+            if isinstance(b, tuple):
+                vec.inputs[1].default_value = b
+            else:
+                link(b, vec.inputs[1])
+            return vec.outputs[0]
+
+        base = op("SUBTRACT", normal.outputs[0], (0.5, 0.5, 0.5), 550)
+        fine = op("SUBTRACT", extra.outputs[0], (0.5, 0.5, 0.5), 420)
+        slopes = op("MULTIPLY", op("ADD", base, fine, 290), (1, 1, 0), 160)
+        height = op("MULTIPLY", op("MULTIPLY", base, fine, 30), (0, 0, 2), -100)
+        blend = op("ADD", op("ADD", slopes, height, -230), (0.5, 0.5, 0.5), -360)
+        link(blend, nm.inputs["Color"])
+        nm.inputs["Strength"].default_value = 0.92
     if name in detail:
         frequency, depth = detail[name]
         extra = tex("Relief", -496)
@@ -121,7 +152,19 @@ def mat(name):
         link(surface, bump.inputs["Normal"])
         surface = bump.outputs[0]
     link(surface, bs.inputs["Normal"])
-    link(color.outputs[0], bs.inputs["Base Color"])
+    if name == "Moss":
+        tips = node("Math", -692, -531)
+        tips.operation = "MULTIPLY_ADD"
+        tips.inputs[1].default_value = 1.98
+        tips.inputs[2].default_value = 0.32
+        link(extra.outputs[0], tips.inputs[0])
+        dye = node("VectorMath", -328, 542)
+        dye.operation = "SCALE"
+        link(color.outputs[0], dye.inputs[0])
+        link(tips.outputs[0], dye.inputs["Scale"])
+        link(dye.outputs[0], bs.inputs["Base Color"])
+    else:
+        link(color.outputs[0], bs.inputs["Base Color"])
     if name in ["Skin", "Membrane", "Mouth", "Tendon", "Horn", "Joint"]:
         setv(
             "Subsurface Scale",
@@ -135,9 +178,9 @@ def mat(name):
         weight.inputs[2].default_value = 0.38 if name != "Horn" else 0.17
         link(packed.outputs[1], weight.inputs[0])
         link(weight.outputs[0], bs.inputs["Subsurface Weight"])
-    if name in ["Chitin", "Mouth", "Tendon", "Joint", "Eye", "Skin"]:
-        setv("Coat Weight", dict(Eye=0.52, Chitin=0.135, Mouth=0.42).get(name, 0.22))
-        setv("Coat Roughness", 0.23 if name == "Chitin" else 0.12)
+    if name in ["Mouth", "Tendon", "Joint", "Eye", "Skin"]:
+        setv("Coat Weight", dict(Eye=0.52, Mouth=0.42).get(name, 0.22))
+        setv("Coat Roughness", 0.12)
         link(surface, bs.inputs["Coat Normal"])
     if name in ["Organ", "Cornea", "Inclusion"]:
         setv(
@@ -145,9 +188,17 @@ def mat(name):
             {"Organ": 0.79, "Cornea": 0.975, "Inclusion": 0.42}[name],
         )
         setv("IOR", 1.375 if name == "Cornea" else 1.49)
+    if name == "Organ":
+        absorb = node("Math", -217, -562)
+        absorb.operation = "MULTIPLY_ADD"
+        absorb.use_clamp = True
+        absorb.inputs[1].default_value = -1.52
+        absorb.inputs[2].default_value = 1.04
+        link(split.outputs[1], absorb.inputs[0])
+        link(absorb.outputs[0], bs.inputs["Transmission Weight"])
     if name in ["Yolk", "Organ", "Eye"]:
         link(color.outputs[0], bs.inputs["Emission Color"])
-        setv("Emission Strength", dict(Yolk=1.41, Organ=0.058, Eye=0.17)[name])
+        setv("Emission Strength", dict(Yolk=1.35, Organ=0.13, Eye=0.17)[name])
     return m
 
 
@@ -156,7 +207,7 @@ def patch(p):
         # Close the terminal ring at a single point on the enamel tip.
         p.low[-1] = p.low[-1].mean(axis=0)
     size = 4096 if p.sheet == "Plate" else 2048
-    u, v = np.meshgrid(*p.axis, indexing="ij")
+    u, v = np.broadcast_to(p.axis[0][:, None], p.grid_v.shape), p.grid_v
     if p.rot:
         u, v = v, u
     x, y, w, h = p.rect
@@ -167,106 +218,77 @@ def patch(p):
 
 def moss():
     rng = np.random.default_rng(945)
-    leaves = []
+    pads = []
     for p in pieces:
-        if p.chart.name not in [
-            "vane",
-            "vane_ridge",
-            "vane_skirt",
-            "tibia_plate",
-            "tail0",
-            "crown",
-        ]:
+        name = p.chart.name
+        if name not in ("vane", "vane_ridge", "vane_skirt", "tail0"):
             continue
-        side = -1 if p.mirrored else 1
         a, b = p.low.shape[:2]
-        count = {
-            "vane": 20,
-            "vane_ridge": 4,
-            "vane_skirt": 3,
-            "tibia_plate": 1,
-            "tail0": 2,
-            "crown": 1,
-        }[p.chart.name]
-        for j in range(count):
-            if p.chart.name == "vane":
-                s, t = [(0.22, 0.38), (0.39, 0.61), (0.51, 0.32), (0.62, 0.54)][j % 4]
-                uvw = rng.normal([s, t], [0.021, 0.031])
-            else:
-                uvw = rng.uniform(0.22, 0.78, 2)
-            center = np.clip(uvw * (np.array([a, b]) - 1), 2, [a - 3, b - 3])
-            for k in range(41):
-                u, v = np.clip(center + rng.normal(0, 0.21, 2), 1, [a - 2.01, b - 2.01])
-                x, y = int(u), int(v)
-                r, s = u - x, v - y
-                pt = (
-                    p.low[x, y] * (1 - r) * (1 - s)
-                    + p.low[x + 1, y] * r * (1 - s)
-                    + p.low[x, y + 1] * (1 - r) * s
-                    + p.low[x + 1, y + 1] * r * s
+        du, dv = np.gradient(p.low, axis=(0, 1))
+        normals = unit(np.cross(du, dv)) * (-1 if p.sign else 1)
+
+        def sample(grid, u, v):
+            x, y = u.astype(int), v.astype(int)
+            r, s = (u - x)[..., None], (v - y)[..., None]
+            return (1 - r) * ((1 - s) * grid[x, y] + s * grid[x, y + 1]) + r * (
+                (1 - s) * grid[x + 1, y] + s * grid[x + 1, y + 1]
+            )
+
+        centers = {
+            "vane": [
+                (0.23, 0.41),
+                (0.31, 0.44),
+                (0.46, 0.51),
+                (0.61, 0.46),
+                (0.70, 0.40),
+                (0.76, 0.56),
+            ],
+            "vane_ridge": [(0.28, 0.65), (0.55, 0.65), (0.74, 0.59)],
+            "vane_skirt": [(0.43, 0.58)],
+            "tail0": [(0.48, 0.35), (0.55, 0.7)],
+        }[name]
+        for u, v in centers:
+            for j in range(5 if name == "vane" else 3):
+                x = u * (a - 1) + (j - 2) * 0.82 + rng.uniform(-0.31, 0.31)
+                y = v * (b - 1) + rng.uniform(-0.79, 0.79)
+                radius = (
+                    rng.uniform(1.7, 3.8) if name == "vane" else rng.uniform(1.12, 2.52)
                 )
-                normal = unit(
-                    np.cross(
-                        p.low[x + 1, y] - p.low[x, y], p.low[x, y + 1] - p.low[x, y]
-                    )
-                ) * (-1 if p.sign else 1)
-                if p.chart.name == "vane" and normal[1] * side < 0.15:
-                    continue
-                dx = unit(np.cross(normal, rng.standard_normal(3)))
-                dy = np.cross(normal, dx)
-                length = rng.uniform(0.68, 2.1) * (1.56 if k % 11 == 0 else 1)
-                # Several short curved segments instead of a single hard fold in the leaf.
-                t = np.linspace(0, 1, 5)
-                lean = 0.31 + 0.55 * (0.5 + 0.5 * np.cos(k * 1.72))
-                line = pt + (t[:, None] * 1.18 - 0.21 / length) * normal * length
-                line += dx * (t**1.67)[:, None] * length * lean
-                line[:, 2] -= length * (0.23 * t**2 + 0.32 * t**4)
-                cross = dy + 0.42 * np.sin(2.5 * t[:, None] + j) * dx
-                cross = unit(cross)
-                w = rng.uniform(0.041, 0.185) * np.array([0.32, 0.81, 1, 0.71, 0])
-                pts = np.stack(
-                    [line - cross * w[:, None], line + cross * w[:, None]], axis=1
+                theta = np.linspace(0, 2 * np.pi, 10)[None, :]
+                r = np.array([1, 0.86, 0.54, 0])[:, None]
+                shape = 1 + 0.17 * np.sin(3 * theta + j) + 0.08 * np.cos(4 * theta + x)
+                along = r * np.cos(theta)
+                across = r * np.sin(theta)
+                sx = max(1, np.linalg.norm(du[int(x), int(y)]))
+                sy = max(1, np.linalg.norm(dv[int(x), int(y)]))
+                i = np.clip(x + shape * along * radius * 1.35 / sx, 1, a - 2.01)
+                k = np.clip(y + shape * across * radius / sy, 1, b - 2.01)
+                base = sample(p.low, i, k)
+                normal = unit(sample(normals, i, k))
+                height = radius * (
+                    np.array([-0.18, 0.20, 0.34, 0.47])[:, None]
+                    + 0.085 * r * np.sin(4 * theta + y)
                 )
-                c = mk.Chart("tuft", pts, names.index("Moss"))
-                cell = len(leaves)
-                l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
-                c.uv = np.stack(np.meshgrid([-1.0, 1.0], l / l[-1]), axis=2)
-                c.uv[..., 0] = 0.5 + c.uv[..., 0] * w[:, None] / l[-1]
-                c.uv = (c.uv * 13 + 3.5 + np.array([cell % 51, cell // 51]) * 20) / 1024
-                leaves.append(
+                pad = base + height[..., None] * normal
+                c = mk.Chart("moss_pad", pad, names.index("Moss"), flip=not p.sign)
+                cell = len(pads)
+                # Give the steep sides as much texture space as the flatter crown.
+                uv_r = np.array([1, 0.66, 0.35, 0])[:, None]
+                coords = np.stack([uv_r * np.cos(theta), uv_r * np.sin(theta)], 2)
+                c.uv = (
+                    coords * 44 + 50 + np.array([cell % 10, cell // 10]) * 100
+                ) / 1024
+                pads.append(
                     mk.Piece(
-                        c, c.P, {next(iter(p.weights)): np.ones((5, 2))}, False, p.group
+                        c,
+                        c.P,
+                        {next(iter(p.weights)): np.ones(pad.shape[:2])},
+                        False,
+                        p.group,
                     )
                 )
-                if k == 3:
-                    # Dense basal pads in the creases where water collects.
-                    a0 = np.linspace(0, 2 * np.pi, 7)
-                    base = (np.cos(a0)[:, None] * dx + np.sin(a0)[:, None] * dy) * 0.96
-                    r0 = np.array([1.0, 0.89, 0.62, 0.0])
-                    pad = (
-                        pt
-                        + base[None] * r0[:, None, None]
-                        + np.array([-0.53, 0.1, 0.31, 0.52])[:, None, None] * normal
-                    )
-                    c = mk.Chart("tuft_base", pad, names.index("Moss"), flip=True)
-                    cell = len(leaves)
-                    c.uv = np.stack(
-                        np.meshgrid(np.linspace(0, 1, 7), np.linspace(0.28, 0.65, 4)), 2
-                    )
-                    c.uv = (
-                        c.uv * 13 + 3.5 + np.array([cell % 51, cell // 51]) * 20
-                    ) / 1024
-                    leaves.append(
-                        mk.Piece(
-                            c,
-                            c.P,
-                            {next(iter(p.weights)): np.ones((4, 7))},
-                            False,
-                            p.group,
-                        )
-                    )
-    assert len(leaves) < 51**2
-    return leaves
+    assert len(pads) <= 100
+    return pads
 
 
 def build():
@@ -276,26 +298,19 @@ def build():
         "SK_Runner03", [patch(p) for p in pieces] + leaves, mats, angle=74
     )
     obj.data.uv_layers[0].name = "Stock"
-    color = obj.data.color_attributes.new(
+    # Preserve the shared Wear vertex attribute for the existing material pipeline.
+    wear = obj.data.color_attributes.new(
         name="Wear", domain="CORNER", type="BYTE_COLOR"
     )
-    rng = np.random.default_rng(6271)
     for face in obj.data.polygons:
-        if face.material_index != names.index("Moss"):
-            continue
-        dye = rng.uniform(0.57, 1.27)
-        for k in face.loop_indices:
-            strength = (obj.data.uv_layers[0].data[k].uv[1] * 1024 % 20 - 3.5) / 13
-            color.data[k].color = (
-                *(
-                    (
-                        np.array([0.032, 0.023, 0.005])
-                        + strength**1.45 * np.array([0.154, 0.22, 0.031])
-                    )
-                    * dye
-                ),
-                1.0,
-            )
+        if face.material_index == names.index("Moss"):
+            for k in face.loop_indices:
+                local = np.array(obj.data.uv_layers[0].data[k].uv) * 1024 % 100 - 50
+                light = np.clip(1 - np.linalg.norm(local) / 44, 0, 1)
+                wear.data[k].color = (
+                    *(0.02 + light * np.array([0.14, 0.19, 0.015])),
+                    1,
+                )
     arm = rigkit.armature(runner.skeleton())
     arm.animation_data_create()
     with bpy.data.libraries.load(
@@ -318,6 +333,9 @@ def build():
     meta["islands"] = [[p.mat, p.chart.name, *map(int, p.rect)] for p in pieces]
     meta["tufts"] = len(leaves)
     meta["detail_uv_scale_and_cm"] = detail
+    meta["detail_normal"] = {
+        "Chitin": {"uv_scale": 16, "blend": "whiteout", "strength": 0.92}
+    }
     print(meta["lods"], meta["bounds_cm"], len(leaves), flush=True)
     assert 60000 <= bk.tris(obj) <= 100000
     delivery.limit_weights(obj)

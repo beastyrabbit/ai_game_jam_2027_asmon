@@ -21,7 +21,12 @@ def bake(p, i):
     n = p.normal
     lo = normals(p.low, p.sign, p.wrap)
     base = unit(res(lo, dims, False))
-    tangent = unit(res(np.gradient(p.low, axis=int(p.rot)), dims, False))
+    direction = np.gradient(p.low, axis=int(p.rot))
+    if not p.rot:
+        # Follow constant V through the tapered, independently spaced cross-sections.
+        du, dv = np.gradient(p.grid_v)
+        direction -= (du / dv)[..., None] * np.gradient(p.low, axis=1)
+    tangent = unit(res(direction, dims, False))
     bit = unit(np.cross(base, tangent)) * (-1 if p.sign ^ p.rot else 1)
     tangent = unit(tangent - dot(tangent, base)[..., None] * base)
     ts = unit(
@@ -41,64 +46,56 @@ def bake(p, i):
     dirt = sat((18 - z + cloud * 4 + grain * 2) / 14)
     rough = 0.36 + grain * 0.059 + cloud * 0.063 + micro * 0.036
     if m == "Chitin":
-        # Tortoiseshell pigmentation, thin pale margins, oxidised recesses and impact lips.
-        mottled = sat(0.46 + cloud * 0.25 + 0.16 * grain + micro * 0.058)
-        dark = [22, 28, 29]
-        warm = [112, 64, 33]
-        pale = [216, 182, 132]
-        if name in [
-            "vane_ridge",
-            "vane_skirt",
-            "tibia_cuff",
-            "crown",
-            "brow",
-            "jaw_plate",
-        ]:
-            dark, warm, pale = [14, 23, 24], [65, 75, 67], [201, 158, 91]
-        hide = mix(dark, warm, mottled)
-        exposed = sat(
-            0.25
-            + 0.125 * cloud
-            + 0.125 * grain
-            + 0.044 * micro
-            + (0.49 if name in ("vane", "nose") else 0.24) * n[..., 2]
+        # Dark chitin below a dry chalk layer. Only water held in pits glints.
+        edge = np.full(dims, np.inf, "f")
+        for ax in [0, 1]:
+            run = np.linalg.norm(np.diff(p.high, axis=ax), axis=2).cumsum(ax)
+            run = np.insert(run, 0, 0, axis=ax)
+            edge = np.minimum(edge, np.minimum(run, np.take(run, [-1], axis=ax) - run))
+        chip = sat((3.55 - edge + 0.84 * grain + 0.31 * micro) * 2) * sat(
+            (grain + 0.55 * cloud + 0.19 * micro - 0.56) * 2.9
         )
-        col = mix(hide, pale, exposed**1.34)
-        if name == "vane":
-            sweep = (
-                v + 0.17 * np.sin(4 * u) + 0.033 * cloud + 0.016 * grain + 0.004 * micro
-            )
-            stain = sat((sweep - 0.41) * 14) * sat((0.82 - sweep) * 9)
-            col = mix(col, [26, 43, 38], 0.73 * stain)
-            band = sat((0.032 - abs(sweep - 0.407)) * 32)
-            col = mix(col, [216, 133, 36], band * 0.88)
-        if name in ["nose", "femur_plate", "tibia_plate", "tail0"]:
-            strip = sat(
-                (0.084 - abs(abs(v - 0.5) - 0.238) + 0.014 * cloud + 0.008 * grain) * 30
-            )
-            col = mix(col, [31, 39, 35], 0.64 * strip)
-            strip = sat(
-                (0.024 - abs(abs(v - 0.5) - 0.17) + 0.008 * cloud + 0.005 * grain) * 50
-            )
-            col = mix(col, [199, 119, 42], 0.8 * strip)
-        lip = sat((2.3 - edge + 0.65 * grain + 0.28 * micro) * 1.6)
-        col = mix(col, [50, 35, 23], 0.78 * lip)
-        wear = sat((curve - 0.62) * 2.65 + 0.097 * grain + 0.071 * micro) * sat(
-            ao * 1.25
+        mottled = sat(0.46 + 0.22 * cloud + 0.10 * grain + 0.07 * micro)
+        base_shell = mix([12, 23, 26], [72, 87, 79], mottled)
+        lime = sat(
+            0.13
+            + 0.239 * cloud
+            + 0.109 * grain
+            + 0.054 * micro
+            + 0.49 * n[..., 2]
+            + 0.22 * ring
         )
-        col = mix(col, [239, 209, 161], wear * 0.96)
-        col = mix(col, [38, 24, 17], sat(crack * 1.44 + 0.084 * ring))
+        if name in ("brow", "vane_ridge", "tibia_cuff", "jaw_plate"):
+            lime *= 0.58
+        chalk = mix(
+            [92, 87, 68], [191, 179, 134], sat(0.46 + 0.21 * cloud + 0.17 * grain)
+        )
+        col = mix(base_shell, chalk, lime)
+        lip = sat((2.1 - edge + 0.26 * grain) * 2)
+        col = mix(col, [41, 36, 26], lip * 0.69)
+        col *= (1 + 0.054 * micro - 0.36 * ring)[..., None]
+        pits = sat((micro - 1.42) * 2.65)
+        wear = sat((curve - 0.54) * 3.1 + 0.091 * grain + 0.044 * micro) * sat(
+            ao * 1.35
+        )
         col = mix(
             col,
-            [187, 194, 140],
-            sat((grain + 0.6 * cloud + 0.6 * micro - 1.83) * 1.6) * 0.77,
+            [231, 218, 180],
+            sat(0.68 * wear + 0.92 * chip + 0.16 * sat((grain - 0.98) * 1.5)),
         )
-        col *= (1 + 0.055 * micro - 0.21 * ring)[..., None]
-        col = mix(col, [12, 15, 12], sat((micro + 0.75 * grain - 1.64) * 2) * 0.85)
-        rough += 0.047 * ring + 0.15 * crack + 0.145 * (1 - ao) - wear * 0.12
+        water = sat((0.43 - curve) * 5.5 + 0.72 * pits + 0.56 * crack)
+        col = mix(col, [14, 23, 21], sat(0.72 * water + 1.24 * crack + 0.46 * pits))
+        rough = (
+            0.68
+            + 0.051 * grain
+            + 0.043 * micro
+            + 0.078 * lime
+            + 0.066 * chip
+            - 0.52 * water
+        )
         if name.endswith("_in"):
-            col = mix([38, 24, 16], [100, 63, 38], mottled)
-            rough += 0.125
+            col = mix([22, 22, 18], [77, 66, 46], mottled)
+            rough = 0.58 + 0.076 * grain
     elif m == "Horn":
         col = mix(
             [58, 31, 16],
@@ -144,13 +141,26 @@ def bake(p, i):
         col *= (1 + 0.28 * sat((0.17 - d) * 9))[..., None]
     else:
         a, b = {
-            "Organ": ([128, 44, 2], [255, 139, 14]),
-            "Yolk": ([180, 39, 0], [255, 150, 16]),
-            "Inclusion": ([94, 34, 2], [226, 109, 12]),
+            "Organ": ([173, 112, 26], [255, 228, 134]),
+            "Yolk": ([144, 78, 4], [255, 203, 54]),
+            "Inclusion": ([46, 34, 9], [255, 224, 118]),
             "Cornea": ([213, 234, 225], [252, 255, 255]),
         }[m]
         col = mix(a, b, sat(0.49 + 0.38 * cloud + 0.19 * grain))
         rough = (0.018 if m == "Cornea" else 0.093) + 0.015 * grain
+        if m == "Organ":
+            # The resin clouds at its attachment and in a ragged perimeter.
+            rim = sat(
+                (abs(u - 0.5) - 0.27 + 0.033 * grain + 0.052 * cloud) * 8
+                + sat((88 - z) / 6)
+            )
+            foam = sat((micro + 0.36 * grain - 1.22) * 2.6)
+            film = sat(rim + 0.16 * grain + 0.12 * cloud + 0.11 * micro)
+            col = mix(col, [100, 73, 30], film * 0.84)
+            col = mix(col, [255, 237, 157], foam * 0.59)
+            rough = 0.158 + 0.026 * grain + 0.34 * film + 0.15 * foam
+        if m == "Yolk":
+            col = mix(col, [255, 234, 143], sat((grain + 0.4 * micro - 0.53) * 1.5))
     if m not in ("Eye", "Organ", "Inclusion", "Yolk", "Cornea"):
         col = mix(col, [49, 32, 19], dirt * 0.74)
         col *= (0.76 + 0.24 * ao)[..., None]
@@ -163,6 +173,14 @@ def bake(p, i):
         for j, (num, t) in enumerate(zip((height, width), p.axis))
     ]
     xx, yy = np.meshgrid(axes[1], axes[0])
+    if m == "Chitin":
+        # Invert the varying V coordinates at each atlas column.
+        target = np.linspace(0, 1, width)
+        source = np.linspace(0, dims[1] - 1, p.low.shape[1])
+        for row, t in enumerate(axes[0] * (len(p.low) - 1) / (dims[0] - 1)):
+            k = min(int(t), len(p.low) - 2)
+            vline = p.grid_v[k] * (1 - (t - k)) + p.grid_v[k + 1] * (t - k)
+            xx[row] = np.interp(target, vline, source)
     result = []
     for j, data in enumerate(
         [col / 255, ts * 0.5 + 0.5, np.stack([ao, sat(rough), curve, th], 2)]
@@ -170,7 +188,13 @@ def bake(p, i):
         a = cv2.remap(data, xx, yy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
         if j == 0:
             fine = rng.standard_normal(a.shape[:2], dtype="f")
-            a *= 1 + 0.044 * fine[..., None]
+            a *= 1 + 0.027 * fine[..., None]
+            if m == "Chitin":
+                pore = cv2.GaussianBlur(fine, (0, 0), 1.16)
+                a *= (1 - 0.52 * sat((pore - 0.466) * 9))[..., None]
+        # Six meaningful bits per scalar are sufficient for the packed masks.
+        if j == 2:
+            a = np.round(a * 63) / 63
         result.append(np.round(sat(a) * 255).astype("uint8"))
     return result
 
@@ -221,9 +245,19 @@ def run(folder):
         fine = band(244)
         relief = base * 0.072 + grains * 0.072 + fine * 0.045
         if key == "Chitin":
-            relief += 0.29 * sat((0.48 * base - grains - 0.98) * 1.9) - 0.31 * sat(
-                (fine + base * 0.24 - 1.6) * 2.1
+            relief += 0.22 * sat((base * 0.41 - grains - 1.05) * 2) - 0.38 * sat(
+                (fine + base * 0.24 - 1.36) * 2.1
             )
+            dx, dy = [
+                (np.roll(relief, 1, axis=i) - np.roll(relief, -1, axis=i)) * 0.84
+                for i in [1, 0]
+            ]
+            detail = unit(np.stack([dx, dy, np.ones_like(dx)], 2))
+            assert cv2.imwrite(
+                str(folder / "Runner_Chitin_Detail.png"),
+                np.round((detail[::-1, :, ::-1] * 0.5 + 0.5) * 255).astype("uint8"),
+            )
+            continue
         elif key in ("Skin", "Joint", "Mouth"):
             relief -= 0.39 * sat((grains + 0.24 * fine - 1.11) * 2)
         elif key == "Horn":
@@ -233,31 +267,34 @@ def run(folder):
             str(folder / ("Runner_" + key + "_Relief.png")),
             np.round(h * 255).astype("uint8"),
         )
-    # Individual cushion fronds, one 20 x 20 cell per blade, 3 pixels of edge padding.
+    moss_leaves(folder)
+    # Dense spore heads, each cushion sampled on its own square of the atlas.
     rng = np.random.default_rng(945)
-    y, x = np.indices((1024, 1024))
-    t = sat((y % 20 - 3) / 13)
-    v = (x % 20 - 9.5) / 6.5
-    midrib = np.exp(-(v**2) * 55)
-    variation = rng.uniform(0.64, 1.42, (52, 52))[y // 20, x // 20]
-    pigment = (
-        mix([39, 33, 12], [146, 166, 45], t) * variation[..., None]
-        + midrib[..., None] * 12
+    y, x = np.indices((512, 512))
+    radial = np.hypot((x % 50 - 24.5) / 22, (y % 50 - 24.5) / 22)
+    field = rng.standard_normal((512, 512), dtype="f")
+    clump = cv2.GaussianBlur(field, (0, 0), 2.56) * 8
+    leaf = cv2.GaussianBlur(field, (0, 0), 0.68) * 2.1
+    relief = 0.32 * clump + 0.58 * leaf + 0.14 * field
+    dy, dx = np.gradient(relief)
+    light = sat(1.05 - 0.87 * radial**2 + 0.24 * clump + 0.21 * leaf)
+    pigment = mix([23, 26, 8], [110, 133, 44], light)
+    pigment = mix(
+        pigment, [181, 185, 69], sat((leaf + 0.19 * field - 0.72) * 1.4) * light
     )
-    norm = (
-        unit(np.stack([v * 0.45, np.sin(t * 5) * 0.24, np.ones_like(t)], 2)) * 0.5 + 0.5
-    )
+    norm = unit(np.stack([-dx, -dy, np.ones_like(dx)], 2)) * 0.5 + 0.5
     arct = np.stack(
         [
-            0.32 + 0.67 * t,
-            0.65 + 0.16 * midrib,
-            0.38 + 0.39 * midrib,
-            0.02 + 0.11 * midrib,
+            0.21 + 0.75 * light,
+            0.81 + 0.05 * leaf,
+            0.48 + 0.21 * leaf,
+            0.03 + 0.09 * light,
         ],
         2,
     )
     for label, arr in [("Color", pigment / 255), ("Normal", norm), ("ARCT", arct)]:
         path = folder / ("Runner_Moss_" + label + ".png")
+        arr[radial > 1.1] = 0
         a = np.round(255 * sat(arr)).astype("uint8")[::-1]
         assert cv2.imwrite(
             str(path),
@@ -267,5 +304,51 @@ def run(folder):
         )
 
 
+def moss_leaves(folder):
+    # A seamless relief of short rosettes. Height also colours the pale tips.
+    field = np.zeros((512, 512), "f")
+    rng = np.random.default_rng(954)
+    y, x = np.mgrid[-13:14, -13:14]
+    for j in range(2400):
+        i, k = rng.integers(512, size=2)
+        idx = np.ix_((i + y[:, 0]) % 512, (k + x[0]) % 512)
+        phi = np.arctan2(y, x) + rng.uniform(0, 2 * np.pi)
+        radius = np.hypot(x, y) / rng.uniform(5.2, 12.4)
+        lobe = np.cos(phi * rng.integers(5, 9) + radius * 1.5)
+        height = sat((lobe + 0.24) * 1.1) * sat((1 - radius) * 4) * sat(radius * 3)
+        field[idx] = np.maximum(field[idx], height * rng.uniform(0.52, 1))
+    field = cv2.GaussianBlur(np.pad(field, 2, mode="wrap"), (5, 5), 0.59)[2:-2, 2:-2]
+    assert cv2.imwrite(
+        str(folder / "Runner_Moss_Relief.png"),
+        np.round(255 * field[::-1]).astype("uint8"),
+    )
+
+
+def compact(folder):
+    small = folder / "2048"
+    small.mkdir(exist_ok=True)
+    for path in folder.glob("Runner_Plate_*.png"):
+        src = cv2.imread(str(path), cv2.IMREAD_UNCHANGED).astype("f") / 255
+        if "Color" in path.name:
+            src = np.where(src <= 0.04045, src / 12.92, ((src + 0.055) / 1.055) ** 2.4)
+        buf = cv2.resize(src, (2048, 2048), interpolation=cv2.INTER_AREA)
+        if "Color" in path.name:
+            buf = np.where(
+                buf <= 0.0031308, 12.92 * buf, 1.055 * buf ** (1 / 2.4) - 0.055
+            )
+        if "ARCT" in path.name:
+            buf = np.round(buf * 63) / 63
+        if "Normal" in path.name:
+            buf = 0.5 + 0.5 * unit(buf * 2 - 1)
+        assert cv2.imwrite(
+            str(small / path.name),
+            np.round(sat(buf) * 255).astype("uint8"),
+            [cv2.IMWRITE_PNG_COMPRESSION, 4],
+        )
+
+
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    folder = Path(sys.argv[1])
+    if "compact" not in sys.argv:
+        run(folder)
+    compact(folder)

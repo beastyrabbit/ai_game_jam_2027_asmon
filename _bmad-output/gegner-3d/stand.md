@@ -1,6 +1,6 @@
 # Gegner im Spielkern
 
-[Läufer 03 · Muster zur neuen Qualitätsvorgabe](laeufer-03.md) · [Vergleich](laeufer-03-vergleich.webp)
+[Läufer 03 · Muster zur neuen Qualitätsvorgabe](laeufer-03.md) · [Tageslicht](laeufer-03-tag.webp) · [4096 und 2048](laeufer-03-aufloesung.webp) · [Vergleich](laeufer-03-vergleich.webp)
 
 Die bisherigen optischen Abnahmen sind zurückgenommen. Die folgenden Zahlen zur Lieferung 02 gelten weiterhin für die technische Integration. Das neue Muster wird separat beurteilt.
 
