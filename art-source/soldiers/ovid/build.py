@@ -687,7 +687,11 @@ def studio(fast):
     bk.shot(out / "front.png")
 
 
-if "release" not in flags:
+if "study" in flags:
+    import study
+
+    study.create(arm, base, Cloth, angles, mats, out, flags)
+elif "release" not in flags:
     for name, axis, angle in [
         ("head", "Y", 5),
         ("head", "Z", 10),

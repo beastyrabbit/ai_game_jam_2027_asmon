@@ -187,3 +187,7 @@ OpenAI Codex (gpt-6.3-astra), Python, NumPy und Blender 5.2.1 / Cycles für die 
 ## Tender Ovid · Spielfigur für H7 und Dach
 
 OpenAI Codex (gpt-6.3-astra), Python, NumPy und Blender 5.2.1 / Cycles für die Weiterarbeit an der eigenen Kostümprobe aus `60f57fb`, Fächer, gealterte Stoffe, Messing, Handhaltung, Skelett, Bewegungen, drei Stufen, Export und Prüfung. Wiederverwendet wurden beide Webmuster und die Probe aus dem Weltbereich, Spares Grundskelett, der Halsanschluss aus Face01, die eigene Patience für die Übergabe und ein Ausschnitt aus dem eigenen Entwurf `ovid-04.webp`. FFmpeg und cwebp für die kleinere Stoffkarte, Bildvergleich, Ansichten und den stummen Bewegungsfilm. Keine neuen fremden Assets, externen Kopfdaten oder Bildanfragen.
+
+### Tender Ovid · Nahprobe des Gewands
+
+OpenAI Codex (gpt-6.3-astra), Python, NumPy, Blender 5.2.1, Cycles und cwebp für Schnitt, Stoffsimulation, Hand, Oberflächen, Licht, Bildvergleich, Übertragung der Stoffflächen und UV-Prüfung. Grundlage sind die eigene Werkstattprobe, Ovid aus 1db6479 und die Zeichnung Ovid 04. Erneute Verwendung des oben ausgewiesenen Leders von Poly Haven. Für das Licht [Studio Small 09](https://polyhaven.com/a/studio_small_09) von Sergej Majboroda, 2K HDR, [Lizenzangaben von Poly Haven](https://polyhaven.com/license) am 2. Januar 2027 geprüft, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Die Lichtdatei dient nur der Vorschau. Keine Bildanfrage.

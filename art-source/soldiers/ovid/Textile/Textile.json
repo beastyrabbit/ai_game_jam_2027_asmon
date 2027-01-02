@@ -1,0 +1,125 @@
+{
+  "sample_only": true,
+  "materials": {
+    "Sample_Damask": {
+      "sheen": 0.28,
+      "roughness": 0.58,
+      "metallic": 0,
+      "thickness_cm": 0.205,
+      "images": {
+        "Base": "Ovid_Base_{size}.png",
+        "Normal": "Ovid_Normal_{size}.png",
+        "ORM": "Ovid_ORM_{size}.png",
+        "CT": "Ovid_CT_{size}.png"
+      }
+    },
+    "Sample_Yoke": {
+      "sheen": 0.28,
+      "roughness": 0.52,
+      "metallic": 0,
+      "thickness_cm": 0.205,
+      "images": {
+        "Base": "Ovid_Base_{size}.png",
+        "Normal": "Ovid_Normal_{size}.png",
+        "ORM": "Ovid_ORM_{size}.png",
+        "CT": "Ovid_CT_{size}.png"
+      }
+    },
+    "Sample_Flax": {
+      "sheen": 0.13,
+      "roughness": 0.81,
+      "metallic": 0,
+      "thickness_cm": 0.132,
+      "images": {
+        "Base": "Ovid_Base_{size}.png",
+        "Normal": "Ovid_Normal_{size}.png",
+        "ORM": "Ovid_ORM_{size}.png",
+        "CT": "Ovid_CT_{size}.png"
+      }
+    },
+    "Sample_Cuff": {
+      "sheen": 0.28,
+      "roughness": 0.59,
+      "metallic": 0,
+      "thickness_cm": 0.19,
+      "images": {
+        "Base": "Ovid_Base_{size}.png",
+        "Normal": "Ovid_Normal_{size}.png",
+        "ORM": "Ovid_ORM_{size}.png",
+        "CT": "Ovid_CT_{size}.png"
+      }
+    },
+    "Sample_Stole": {
+      "sheen": 0.28,
+      "roughness": 0.68,
+      "metallic": 0,
+      "thickness_cm": 0.27,
+      "images": {
+        "Base": "Ovid_Base_{size}.png",
+        "Normal": "Ovid_Normal_{size}.png",
+        "ORM": "Ovid_ORM_{size}.png",
+        "CT": "Ovid_CT_{size}.png"
+      }
+    }
+  },
+  "sizes": [
+    4096,
+    2048
+  ],
+  "Base": "sRGB",
+  "Normal": "linear tangent +Y, invert green for Unreal",
+  "ORM": "linear occlusion roughness metallic",
+  "CT": "linear signed curvature biased by 0.5, pattern thickness / 0.4 cm, unused",
+  "readback": {
+    "Sample_Cuff": {
+      "triangles": 1280,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": 0,
+      "stretch_max": 1.039,
+      "stretch_p95": 1.02,
+      "coverage_cm2": 382.81,
+      "images": []
+    },
+    "Sample_Damask": {
+      "triangles": 11088,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": 0,
+      "stretch_max": 1.298,
+      "stretch_p95": 1.03,
+      "coverage_cm2": 2876.77,
+      "images": []
+    },
+    "Sample_Flax": {
+      "triangles": 5632,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": 0,
+      "stretch_max": 1.229,
+      "stretch_p95": 1.11,
+      "coverage_cm2": 1075.26,
+      "images": []
+    },
+    "Sample_Stole": {
+      "triangles": 2320,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": 0,
+      "stretch_max": 1.007,
+      "stretch_p95": 1.0,
+      "coverage_cm2": 752.72,
+      "images": []
+    },
+    "Sample_Yoke": {
+      "triangles": 6552,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": 0,
+      "stretch_max": 1.427,
+      "stretch_p95": 1.03,
+      "coverage_cm2": 2206.7,
+      "images": []
+    }
+  }
+}

@@ -2,7 +2,31 @@
 
 Stand 2. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
-## Tender Ovid · H7 und Dach
+## Tender Ovid · Nahprobe zur Entscheidung
+
+Die Abnahme der alten Spielfigur ist zurückgenommen. Die neue [Blender-Probe](../../art-source/soldiers/ovid/Ovid_Study.blend) ist eine Standpose mit 3.265.706 Dreiecken in der gesamten sichtbaren Szene. Licht, Leder und Webmuster sind eingepackt. Nach dem Speichern erneut geöffnet und gerendert. Die rechte Seite mit der Kette ist ausgearbeitet. Linke Hand, Kopf, restliche Robe und Bewegungen stehen noch aus.
+
+| Abstand | Bisher | Neu | Ohne Material | Gitter |
+| --- | --- | --- | --- | --- |
+| 2 m | [Oberkörper](bilder/spare-ovid-study-old-body.webp) | [Oberkörper](bilder/spare-ovid-study-quality-body.webp) | [Form](bilder/spare-ovid-study-quality-grey-body.webp) | [Netz](bilder/spare-ovid-study-quality-wire-body.webp) |
+| 50 cm | [Schulter](bilder/spare-ovid-study-old-detail.webp) | [Schulter](bilder/spare-ovid-study-quality-detail.webp) | [Form](bilder/spare-ovid-study-quality-grey-detail.webp) | [Netz](bilder/spare-ovid-study-quality-wire-detail.webp) |
+| 50 cm | [Hand](bilder/spare-ovid-study-old-near.webp) | [Hand](bilder/spare-ovid-study-quality-near.webp) | [Form](bilder/spare-ovid-study-quality-grey-near.webp) | [Netz](bilder/spare-ovid-study-quality-wire-near.webp) |
+| 50 cm | [Brust](bilder/spare-ovid-study-old-chest.webp) | [Brust](bilder/spare-ovid-study-quality-chest.webp) | [Form](bilder/spare-ovid-study-quality-grey-chest.webp) | — |
+
+Gleiche Kamera, gleiches Licht und dieselbe Haltung aus Idle, Bild 10. Die Entfernungen beziehen sich auf den jeweiligen Zielpunkt. Der Überwurf wurde in zwei Lagen über Ärmel und Rumpf simuliert, anschließend geglättet und an der Schulter angepasst. Die Säume tragen eine eingefasste Kante, getrennte Fäden und Stiche. Am Daumen ist der Nagel sichtbar, die übrigen Fingerspitzen liegen innen im Griff. Die andere Hand ist noch die alte Form. Der Hals bleibt für den späteren Kopf offen. Die Detailbilder zeigen das Arbeitsmodell in Cycles. Eine vollständige Prüfung bewegter Stofflagen steht aus.
+
+**Probe für den Export.** Die [fünf Stoffflächen](../../art-source/soldiers/ovid/Textile/Ovid_Textile.fbx) sind ein getrennter Test mit 26.872 Dreiecken. Beide Schulterlagen, Ärmel, Manschette und Stola haben eigene Bereiche auf vier Karten in 4096 und 2048. Die [Zuordnung](../../art-source/soldiers/ovid/Textile/Textile.json) enthält Farbraum, Richtung der Normalen, Kanalbelegung und Materialwerte. Normalen, Krümmung und Verschattung stammen aus den geformten Stoffflächen. Dicke folgt dem Schnitt mit feinem Gewebeprofil. Die fünf Flächen haben keine Metallanteile. Stickerei, Schmuck, Hand und Zubehör sind im Blender-Modell ausgearbeitet und noch nicht in diese Übertragung einbezogen. Die Bilder zeigen daher noch keine verbindliche Unreal-Ansicht.
+
+**Prüfung.** Nach FBX-Rückimport alle 80.616 Dreiecksecken in Position und UV verglichen. Keine flachen Flächen, keine Überschneidungen in den fünf UV-Bereichen. Höchstes gemessenes Streckverhältnis 1,427. In jedem Teil liegen 95 Prozent der Flächen bei höchstens 1,11. Alle acht Karten erneut geladen. Beide Auflösungen und FBX mit JSON zusammen 58.714.950 Byte. Für das Spiel später nur eine Auflösung verwenden. In der alten vollständigen Figur fallen 728, 46 und 15 Dreiecke in den drei UV-Stufen auf eine Linie oder einen Punkt zusammen. Dreidimensional haben alle eine Fläche. Die FBX enthalten bewusst keine privaten Bildpfade. Beim nächsten Export der Figur die UV-Prüfung und Zuordnung auf alle Teile ausdehnen und bei der Übergabe Patience auf zwei geöffneten Händen ablegen.
+
+Für einen Neubau ein frisches Zielverzeichnis nutzen. Innerhalb eines Durchgangs verwenden die Bild- und Exportläufe dieselben beiden gespeicherten Stoffsimulationen. Das Licht kommt aus der eingepackten Nahprobe.
+
+```sh
+bash art-source/soldiers/ovid/study.sh /tmp/ovid-study
+```
+
+
+## Tender Ovid · bisherige Spielfigur für H7 und Dach
 
 [Entwurf und Modell](bilder/spare-ovid-02.webp) · [Bewegungen](bilder/spare-ovid-moves.mp4) · [Gesprächsabstand](bilder/spare-ovid-close.webp) · [Stand](bilder/spare-ovid-Idle10.webp) · [Schritt](bilder/spare-ovid-Walk22.webp) · [Segen](bilder/spare-ovid-Bless38.webp) · [Siegel](bilder/spare-ovid-Seal26.webp) · [Aufdrücken](bilder/spare-ovid-Seal49.webp) · [Übergabe](bilder/spare-ovid-Offer52.webp)
 
