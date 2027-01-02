@@ -3299,6 +3299,7 @@ bool FOutpostPatienceAndH2bRepairBonusTest::RunTest(const FString&)
 		return false;
 	}
 	Char->SetPlayerState(PS);
+	Char->GetCharacterMovement()->SetMovementMode(MOVE_Walking);
 	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Char);
 	UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(Char);
 	if (!TestNotNull(TEXT("Inventory"), Inv))
