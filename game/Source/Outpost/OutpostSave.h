@@ -166,6 +166,9 @@ public:
 	/** Removes main and backup save files for Mode and resets in-memory state if active. */
 	bool DeleteProfile(EOutpostProfileMode Mode);
 
+	/** Moves an existing save for Mode to a timestamped backup file (preserving it) and resets in-memory state for New Game. */
+	bool ArchiveProfileForNewGame(EOutpostProfileMode Mode, FString* OutBackupPath = nullptr);
+
 	/**
 	 * Central pre-save hook: gameplay systems (inventory, position, quests on jam/quests) bind here and push
 	 * their live state via Set*InMemory() before every save (including QuitToMenu, QuitGame, and Deinitialize).

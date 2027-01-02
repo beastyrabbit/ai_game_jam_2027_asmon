@@ -777,6 +777,96 @@ bool UOutpostSaveSubsystem::DeleteProfile(EOutpostProfileMode Mode)
 	return true;
 }
 
+bool UOutpostSaveSubsystem::ArchiveProfileForNewGame(EOutpostProfileMode Mode, FString* OutBackupPath)
+{
+	if (OutBackupPath)
+	{
+		OutBackupPath->Empty();
+	}
+	if (bSimulateReadOnlyForTests)
+	{
+		return false;
+	}
+	if (Mode == ActiveProfileMode && bLoadedWhileLocked)
+	{
+		return false;
+	}
+	const FString TargetLock = FPaths::ConvertRelativePathToFull(GetProfileLockFilePath(Mode));
+	const bool bAlreadyOwnLock = ActiveProfileLockHandle.IsValid() && ActiveProfileLockPath == TargetLock;
+	TUniquePtr<IFileHandle> TempLock;
+	if (!bAlreadyOwnLock)
+	{
+		{
+			FScopeLock Lock(&GActiveLockRegistryMutex);
+			if (GActiveLockPaths.Contains(TargetLock))
+			{
+				return false;
+			}
+		}
+		IPlatformFile& PF = FPlatformFileManager::Get().GetPlatformFile();
+		PF.CreateDirectoryTree(*ResolveSaveDirectory());
+		IFileHandle* Handle = PF.OpenWrite(*TargetLock, false, false);
+		if (!Handle)
+		{
+			return false;
+		}
+		TempLock.Reset(Handle);
+	}
+
+	const FString FilePath = GetProfileFilePath(Mode);
+	const FString BakPath = FilePath + TEXT(".bak");
+	IFileManager& FM = IFileManager::Get();
+
+	const FString Stamp = FDateTime::UtcNow().ToString(TEXT("%Y%m%d_%H%M%S"));
+	FString ArchivePath = FString::Printf(TEXT("%s.before_new_game.%s.bak"), *FilePath, *Stamp);
+	for (int32 Suffix = 1; FM.FileExists(*ArchivePath) && Suffix < 100; ++Suffix)
+	{
+		ArchivePath = FString::Printf(TEXT("%s.before_new_game.%s_%d.bak"), *FilePath, *Stamp, Suffix);
+	}
+
+	bool bArchived = false;
+	if (FM.FileExists(*FilePath))
+	{
+		if (!FM.Move(*ArchivePath, *FilePath, true, true, false, false))
+		{
+			return false;
+		}
+		bArchived = true;
+		if (FM.FileExists(*BakPath))
+		{
+			FM.Move(*(ArchivePath + TEXT(".prev")), *BakPath, true, true, false, false);
+		}
+	}
+	else if (FM.FileExists(*BakPath))
+	{
+		if (!FM.Move(*ArchivePath, *BakPath, true, true, false, false))
+		{
+			return false;
+		}
+		bArchived = true;
+	}
+
+	if (bArchived && OutBackupPath)
+	{
+		*OutBackupPath = ArchivePath;
+	}
+
+	if (TempLock.IsValid())
+	{
+		TempLock.Reset();
+		FM.Delete(*TargetLock, false, true, true);
+	}
+
+	if (ActiveProfileMode == Mode)
+	{
+		ActiveSave = NewObject<UOutpostSaveGame>(this);
+		ActiveSave->SchemaVersion = UOutpostSaveGame::CurrentSchemaVersion;
+		ActiveSave->ProfileMode = Mode;
+		bHasLoadedAnyProfile = false;
+	}
+	return true;
+}
+
 const FOutpostQuestProgressSave& UOutpostSaveSubsystem::GetQuestProgress() const
 {
 	if (ActiveSave)

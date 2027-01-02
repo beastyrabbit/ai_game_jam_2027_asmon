@@ -433,6 +433,9 @@ namespace OutpostMenuRules
 	void RegisterLocalization(const FOutpostMenuConfig& Config);
 	FText GetLocalizedText(const FString& Key, const FString& FallbackEnglish);
 
+	/** Builds the Main Menu action list: Play (when no save) vs Continue + New game (when a save exists). */
+	void BuildMainMenuActions(bool bHasExistingSave, TArray<FName>& OutActionIds, TArray<FString>& OutLabels);
+
 	FOutpostMenuLayoutMetrics ComputeLayoutMetrics(const FVector2f& ViewportSize, const FOutpostMenuConfig& Config);
 
 	/** Evaluates whether a server-side Unstuck request is permitted (checks alive state and cooldown). */
@@ -516,6 +519,8 @@ public:
 
 	void PlayRequested();
 	void PlayOfflineRequested();
+	bool HasExistingSaveForMainMenu() const;
+	bool NewGameRequested(FString* OutArchivedBackupPath = nullptr);
 	void CancelSessionRequested();
 	void ReturnToMainMenuRequested();
 	void RequestUnstuck();

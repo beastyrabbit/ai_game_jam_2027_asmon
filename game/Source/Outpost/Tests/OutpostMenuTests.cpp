@@ -883,4 +883,78 @@ bool FOutpostSoloMainMenuHaltsSimulationTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostMenuHW1P5NewGameTest,
+	"Outpost.Menu.HW1P5_MainMenuContinueNewGameAndBackup",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostMenuHW1P5NewGameTest::RunTest(const FString&)
+{
+	// 1. Pure Main Menu action list rule: without save -> Play; with save -> Continue + New game.
+	{
+		TArray<FName> IdsNoSave;
+		TArray<FString> LabelsNoSave;
+		OutpostMenuRules::BuildMainMenuActions(false, IdsNoSave, LabelsNoSave);
+		TestEqual(TEXT("Without save: 4 main menu entries"), IdsNoSave.Num(), 4);
+		TestEqual(TEXT("Without save: first action is Play"), IdsNoSave[0], FName(TEXT("Play")));
+		TestFalse(TEXT("Without save: no NewGame entry"), IdsNoSave.Contains(FName(TEXT("NewGame"))));
+
+		TArray<FName> IdsWithSave;
+		TArray<FString> LabelsWithSave;
+		OutpostMenuRules::BuildMainMenuActions(true, IdsWithSave, LabelsWithSave);
+		TestEqual(TEXT("With save: 5 main menu entries"), IdsWithSave.Num(), 5);
+		TestEqual(TEXT("With save: first action is Play (Continue)"), IdsWithSave[0], FName(TEXT("Play")));
+		TestEqual(TEXT("With save: second action is NewGame"), IdsWithSave[1], FName(TEXT("NewGame")));
+		TestNotEqual(TEXT("With save: Continue label differs from Play"), LabelsWithSave[0], LabelsNoSave[0]);
+	}
+
+	// 2. End-to-end backup preservation + post-ending reset via NewGameRequested.
+	const FString TempDir = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("OutpostTestHW1P5_") + FGuid::NewGuid().ToString());
+	UGameInstance* GI = NewObject<UGameInstance>(GEngine);
+	GI->AddToRoot();
+	GI->Init();
+
+	UOutpostSaveSubsystem* Save = GI->GetSubsystem<UOutpostSaveSubsystem>();
+	UOutpostSessionSubsystem* Session = GI->GetSubsystem<UOutpostSessionSubsystem>();
+	UOutpostMenuSubsystem* Menu = GI->GetSubsystem<UOutpostMenuSubsystem>();
+	if (TestNotNull(TEXT("Save"), Save) && TestNotNull(TEXT("Session"), Session) && TestNotNull(TEXT("Menu"), Menu))
+	{
+		Session->SetSuppressTravelAndExitForTests(true);
+		Save->SetStorageDirectoryOverrideForTests(TempDir);
+		TestFalse(TEXT("Fresh dir has no existing save"), Menu->HasExistingSaveForMainMenu());
+
+		// Save a completed campaign profile (post-ending H9).
+		Save->SetActiveProfile(EOutpostProfileMode::Offline);
+		FOutpostQuestProgressSave CompletedSave;
+		CompletedSave.CompletedQuests.Add(FName(TEXT("h9_report")));
+		CompletedSave.Flags.Add(FName(TEXT("EndingReached:local:core_ending")));
+		Save->SetQuestProgressInMemory(CompletedSave);
+		TestTrue(TEXT("Save post-ending offline profile"), Save->SaveActiveProfile(false));
+		TestTrue(TEXT("MainMenu sees existing save"), Menu->HasExistingSaveForMainMenu());
+
+		TArray<uint8> OriginalSaveBytes;
+		TestTrue(TEXT("Read original save bytes"), FFileHelper::LoadFileToArray(OriginalSaveBytes, *Save->GetProfileFilePath(EOutpostProfileMode::Offline)));
+		TestTrue(TEXT("Original save bytes non-empty"), OriginalSaveBytes.Num() > 0);
+
+		// Start New Game -> old save is archived as backup (NOT deleted!), active progress is fresh!
+		FString BackupPath;
+		Menu->OpenMainMenu();
+		TestTrue(TEXT("NewGameRequested succeeds"), Menu->NewGameRequested(&BackupPath));
+		TestFalse(TEXT("Archived backup path returned"), BackupPath.IsEmpty());
+		TestTrue(TEXT("Archived backup file exists on disk"), IFileManager::Get().FileExists(*BackupPath));
+
+		TArray<uint8> BackupBytes;
+		TestTrue(TEXT("Read archived backup bytes"), FFileHelper::LoadFileToArray(BackupBytes, *BackupPath));
+		TestTrue(TEXT("Archived backup matches original save byte-for-byte"), BackupBytes == OriginalSaveBytes);
+
+		TestEqual(TEXT("New game starts with 0 completed quests"), Save->GetQuestProgress().CompletedQuests.Num(), 0);
+		TestEqual(TEXT("Main menu closed after NewGameRequested"), Menu->GetScreen(), EOutpostMenuScreen::Closed);
+	}
+
+	GI->Shutdown();
+	GI->RemoveFromRoot();
+	IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+	return !HasAnyErrors();
+}
+
 #endif

@@ -7,6 +7,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Fonts/CompositeFont.h"
 #include "Fonts/FontMeasure.h"
 #include "Fonts/SlateFontInfo.h"
@@ -31,12 +32,16 @@
 #include "OutpostAudio.h"
 #include "OutpostConversationUi.h"
 #include "OutpostDeathUi.h"
+#include "OutpostDialog.h"
 #include "OutpostEndingUi.h"
 #include "OutpostHud.h"
+#include "OutpostInventory.h"
 #include "OutpostInventoryUi.h"
+#include "OutpostLift.h"
 #include "OutpostQuality.h"
 #include "OutpostQuest.h"
 #include "OutpostQuestUi.h"
+#include "OutpostSave.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
 #include "Stats/Stats.h"
@@ -76,6 +81,7 @@ namespace
 	enum class EMenuConfirmKind : uint8
 	{
 		None,
+		NewGame,
 		Unstuck,
 		MainMenu,
 		QuitGame,
@@ -513,6 +519,30 @@ namespace OutpostMenuRules
 			return Found;
 		}
 		return FText::FromString(FallbackEnglish);
+	}
+
+	void BuildMainMenuActions(bool bHasExistingSave, TArray<FName>& OutActionIds, TArray<FString>& OutLabels)
+	{
+		OutActionIds.Reset();
+		OutLabels.Reset();
+		if (bHasExistingSave)
+		{
+			OutActionIds.Add(FName(TEXT("Play")));
+			OutLabels.Add(GetLocalizedText(TEXT("Continue"), TEXT("Continue")).ToString());
+			OutActionIds.Add(FName(TEXT("NewGame")));
+			OutLabels.Add(GetLocalizedText(TEXT("NewGame"), TEXT("New game")).ToString());
+		}
+		else
+		{
+			OutActionIds.Add(FName(TEXT("Play")));
+			OutLabels.Add(GetLocalizedText(TEXT("Play"), TEXT("Play")).ToString());
+		}
+		OutActionIds.Add(FName(TEXT("Settings")));
+		OutLabels.Add(GetLocalizedText(TEXT("Settings"), TEXT("Settings")).ToString());
+		OutActionIds.Add(FName(TEXT("Credits")));
+		OutLabels.Add(GetLocalizedText(TEXT("Credits"), TEXT("Credits")).ToString());
+		OutActionIds.Add(FName(TEXT("Quit")));
+		OutLabels.Add(GetLocalizedText(TEXT("Quit"), TEXT("Quit")).ToString());
 	}
 
 	FOutpostMenuLayoutMetrics ComputeLayoutMetrics(const FVector2f& ViewportSize, const FOutpostMenuConfig& Config)
@@ -1882,10 +1912,16 @@ private:
 		}
 		if (Sub->GetScreen() == EOutpostMenuScreen::MainMenu)
 		{
-			Add(TEXT("Play"),     TEXT("Play"),     TEXT("Play"));
-			Add(TEXT("Settings"), TEXT("Settings"), TEXT("Settings"));
-			Add(TEXT("Credits"),  TEXT("Credits"),  TEXT("Credits"));
-			Add(TEXT("Quit"),     TEXT("Quit"),     TEXT("Quit"));
+			TArray<FName> MainIds;
+			TArray<FString> MainLabels;
+			OutpostMenuRules::BuildMainMenuActions(Sub->HasExistingSaveForMainMenu(), MainIds, MainLabels);
+			for (int32 i = 0; i < MainIds.Num() && i < MainLabels.Num(); ++i)
+			{
+				FLeftMenuItem Item;
+				Item.ActionId = MainIds[i];
+				Item.Label = MainLabels[i];
+				Items.Add(MoveTemp(Item));
+			}
 			return Items;
 		}
 
@@ -2393,6 +2429,12 @@ private:
 		{
 			Sub->PlayRequested();
 		}
+		else if (Act == TEXT("NewGame"))
+		{
+			ConfirmKind = EMenuConfirmKind::NewGame;
+			ConfirmChoice = 0;
+			FocusZone = EMenuFocusZone::ConfirmInline;
+		}
 		else if (Act == TEXT("Resume"))
 		{
 			Sub->CloseMenu();
@@ -2448,6 +2490,9 @@ private:
 		}
 		switch (Pending)
 		{
+		case EMenuConfirmKind::NewGame:
+			Sub->NewGameRequested();
+			break;
 		case EMenuConfirmKind::Unstuck:
 			Sub->RequestUnstuck();
 			break;
@@ -3169,7 +3214,8 @@ private:
 
 			// Inline confirmation block directly under the clicked item (no separate modal window!)
 			const bool bShowConfirmHere =
-				(ConfirmKind == EMenuConfirmKind::Unstuck && Items[i].ActionId == TEXT("Unstuck"))
+				(ConfirmKind == EMenuConfirmKind::NewGame && Items[i].ActionId == TEXT("NewGame"))
+				|| (ConfirmKind == EMenuConfirmKind::Unstuck && Items[i].ActionId == TEXT("Unstuck"))
 				|| (ConfirmKind == EMenuConfirmKind::MainMenu && Items[i].ActionId == TEXT("MainMenu"))
 				|| (ConfirmKind == EMenuConfirmKind::QuitGame && Items[i].ActionId == TEXT("QuitGame"))
 				|| (ConfirmKind == EMenuConfirmKind::QuitMain && Items[i].ActionId == TEXT("Quit"));
@@ -3208,7 +3254,8 @@ private:
 				FVector2f(ListBox.Left + PadLeft, RowTopYs[i] + RowH * 0.5f), 0.f, 0.5f, Col);
 
 			const bool bShowConfirmHere =
-				(ConfirmKind == EMenuConfirmKind::Unstuck && Items[i].ActionId == TEXT("Unstuck"))
+				(ConfirmKind == EMenuConfirmKind::NewGame && Items[i].ActionId == TEXT("NewGame"))
+				|| (ConfirmKind == EMenuConfirmKind::Unstuck && Items[i].ActionId == TEXT("Unstuck"))
 				|| (ConfirmKind == EMenuConfirmKind::MainMenu && Items[i].ActionId == TEXT("MainMenu"))
 				|| (ConfirmKind == EMenuConfirmKind::QuitGame && Items[i].ActionId == TEXT("QuitGame"))
 				|| (ConfirmKind == EMenuConfirmKind::QuitMain && Items[i].ActionId == TEXT("Quit"));
@@ -3216,7 +3263,12 @@ private:
 			{
 				FString BodyText;
 				FString YesText;
-				if (ConfirmKind == EMenuConfirmKind::Unstuck)
+				if (ConfirmKind == EMenuConfirmKind::NewGame)
+				{
+					BodyText = OutpostMenuRules::GetLocalizedText(TEXT("AskNewGameBody"), TEXT("Start over? Your old save stays backed up.")).ToString();
+					YesText = OutpostMenuRules::GetLocalizedText(TEXT("AskNewGameConfirm"), TEXT("Start new")).ToString();
+				}
+				else if (ConfirmKind == EMenuConfirmKind::Unstuck)
 				{
 					BodyText = OutpostMenuRules::GetLocalizedText(TEXT("AskUnstuckBody"), TEXT("Moves you back to Post Relief.")).ToString();
 					YesText = OutpostMenuRules::GetLocalizedText(TEXT("AskUnstuckConfirm"), TEXT("Move me")).ToString();
@@ -4814,6 +4866,63 @@ void UOutpostMenuSubsystem::PlayRequested()
 		return;
 	}
 	CloseMenu();
+}
+
+bool UOutpostMenuSubsystem::HasExistingSaveForMainMenu() const
+{
+	if (const UOutpostSaveSubsystem* Save = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSaveSubsystem>() : nullptr)
+	{
+		return Save->HasSavedProfile(EOutpostProfileMode::Offline);
+	}
+	return false;
+}
+
+bool UOutpostMenuSubsystem::NewGameRequested(FString* OutArchivedBackupPath)
+{
+	UOutpostSaveSubsystem* Save = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSaveSubsystem>() : nullptr;
+	if (Save && !Save->ArchiveProfileForNewGame(EOutpostProfileMode::Offline, OutArchivedBackupPath))
+	{
+		return false;
+	}
+
+	if (UWorld* World = GetTickableGameObjectWorld())
+	{
+		if (World->IsGameWorld() && World->GetNetMode() == NM_Standalone)
+		{
+			if (UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World))
+			{
+				DialogSys->ResetDialogState();
+			}
+			for (TActorIterator<AOutpostLift> It(World); It; ++It)
+			{
+				It->ResetLift();
+			}
+			if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
+			{
+				QuestSys->ResetAllProgress();
+			}
+			if (APlayerController* PC = World->GetFirstPlayerController())
+			{
+				if (AOutpostCharacter* Char = Cast<AOutpostCharacter>(PC->GetPawn()))
+				{
+					Char->SetPatienceUnlocked(false);
+					if (UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(Char))
+					{
+						const FString OwnerId = Inv->GetOwnerPlayerId().IsEmpty() ? TEXT("local") : Inv->GetOwnerPlayerId();
+						Inv->InitializeLoadout(OwnerId, false);
+					}
+					if (!Char->IsAlive())
+					{
+						Char->CompleteReviveAtLocation(Char->GetActorLocation(), 1.f, 0.f, false);
+					}
+				}
+			}
+		}
+	}
+
+	PlayOfflineRequested();
+	CloseMenu();
+	return true;
 }
 
 void UOutpostMenuSubsystem::PlayOfflineRequested()
