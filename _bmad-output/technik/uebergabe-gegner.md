@@ -1,3 +1,22 @@
+# Gegenprüfung `28441c8` — 3 Funde behoben (Sturz-Abbruch, Client-Sturz, Munitionskisten)
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben unberührt; `OutpostScene.cpp` wurde ausschließlich für Fund 2 in einem eigenen kleinen Commit (`aca746e`) geändert.
+
+1. **Abbruch während des Sturzes (`OutpostBoss.h/.cpp`, `OutpostEnemy.h/.cpp`, `OutpostEnemyAnim.cpp`):**
+   - Ab dem Loslassen bei `0,400 s` setzt der Server `BossState.bVictoryLocked = true`; `AOutpostEnemy::IsAlive()` liefert danach `false` (`IsStateDead()` bleibt bis zum Aufprall bei `1,933 s` `false`), sodass die Wipe-Prüfung in `OutpostQuest.cpp` die fallende Brutmutter bei einem Spielertod nach `0,400 s` nie mehr entfernt. `ServerTickBoss()` führt den Sturz immer bis zum Aufprall (`CompleteDeferredBossDeath()`) zu Ende.
+   - `CleanupSpawnedAdds()` bricht vor dem Zerstören alle laufenden Angriffe der Helfer ab, sodass nach Beginn des Sturzes niemand mehr durch Boss oder Helfer stirbt.
+   - Sicherheitsnetz in `UOutpostBossComponent::EndPlay`: Wird die Brutmutter trotz allem vor dem Aufprall (`!bCeilingImpactDispatched`) entfernt, ruft `EndPlay` zuerst `AOutpostBroodReleaseState::ResetReleaseOnServer()` auf, damit der Ring nie ohne Questabschluss unten liegt.
+2. **Sturz auf Clients & gemeinsamer Server-Startzeitpunkt (`aca746e` in `OutpostScene.cpp`, `OutpostBoss.h/.cpp`, `OutpostEnemyAnim.cpp`):**
+   - `FOutpostBossState::CeilingDropStartServerTime` und `FOutpostBroodReleaseNetState::ReleaseStartServerTime` übertragen den exakten Startzeitpunkt auf der gemeinsamen Serveruhr (`AGameStateBase::GetServerWorldTimeSeconds()`).
+   - `GetCeilingDropElapsed()` rechnet auf Clients direkt `ServerNow - CeilingDropStartServerTime`, sodass sowohl `AS_Mater_Drop` (`OutpostEnemyAnim.cpp`) als auch die Weltbewegung (`UpdateBossVisuals`) auf Clients flüssig laufen statt bei 0 zu stehen.
+   - Sowohl in `AOutpostScene::TriggerTimedTrackEvent` (`aca746e`) als auch in `AOutpostBroodReleaseState::OnRep_ReleaseState` hat ein gültiger Startzeitpunkt (`>= 0`, `Elapsed < Duration`) stets Vorrang vor der sofortigen Endstellung (`bImmediate` / `bInstantEndState`).
+3. **Munitionskisten (`AOutpostBossAmmoCrate` in `OutpostBoss.h/.cpp`):**
+   - Sperrzeiten je Spieler werden über `ReplicatedCooldowns` (`TArray<FOutpostAmmoCrateCooldownEntry>`) mit der gemeinsamen Serveruhr repliziert, sodass auch Clients ihre eigene Sperrzeit kennen.
+   - `SyncLocalReadyVisual()` läuft periodisch in `Tick` (0,2 s) sowie in `OnRep_Cooldowns` / `OnRep_ResetRevision`: Der Streifen dunkelt nur für den gesperrten Spieler ab (andere Spieler sehen weiter bereit) und springt nach Ablauf der Sperrzeit automatisch wieder auf bereit zurück.
+- **Tests (`OutpostBossTests.cpp`):** `Outpost.Boss.BroodReleaseEventResetReloadAndLateJoin` (Spielertod nach `0,400 s` bricht Sturz nicht ab, erzwungenes `Destroy()` vor Aufprall ruft `ResetReleaseOnServer()`, Client-Elapsed aus `CeilingDropStartServerTime`, Mid-Fall-Client vs. Post-Victory-Late-Join) und `Outpost.Boss.AmmoCratesRefillPerPlayerCooldownResetAndEntranceReach` (replizierte Sperrzeiten, getrennte Client-Anzeige je Spieler und automatische Rückkehr auf bereit nach Abklingzeit).
+
+---
+
 # Brutling `SK_Hatchling02` (`origin/jam/gegner-3d` `47492c7`, `Enemy.Boss.BroodHatchling`)
 
 **Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben unberührt.

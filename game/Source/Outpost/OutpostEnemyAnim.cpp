@@ -807,7 +807,7 @@ void UOutpostEnemyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	Snap.WalkRefSpeedCmS = CachedModelDef.WalkRefSpeedCmS;
 	Snap.RunRefSpeedCmS = CachedModelDef.RunRefSpeedCmS;
 	Snap.ChargeRefSpeedCmS = CachedModelDef.ChargeRefSpeedCmS;
-	Snap.bDead = !Enemy->IsAlive();
+	Snap.bDead = Enemy->IsStateDead();
 	Snap.BrokenParts = Enemy->GetBrokenPartsMask();
 
 	// Sync Boss actions (Porter ChargeWarn / ChargeRun / RamStuck, Brood Mother Hang / Drop / 19 named clips).

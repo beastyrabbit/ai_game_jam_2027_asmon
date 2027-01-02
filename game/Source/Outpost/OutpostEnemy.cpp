@@ -1033,6 +1033,21 @@ void AOutpostEnemy::BurstAllRemainingDebrisOnDeath(const FVector& Direction)
 	}
 }
 
+bool AOutpostEnemy::IsAlive() const
+{
+	if (State.bDead)
+	{
+		return false;
+	}
+	// Finding 1 (28441c8): Once Brood Mother releases from the ceiling (0.400 s), the encounter is won;
+	// report not-alive so wipe checks (OutpostQuest.cpp) never abort/destroy her mid-fall while the fall finishes.
+	if (Boss && Boss->IsCeilingFallVictoryLocked())
+	{
+		return false;
+	}
+	return true;
+}
+
 bool AOutpostEnemy::IsBoss() const
 {
 	return Boss && Boss->IsActiveBoss();

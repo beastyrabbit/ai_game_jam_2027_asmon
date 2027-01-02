@@ -89,7 +89,8 @@ public:
 	bool IsReusable() const;
 
 	// Everywhere
-	bool IsAlive() const { return !State.bDead; }
+	bool IsAlive() const;
+	bool IsStateDead() const { return State.bDead; }
 	bool IsDismembered() const { return State.bDismembered; }
 	bool CanBeDismembered() const { return State.bDead && !State.bDismembered; }
 	bool IsReviveCapsuleIntact() const;
