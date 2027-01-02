@@ -27,3 +27,9 @@ Vorschlag am Knochen `head`, Grundhaltung, in cm: `(8,239 / 3,135 / h − 13,11)
 **Die Zielhaltung besteht die Prüfung nicht.** In der Höhe passt das Auge auf 2,8 cm genau. Seitlich liegt es je nach Größe 22,8 bis 25,9 cm neben der Visierlinie. In der Prüfhaltung dreht nur der Kopf, Oberkörper und Hals bleiben gerade. Von außen zielt die Figur am Visier vorbei. Der Schulterpunkt behebt das nicht, dafür braucht es eine Zielhaltung mit gedrehtem Oberkörper und geneigtem Hals. Danach Schaft, Hände und Helm erneut prüfen.
 
 **Entscheidung von Main:** Die Zielhaltung entsteht im C++-Code. Dort sind Becken und Oberkörper schon um 18 und 22 Grad gedreht, der Versatz im Spiel ist deshalb voraussichtlich kleiner, aber noch nicht gemessen. Bis zur Nachmessung bleiben die Werte hier nur ein Vorschlag.
+
+## Befund aus dem C++-Code (`db652b6` auf `jam/zielhaltung`)
+
+Die obige Tabelle bei `Y ≈ 26 cm` ist **überholt**: Der alte `Shoulder_R`-Punkt liegt zu weit außen auf der Schulterplatte. In der neuen C++-Zielhaltung stimmen Höhe und Hände, das Auge liegt dadurch aber weiter 16,5 cm (Sturmgewehr) bis 19,6 cm (Patience) neben dem Visier. Mit einem Punkt in der Schultertasche zwischen Brustplatte und Schulter bei etwa `(6 / 10 / 164)` cm sinkt der Versatz auf 1,2 cm.
+
+**Weiterer Ablauf:** Nach den Fingerwinkeln prüft `Jam: 3D · Sturmgewehr` an echten Anschlagfotos mit Schutzweste und an A01 eine satte Schaftauflage in der Schultertasche (gegen den Augenbereich aus `technik/uebergabe-zielhaltung.md`). Hat das alte A01 dort keine brauchbare Fläche, bleibt es unverändert und die Auflage wird direkt für das neue Blockmodell von `Spare 01 Mittel` beschrieben. Nachmessung mit `zielhaltung-referenz.json` und neue Größentabelle folgen erst danach.
