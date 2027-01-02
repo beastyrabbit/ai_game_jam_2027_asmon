@@ -4713,4 +4713,93 @@ bool FOutpostQuestHW1P8H7OrderAndAftermathTest::RunTest(const FString& Parameter
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostBossHW1P9FirstScreamH812Test,
+	"Outpost.Boss.HW1P9_BroodFirstScreamTriggersH812",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostBossHW1P9FirstScreamH812Test::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for HW1 P9"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	const UOutpostData* OutpostData = UOutpostData::Find(World);
+	if (!TestNotNull(TEXT("DialogSys"), DialogSys) || !TestNotNull(TEXT("OutpostData"), OutpostData))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	const FOutpostBossDef* BroodDef = OutpostData->FindBossById(TEXT("broodmother"));
+	if (!TestNotNull(TEXT("Brood Mother boss def exists"), BroodDef))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	TestEqual(TEXT("Brood Mother defines 3 phases"), BroodDef->Phases.Num(), 3);
+	TestTrue(TEXT("Phase 1 active"), BroodDef->Phases[0].Active);
+	TestFalse(TEXT("Phase 2 stays inactive (game-design.md)"), BroodDef->Phases[1].Active);
+	TestFalse(TEXT("Phase 3 stays inactive (game-design.md)"), BroodDef->Phases[2].Active);
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(
+		AOutpostCharacter::StaticClass(), FVector(-2200.f, 1800.f, -2504.f), FRotator::ZeroRotator, SpawnParams);
+	AOutpostEnemy* Brood = World->SpawnActor<AOutpostEnemy>(
+		AOutpostEnemy::StaticClass(), FVector(-2200.f, 1800.f, -2600.f), FRotator::ZeroRotator, SpawnParams);
+	if (!TestNotNull(TEXT("Hero"), Hero) || !TestNotNull(TEXT("Brood"), Brood))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Hero);
+	const int32 BroodBossIdx = OutpostData->FindBossIndexById(TEXT("broodmother"));
+	Brood->Activate(0, FVector(-2200.f, 1800.f, -2600.f));
+	UOutpostBossComponent* BossComp = Brood->GetBossComponent();
+	if (!TestNotNull(TEXT("BossComp"), BossComp) || !TestTrue(TEXT("Configure Brood Mother"), BossComp->ConfigureForBoss(BroodBossIdx)))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	auto DrainAndCheckH812 = [&]() -> bool
+	{
+		bool bSaw = false;
+		FOutpostDialogActiveSubtitle Sub;
+		for (int32 Guard = 0; Guard < 16 && DialogSys->GetCurrentSubtitleForPlayer(Key, Sub); ++Guard)
+		{
+			if (Sub.LineId == FName(TEXT("H8-12"))) { bSaw = true; }
+			DialogSys->SkipCurrentLineForPlayer(Key);
+		}
+		return bSaw;
+	};
+
+	// 1. First scream triggers H8-12 ("Rocks! Get behind the rocks!").
+	TestTrue(TEXT("Trigger first brood_scream"), BossComp->TriggerBroodAttackForTest(TEXT("brood_scream"), FVector::ForwardVector) != 0);
+	TestTrue(TEXT("H8-12 warning callout fired on first scream"), DrainAndCheckH812());
+
+	// 2. Second scream in same attempt does NOT repeat H8-12.
+	TestTrue(TEXT("Trigger second brood_scream"), BossComp->TriggerBroodAttackForTest(TEXT("brood_scream"), FVector::ForwardVector) != 0);
+	TestFalse(TEXT("H8-12 does NOT spam on second scream"), DrainAndCheckH812());
+
+	// 3. After encounter reset, first scream of the retry fires H8-12 again (advance past 10s line cooldown).
+	BossComp->ResetBossEncounter();
+	for (int32 i = 0; i < 45; ++i)
+	{
+		DialogSys->Tick(0.25f);
+	}
+	TestTrue(TEXT("Trigger first brood_scream after reset"), BossComp->TriggerBroodAttackForTest(TEXT("brood_scream"), FVector::ForwardVector) != 0);
+	TestTrue(TEXT("H8-12 fires again on first scream of fresh attempt"), DrainAndCheckH812());
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
 #endif

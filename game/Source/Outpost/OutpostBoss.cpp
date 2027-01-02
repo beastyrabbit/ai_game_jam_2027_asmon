@@ -16,6 +16,7 @@
 #include "OutpostAudio.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
+#include "OutpostDialog.h"
 #include "OutpostEnemy.h"
 #include "OutpostInventory.h"
 #include "OutpostQuest.h"
@@ -1000,6 +1001,7 @@ bool UOutpostBossComponent::ConfigureForBoss(int32 InBossDefIndex)
 	CeilingDropElapsed = 0.f;
 	bBroodReleaseDispatched = false;
 	bCeilingImpactDispatched = false;
+	bBroodFirstScreamCalloutFired = false;
 	bLoggedMissingDropMatrixWarning = false;
 	StuckUntilTime = 0.0;
 	RecoverUntilTime = 0.0;
@@ -2118,6 +2120,32 @@ uint32 UOutpostBossComponent::TriggerBroodAttack(
 	{
 		LastBossAttackId = Id;
 		SetBossClip(OutpostBossRules::ResolveBroodClipIdForAttack(AttackId, BossState.BroodPose == EOutpostBroodPose::Hanging));
+
+		// HW1 P9: Trigger Wick's cover warning H8-12 ("Rocks! Get behind the rocks!") on the Brood Mother's first scream.
+		if (AttackId.Equals(TEXT("brood_scream"), ESearchCase::IgnoreCase) && !bBroodFirstScreamCalloutFired)
+		{
+			bBroodFirstScreamCalloutFired = true;
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(Enemy))
+			{
+				bool bTriggeredAnyPlayer = false;
+				if (UWorld* World = GetWorld())
+				{
+					for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
+					{
+						if (It->IsAlive() && IsPointInsideBossArena(Def, It->GetActorLocation(), 600.f))
+						{
+							const FString PlayerKey = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(*It);
+							Dialog->TriggerDialogForPlayer(PlayerKey, TEXT("Dialog.H8.BossScream"), true);
+							bTriggeredAnyPlayer = true;
+						}
+					}
+				}
+				if (!bTriggeredAnyPlayer)
+				{
+					Dialog->TriggerDialog(TEXT("Dialog.H8.BossScream"), true);
+				}
+			}
+		}
 	}
 	(void)Now;
 	return Id;
@@ -3094,6 +3122,7 @@ void UOutpostBossComponent::ResetBossEncounter()
 	CeilingDropElapsed = 0.f;
 	bBroodReleaseDispatched = false;
 	bCeilingImpactDispatched = false;
+	bBroodFirstScreamCalloutFired = false;
 	LastBossAttackId = 0;
 	if (BossState.BossKind == EOutpostBossKind::BroodMother)
 	{

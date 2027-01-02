@@ -1939,6 +1939,7 @@ private:
 	float CeilingDropElapsed = 0.f;
 	bool bBroodReleaseDispatched = false;
 	bool bCeilingImpactDispatched = false;
+	bool bBroodFirstScreamCalloutFired = false;
 	bool bLoggedMissingDropMatrixWarning = false;
 	double StuckUntilTime = 0.0;
 	double RecoverUntilTime = 0.0;
