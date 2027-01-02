@@ -1552,4 +1552,89 @@ bool FOutpostSideQuestStand8P2RemoteClientOfferAndPriorityTest::RunTest(const FS
 	return !HasAnyErrors();
 }
 
+// ============================================================================
+// Stand 8 Nachbesserung Punkt 4:
+// Nach dem ersten Abschluss von N39 startet ein Abschuss eines der vier Eliten
+// die Quest NICHT von selbst neu — Wiederholungen starten nur noch am Aushang.
+// ============================================================================
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSideQuestStand8P4N39NoAutoRestartOnKillTest,
+	"Outpost.SideQuest.Stand8P4_N39DoesNotAutoRestartOnEliteKillAfterCompletion",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostSideQuestStand8P4N39NoAutoRestartOnKillTest::RunTest(const FString&)
+{
+	FSideQuestTestHarness H;
+	if (!TestTrue(TEXT("Init harness for Stand8 P4"), H.Init(TEXT("Stand8P4N39Kill"), FVector(240.f, -320.f, 100.f))))
+	{
+		return false;
+	}
+	H.UnlockAfterH2();
+
+	const FName N39Id(TEXT("n39_known_offenders"));
+	TestTrue(TEXT("Accept N39 first time"), H.QuestSys->AcceptSideQuestForPlayer(H.PlayerKey, N39Id));
+
+	static const TCHAR* EliteTags[4] = {
+		TEXT("Enemy.Side.N39.OldTin"),
+		TEXT("Enemy.Side.N39.Choirboy"),
+		TEXT("Enemy.Side.N39.MothersHelp"),
+		TEXT("Enemy.Side.N39.NineLives"),
+	};
+	for (int32 i = 0; i < 4; ++i)
+	{
+		AOutpostEnemy* Elite = nullptr;
+		for (TActorIterator<AOutpostEnemy> It(H.World); It; ++It)
+		{
+			if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(EliteTags[i]))
+			{
+				Elite = *It;
+				break;
+			}
+		}
+		if (TestNotNull(FString::Printf(TEXT("N39 elite %s spawned"), EliteTags[i]), Elite))
+		{
+			for (int32 Hit = 0; Hit < 5 && !Elite->IsStateDead(); ++Hit)
+			{
+				Elite->ApplyHit(0, 1000.f, FVector(-1.f, 0.f, 0.f), 0.f, H.Char);
+				if (!Elite->IsStateDead())
+				{
+					for (int32 w = 0; w < 16; ++w)
+					{
+						H.WorldWrapper.TickTestWorld(0.05f);
+					}
+				}
+			}
+		}
+	}
+	TestTrue(TEXT("Turn in N39 at Notice Board"),
+		H.QuestSys->NotifyPlayerInteractByKey(H.PlayerKey, FVector(240.f, -320.f, 0.f), NAME_None));
+	TestTrue(TEXT("N39 completed once"), H.QuestSys->IsQuestCompletedForPlayer(H.PlayerKey, N39Id));
+	TestFalse(TEXT("N39 not active after turn-in"), H.QuestSys->IsQuestActiveForPlayer(H.PlayerKey, N39Id));
+
+	// Spawn a fresh Old Tin elite and kill it via real ApplyHit -> NotifyEnemyKilled MUST NOT auto-restart N39!
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostEnemy* FreshOldTin = H.World->SpawnActor<AOutpostEnemy>(
+		AOutpostEnemy::StaticClass(), FVector(-3800.f, -10400.f, 120.f), FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("Spawned fresh Old Tin elite"), FreshOldTin))
+	{
+		FreshOldTin->Activate(0, FVector(-3800.f, -10400.f, 120.f));
+		FreshOldTin->SetQuestEnemyTag(FName(TEXT("Enemy.Side.N39.OldTin")));
+		FreshOldTin->ApplyHit(0, 10000.f, FVector(-1.f, 0.f, 0.f), 0.f, H.Char);
+		TestTrue(TEXT("Fresh Old Tin killed"), FreshOldTin->IsStateDead());
+	}
+	TestFalse(TEXT("Stand8 P4: Killing an N39 elite after first completion does NOT auto-restart N39"),
+		H.QuestSys->IsQuestActiveForPlayer(H.PlayerKey, N39Id));
+
+	// Explicit Notice Board interaction still restarts N39 cleanly.
+	TestTrue(TEXT("Notice Board explicitly restarts N39"),
+		H.QuestSys->NotifyPlayerInteractByKey(H.PlayerKey, FVector(240.f, -320.f, 0.f), FName(TEXT("Interact.Side.N39.NoticeBoard"))));
+	TestTrue(TEXT("N39 active again after explicit Notice Board interact"),
+		H.QuestSys->IsQuestActiveForPlayer(H.PlayerKey, N39Id));
+
+	H.Cleanup(this);
+	return !HasAnyErrors();
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

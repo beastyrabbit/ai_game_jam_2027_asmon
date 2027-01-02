@@ -6513,12 +6513,16 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 	{
 		const bool bIsDirectContributor = DirectRecipients.Contains(Progress) || Contributors.IsEmpty();
 
-		// Auto-reveal sighting-based side quests (e.g. N39 Known Offenders) if a player snipes a target from beyond sighting range.
+		// Auto-reveal sighting-based side quests (e.g. N39 Known Offenders) if a player snipes a target from beyond sighting range
+		// BEFORE the first completion. After completing once, repeatable hunts only restart explicitly at the notice board (Stand8 P4).
 		if (bIsDirectContributor && bHasSpecificQuestTag && !IsSideQuestContextSuppressedForPlayer(Progress->PlayerKey))
 		{
 			for (const FOutpostQuestDef& CandDef : Data->Quests())
 			{
-				if (!CandDef.bAutoOfferOnSighting || !IsQuestAvailableToAcceptForPlayer(Progress->PlayerKey, CandDef.Id))
+				if (!CandDef.bAutoOfferOnSighting
+					|| Progress->QuestCompletionCounts.FindRef(CandDef.Id) > 0
+					|| Progress->CompletedQuests.Contains(CandDef.Id)
+					|| !IsQuestAvailableToAcceptForPlayer(Progress->PlayerKey, CandDef.Id))
 				{
 					continue;
 				}
