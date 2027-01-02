@@ -61,3 +61,9 @@ Ein Grund ist die linke Hand: Der Vordergriff liegt beim Sturmgewehr rund 60 cm 
 - Die Suche startet von mehreren Haltungen aus, auch mit fast geradem Oberkörper (Drehung ab 0 statt ab 20 Grad).
 - Abnahme: seitlich höchstens 4 cm, Höhe höchstens 1,5 cm. Von außen fällt das nicht auf. Geht auch das nicht, die beste Lösung mit Bildern aus Blender melden, dann entscheidet Main.
 - Schrotflinte: Die linke Hand rückt höchstens 6 cm nach hinten, sonst streift der Handschuh beim Pumpen das Magazin. [3D-Leitung, gemessen an c436700]
+
+**Ergebnis 7d6d171:** Mit zurückgerückter linker Hand und mehreren Startpunkten gibt es Lösungen auf der Brustplatte. Für alle drei Langwaffen gemeinsam: **X 12 bis 16, Y 6 bis 10, Z 160 bis 164 cm**, bester Punkt (12 / 6 / 161) mit höchstens 0,7 cm seitlich und 1,2 cm in der Höhe. Offen:
+
+- Das Sturmgewehr prüft, ob die echte Fläche von A01 in diesem Bereich liegt.
+- Alle Lösungen rücken die linke Hand fast die vollen 10 cm nach hinten. Bei der Schrotflinte sind nur 6 cm erlaubt, dort neu rechnen.
+- Der Kopf ist in allen besten Lösungen um die erlaubten 25 Grad geneigt, das linke Schlüsselbein am Anschlag. Am Bild prüfen, ob das natürlich aussieht. Lieber 2 cm seitlicher Fehler als eine verkrampfte Haltung.
