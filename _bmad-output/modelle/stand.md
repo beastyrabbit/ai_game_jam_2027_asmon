@@ -2,6 +2,12 @@
 
 Stand 2. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
+## Tender Ovid · statischer Test für Unreal
+
+[Vergleich, Einbau und Hochrechnung](ovid-standtest.md) · [FBX](../../art-source/export/ovid-still/SM_Ovid_Study.fbx) · [Prüfung](../../art-source/export/ovid-still/Checks.json)
+
+Die gesamte Standprobe ist auf 198.514 Dreiecke reduziert. Der Test bleibt von der alten Spielfigur getrennt. Aus zwei Metern bleibt der Umriss in beiden Auflösungen erhalten. Bei 50 cm werden besonders Stiche und Webmuster weicher. 2048 belegt mit FBX 21.983.704 Byte, 4096 belegt 42.367.957 Byte. Beide Fassungen sind nach Rückimport in Blender geprüft. Der Test in Unreal 5.9 und das Urteil des Nutzers stehen aus.
+
 ## Tender Ovid · Nahprobe zur Entscheidung
 
 Die alte Spielfigur ist abgelehnt. Die [neue Standprobe](../../art-source/soldiers/ovid/Ovid_Study.blend) wartet auf das Urteil des Nutzers. Sie zeigt die rechte Hand mit der Kette und den Schnitt des Gewands. Die linke Hand und Teile der linken Schulter stammen noch aus dem alten Modell. Der Kopf ist ein Platzhalter. Für die Spielfigur fehlen die Übertragung der Details, die Prüfung in Bewegung und der Test in Unreal 5.9.

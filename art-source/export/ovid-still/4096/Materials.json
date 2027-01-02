@@ -1,0 +1,261 @@
+{
+  "static_study_only": true,
+  "mesh": "../SM_Ovid_Study.fbx",
+  "size": 4096,
+  "axes": "cm, +X forward, +Z up",
+  "uv_channel": 0,
+  "textures": {
+    "Base": {
+      "space": "sRGB",
+      "rgb": "base_color"
+    },
+    "Normal": {
+      "space": "linear",
+      "rgb": "tangent XYZ, +Y",
+      "invert_green_in_Unreal": true
+    },
+    "ORM": {
+      "space": "linear",
+      "r": "ambient_occlusion",
+      "g": "roughness",
+      "b": "metallic"
+    },
+    "CT": {
+      "space": "linear",
+      "r": "curvature, neutral 0.5",
+      "g": "thickness_cm / 4",
+      "b": "unused"
+    }
+  },
+  "slots": {
+    "M_Ovid_Pearl": {
+      "index": 0,
+      "texels_at_4096": 1441811,
+      "maps": {
+        "Base": "Ovid_Base.png",
+        "Normal": "Ovid_Normal.png",
+        "ORM": "Ovid_ORM.png",
+        "CT": "Ovid_CT.png"
+      },
+      "sheen_weight": 0.28,
+      "sheen_roughness": 0.46,
+      "subsurface_weight": 0,
+      "subsurface_scale_cm": 0,
+      "metallic_default": 0,
+      "roughness_default": 0.62,
+      "thickness_cm": 0.154,
+      "thickness_method": "cut or nominal gauge",
+      "anisotropy": 0.31
+    },
+    "M_Ovid_Linen": {
+      "index": 1,
+      "texels_at_4096": 1353820,
+      "maps": {
+        "Base": "Ovid_Base.png",
+        "Normal": "Ovid_Normal.png",
+        "ORM": "Ovid_ORM.png",
+        "CT": "Ovid_CT.png"
+      },
+      "sheen_weight": 0.13,
+      "sheen_roughness": 0.46,
+      "subsurface_weight": 0,
+      "subsurface_scale_cm": 0,
+      "metallic_default": 0,
+      "roughness_default": 0.81,
+      "thickness_cm": 0.132,
+      "thickness_method": "cut or nominal gauge",
+      "anisotropy": 0
+    },
+    "M_Ovid_Braid": {
+      "index": 2,
+      "texels_at_4096": 264028,
+      "maps": {
+        "Base": "Ovid_Base.png",
+        "Normal": "Ovid_Normal.png",
+        "ORM": "Ovid_ORM.png",
+        "CT": "Ovid_CT.png"
+      },
+      "sheen_weight": 0.04,
+      "sheen_roughness": 0.46,
+      "subsurface_weight": 0,
+      "subsurface_scale_cm": 0,
+      "metallic_default": 0.092,
+      "roughness_default": 0.56,
+      "thickness_cm": 0.1,
+      "thickness_method": "cut or nominal gauge",
+      "anisotropy": 0
+    },
+    "M_Ovid_Gilt": {
+      "index": 3,
+      "texels_at_4096": 131477,
+      "maps": {
+        "Base": "Ovid_Base.png",
+        "Normal": "Ovid_Normal.png",
+        "ORM": "Ovid_ORM.png",
+        "CT": "Ovid_CT.png"
+      },
+      "sheen_weight": 0,
+      "sheen_roughness": 0.46,
+      "subsurface_weight": 0,
+      "subsurface_scale_cm": 0,
+      "metallic_default": 0.95,
+      "roughness_default": 0.285,
+      "thickness_cm": 0.3,
+      "thickness_method": "cut or nominal gauge",
+      "anisotropy": 0.38
+    },
+    "M_Ovid_Couching": {
+      "index": 4,
+      "texels_at_4096": 369777,
+      "maps": {
+        "Base": "Ovid_Base.png",
+        "Normal": "Ovid_Normal.png",
+        "ORM": "Ovid_ORM.png",
+        "CT": "Ovid_CT.png"
+      },
+      "sheen_weight": 0.35,
+      "sheen_roughness": 0.46,
+      "subsurface_weight": 0,
+      "subsurface_scale_cm": 0,
+      "metallic_default": 0.485,
+      "roughness_default": 0.465,
+      "thickness_cm": 0.108,
+      "thickness_method": "cut or nominal gauge",
+      "anisotropy": 0.64
+    },
+    "M_Ovid_Niello": {
+      "index": 5,
+      "texels_at_4096": 59535,
+      "maps": {
+        "Base": "Ovid_Base.png",
+        "Normal": "Ovid_Normal.png",
+        "ORM": "Ovid_ORM.png",
+        "CT": "Ovid_CT.png"
+      },
+      "sheen_weight": 0,
+      "sheen_roughness": 0.46,
+      "subsurface_weight": 0,
+      "subsurface_scale_cm": 0,
+      "metallic_default": 0.51,
+      "roughness_default": 0.31,
+      "thickness_cm": 0.17,
+      "thickness_method": "cut or nominal gauge",
+      "anisotropy": 0
+    },
+    "M_Ovid_Vermilion": {
+      "index": 6,
+      "texels_at_4096": 4907,
+      "maps": {
+        "Base": "Ovid_Base.png",
+        "Normal": "Ovid_Normal.png",
+        "ORM": "Ovid_ORM.png",
+        "CT": "Ovid_CT.png"
+      },
+      "sheen_weight": 0,
+      "sheen_roughness": 0.46,
+      "subsurface_weight": 0,
+      "subsurface_scale_cm": 0,
+      "metallic_default": 0.06,
+      "roughness_default": 0.42,
+      "thickness_cm": 0.18,
+      "thickness_method": "cut or nominal gauge",
+      "anisotropy": 0
+    },
+    "M_Ovid_Ink": {
+      "index": 7,
+      "texels_at_4096": 219658,
+      "maps": {
+        "Base": "Ovid_Base.png",
+        "Normal": "Ovid_Normal.png",
+        "ORM": "Ovid_ORM.png",
+        "CT": "Ovid_CT.png"
+      },
+      "sheen_weight": 0.28,
+      "sheen_roughness": 0.46,
+      "subsurface_weight": 0,
+      "subsurface_scale_cm": 0,
+      "metallic_default": 0,
+      "roughness_default": 0.68,
+      "thickness_cm": 0.27,
+      "thickness_method": "cut or nominal gauge",
+      "anisotropy": 0.31
+    },
+    "M_Ovid_Clay": {
+      "index": 8,
+      "texels_at_4096": 777576,
+      "maps": {
+        "Base": "Ovid_Base.png",
+        "Normal": "Ovid_Normal.png",
+        "ORM": "Ovid_ORM.png",
+        "CT": "Ovid_CT.png"
+      },
+      "sheen_weight": 0,
+      "sheen_roughness": 0.46,
+      "subsurface_weight": 0.26,
+      "subsurface_scale_cm": 0.19,
+      "metallic_default": 0,
+      "roughness_default": 0.48,
+      "thickness_cm": 1.7,
+      "thickness_method": "inward ray, capped at 4 cm",
+      "anisotropy": 0
+    },
+    "M_Ovid_Hide": {
+      "index": 9,
+      "texels_at_4096": 219830,
+      "maps": {
+        "Base": "Ovid_Base.png",
+        "Normal": "Ovid_Normal.png",
+        "ORM": "Ovid_ORM.png",
+        "CT": "Ovid_CT.png"
+      },
+      "sheen_weight": 0,
+      "sheen_roughness": 0.46,
+      "subsurface_weight": 0,
+      "subsurface_scale_cm": 0,
+      "metallic_default": 0,
+      "roughness_default": 0.51,
+      "thickness_cm": 0.35,
+      "thickness_method": "cut or nominal gauge",
+      "anisotropy": 0
+    },
+    "M_Ovid_OiledBrass": {
+      "index": 10,
+      "texels_at_4096": 11169,
+      "maps": {
+        "Base": "Ovid_Base.png",
+        "Normal": "Ovid_Normal.png",
+        "ORM": "Ovid_ORM.png",
+        "CT": "Ovid_CT.png"
+      },
+      "sheen_weight": 0,
+      "sheen_roughness": 0.46,
+      "subsurface_weight": 0,
+      "subsurface_scale_cm": 0,
+      "metallic_default": 0.88,
+      "roughness_default": 0.345,
+      "thickness_cm": 0.35,
+      "thickness_method": "cut or nominal gauge",
+      "anisotropy": 0.38
+    },
+    "M_Ovid_Steel": {
+      "index": 11,
+      "texels_at_4096": 16311,
+      "maps": {
+        "Base": "Ovid_Base.png",
+        "Normal": "Ovid_Normal.png",
+        "ORM": "Ovid_ORM.png",
+        "CT": "Ovid_CT.png"
+      },
+      "sheen_weight": 0,
+      "sheen_roughness": 0.46,
+      "subsurface_weight": 0,
+      "subsurface_scale_cm": 0,
+      "metallic_default": 0.91,
+      "roughness_default": 0.31,
+      "thickness_cm": 0.4,
+      "thickness_method": "cut or nominal gauge",
+      "anisotropy": 0.38
+    }
+  },
+  "material_usage": "Opaque, two-sided. Use mapped roughness and metallic, constants only as fallback. AO unlit by default in proof, supplied to game material. Skin uses a subsurface profile. Sheen is a cloth lobe weight."
+}

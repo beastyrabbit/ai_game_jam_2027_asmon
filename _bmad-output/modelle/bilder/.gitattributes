@@ -1,3 +1,4 @@
 brutmutter-*.webp filter=lfs diff=lfs merge=lfs -text
 drohne-*.webp filter=lfs diff=lfs merge=lfs -text
 face01-*.webp filter=lfs diff=lfs merge=lfs -text
+ovid-still-*.webp filter=lfs diff=lfs merge=lfs -text

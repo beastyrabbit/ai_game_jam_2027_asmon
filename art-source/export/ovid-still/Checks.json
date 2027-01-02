@@ -1,0 +1,714 @@
+{
+  "slots": {
+    "M_Ovid_Pearl": {
+      "triangles": 37165,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": 0,
+      "stretch_max": 1.527,
+      "stretch_p95": 1.42,
+      "coverage_cm2": 67653.32,
+      "image_references_in_fbx": [],
+      "mapped_resolutions": [
+        2048,
+        4096
+      ]
+    },
+    "M_Ovid_Linen": {
+      "triangles": 37840,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": 0,
+      "stretch_max": 1.527,
+      "stretch_p95": 1.43,
+      "coverage_cm2": 57251.38,
+      "image_references_in_fbx": [],
+      "mapped_resolutions": [
+        2048,
+        4096
+      ]
+    },
+    "M_Ovid_Braid": {
+      "triangles": 21045,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": 0,
+      "stretch_max": 1.527,
+      "stretch_p95": 1.42,
+      "coverage_cm2": 6981.38,
+      "image_references_in_fbx": [],
+      "mapped_resolutions": [
+        2048,
+        4096
+      ]
+    },
+    "M_Ovid_Gilt": {
+      "triangles": 22348,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": 0,
+      "stretch_max": 1.699,
+      "stretch_p95": 1.45,
+      "coverage_cm2": 1159.84,
+      "image_references_in_fbx": [],
+      "mapped_resolutions": [
+        2048,
+        4096
+      ]
+    },
+    "M_Ovid_Couching": {
+      "triangles": 32868,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": 0,
+      "stretch_max": 1.527,
+      "stretch_p95": 1.41,
+      "coverage_cm2": 3264.67,
+      "image_references_in_fbx": [],
+      "mapped_resolutions": [
+        2048,
+        4096
+      ]
+    },
+    "M_Ovid_Niello": {
+      "triangles": 4378,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": 0,
+      "stretch_max": 1.643,
+      "stretch_p95": 1.46,
+      "coverage_cm2": 1957.99,
+      "image_references_in_fbx": [],
+      "mapped_resolutions": [
+        2048,
+        4096
+      ]
+    },
+    "M_Ovid_Vermilion": {
+      "triangles": 1141,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": 0,
+      "stretch_max": 1.522,
+      "stretch_p95": 1.3,
+      "coverage_cm2": 173.08,
+      "image_references_in_fbx": [],
+      "mapped_resolutions": [
+        2048,
+        4096
+      ]
+    },
+    "M_Ovid_Ink": {
+      "triangles": 2163,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": 0,
+      "stretch_max": 1.517,
+      "stretch_p95": 1.34,
+      "coverage_cm2": 3735.95,
+      "image_references_in_fbx": [],
+      "mapped_resolutions": [
+        2048,
+        4096
+      ]
+    },
+    "M_Ovid_Clay": {
+      "triangles": 24712,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": 0,
+      "stretch_max": 1.527,
+      "stretch_p95": 1.46,
+      "coverage_cm2": 3526.23,
+      "image_references_in_fbx": [],
+      "mapped_resolutions": [
+        2048,
+        4096
+      ]
+    },
+    "M_Ovid_Hide": {
+      "triangles": 8579,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": 0,
+      "stretch_max": 1.526,
+      "stretch_p95": 1.45,
+      "coverage_cm2": 6133.96,
+      "image_references_in_fbx": [],
+      "mapped_resolutions": [
+        2048,
+        4096
+      ]
+    },
+    "M_Ovid_OiledBrass": {
+      "triangles": 4691,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": 0,
+      "stretch_max": 1.525,
+      "stretch_p95": 1.44,
+      "coverage_cm2": 1590.45,
+      "image_references_in_fbx": [],
+      "mapped_resolutions": [
+        2048,
+        4096
+      ]
+    },
+    "M_Ovid_Steel": {
+      "triangles": 1584,
+      "flat_uv": 0,
+      "flat_xyz": 0,
+      "overlap": 0,
+      "stretch_max": 1.526,
+      "stretch_p95": 1.47,
+      "coverage_cm2": 196.96,
+      "image_references_in_fbx": [],
+      "mapped_resolutions": [
+        2048,
+        4096
+      ]
+    }
+  },
+  "dimensions_cm": [
+    72.20502471923828,
+    96.13023376464844,
+    224.50711059570312
+  ],
+  "triangles": 198514,
+  "corners": 595542,
+  "max_error": 0.0,
+  "surface_samples": {
+    "stitch_texels": 81789,
+    "coverage": {
+      "Pearl": 1441811,
+      "Linen": 1353820,
+      "Braid": 264028,
+      "Gilt": 131477,
+      "Couching": 369777,
+      "Niello": 59535,
+      "Vermilion": 4907,
+      "Ink": 219658,
+      "Clay": 777576,
+      "Hide": 219830,
+      "OiledBrass": 11169,
+      "Steel": 16311
+    }
+  },
+  "parts_before_join": {
+    "Ovid_Fan": [
+      9180,
+      68
+    ],
+    "Ovid_Circlet": [
+      2044,
+      0
+    ],
+    "Ovid_Ribbon_L": [
+      852,
+      0
+    ],
+    "Ovid_Ribbon_R": [
+      852,
+      0
+    ],
+    "Dummy_Head": [
+      1584,
+      0
+    ],
+    "Ovid_Collar": [
+      3199,
+      0
+    ],
+    "Ovid_Hands": [
+      9200,
+      0
+    ],
+    "Ovid_Belt": [
+      5099,
+      0
+    ],
+    "Ovid_Sleeve_l": [
+      5499,
+      0
+    ],
+    "Ovid_Sleeve_r": [
+      6800,
+      0
+    ],
+    "Ovid_Stole_L": [
+      4900,
+      0
+    ],
+    "Ovid_Stole_R": [
+      5099,
+      0
+    ],
+    "Ovid_Mantle": [
+      4102,
+      0
+    ],
+    "Ovid_Epaulette": [
+      3874,
+      0
+    ],
+    "Ovid_Sash_l": [
+      942,
+      0
+    ],
+    "Ovid_Sash_r": [
+      942,
+      0
+    ],
+    "Ovid_Boot_l": [
+      432,
+      0
+    ],
+    "Ovid_Hand_l": [
+      570,
+      0
+    ],
+    "Ovid_Boot_r": [
+      432,
+      0
+    ],
+    "Ovid_Neck": [
+      80,
+      0
+    ],
+    "Ovid_Throat": [
+      80,
+      0
+    ],
+    "Ovid_Oil": [
+      10099,
+      0
+    ],
+    "Ovid_Tools": [
+      2880,
+      0
+    ],
+    "Ovid_Cuff_l": [
+      780,
+      0
+    ],
+    "Ovid_Cuff_r": [
+      1399,
+      0
+    ],
+    "Mantle": [
+      7800,
+      0
+    ],
+    "Epaulette": [
+      6100,
+      0
+    ],
+    "Right_hand": [
+      22398,
+      0
+    ],
+    "Cuff lining": [
+      1200,
+      0
+    ],
+    "Thread": [
+      566,
+      0
+    ],
+    "Thread.001": [
+      389,
+      0
+    ],
+    "Cuff lining.001": [
+      1200,
+      0
+    ],
+    "Thread.002": [
+      567,
+      0
+    ],
+    "Thread.003": [
+      390,
+      0
+    ],
+    "Facing": [
+      1400,
+      0
+    ],
+    "Piping": [
+      2670,
+      0
+    ],
+    "Thread.004": [
+      1359,
+      0
+    ],
+    "Facing.001": [
+      1400,
+      0
+    ],
+    "Piping.001": [
+      490,
+      0
+    ],
+    "Thread.005": [
+      320,
+      0
+    ],
+    "Facing.002": [
+      1400,
+      0
+    ],
+    "Piping.002": [
+      2300,
+      0
+    ],
+    "Thread.006": [
+      1114,
+      0
+    ],
+    "Facing.003": [
+      1400,
+      0
+    ],
+    "Piping.003": [
+      400,
+      0
+    ],
+    "Thread.007": [
+      231,
+      0
+    ],
+    "Piping.004": [
+      740,
+      0
+    ],
+    "Rivet": [
+      168,
+      0
+    ],
+    "Pin": [
+      84,
+      0
+    ],
+    "Rivet.001": [
+      168,
+      0
+    ],
+    "Pin.001": [
+      84,
+      0
+    ],
+    "Rivet.002": [
+      168,
+      0
+    ],
+    "Pin.002": [
+      84,
+      0
+    ],
+    "Piping.005": [
+      720,
+      0
+    ],
+    "Rivet.003": [
+      168,
+      0
+    ],
+    "Pin.003": [
+      84,
+      0
+    ],
+    "Rivet.004": [
+      168,
+      0
+    ],
+    "Pin.004": [
+      84,
+      0
+    ],
+    "Rivet.005": [
+      168,
+      0
+    ],
+    "Pin.005": [
+      84,
+      0
+    ],
+    "Piping.006": [
+      680,
+      0
+    ],
+    "Rivet.006": [
+      168,
+      0
+    ],
+    "Pin.006": [
+      84,
+      0
+    ],
+    "Rivet.007": [
+      168,
+      0
+    ],
+    "Pin.007": [
+      84,
+      0
+    ],
+    "Rivet.008": [
+      168,
+      0
+    ],
+    "Pin.008": [
+      84,
+      0
+    ],
+    "Bodice": [
+      11700,
+      0
+    ],
+    "Skirt": [
+      18600,
+      0
+    ],
+    "Hem": [
+      2100,
+      0
+    ],
+    "Hem.001": [
+      2100,
+      0
+    ],
+    "Thread.008": [
+      1271,
+      0
+    ],
+    "Thread.009": [
+      1271,
+      0
+    ],
+    "Thread.010": [
+      1271,
+      0
+    ],
+    "Thread.011": [
+      1272,
+      0
+    ],
+    "Thread.012": [
+      397,
+      0
+    ],
+    "Thread.013": [
+      397,
+      0
+    ],
+    "Side fall": [
+      6000,
+      0
+    ],
+    "Thread.014": [
+      680,
+      0
+    ],
+    "Thread.015": [
+      329,
+      0
+    ],
+    "Thread.016": [
+      397,
+      0
+    ],
+    "Thread.017": [
+      397,
+      0
+    ],
+    "Side fall.001": [
+      6000,
+      0
+    ],
+    "Thread.018": [
+      681,
+      0
+    ],
+    "Thread.019": [
+      329,
+      0
+    ],
+    "Thread.020": [
+      26,
+      0
+    ],
+    "Thread.021": [
+      26,
+      0
+    ],
+    "Thread.022": [
+      25,
+      0
+    ],
+    "Thread.023": [
+      26,
+      0
+    ],
+    "Thread.024": [
+      25,
+      0
+    ],
+    "Thread.025": [
+      26,
+      0
+    ],
+    "Thread.026": [
+      26,
+      0
+    ],
+    "Thread.027": [
+      25,
+      0
+    ],
+    "Thread.028": [
+      25,
+      0
+    ],
+    "Thread.029": [
+      26,
+      0
+    ],
+    "Thread.030": [
+      25,
+      0
+    ],
+    "Thread.031": [
+      25,
+      0
+    ],
+    "Thread.032": [
+      26,
+      0
+    ],
+    "Thread.033": [
+      26,
+      0
+    ],
+    "Thread.034": [
+      26,
+      0
+    ],
+    "Thread.035": [
+      26,
+      0
+    ],
+    "Thread.036": [
+      25,
+      0
+    ],
+    "Thread.037": [
+      26,
+      0
+    ],
+    "Thread.038": [
+      26,
+      0
+    ],
+    "Thread.039": [
+      25,
+      0
+    ],
+    "Thread.040": [
+      26,
+      0
+    ],
+    "Thread.041": [
+      25,
+      0
+    ],
+    "Thread.042": [
+      25,
+      0
+    ],
+    "Keeper": [
+      680,
+      0
+    ],
+    "Shoulder catch": [
+      288,
+      0
+    ],
+    "Shoulder catch.001": [
+      288,
+      0
+    ],
+    "Shoulder catch.002": [
+      384,
+      0
+    ],
+    "Shoulder catch.003": [
+      192,
+      0
+    ],
+    "Shoulder catch.004": [
+      288,
+      0
+    ],
+    "Shoulder catch.005": [
+      192,
+      0
+    ]
+  },
+  "parts_columns": [
+    "triangles",
+    "degenerate_or_sliver_faces_removed"
+  ],
+  "variants": {
+    "2048": {
+      "bytes": {
+        "SM_Ovid_Study.fbx": 7107548,
+        "2048/Materials.json": 7072,
+        "2048/Ovid_Base.png": 4741637,
+        "2048/Ovid_CT.png": 1598223,
+        "2048/Ovid_Normal.png": 3484147,
+        "2048/Ovid_ORM.png": 5045077
+      },
+      "total": 21983704,
+      "source_deflate_zip": 21344960,
+      "estimated_gpu_mip_bytes": 19573512
+    },
+    "4096": {
+      "bytes": {
+        "SM_Ovid_Study.fbx": 7107548,
+        "4096/Materials.json": 7072,
+        "4096/Ovid_Base.png": 10868604,
+        "4096/Ovid_CT.png": 2666622,
+        "4096/Ovid_Normal.png": 10000801,
+        "4096/Ovid_ORM.png": 11717310
+      },
+      "total": 42367957,
+      "source_deflate_zip": 41223081,
+      "estimated_gpu_mip_bytes": 78293768
+    }
+  },
+  "estimate_basis": "One atlas per dressed character. Spare in three armor sets counts as three complete variants. Base BC7, Normal BC5, ORM BC1, CT BC5 including mip tail. No engine package measurement.",
+  "projections": {
+    "all_2048": {
+      "total": 197853336,
+      "source_deflate_zip": 192104640,
+      "estimated_gpu_mip_bytes": 176161608
+    },
+    "all_4096": {
+      "total": 381311613,
+      "source_deflate_zip": 371007729,
+      "estimated_gpu_mip_bytes": 704643912
+    },
+    "Ovid_4096": {
+      "total": 218237589,
+      "source_deflate_zip": 211982761,
+      "estimated_gpu_mip_bytes": 234881864
+    },
+    "Ovid_and_Spare_4096": {
+      "total": 279390348,
+      "source_deflate_zip": 271617124,
+      "estimated_gpu_mip_bytes": 411042632
+    }
+  }
+}
