@@ -13,6 +13,7 @@
 #include "Fonts/SlateFontInfo.h"
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
+#include "GameFramework/GameStateBase.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
@@ -1108,16 +1109,12 @@ bool UOutpostConversationSubsystem::TrySyncFromDialogChannel(UWorld* World, cons
 
 	// Finding 3 (a736475): Strictly honor SceneMode so SubtitleOnly lines (e.g. H1 chant, H7-04) NEVER lock controls!
 	// On network clients, ApplyReplicatedDialog may not replicate SceneMode, so fall back to UOutpostDialogData::FindLineById.
+	const UOutpostDialogData* DialogData = UOutpostDialogData::Find(World);
+	const FOutpostDialogLineDef* ActiveLineDef = DialogData ? DialogData->FindLineById(ActiveSub.LineId) : nullptr;
 	EOutpostDialogSceneMode EffectiveSceneMode = ActiveSub.SceneMode;
-	if (World->GetNetMode() == NM_Client)
+	if (ActiveLineDef && World->GetNetMode() == NM_Client)
 	{
-		if (const UOutpostDialogData* DialogData = UOutpostDialogData::Find(World))
-		{
-			if (const FOutpostDialogLineDef* LineDef = DialogData->FindLineById(ActiveSub.LineId))
-			{
-				EffectiveSceneMode = LineDef->SceneMode;
-			}
-		}
+		EffectiveSceneMode = ActiveLineDef->SceneMode;
 	}
 	if (EffectiveSceneMode != EOutpostDialogSceneMode::SafeConversation)
 	{
@@ -1134,6 +1131,10 @@ bool UOutpostConversationSubsystem::TrySyncFromDialogChannel(UWorld* World, cons
 	}
 
 	// Gate strictly to safe-zone SafeConversation, non-radio, non-callout, non-Nest conversations.
+	// KO1-4: A line that requires a player choice (such as H2-14 Nod / Shake your head) MUST still appear even during combat!
+	const bool bLineHasChoices = ActiveSub.bWaitingForChoice
+		|| (ActiveLineDef && !ActiveLineDef->Choices.IsEmpty())
+		|| ActiveSub.LineId == FName(TEXT("H2-14"));
 	bool bInNest = false;
 	bool bInCombat = false;
 	if (PC)
@@ -1152,7 +1153,7 @@ bool UOutpostConversationSubsystem::TrySyncFromDialogChannel(UWorld* World, cons
 		}
 	}
 	if (!OutpostConversationRules::ShouldUseCinematicConversation(
-		!bInCombat, bInNest, ActiveSub.bRadio, ActiveSub.bCallout, EffectiveSceneMode == EOutpostDialogSceneMode::SafeConversation))
+		!bInCombat || bLineHasChoices, bInNest, ActiveSub.bRadio, ActiveSub.bCallout, EffectiveSceneMode == EOutpostDialogSceneMode::SafeConversation))
 	{
 		return false;
 	}
@@ -1184,7 +1185,18 @@ bool UOutpostConversationSubsystem::TrySyncFromDialogChannel(UWorld* World, cons
 		L.TextDe = TextDe;
 		L.VoiceDurationSeconds = DurSec;
 		L.SpeakerActor = FindSpeakerNpc(Speaker);
-		if (LineId == FName(TEXT("H2-14")))
+		if (const FOutpostDialogLineDef* Def = DialogData ? DialogData->FindLineById(LineId) : nullptr; Def && !Def->Choices.IsEmpty())
+		{
+			for (const FOutpostDialogChoiceDef& C : Def->Choices)
+			{
+				FOutpostConversationChoice Choice;
+				Choice.Tag = C.Id;
+				Choice.LabelEn = C.LabelEn;
+				Choice.LabelDe = C.LabelDe;
+				L.Choices.Add(MoveTemp(Choice));
+			}
+		}
+		else if (LineId == FName(TEXT("H2-14")))
 		{
 			L.Choices = OutpostConversationRules::BuildH214SpareGestures();
 		}
@@ -1195,6 +1207,11 @@ bool UOutpostConversationSubsystem::TrySyncFromDialogChannel(UWorld* World, cons
 	Scene.SceneId = ActiveSub.LineId;
 	Scene.bIsMainStory = true;
 	Scene.bAllowEarlyExit = false;
+	if (ActiveLineDef)
+	{
+		Scene.SkipSummaryEn = ActiveLineDef->SkipSummaryEn;
+		Scene.SkipSummaryDe = ActiveLineDef->SkipSummaryDe;
+	}
 	Scene.Lines.Add(MakeConvLine(ActiveSub.LineId, ActiveSub.Speaker, ActiveSub.TextEn, ActiveSub.TextDe, ActiveSub.DurationSeconds));
 
 	TArray<FOutpostDialogLineDef> Pending;
@@ -1220,16 +1237,23 @@ bool UOutpostConversationSubsystem::TrySyncFromDialogChannel(UWorld* World, cons
 	LastHandledDialogSerial = ActiveSub.Serial;
 	bBoundToDialogChannel = true;
 	BoundPlayerKey = PlayerKey;
+	BoundActiveLineId = ActiveSub.LineId;
+	BoundActiveLineSerial = ActiveSub.Serial;
 	BoundWorld = World;
-	Dialog->SetPlayerConversationPaused(PlayerKey, true);
 
+	// KO1-4: Do NOT pause the server dialog channel; the server drives all conversation pacing identically in solo and co-op.
 	if (!StartConversation(Scene))
 	{
-		Dialog->SetPlayerConversationPaused(PlayerKey, false);
 		bBoundToDialogChannel = false;
 		BoundPlayerKey.Empty();
+		BoundActiveLineId = NAME_None;
+		BoundActiveLineSerial = 0;
 		BoundWorld.Reset();
 		return false;
+	}
+	if (ActiveSub.bWaitingForChoice)
+	{
+		Machine.LineElapsedSeconds = FMath::Max(Machine.LineElapsedSeconds, Config.ChoiceRevealDelaySeconds);
 	}
 	return true;
 }
@@ -1331,17 +1355,11 @@ void UOutpostConversationSubsystem::DispatchCompletedLines(const TArray<FName>& 
 		{
 			if (Dialog && World->GetNetMode() != NM_Client)
 			{
-				// Authority / Standalone: advance the player's dialog channel directly so server quest effects run identically for Listen and Skip.
-				FOutpostDialogActiveSubtitle Cur;
-				if (Dialog->GetCurrentSubtitleForPlayer(BoundPlayerKey, Cur) && Cur.IsActive() && Cur.LineId == LineId)
-				{
-					Dialog->SkipCurrentLineForPlayer(BoundPlayerKey);
-				}
+				Dialog->SkipCurrentLineForPlayer(BoundPlayerKey, LineId, BoundActiveLineSerial);
 			}
 			else if (QuestCtrl)
 			{
-				// Network client: ask server via authoritative RPC to complete/skip this player's active dialog line.
-				QuestCtrl->RequestSkipDialog();
+				QuestCtrl->RequestSkipDialog(LineId, BoundActiveLineSerial);
 			}
 			OnLineCompleted.Broadcast(LineId, bSkipped);
 		}
@@ -1352,6 +1370,214 @@ void UOutpostConversationSubsystem::DispatchCompletedLines(const TArray<FName>& 
 	{
 		OnLineCompleted.Broadcast(LineId, bSkipped);
 	}
+}
+
+void UOutpostConversationSubsystem::SyncBoundConversationFromServer(float DeltaTime)
+{
+	UWorld* World = BoundWorld.IsValid() ? BoundWorld.Get() : GetTickableGameObjectWorld();
+	UOutpostDialogSubsystem* Dialog = World ? UOutpostDialogSubsystem::Find(World) : nullptr;
+	if (!World || !Dialog)
+	{
+		FinishConversationInternal(true, Machine.bWasSkipped);
+		return;
+	}
+
+	auto IsRoofFinaleLine = [](FName Id) -> bool
+	{
+		const FString S = Id.ToString();
+		return S.StartsWith(TEXT("H9-07")) || S.StartsWith(TEXT("H9-08")) || S.StartsWith(TEXT("H9-09"))
+			|| S.StartsWith(TEXT("H9-10")) || S.StartsWith(TEXT("H9-11")) || S.StartsWith(TEXT("H9-12"))
+			|| S.StartsWith(TEXT("H9-13")) || S.StartsWith(TEXT("H9-14"));
+	};
+
+	const UOutpostDialogData* DialogData = UOutpostDialogData::Find(World);
+	auto SyncUiToLine = [&](FName ActiveId, uint32 ActiveSerial, const FString& Speaker, const FString& TextEn, const FString& TextDe, float DurSec, bool bWaitingChoice)
+	{
+		if (ActiveId != BoundActiveLineId || (ActiveSerial != 0 && ActiveSerial != BoundActiveLineSerial))
+		{
+			if (!BoundActiveLineId.IsNone())
+			{
+				OnLineCompleted.Broadcast(BoundActiveLineId, false);
+			}
+			int32 FoundIdx = INDEX_NONE;
+			for (int32 i = 0; i < Machine.Scene.Lines.Num(); ++i)
+			{
+				if (Machine.Scene.Lines[i].LineId == ActiveId)
+				{
+					FoundIdx = i;
+					break;
+				}
+			}
+			if (FoundIdx == INDEX_NONE)
+			{
+				FOutpostConversationLine NewLine;
+				NewLine.LineId = ActiveId;
+				NewLine.SpeakerId = Speaker;
+				NewLine.SpeakerNameEn = Speaker;
+				NewLine.SpeakerNameDe = Speaker;
+				NewLine.TextEn = TextEn;
+				NewLine.TextDe = TextDe;
+				NewLine.VoiceDurationSeconds = DurSec;
+				if (const FOutpostDialogLineDef* Def = DialogData ? DialogData->FindLineById(ActiveId) : nullptr; Def && !Def->Choices.IsEmpty())
+				{
+					for (const FOutpostDialogChoiceDef& C : Def->Choices)
+					{
+						FOutpostConversationChoice Choice;
+						Choice.Tag = C.Id;
+						Choice.LabelEn = C.LabelEn;
+						Choice.LabelDe = C.LabelDe;
+						NewLine.Choices.Add(MoveTemp(Choice));
+					}
+				}
+				else if (ActiveId == FName(TEXT("H2-14")))
+				{
+					NewLine.Choices = OutpostConversationRules::BuildH214SpareGestures();
+				}
+				FoundIdx = Machine.Scene.Lines.Add(MoveTemp(NewLine));
+			}
+			Machine.CurrentLineIndex = FoundIdx;
+			Machine.SelectedChoiceIndex = 0;
+			Machine.LineElapsedSeconds = bWaitingChoice ? Config.ChoiceRevealDelaySeconds : 0.f;
+			Machine.CurrentLineDurationSeconds = OutpostConversationRules::ComputeAutoLineDurationSeconds(TextEn, DurSec, Config.AutoPostLinePauseSeconds);
+			BoundActiveLineId = ActiveId;
+			BoundActiveLineSerial = ActiveSerial;
+			if (ActiveSerial != 0)
+			{
+				LastHandledDialogSerial = ActiveSerial;
+			}
+			FOutpostConversationLogEntry LogE;
+			LogE.SpeakerEn = Speaker;
+			LogE.SpeakerDe = Speaker;
+			LogE.TextEn = TextEn;
+			LogE.TextDe = TextDe;
+			Machine.LogEntries.Add(MoveTemp(LogE));
+			UpdateSpeakerCamera(false);
+		}
+		else
+		{
+			Machine.LineElapsedSeconds += FMath::Max(0.f, DeltaTime);
+			if (bWaitingChoice)
+			{
+				Machine.LineElapsedSeconds = FMath::Max(Machine.LineElapsedSeconds, Config.ChoiceRevealDelaySeconds);
+			}
+		}
+	};
+
+	if (World->GetNetMode() != NM_Client)
+	{
+		// Authority / Standalone: UOutpostDialogSubsystem is the single authoritative clock.
+		// In headless automation tests that tick Conv->Tick() without ticking World, forward DeltaTime to Dialog->TickForAutomation().
+		if (GIsAutomationTesting && DeltaTime > 0.f && Dialog->GetLastRealTickFrame() != GFrameCounter)
+		{
+			Dialog->TickForAutomation(DeltaTime);
+		}
+
+		FOutpostDialogConversationSnapshot Snap;
+		Dialog->GetConversationSnapshotForPlayer(BoundPlayerKey, Snap);
+		Machine.bAutoAdvance = Snap.bAutoAdvance;
+		Machine.bLogOpen = Snap.bLogOpenPaused;
+
+		if (!Snap.bInConversation || !Snap.bIsSafeScene || IsRoofFinaleLine(Snap.ActiveLine.LineId))
+		{
+			if (!BoundActiveLineId.IsNone())
+			{
+				OnLineCompleted.Broadcast(BoundActiveLineId, Machine.bWasSkipped);
+			}
+			if (!Snap.LastSkipSummaryEn.IsEmpty() && Machine.Scene.SkipSummaryEn.IsEmpty())
+			{
+				Machine.Scene.SkipSummaryEn = Snap.LastSkipSummaryEn;
+			}
+			if (!Snap.LastSkipSummaryDe.IsEmpty() && Machine.Scene.SkipSummaryDe.IsEmpty())
+			{
+				Machine.Scene.SkipSummaryDe = Snap.LastSkipSummaryDe;
+			}
+			FinishConversationInternal(true, Machine.bWasSkipped);
+			return;
+		}
+
+		if (!Snap.ActiveLine.LineId.IsNone())
+		{
+			SyncUiToLine(
+				Snap.ActiveLine.LineId,
+				Snap.ActiveLine.Serial,
+				Snap.ActiveLine.Speaker,
+				Snap.ActiveLine.TextEn,
+				Snap.ActiveLine.TextDe,
+				Snap.ActiveLine.DurationSeconds,
+				Snap.bWaitingForChoice);
+		}
+		return;
+	}
+
+	// Network Client: mirror the server's replicated personal dialog state (never auto-advance or send timer-driven skips).
+	FName ServerLineId = NAME_None;
+	uint32 ServerSerial = 0;
+	FString ServerSpeaker;
+	FString ServerTextEn;
+	FString ServerTextDe;
+	float ServerDur = 0.f;
+	bool bServerWaitingChoice = false;
+	bool bServerSafe = false;
+
+	if (const AOutpostQuestState* QuestState = AOutpostQuestState::Find(World))
+	{
+		if (const FOutpostReplicatedQuestSummary* MySummary = QuestState->FindPlayerSummary(BoundPlayerKey))
+		{
+			const FOutpostReplicatedDialogState& Rep = MySummary->ActiveDialog;
+			if (!Rep.LineId.IsNone() && Rep.Serial != 0)
+			{
+				ServerLineId = Rep.LineId;
+				ServerSerial = Rep.Serial;
+				ServerSpeaker = Rep.Speaker;
+				ServerTextEn = Rep.TextEn;
+				ServerTextDe = Rep.TextDe;
+				ServerDur = Rep.DurationSeconds;
+				bServerWaitingChoice = Rep.bWaitingForChoice;
+				bServerSafe = Rep.bIsSafeConversation;
+				if (!bServerSafe && DialogData)
+				{
+					if (const FOutpostDialogLineDef* Def = DialogData->FindLineById(ServerLineId))
+					{
+						bServerSafe = (Def->SceneMode == EOutpostDialogSceneMode::SafeConversation);
+					}
+				}
+			}
+		}
+	}
+	if (ServerLineId.IsNone())
+	{
+		FOutpostDialogActiveSubtitle ActiveSub;
+		if (Dialog->GetCurrentSubtitleForPlayer(BoundPlayerKey, ActiveSub) && ActiveSub.IsActive() && !ActiveSub.bCallout)
+		{
+			ServerLineId = ActiveSub.LineId;
+			ServerSerial = ActiveSub.Serial;
+			ServerSpeaker = ActiveSub.Speaker;
+			ServerTextEn = ActiveSub.TextEn;
+			ServerTextDe = ActiveSub.TextDe;
+			ServerDur = ActiveSub.DurationSeconds;
+			bServerWaitingChoice = ActiveSub.bWaitingForChoice;
+			bServerSafe = (ActiveSub.SceneMode == EOutpostDialogSceneMode::SafeConversation);
+			if (!bServerSafe && DialogData)
+			{
+				if (const FOutpostDialogLineDef* Def = DialogData->FindLineById(ServerLineId))
+				{
+					bServerSafe = (Def->SceneMode == EOutpostDialogSceneMode::SafeConversation);
+				}
+			}
+		}
+	}
+
+	if (ServerLineId.IsNone() || !bServerSafe || IsRoofFinaleLine(ServerLineId))
+	{
+		if (!BoundActiveLineId.IsNone())
+		{
+			OnLineCompleted.Broadcast(BoundActiveLineId, Machine.bWasSkipped);
+		}
+		FinishConversationInternal(true, Machine.bWasSkipped);
+		return;
+	}
+
+	SyncUiToLine(ServerLineId, ServerSerial, ServerSpeaker, ServerTextEn, ServerTextDe, ServerDur, bServerWaitingChoice);
 }
 
 void UOutpostConversationSubsystem::FinishConversationInternal(bool bCompletedNormally, bool bWasSkipped)
@@ -1370,15 +1596,10 @@ void UOutpostConversationSubsystem::FinishConversationInternal(bool bCompletedNo
 
 	if (bBoundToDialogChannel)
 	{
-		if (UWorld* World = BoundWorld.IsValid() ? BoundWorld.Get() : GetTickableGameObjectWorld())
-		{
-			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World))
-			{
-				Dialog->SetPlayerConversationPaused(BoundPlayerKey, false);
-			}
-		}
 		bBoundToDialogChannel = false;
 		BoundPlayerKey.Empty();
+		BoundActiveLineId = NAME_None;
+		BoundActiveLineSerial = 0;
 		BoundWorld.Reset();
 	}
 	bSceneHadAnchorActor = false;
@@ -1425,6 +1646,29 @@ void UOutpostConversationSubsystem::HandleContinueOrConfirm()
 		return;
 	}
 	UOutpostAudio::PlayUi(this, FName(TEXT("ui_click")));
+	if (bBoundToDialogChannel)
+	{
+		UWorld* World = BoundWorld.IsValid() ? BoundWorld.Get() : GetTickableGameObjectWorld();
+		if (World && World->GetNetMode() != NM_Client)
+		{
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World))
+			{
+				Dialog->AdvanceLineForPlayer(BoundPlayerKey, BoundActiveLineId, BoundActiveLineSerial);
+				SyncBoundConversationFromServer(0.f);
+			}
+		}
+		else if (World)
+		{
+			if (APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr)
+			{
+				if (UOutpostQuestControllerComponent* QuestCtrl = PC->FindComponentByClass<UOutpostQuestControllerComponent>())
+				{
+					QuestCtrl->RequestAdvanceDialog(BoundActiveLineId, BoundActiveLineSerial);
+				}
+			}
+		}
+		return;
+	}
 	TArray<FName> Done;
 	bool bFinished = false;
 	if (Machine.AdvanceLine(Config.AutoPostLinePauseSeconds, Done, bFinished))
@@ -1439,6 +1683,41 @@ void UOutpostConversationSubsystem::HandleSelectChoice(int32 ChoiceIndex)
 {
 	if (!Machine.bActive || Machine.bLogOpen) { return; }
 	UOutpostAudio::PlayUi(this, FName(TEXT("ui_click")));
+	if (bBoundToDialogChannel)
+	{
+		const FOutpostConversationLine* CurLine = Machine.GetCurrentLine();
+		if (!CurLine || !CurLine->Choices.IsValidIndex(ChoiceIndex))
+		{
+			return;
+		}
+		const FName SceneId = Machine.Scene.SceneId;
+		const FName LineId = CurLine->LineId;
+		const FName Tag = CurLine->Choices[ChoiceIndex].Tag;
+		UWorld* World = BoundWorld.IsValid() ? BoundWorld.Get() : GetTickableGameObjectWorld();
+		if (World && World->GetNetMode() != NM_Client)
+		{
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World))
+			{
+				if (Dialog->SelectDialogChoiceForPlayer(BoundPlayerKey, ChoiceIndex))
+				{
+					OnChoiceSelected.Broadcast(SceneId, LineId, Tag);
+					SyncBoundConversationFromServer(0.f);
+				}
+			}
+		}
+		else if (World)
+		{
+			if (APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr)
+			{
+				if (UOutpostQuestControllerComponent* QuestCtrl = PC->FindComponentByClass<UOutpostQuestControllerComponent>())
+				{
+					QuestCtrl->RequestSelectDialogChoice(ChoiceIndex);
+					OnChoiceSelected.Broadcast(SceneId, LineId, Tag);
+				}
+			}
+		}
+		return;
+	}
 	FName Tag, LineId;
 	bool bFinished = false, bDeclined = false;
 	const FName SceneId = Machine.Scene.SceneId;
@@ -1446,34 +1725,7 @@ void UOutpostConversationSubsystem::HandleSelectChoice(int32 ChoiceIndex)
 	{
 		if (!LineId.IsNone())
 		{
-			UWorld* World = BoundWorld.IsValid() ? BoundWorld.Get() : GetTickableGameObjectWorld();
-			bool bHandledByDialogChoice = false;
-			if (bBoundToDialogChannel && World)
-			{
-				if (World->GetNetMode() != NM_Client)
-				{
-					if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World))
-					{
-						bHandledByDialogChoice = Dialog->SelectDialogChoiceForPlayer(BoundPlayerKey, ChoiceIndex);
-					}
-				}
-				else if (APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr)
-				{
-					if (UOutpostQuestControllerComponent* QuestCtrl = PC->FindComponentByClass<UOutpostQuestControllerComponent>())
-					{
-						QuestCtrl->RequestSelectDialogChoice(ChoiceIndex);
-						bHandledByDialogChoice = true;
-					}
-				}
-			}
-			if (bHandledByDialogChoice)
-			{
-				OnLineCompleted.Broadcast(LineId, false);
-			}
-			else
-			{
-				DispatchCompletedLines({ LineId }, false);
-			}
+			DispatchCompletedLines({ LineId }, false);
 		}
 		OnChoiceSelected.Broadcast(SceneId, LineId, Tag);
 		if (bFinished) { FinishConversationInternal(!bDeclined, Machine.bWasSkipped); }
@@ -1495,12 +1747,60 @@ void UOutpostConversationSubsystem::HandleToggleAuto()
 	Machine.bAutoAdvance = !Machine.bAutoAdvance;
 	Machine.LineElapsedSeconds = 0.f;
 	UOutpostAudio::PlayUi(this, FName(TEXT("ui_click")));
+	if (bBoundToDialogChannel)
+	{
+		UWorld* World = BoundWorld.IsValid() ? BoundWorld.Get() : GetTickableGameObjectWorld();
+		if (World && World->GetNetMode() != NM_Client)
+		{
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World))
+			{
+				Dialog->SetAutoAdvanceForPlayer(BoundPlayerKey, Machine.bAutoAdvance);
+			}
+		}
+		else if (World)
+		{
+			if (APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr)
+			{
+				if (UOutpostQuestControllerComponent* QuestCtrl = PC->FindComponentByClass<UOutpostQuestControllerComponent>())
+				{
+					QuestCtrl->RequestSetDialogAuto(Machine.bAutoAdvance);
+				}
+			}
+		}
+	}
 }
 
 void UOutpostConversationSubsystem::HandleSkip()
 {
 	if (!Machine.bActive || Machine.bLogOpen || Machine.CurrentLineHasChoices()) { return; }
 	UOutpostAudio::PlayUi(this, FName(TEXT("ui_click")));
+	if (bBoundToDialogChannel)
+	{
+		Machine.bWasSkipped = true;
+		UWorld* World = BoundWorld.IsValid() ? BoundWorld.Get() : GetTickableGameObjectWorld();
+		if (World && World->GetNetMode() != NM_Client)
+		{
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World))
+			{
+				FString SumEn, SumDe;
+				Dialog->SkipToNextChoiceOrEndForPlayer(BoundPlayerKey, &SumEn, &SumDe);
+				if (!SumEn.IsEmpty() && Machine.Scene.SkipSummaryEn.IsEmpty()) { Machine.Scene.SkipSummaryEn = SumEn; }
+				if (!SumDe.IsEmpty() && Machine.Scene.SkipSummaryDe.IsEmpty()) { Machine.Scene.SkipSummaryDe = SumDe; }
+				SyncBoundConversationFromServer(0.f);
+			}
+		}
+		else if (World)
+		{
+			if (APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr)
+			{
+				if (UOutpostQuestControllerComponent* QuestCtrl = PC->FindComponentByClass<UOutpostQuestControllerComponent>())
+				{
+					QuestCtrl->RequestSkipConversation();
+				}
+			}
+		}
+		return;
+	}
 	TArray<FName> Skipped;
 	bool bFinished = false;
 	if (Machine.SkipToNextChoiceOrEnd(Config.AutoPostLinePauseSeconds, Skipped, bFinished))
@@ -1516,6 +1816,27 @@ void UOutpostConversationSubsystem::HandleToggleLog()
 	if (!Machine.bActive) { return; }
 	Machine.bLogOpen = !Machine.bLogOpen;
 	UOutpostAudio::PlayUi(this, FName(TEXT("ui_click")));
+	if (bBoundToDialogChannel)
+	{
+		UWorld* World = BoundWorld.IsValid() ? BoundWorld.Get() : GetTickableGameObjectWorld();
+		if (World && World->GetNetMode() != NM_Client)
+		{
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World))
+			{
+				Dialog->SetConversationLogOpenForPlayer(BoundPlayerKey, Machine.bLogOpen);
+			}
+		}
+		else if (World)
+		{
+			if (APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr)
+			{
+				if (UOutpostQuestControllerComponent* QuestCtrl = PC->FindComponentByClass<UOutpostQuestControllerComponent>())
+				{
+					QuestCtrl->RequestSetDialogLogOpen(Machine.bLogOpen);
+				}
+			}
+		}
+	}
 }
 
 void UOutpostConversationSubsystem::HandleBackOrLeave()
@@ -1626,6 +1947,12 @@ void UOutpostConversationSubsystem::Tick(float DeltaTime)
 				}
 			}
 		}
+	}
+
+	if (bBoundToDialogChannel)
+	{
+		SyncBoundConversationFromServer(DeltaTime);
+		return;
 	}
 
 	TArray<FName> Done;

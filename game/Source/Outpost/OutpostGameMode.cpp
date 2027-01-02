@@ -659,7 +659,8 @@ bool AOutpostGameMode::RegisterAuthenticatedPlayer(APlayerController* PC, const 
 	{
 		QuestSys->SyncPlayerWeaponUnlocks();
 	}
-	// B11: Restore this specific player's persisted safe world place on multiplayer rejoin (e.g. Airlock after downed quit).
+	// B11 / KO1-2: Restore this specific player's persisted safe world place on multiplayer rejoin,
+	// redirecting to the last safe quest checkpoint if the saved location does not match quest progress.
 	if (APawn* SpawnedPawn = PC->GetPawn())
 	{
 		if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
@@ -668,12 +669,27 @@ bool AOutpostGameMode::RegisterAuthenticatedPlayer(APlayerController* PC, const 
 			if (Save->LoadServerPlayerWorldPlace(IdentityHash, SavedPlace) && SavedPlace.bHasSavedPosition)
 			{
 				FVector TargetLoc = SavedPlace.PositionCm;
-				const FRotator TargetRot(0.f, SavedPlace.YawDegrees, 0.f);
+				FRotator TargetRot(0.f, SavedPlace.YawDegrees, 0.f);
+				if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+				{
+					if (!QuestSys->IsSavedLocationCompatibleWithProgress(IdentityHash, TargetLoc, SavedPlace.Zone))
+					{
+						FTransform SafeTf;
+						if (QuestSys->ResolveSafeRespawnTransform(IdentityHash, SafeTf)
+							|| FindSafeSpawnTransform(SpawnedPawn, 0, SafeTf))
+						{
+							TargetLoc = SafeTf.GetLocation();
+							TargetRot = SafeTf.GetRotation().Rotator();
+							UE_LOG(LogTemp, Warning, TEXT("outpost: saved server location did not match player quest progress; resuming at safe checkpoint"));
+						}
+					}
+				}
 				if (UWorld* World = GetWorld())
 				{
 					World->FindTeleportSpot(SpawnedPawn, TargetLoc, TargetRot);
 				}
 				SpawnedPawn->TeleportTo(TargetLoc, TargetRot, false, true);
+				PC->ClientSetRotation(TargetRot, true);
 				PC->SetControlRotation(TargetRot);
 			}
 		}

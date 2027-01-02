@@ -480,6 +480,8 @@ struct FOutpostReplicatedDialogState
 	UPROPERTY() FString TextDe;
 	UPROPERTY() int32 Priority = 0;
 	UPROPERTY() bool bRadio = false;
+	UPROPERTY() bool bWaitingForChoice = false;
+	UPROPERTY() bool bIsSafeConversation = false;
 	UPROPERTY() float DurationSeconds = 0.f;
 	UPROPERTY() double ServerEndTimeSeconds = 0.0;
 	UPROPERTY() uint32 Serial = 0;
@@ -878,6 +880,15 @@ public:
 	void SetAutoSaveEnabled(bool bInEnabled) { bAutoSaveEnabled = bInEnabled; }
 	bool IsAutoSaveEnabled() const { return bAutoSaveEnabled; }
 
+	/** Forces per-player server quest file persistence in standalone automation tests (mirrors UOutpostInventoryComponent). */
+	void SetForcePerPlayerServerStorageForTests(bool bForce) { bForcePerPlayerServerStorageForTests = bForce; }
+	bool UsePerPlayerServerStorage() const;
+	static bool HasUniqueServerPlayerKey(const FString& PlayerKey);
+	bool WasLastServerQuestLoadCorrupt() const { return bLastServerQuestLoadCorrupt; }
+
+	/** Checks whether a saved world position/zone is reachable and valid for PlayerKey's current quest progress. */
+	bool IsSavedLocationCompatibleWithProgress(const FString& PlayerKey, const FVector& PositionCm, FName Zone) const;
+
 	/** Returns how many disk saves occurred in this world (for verifying we save per completed objective, not per kill). */
 	int32 GetDiskSaveCount() const { return DiskSaveCount; }
 
@@ -1155,8 +1166,9 @@ private:
 	void BuildTrackedQuestRefs(const FPlayerProgress& Progress, TArray<FOutpostTrackedQuestRef>& OutTracked) const;
 	void NotifyQuestbookChangedForPlayer(const FString& PlayerKey);
 
-	void BuildOutpostQuestProgressSave(const FPlayerProgress& Progress, FOutpostQuestProgressSave& OutSave) const;
-	void ReapplyWorldStateForProgress(const FPlayerProgress& Progress, const TArray<FName>& SavedFlags, uint8 SavedCourtyardState);
+	void BuildOutpostQuestProgressSave(const FPlayerProgress& Progress, FOutpostQuestProgressSave& OutSave, bool bIncludeSoloForeignFlags = true) const;
+	bool ApplySavedQuestProgressStruct(const FString& PlayerKey, const FOutpostQuestProgressSave& Saved, bool bRestoreWorldPlace, bool bResetWorldFirst);
+	void ReapplyWorldStateForProgress(const FPlayerProgress& Progress, const TArray<FName>& SavedFlags, uint8 SavedCourtyardState, bool bResetWorldFirst = true);
 	void RestoreActiveCheckpointsForProgress(const FPlayerProgress& Progress);
 	bool ShouldAutoPersistForPlayer(const FString& PlayerKey) const;
 	FName DetectZoneUnderCharacter(const AOutpostCharacter* Character) const;
@@ -1171,6 +1183,7 @@ private:
 
 	bool bArenaGatesReady = false;
 	bool bPendingWorldStateApply = false;
+	bool bPendingWorldApplyResetFirst = true;
 	bool bPausedForSoloMainMenu = false;
 	TArray<TPair<FString, int32>> PendingMenuStartPlayers;
 	FString PendingWorldApplyPlayerKey;
@@ -1192,6 +1205,8 @@ private:
 	TArray<TWeakObjectPtr<AOutpostEnemy>> ManagedQuestEnemies;
 	FString PrimarySavedPlayerKey;
 	bool bAutoSaveEnabled = true;
+	bool bForcePerPlayerServerStorageForTests = false;
+	bool bLastServerQuestLoadCorrupt = false;
 	bool bInitialSaveChecked = false;
 	int32 DiskSaveCount = 0;
 	float EncounterRespawnTimer = 0.f;

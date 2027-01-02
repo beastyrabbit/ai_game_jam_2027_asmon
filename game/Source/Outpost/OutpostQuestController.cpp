@@ -111,26 +111,34 @@ void UOutpostQuestControllerComponent::RequestInteract()
 	}
 }
 
-void UOutpostQuestControllerComponent::RequestSkipDialog()
+void UOutpostQuestControllerComponent::RequestSkipDialog(FName ExpectedLineId, uint32 ExpectedSerial)
 {
 	if (GetOwnerRole() == ROLE_Authority)
 	{
-		ServerSkipDialog_Implementation();
+		ServerSkipDialog_Implementation(ExpectedLineId, ExpectedSerial);
 	}
 	else
 	{
-		if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+		if (ExpectedLineId.IsNone() && ExpectedSerial == 0)
 		{
-			Dialog->SkipCurrentLine();
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+			{
+				FOutpostDialogActiveSubtitle Cur;
+				if (Dialog->GetCurrentSubtitle(Cur) && Cur.IsActive())
+				{
+					ExpectedLineId = Cur.LineId;
+					ExpectedSerial = Cur.Serial;
+				}
+			}
 		}
-		ServerSkipDialog();
+		ServerSkipDialog(ExpectedLineId, ExpectedSerial);
 	}
 }
 
-void UOutpostQuestControllerComponent::RequestAdvanceDialog()
+void UOutpostQuestControllerComponent::RequestAdvanceDialog(FName ExpectedLineId, uint32 ExpectedSerial)
 {
-	if (GetOwnerRole() == ROLE_Authority) { ServerAdvanceDialog_Implementation(); }
-	else { ServerAdvanceDialog(); }
+	if (GetOwnerRole() == ROLE_Authority) { ServerAdvanceDialog_Implementation(ExpectedLineId, ExpectedSerial); }
+	else { ServerAdvanceDialog(ExpectedLineId, ExpectedSerial); }
 }
 
 void UOutpostQuestControllerComponent::RequestSkipConversation()
@@ -208,7 +216,7 @@ void UOutpostQuestControllerComponent::ServerRequestInteract_Implementation()
 	ExecuteInteractOnServer();
 }
 
-void UOutpostQuestControllerComponent::ServerSkipDialog_Implementation()
+void UOutpostQuestControllerComponent::ServerSkipDialog_Implementation(FName ExpectedLineId, uint32 ExpectedSerial)
 {
 	const APlayerController* PC = Cast<APlayerController>(GetOwner());
 	UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this);
@@ -219,20 +227,20 @@ void UOutpostQuestControllerComponent::ServerSkipDialog_Implementation()
 	if (PC)
 	{
 		const FString PlayerKey = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
-		Dialog->SkipCurrentLineForPlayer(PlayerKey);
+		Dialog->SkipCurrentLineForPlayer(PlayerKey, ExpectedLineId, ExpectedSerial);
 	}
-	else
+	else if (ExpectedLineId.IsNone() && ExpectedSerial == 0)
 	{
 		Dialog->SkipCurrentLine();
 	}
 }
 
-void UOutpostQuestControllerComponent::ServerAdvanceDialog_Implementation()
+void UOutpostQuestControllerComponent::ServerAdvanceDialog_Implementation(FName ExpectedLineId, uint32 ExpectedSerial)
 {
 	const APlayerController* PC = Cast<APlayerController>(GetOwner());
 	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this); Dialog && PC)
 	{
-		Dialog->AdvanceLineForPlayer(UOutpostQuestSubsystem::ResolvePlayerKey(PC));
+		Dialog->AdvanceLineForPlayer(UOutpostQuestSubsystem::ResolvePlayerKey(PC), ExpectedLineId, ExpectedSerial);
 	}
 }
 

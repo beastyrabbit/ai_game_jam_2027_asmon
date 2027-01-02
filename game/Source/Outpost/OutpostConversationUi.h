@@ -297,6 +297,7 @@ private:
 	void RestorePlayerCamera();
 	void FinishConversationInternal(bool bCompletedNormally, bool bWasSkipped);
 	void DispatchCompletedLines(const TArray<FName>& LineIds, bool bSkipped);
+	void SyncBoundConversationFromServer(float DeltaTime);
 	void ApplyDamageProtectionToLocalPlayer(bool bProtected);
 	void OnWorldBeginTearDown(UWorld* World);
 
@@ -305,9 +306,11 @@ private:
 	FString ActiveSkipSummary;
 	float SkipSummaryRemainingSec = 0.f;
 
-	// Live binding to the local player's UOutpostDialogSubsystem channel
+	// Live binding to the local player's server-authoritative UOutpostDialogSubsystem channel
 	bool bBoundToDialogChannel = false;
 	FString BoundPlayerKey;
+	FName BoundActiveLineId = NAME_None;
+	uint32 BoundActiveLineSerial = 0;
 	uint32 LastHandledDialogSerial = 0;
 	bool bSceneHadAnchorActor = false;
 	TWeakObjectPtr<UWorld> BoundWorld;

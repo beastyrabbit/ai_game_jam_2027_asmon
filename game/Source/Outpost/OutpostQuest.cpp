@@ -1724,7 +1724,9 @@ void AOutpostQuestState::ApplyLocalPlayerDialogFromSummaries()
 			Personal.bRadio,
 			Personal.DurationSeconds,
 			Personal.ServerEndTimeSeconds,
-			Personal.Serial);
+			Personal.Serial,
+			Personal.bWaitingForChoice,
+			Personal.bIsSafeConversation);
 	}
 	else if (World->GetNetMode() == NM_Client)
 	{
@@ -2022,12 +2024,9 @@ void UOutpostQuestSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 			PlayerDialogFinishedHandle = Dialog->OnPlayerLineFinished().AddUObject(this, &UOutpostQuestSubsystem::HandlePlayerDialogLineFinished);
 		}
 		bArenaGatesReady = AOutpostGate::FindGate(&InWorld, TEXT("sperre_osttor")) != nullptr;
-		if (InWorld.GetNetMode() != NM_DedicatedServer)
+		if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(&InWorld))
 		{
-			if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(&InWorld))
-			{
-				BeforeSaveHandle = Save->OnBeforeSave().AddUObject(this, &UOutpostQuestSubsystem::HandleBeforeSave);
-			}
+			BeforeSaveHandle = Save->OnBeforeSave().AddUObject(this, &UOutpostQuestSubsystem::HandleBeforeSave);
 		}
 		// Register any already-connected & authenticated local or server player controllers.
 		const AOutpostGameMode* OutpostGM = InWorld.GetAuthGameMode<AOutpostGameMode>();
@@ -2048,6 +2047,17 @@ void UOutpostQuestSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 void UOutpostQuestSubsystem::Deinitialize()
 {
+	// Flush per-player server quest progress before server shutdown/restart so no progress is lost.
+	if (IsServerWorld() && UsePerPlayerServerStorage() && bAutoSaveEnabled)
+	{
+		for (const TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+		{
+			if (HasUniqueServerPlayerKey(Pair.Key))
+			{
+				SavePlayerProgressToSaveSubsystem(Pair.Key);
+			}
+		}
+	}
 	if (BeforeSaveHandle.IsValid())
 	{
 		if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
@@ -2254,13 +2264,22 @@ void UOutpostQuestSubsystem::RegisterOrRestorePlayer(const FString& PlayerKey, i
 	Created.PartyId = DefaultPartyId;
 	Created.bConnected = true;
 
-	if (PrimarySavedPlayerKey.IsEmpty() && GetWorld() && GetWorld()->GetNetMode() != NM_DedicatedServer)
+	if (PrimarySavedPlayerKey.IsEmpty() && !UsePerPlayerServerStorage())
 	{
 		PrimarySavedPlayerKey = PlayerKey;
 	}
 
-	// On first local login in non-dedicated play, restore saved progress from UOutpostSaveSubsystem if present.
-	if (!bInitialSaveChecked && ShouldAutoPersistForPlayer(PlayerKey))
+	// On multiplayer servers, load this player's dedicated per-player quest save file before starting fresh at H1.
+	if (UsePerPlayerServerStorage() && bAutoSaveEnabled && HasUniqueServerPlayerKey(PlayerKey))
+	{
+		if (LoadPlayerProgressFromSaveSubsystem(PlayerKey, false))
+		{
+			return;
+		}
+	}
+
+	// On first local login in solo play, restore saved progress from UOutpostSaveSubsystem if present.
+	if (!UsePerPlayerServerStorage() && !bInitialSaveChecked && ShouldAutoPersistForPlayer(PlayerKey))
 	{
 		bInitialSaveChecked = true;
 		if (const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
@@ -2301,6 +2320,11 @@ void UOutpostQuestSubsystem::NotifyPlayerDisconnected(const FString& PlayerKey)
 	}
 	if (FPlayerProgress* Existing = PlayersByKey.Find(PlayerKey))
 	{
+		// Persist per-player server quest progress before disconnect so a server restart keeps their exact progress.
+		if (UsePerPlayerServerStorage() && ShouldAutoPersistForPlayer(PlayerKey))
+		{
+			SavePlayerProgressToSaveSubsystem(PlayerKey);
+		}
 		// Keep full progress stored for seamless reconnect.
 		Existing->bConnected = false;
 		bStateDirty = true;
@@ -2590,18 +2614,134 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 	return true;
 }
 
+bool UOutpostQuestSubsystem::UsePerPlayerServerStorage() const
+{
+	if (bForcePerPlayerServerStorageForTests)
+	{
+		return true;
+	}
+	const UWorld* World = GetWorld();
+	return World && World->GetNetMode() != NM_Standalone;
+}
+
+bool UOutpostQuestSubsystem::HasUniqueServerPlayerKey(const FString& PlayerKey)
+{
+	return !PlayerKey.IsEmpty() && !PlayerKey.Equals(TEXT("local"), ESearchCase::IgnoreCase);
+}
+
 bool UOutpostQuestSubsystem::ShouldAutoPersistForPlayer(const FString& PlayerKey) const
 {
 	if (!bAutoSaveEnabled || !IsServerWorld())
 	{
 		return false;
 	}
-	const UWorld* World = GetWorld();
-	if (!World || World->GetNetMode() == NM_DedicatedServer)
+	if (UsePerPlayerServerStorage())
+	{
+		return HasUniqueServerPlayerKey(PlayerKey);
+	}
+	return PrimarySavedPlayerKey.IsEmpty() || PrimarySavedPlayerKey.Equals(PlayerKey, ESearchCase::IgnoreCase);
+}
+
+bool UOutpostQuestSubsystem::IsSavedLocationCompatibleWithProgress(const FString& PlayerKey, const FVector& PositionCm, FName Zone) const
+{
+	if (PositionCm.ContainsNaN())
 	{
 		return false;
 	}
-	return PrimarySavedPlayerKey.IsEmpty() || PrimarySavedPlayerKey.Equals(PlayerKey, ESearchCase::IgnoreCase);
+	const FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey);
+	if (!Progress)
+	{
+		return true;
+	}
+
+	auto HasCompleted = [Progress](const TCHAR* QuestIdStr) -> bool
+	{
+		return Progress->CompletedQuests.Contains(FName(QuestIdStr));
+	};
+	auto HasStartedOrCompleted = [Progress](const TCHAR* QuestIdStr) -> bool
+	{
+		const FName QId(QuestIdStr);
+		if (Progress->CompletedQuests.Contains(QId))
+		{
+			return true;
+		}
+		return Progress->ActiveQuests.ContainsByPredicate(
+			[QId](const FActiveQuestInstance& Inst) { return Inst.QuestId == QId; });
+	};
+	auto HasObjectiveDone = [Progress](const TCHAR* QuestIdStr, const TCHAR* ObjIdStr) -> bool
+	{
+		const FName QId(QuestIdStr);
+		if (Progress->CompletedQuests.Contains(QId))
+		{
+			return true;
+		}
+		const FName OId(ObjIdStr);
+		for (const FActiveQuestInstance& Inst : Progress->ActiveQuests)
+		{
+			if (Inst.QuestId == QId)
+			{
+				for (const FObjectiveProgress& Obj : Inst.Objectives)
+				{
+					if (Obj.ObjectiveId == OId)
+					{
+						return Obj.bCompleted;
+					}
+				}
+			}
+		}
+		return false;
+	};
+
+	const FString ZoneStr = Zone.IsNone() ? FString() : Zone.ToString();
+	const bool bInNestOrUnderground = PositionCm.Z < -100.f
+		|| ZoneStr.StartsWith(TEXT("nest"), ESearchCase::IgnoreCase)
+		|| ZoneStr.StartsWith(TEXT("schleusentor"), ESearchCase::IgnoreCase)
+		|| ZoneStr.Equals(TEXT("wandbild"), ESearchCase::IgnoreCase);
+	if (bInNestOrUnderground && !HasStartedOrCompleted(TEXT("h8_down_into_nest")))
+	{
+		return false;
+	}
+
+	const bool bOnRoof = ZoneStr.Equals(TEXT("aussen_dach"), ESearchCase::IgnoreCase)
+		|| (PositionCm.Z > 1100.f && PositionCm.Z < 2700.f
+			&& PositionCm.X >= -1000.f && PositionCm.X <= 4200.f
+			&& PositionCm.Y >= 800.f && PositionCm.Y <= 3500.f);
+	if (bOnRoof && !HasCompleted(TEXT("h8_down_into_nest")))
+	{
+		return false;
+	}
+
+	const bool bOnClockTower = ZoneStr.Equals(TEXT("aussen_uhrturm"), ESearchCase::IgnoreCase)
+		|| (PositionCm.Z > 2600.f && PositionCm.X > 2600.f);
+	if (bOnClockTower && !HasCompleted(TEXT("h2_lower_level")))
+	{
+		return false;
+	}
+
+	const bool bBehindLastDoor = ZoneStr.Equals(TEXT("raum6_quartier"), ESearchCase::IgnoreCase)
+		|| (PositionCm.X < -6300.f && PositionCm.Y > -1500.f && PositionCm.Y < 900.f);
+	if (bBehindLastDoor && !HasObjectiveDone(TEXT("h2_lower_level"), TEXT("h2_open_last_door")))
+	{
+		return false;
+	}
+
+	const bool bInOuterCourtyard = ZoneStr.Equals(TEXT("aussen_hof"), ESearchCase::IgnoreCase)
+		|| (PositionCm.X > 2800.f && PositionCm.Y > -3000.f)
+		|| PositionCm.Y > 2650.f;
+	if (bInOuterCourtyard && !HasCompleted(TEXT("h2_lower_level")))
+	{
+		return false;
+	}
+
+	const bool bInsideOutpostOrLowerLevel = PositionCm.Y > -6100.f
+		|| ZoneStr.StartsWith(TEXT("raum"), ESearchCase::IgnoreCase)
+		|| ZoneStr.Equals(TEXT("rueckweg"), ESearchCase::IgnoreCase);
+	if (bInsideOutpostOrLowerLevel && !HasCompleted(TEXT("h1_impact")))
+	{
+		return false;
+	}
+
+	return true;
 }
 
 FName UOutpostQuestSubsystem::DetectZoneUnderCharacter(const AOutpostCharacter* Character) const
@@ -2621,26 +2761,29 @@ FName UOutpostQuestSubsystem::DetectZoneUnderCharacter(const AOutpostCharacter* 
 	return NAME_None;
 }
 
-void UOutpostQuestSubsystem::BuildOutpostQuestProgressSave(const FPlayerProgress& Progress, FOutpostQuestProgressSave& OutSave) const
+void UOutpostQuestSubsystem::BuildOutpostQuestProgressSave(const FPlayerProgress& Progress, FOutpostQuestProgressSave& OutSave, bool bIncludeSoloForeignFlags) const
 {
 	OutSave = FOutpostQuestProgressSave();
 
-	// Preserve ALL foreign flags (e.g. broodmother_dead, lift_arrived_top, Event:*) and foreign counters already stored in UOutpostSaveSubsystem.
-	if (const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+	// Preserve foreign flags (e.g. broodmother_dead, lift_arrived_top, Event:*) and counters in solo mode only (never bleed solo state into per-player server saves).
+	if (bIncludeSoloForeignFlags)
 	{
-		const FOutpostQuestProgressSave& Existing = Save->GetQuestProgress();
-		for (FName Flag : Existing.Flags)
+		if (const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
 		{
-			if (!IsQuestOwnedSaveFlag(Flag))
+			const FOutpostQuestProgressSave& Existing = Save->GetQuestProgress();
+			for (FName Flag : Existing.Flags)
 			{
-				OutSave.Flags.AddUnique(Flag);
+				if (!IsQuestOwnedSaveFlag(Flag))
+				{
+					OutSave.Flags.AddUnique(Flag);
+				}
 			}
-		}
-		for (const TPair<FName, int32>& Counter : Existing.Counters)
-		{
-			if (!IsQuestOwnedSaveCounter(Counter.Key))
+			for (const TPair<FName, int32>& Counter : Existing.Counters)
 			{
-				OutSave.Counters.Add(Counter.Key, Counter.Value);
+				if (!IsQuestOwnedSaveCounter(Counter.Key))
+				{
+					OutSave.Counters.Add(Counter.Key, Counter.Value);
+				}
 			}
 		}
 	}
@@ -2785,17 +2928,19 @@ void UOutpostQuestSubsystem::OnArenaGatesReady()
 	const FString Key = PendingWorldApplyPlayerKey;
 	const TArray<FName> Flags = MoveTemp(PendingSavedFlags);
 	const uint8 SavedCourtyard = PendingSavedCourtyardState;
+	const bool bResetFirst = bPendingWorldApplyResetFirst;
 	PendingWorldApplyPlayerKey.Reset();
 	PendingSavedFlags.Reset();
+	bPendingWorldApplyResetFirst = true;
 	if (const FPlayerProgress* Progress = PlayersByKey.Find(Key))
 	{
-		ReapplyWorldStateForProgress(*Progress, Flags, SavedCourtyard);
+		ReapplyWorldStateForProgress(*Progress, Flags, SavedCourtyard, bResetFirst);
 		bStateDirty = true;
 		SyncReplicatedState();
 	}
 }
 
-void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress& Progress, const TArray<FName>& SavedFlags, uint8 SavedCourtyardState)
+void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress& Progress, const TArray<FName>& SavedFlags, uint8 SavedCourtyardState, bool bResetWorldFirst)
 {
 	UWorld* World = GetWorld();
 	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
@@ -2809,6 +2954,7 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 	if (!bGatesExistNow)
 	{
 		bPendingWorldStateApply = true;
+		bPendingWorldApplyResetFirst = bResetWorldFirst;
 		PendingWorldApplyPlayerKey = Progress.PlayerKey;
 		PendingSavedFlags = SavedFlags;
 		PendingSavedCourtyardState = SavedCourtyardState;
@@ -2817,22 +2963,44 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 	bArenaGatesReady = true;
 	bPendingWorldStateApply = false;
 
-	AOutpostGate::ResetGatesToArrival(World);
-	AOutpostScene::SetCourtyardStateOnServer(World, EOutpostCourtyardState::Ruine);
-	AppliedCoreWorldEvents.Reset();
-	ReplicatedHorizon = FOutpostEndingHorizonState();
-	if (AOutpostQuestState* State = QuestStateActor.Get())
+	if (bResetWorldFirst)
 	{
-		State->SetAppliedCoreEvents(AppliedCoreWorldEvents, true);
-		State->SetEndingHorizonState(ReplicatedHorizon);
+		AOutpostGate::ResetGatesToArrival(World);
+		AOutpostScene::SetCourtyardStateOnServer(World, EOutpostCourtyardState::Ruine);
+		AppliedCoreWorldEvents.Reset();
+		ReplicatedHorizon = FOutpostEndingHorizonState();
+		if (AOutpostQuestState* State = QuestStateActor.Get())
+		{
+			State->SetAppliedCoreEvents(AppliedCoreWorldEvents, true);
+			State->SetEndingHorizonState(ReplicatedHorizon);
+		}
 	}
 
 	TSet<FName> EventsToRestore;
 	TArray<FName> CoreEventsToRestore;
-	auto ReplayPersistentEffects = [this, &Progress, &EventsToRestore, &CoreEventsToRestore](const TArray<FOutpostQuestEffectDef>& Effects, FName QuestId)
+	auto ReplayPersistentEffects = [this, World, bResetWorldFirst, &Progress, &EventsToRestore, &CoreEventsToRestore](const TArray<FOutpostQuestEffectDef>& Effects, FName QuestId)
 	{
 		for (const FOutpostQuestEffectDef& E : Effects)
 		{
+			if (!bResetWorldFirst)
+			{
+				// Additive multiplayer load: never close already-open gates or regress courtyard state for other connected players.
+				if (E.Type == EOutpostEffectType::SetGate && !E.bBoolValue)
+				{
+					continue;
+				}
+				if (E.Type == EOutpostEffectType::SetCourtyardState)
+				{
+					const EOutpostCourtyardState Current = AOutpostScene::GetCourtyardState(World);
+					EOutpostCourtyardState Target = EOutpostCourtyardState::Ruine;
+					if (E.StringValue.Equals(TEXT("vorposten"), ESearchCase::IgnoreCase)) { Target = EOutpostCourtyardState::Vorposten; }
+					else if (E.StringValue.Equals(TEXT("fertig"), ESearchCase::IgnoreCase)) { Target = EOutpostCourtyardState::Fertig; }
+					if (static_cast<uint8>(Target) <= static_cast<uint8>(Current))
+					{
+						continue;
+					}
+				}
+			}
 			if (E.Type == EOutpostEffectType::SetGate
 				|| E.Type == EOutpostEffectType::SetCourtyardState
 				|| E.Type == EOutpostEffectType::SetSceneSwitch
@@ -3115,8 +3283,22 @@ void UOutpostQuestSubsystem::RestoreActiveCheckpointsForProgress(const FPlayerPr
 
 void UOutpostQuestSubsystem::HandleBeforeSave(UOutpostSaveSubsystem* SaveSubsystem)
 {
-	if (!SaveSubsystem || !IsServerWorld() || !GetWorld() || GetWorld()->GetNetMode() == NM_DedicatedServer)
+	if (!SaveSubsystem || !IsServerWorld() || !GetWorld())
 	{
+		return;
+	}
+	if (UsePerPlayerServerStorage())
+	{
+		if (bAutoSaveEnabled)
+		{
+			for (const TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+			{
+				if (HasUniqueServerPlayerKey(Pair.Key))
+				{
+					SavePlayerProgressToSaveSubsystem(Pair.Key);
+				}
+			}
+		}
 		return;
 	}
 	const FString TargetKey = !PrimarySavedPlayerKey.IsEmpty()
@@ -3150,7 +3332,7 @@ void UOutpostQuestSubsystem::HandleBeforeSave(UOutpostSaveSubsystem* SaveSubsyst
 		}
 	}
 	FOutpostQuestProgressSave SaveStruct;
-	BuildOutpostQuestProgressSave(*Progress, SaveStruct);
+	BuildOutpostQuestProgressSave(*Progress, SaveStruct, true);
 	SaveSubsystem->SetQuestProgressInMemory(SaveStruct);
 }
 
@@ -3167,6 +3349,27 @@ bool UOutpostQuestSubsystem::SavePlayerProgressToSaveSubsystem(const FString& Pl
 		return false;
 	}
 
+	if (UsePerPlayerServerStorage())
+	{
+		if (!HasUniqueServerPlayerKey(PlayerKey))
+		{
+			return false;
+		}
+		FOutpostQuestProgressSave SaveStruct;
+		BuildOutpostQuestProgressSave(*Progress, SaveStruct, false);
+		FString WriteErr;
+		const bool bSaved = Save->SaveServerPlayerQuestProgress(PlayerKey, SaveStruct, &WriteErr);
+		if (bSaved)
+		{
+			DiskSaveCount++;
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: failed to persist per-player server quest progress (%s)"), *WriteErr);
+		}
+		return bSaved;
+	}
+
 	if (const AOutpostCharacter* Char = FindCharacterForPlayerKey(GetWorld(), PlayerKey); Char && Char->IsAlive())
 	{
 		const FVector Loc = Char->GetActorLocation();
@@ -3176,7 +3379,7 @@ bool UOutpostQuestSubsystem::SavePlayerProgressToSaveSubsystem(const FString& Pl
 	}
 
 	FOutpostQuestProgressSave SaveStruct;
-	BuildOutpostQuestProgressSave(*Progress, SaveStruct);
+	BuildOutpostQuestProgressSave(*Progress, SaveStruct, true);
 	const bool bSaved = Save->SaveQuestProgress(SaveStruct);
 	if (bSaved)
 	{
@@ -3191,6 +3394,48 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 	{
 		return false;
 	}
+	UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this);
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	if (!Save || !Data || !Data->IsLoaded())
+	{
+		return false;
+	}
+
+	if (UsePerPlayerServerStorage())
+	{
+		bLastServerQuestLoadCorrupt = false;
+		if (!HasUniqueServerPlayerKey(PlayerKey))
+		{
+			return false;
+		}
+		FOutpostQuestProgressSave Saved;
+		bool bExistedButCorrupt = false;
+		FString ReadErr;
+		const bool bReadOk = Save->LoadServerPlayerQuestProgress(PlayerKey, Saved, bExistedButCorrupt, &ReadErr);
+		if (!bReadOk)
+		{
+			if (bExistedButCorrupt)
+			{
+				FString QuarantinePath;
+				Save->QuarantineCorruptFile(Save->GetServerPlayerQuestFilePath(PlayerKey), &QuarantinePath);
+				bLastServerQuestLoadCorrupt = true;
+				UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: quarantined corrupt per-player server quest file (%s)"), *ReadErr);
+			}
+			return false;
+		}
+		const bool bResetWorldFirst = PlayersByKey.Num() <= 1;
+		return ApplySavedQuestProgressStruct(PlayerKey, Saved, bRestoreWorldPlace, bResetWorldFirst);
+	}
+
+	return ApplySavedQuestProgressStruct(PlayerKey, Save->GetQuestProgress(), bRestoreWorldPlace, true);
+}
+
+bool UOutpostQuestSubsystem::ApplySavedQuestProgressStruct(
+	const FString& PlayerKey,
+	const FOutpostQuestProgressSave& Saved,
+	bool bRestoreWorldPlace,
+	bool bResetWorldFirst)
+{
 	const UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this);
 	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
 	if (!Save || !Data || !Data->IsLoaded())
@@ -3198,7 +3443,6 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 		return false;
 	}
 
-	const FOutpostQuestProgressSave& Saved = Save->GetQuestProgress();
 	if (Saved.CompletedQuests.IsEmpty() && Saved.ActiveQuestId.IsNone() && Saved.Flags.IsEmpty())
 	{
 		return false;
@@ -3409,19 +3653,41 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 	// Finding 13: if the player intentionally saved an empty tracking list (Track:Saved), do NOT auto-refill it on load.
 	PruneAndAutoTrack(Progress, !bSawTrackSavedFlag && SavedTracked.IsEmpty());
 
-	ReapplyWorldStateForProgress(Progress, Saved.Flags, Saved.CourtyardState);
+	ReapplyWorldStateForProgress(Progress, Saved.Flags, Saved.CourtyardState, bResetWorldFirst);
 	// Review 28441c8 Finding 1: immediately propagate Player.Weapon.Patience unlock BEFORE any inventory magazine clamp.
 	SyncCharacterQuestBuffs();
 
 	if (bRestoreWorldPlace)
 	{
-		const FOutpostWorldPlaceSave& Place = Save->GetWorldPlace();
-		if (Place.bHasSavedPosition && !Place.PositionCm.ContainsNaN())
+		FOutpostWorldPlaceSave Place;
+		bool bHasPlace = false;
+		if (UsePerPlayerServerStorage())
+		{
+			if (UOutpostSaveSubsystem* MutableSave = UOutpostSaveSubsystem::Find(this))
+			{
+				bHasPlace = MutableSave->LoadServerPlayerWorldPlace(PlayerKey, Place) && Place.bHasSavedPosition;
+			}
+		}
+		else
+		{
+			Place = Save->GetWorldPlace();
+			bHasPlace = Place.bHasSavedPosition;
+		}
+		if (bHasPlace && !Place.PositionCm.ContainsNaN())
 		{
 			if (AOutpostCharacter* Char = FindCharacterForPlayerKey(GetWorld(), PlayerKey))
 			{
 				FVector Dest = Place.PositionCm;
-				const FRotator Rot(0.f, Place.YawDegrees, 0.f);
+				FRotator Rot(0.f, Place.YawDegrees, 0.f);
+				if (!IsSavedLocationCompatibleWithProgress(PlayerKey, Dest, Place.Zone))
+				{
+					FTransform SafeTf;
+					if (ResolveSafeRespawnTransform(PlayerKey, SafeTf))
+					{
+						Dest = SafeTf.GetLocation();
+						Rot = SafeTf.GetRotation().Rotator();
+					}
+				}
 				GetWorld()->FindTeleportSpot(Char, Dest, Rot);
 				Char->TeleportTo(Dest, Rot, false, true);
 			}
@@ -4967,8 +5233,12 @@ void UOutpostQuestSubsystem::BroadcastDialogLine(const FOutpostDialogActiveSubti
 		Rep.TextDe = Subtitle.TextDe;
 		Rep.Priority = Subtitle.Priority;
 		Rep.bRadio = Subtitle.bRadio;
+		Rep.bWaitingForChoice = Subtitle.bWaitingForChoice;
+		Rep.bIsSafeConversation = (Subtitle.SceneMode == EOutpostDialogSceneMode::SafeConversation);
 		Rep.DurationSeconds = Subtitle.DurationSeconds;
-		Rep.ServerEndTimeSeconds = ServerNow + static_cast<double>(Subtitle.DurationSeconds);
+		Rep.ServerEndTimeSeconds = Subtitle.bWaitingForChoice
+			? 0.0
+			: (ServerNow + static_cast<double>(Subtitle.DurationSeconds));
 		Rep.Serial = Subtitle.Serial;
 		State->SetDialogState(Rep);
 	}
@@ -4997,8 +5267,12 @@ void UOutpostQuestSubsystem::BroadcastDialogLineForPlayer(const FString& PlayerK
 		Rep.TextDe = Subtitle.TextDe;
 		Rep.Priority = Subtitle.Priority;
 		Rep.bRadio = Subtitle.bRadio;
+		Rep.bWaitingForChoice = Subtitle.bWaitingForChoice;
+		Rep.bIsSafeConversation = (Subtitle.SceneMode == EOutpostDialogSceneMode::SafeConversation);
 		Rep.DurationSeconds = Subtitle.DurationSeconds;
-		Rep.ServerEndTimeSeconds = ServerNow + static_cast<double>(Subtitle.DurationSeconds);
+		Rep.ServerEndTimeSeconds = Subtitle.bWaitingForChoice
+			? 0.0
+			: (ServerNow + static_cast<double>(Subtitle.DurationSeconds));
 		Rep.Serial = Subtitle.Serial;
 	}
 	Progress->ActiveDialog = Rep;

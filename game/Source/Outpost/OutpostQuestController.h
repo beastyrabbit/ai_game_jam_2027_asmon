@@ -46,11 +46,11 @@ public:
 	/** Local/Client entry point triggered by player input ('Use' via UOutpostInputRouter). */
 	void RequestInteract();
 
-	/** Local/Client entry point to skip the currently active subtitle line for this player only. */
-	void RequestSkipDialog();
+	/** Local/Client entry point to skip the currently active subtitle line for this player only (guarded by LineId/Serial so skip never hits the next line). */
+	void RequestSkipDialog(FName ExpectedLineId = NAME_None, uint32 ExpectedSerial = 0);
 
 	// --- Auftrag I6a conversation RPC entry points (for Menu thread I6a UI) ---
-	void RequestAdvanceDialog();
+	void RequestAdvanceDialog(FName ExpectedLineId = NAME_None, uint32 ExpectedSerial = 0);
 	void RequestSkipConversation();
 	void RequestSelectDialogChoice(int32 ChoiceIndex);
 	void RequestSetDialogAuto(bool bEnabled);
@@ -70,12 +70,12 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerRequestInteract();
 
-	/** Authoritative server RPC: skips ONLY the calling player's active dialog line (never affects other players). */
+	/** Authoritative server RPC: skips ONLY the calling player's active dialog line if ExpectedLineId/ExpectedSerial match (never hits the next line). */
 	UFUNCTION(Server, Reliable)
-	void ServerSkipDialog();
+	void ServerSkipDialog(FName ExpectedLineId, uint32 ExpectedSerial);
 
 	UFUNCTION(Server, Reliable)
-	void ServerAdvanceDialog();
+	void ServerAdvanceDialog(FName ExpectedLineId, uint32 ExpectedSerial);
 
 	UFUNCTION(Server, Reliable)
 	void ServerSkipConversation();

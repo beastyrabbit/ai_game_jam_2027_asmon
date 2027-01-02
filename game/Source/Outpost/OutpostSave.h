@@ -216,8 +216,12 @@ public:
 	static FString DeriveSafePlayerStorageId(const FString& RawPlayerIdentity);
 	FString GetServerPlayerProfileFilePath(const FString& PlayerIdentity) const;
 	FString GetServerPlayerWorldPlaceFilePath(const FString& PlayerIdentity) const;
+	FString GetServerPlayerQuestFilePath(const FString& PlayerIdentity) const;
 	bool SaveServerPlayerInventorySnapshot(const FString& PlayerIdentity, const FString& SnapshotJson, FString* OutError = nullptr);
 	bool LoadServerPlayerInventorySnapshot(const FString& PlayerIdentity, FString& OutSnapshotJson, bool& bOutFileExistedButCorrupt, FString* OutError = nullptr);
+	/** Per-player server quest progress persistence with atomic backup and corruption detection (mirrors inventory persistence). */
+	bool SaveServerPlayerQuestProgress(const FString& PlayerIdentity, const FOutpostQuestProgressSave& QuestProgress, FString* OutError = nullptr);
+	bool LoadServerPlayerQuestProgress(const FString& PlayerIdentity, FOutpostQuestProgressSave& OutQuestProgress, bool& bOutFileExistedButCorrupt, FString* OutError = nullptr);
 	/** B11: Per-player server world place persistence (stores safe point if disconnecting while downed). */
 	bool SaveServerPlayerWorldPlace(const FString& PlayerIdentity, const FVector& PositionCm, float YawDegrees, FName Zone, FString* OutError = nullptr);
 	bool LoadServerPlayerWorldPlace(const FString& PlayerIdentity, FOutpostWorldPlaceSave& OutWorldPlace, FString* OutError = nullptr);

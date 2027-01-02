@@ -103,11 +103,12 @@ struct FOutpostDialogActiveSubtitle
 	UPROPERTY() bool bCallout = false;
 	UPROPERTY() bool bHasAudio = false;
 	UPROPERTY() EOutpostDialogSceneMode SceneMode = EOutpostDialogSceneMode::SubtitleOnly;
+	UPROPERTY() bool bWaitingForChoice = false;
 	UPROPERTY() float DurationSeconds = 0.f;
 	UPROPERTY() float RemainingSeconds = 0.f;
 	UPROPERTY() uint32 Serial = 0;
 
-	bool IsActive() const { return !LineId.IsNone() && RemainingSeconds > 0.f; }
+	bool IsActive() const { return !LineId.IsNone() && (RemainingSeconds > 0.f || bWaitingForChoice); }
 };
 
 /** One chronological entry in the per-player conversation log (includes spoken, skipped lines, and Spare's silent gestures). */
@@ -243,13 +244,13 @@ public:
 	 */
 	int32 TriggerDialogForPlayer(const FString& PlayerKey, const FString& TriggerOrLineId, bool bRadioOverride = false);
 
-	/** Single-line skip on PlayerKey's channel (advances immediately past current line, firing consequences). */
-	void SkipCurrentLineForPlayer(const FString& PlayerKey);
+	/** Single-line skip on PlayerKey's channel (advances only if ExpectedLineId/ExpectedSerial match when provided, never hitting the next line). */
+	void SkipCurrentLineForPlayer(const FString& PlayerKey, FName ExpectedLineId = NAME_None, uint32 ExpectedSerial = 0);
 
 	// --- Auftrag I6a / I6c conversation flow API (for Menu thread I6a & I6c) ---
 
-	/** Advances current line manually (E / Space / Click / Controller A) when speaking or waiting on manual advance. */
-	bool AdvanceLineForPlayer(const FString& PlayerKey);
+	/** Advances current line manually (E / Space / Click / Controller A) when ExpectedLineId/ExpectedSerial match (never hits the next line). */
+	bool AdvanceLineForPlayer(const FString& PlayerKey, FName ExpectedLineId = NAME_None, uint32 ExpectedSerial = 0);
 
 	/**
 	 * I6a Skip (X / Controller X): jumps to the next choice (e.g. H2-14) or the end of the sequence,
@@ -301,8 +302,13 @@ public:
 	/** Returns pending queued dialog lines for PlayerKey (used by I6a conversation UI to assemble multi-line safe-zone scenes). */
 	void GetPendingQueueForPlayer(const FString& PlayerKey, TArray<FOutpostDialogLineDef>& OutQueue) const;
 
-	/** Pauses/resumes automatic countdown on PlayerKey's personal dialog channel while I6a conversation UI drives pacing. */
+	/** Deprecated no-op: the server dialog channel is always the single authoritative clock in both solo and co-op. */
 	void SetPlayerConversationPaused(const FString& PlayerKey, bool bPaused);
+
+	/** Frame counter of the last engine-driven UOutpostDialogSubsystem::Tick call (used by automation tests ticking UI without World::Tick). */
+	uint64 GetLastRealTickFrame() const { return LastRealTickFrame; }
+	/** Advances the dialog clock from UI-only automation tests without stamping LastRealTickFrame. */
+	void TickForAutomation(float DeltaTime);
 
 	/** Fired when a line finishes naturally or is skipped on a specific player channel. */
 	FOnOutpostPlayerDialogLineFinished& OnPlayerLineFinished() { return PlayerLineFinishedEvent; }
@@ -313,7 +319,7 @@ public:
 	/** Fired when a line's timed world switch triggers (e.g. H9-11 -> h9_forbearance, h9_deep_kindness, h9_safe_arrival). */
 	FOnOutpostHorizonBeaconSwitch& OnHorizonBeaconSwitch() { return HorizonBeaconSwitchEvent; }
 
-	/** Applies a server-replicated dialog broadcast on clients (discards expired lines for late joiners). */
+	/** Applies a server-replicated dialog broadcast on clients (discards expired lines for late joiners, keeps active choice lines alive). */
 	void ApplyReplicatedDialog(
 		FName LineId,
 		const FString& Speaker,
@@ -323,7 +329,9 @@ public:
 		bool bRadio,
 		float DurationSeconds,
 		double ServerEndTimeSeconds,
-		uint32 Serial);
+		uint32 Serial,
+		bool bWaitingForChoice = false,
+		bool bIsSafeConversation = false);
 
 	/** Clears an expired personal quest subtitle on clients without touching active shared combat callouts. */
 	void ClearReplicatedPersonalDialog();
@@ -380,6 +388,8 @@ private:
 		bool bWaitingAutoDelay = false;
 		float AutoDelayRemainingSeconds = 0.f;
 		float PostFinishHoldRemainingSeconds = 0.f;
+		FName PostFinishHoldLineId = NAME_None;
+		uint32 PostFinishHoldSerial = 0;
 		FVector ConversationOriginCm = FVector::ZeroVector;
 		bool bHasConversationOrigin = false;
 		TArray<FPendingSwitchCue> PendingSwitches;
@@ -390,7 +400,6 @@ private:
 		TArray<FOutpostDialogLogEntry> LogEntries;
 		FString LastSkipSummaryEn;
 		FString LastSkipSummaryDe;
-		bool bPausedByConversation = false;
 	};
 
 	void StartLine(const FOutpostDialogLineDef& Line, bool bRadioOverride, bool bBroadcastToQuestState);
@@ -401,6 +410,7 @@ private:
 	void AdvanceQueueForPlayer(const FString& PlayerKey, FPlayerDialogChannel& Channel);
 	void AppendLogEntry(FPlayerDialogChannel& Channel, const FOutpostDialogLineDef& Line, bool bWasSkipped);
 	void PlayLineAudioAndComputeDuration(const FOutpostDialogLineDef& Line, float& OutDurationSeconds, bool& bOutHasAudio) const;
+	void TickInternal(float DeltaTime);
 	double NowSeconds() const;
 
 	FOutpostDialogActiveSubtitle ActiveSubtitle;
@@ -410,6 +420,7 @@ private:
 	double LastCalloutTime = -1000.0;
 	uint32 NextSerial = 1;
 	uint32 LastAppliedReplicatedSerial = 0;
+	uint64 LastRealTickFrame = MAX_uint64;
 	TArray<FName> PlayedHistory;
 	TSet<FName> FinishedHistory;
 	FOnOutpostDialogLineFinished LineFinishedEvent;
