@@ -3458,8 +3458,25 @@ bool FOutpostQuestK1PropsA2EggsAndOverflightTest::RunTest(const FString& Paramet
 	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Char);
 	QuestSys->RegisterOrRestorePlayer(Key, 0);
 
-	// 1. a2_welded: does NOT fire in Ruine, starts in Vorposten when player approaches welding spot [6227, -4482, 0],
+	// 1. overflight: fires live (e.g. on h2b_clock_spring & h9_report_foreman & repeatable backdrop), NEVER persisted in AppliedCoreWorldEvents or save!
+	LiveCoreEvents.Reset();
+	TestTrue(TEXT("Jump to h2b_clock"), QuestSys->JumpToQuest(TEXT("h2b_clock"), Key, false));
+	TestTrue(TEXT("Collect clock spring"), QuestSys->NotifyPlayerInteractByKey(Key, FVector(-2100.f, -11300.f, 196.f), NAME_None));
+	TestTrue(TEXT("Install clock spring on upper tower -> triggers transient overflight without blocking quest"),
+		QuestSys->NotifyPlayerInteractByKey(Key, FVector(3627.7f, -1200.f, 5681.f), NAME_None));
+	TestTrue(TEXT("h2b_clock completed even without core.json import"), QuestSys->IsQuestCompletedForPlayer(Key, FName(TEXT("h2b_clock"))));
+	TestTrue(TEXT("K1 overflight fired live via OnCoreWorldEvent"), LiveCoreEvents.Contains(FName(TEXT("overflight"))));
+	TestFalse(TEXT("K1 overflight is NOT stored in AppliedCoreWorldEvents"), QuestSys->HasCoreWorldEvent(FName(TEXT("overflight"))));
+
+	// Verify overflight is repeatable (fires a second time cleanly) and absent from exported save!
+	const int32 OverflightBefore = LiveCoreEvents.FilterByPredicate([](FName N) { return N == FName(TEXT("overflight")); }).Num();
+	TestTrue(TEXT("TriggerTransientCoreWorldEvent('overflight') repeatable"), QuestSys->TriggerTransientCoreWorldEvent(FName(TEXT("overflight"))));
+	const int32 OverflightAfter = LiveCoreEvents.FilterByPredicate([](FName N) { return N == FName(TEXT("overflight")); }).Num();
+	TestEqual(TEXT("K1 overflight fired a second time cleanly"), OverflightAfter, OverflightBefore + 1);
+
+	// 2. a2_welded: does NOT fire in Ruine, starts in Vorposten when player approaches welding spot [6227, -4482, 0],
 	//    finishes even after player walks away, and persists into save & fresh reload.
+	Char->SetActorLocation(FVector(6227.f, -4482.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
 	AOutpostScene::SetCourtyardStateOnServer(World, EOutpostCourtyardState::Ruine);
 	NpcSys->Tick(0.5f);
 	TestFalse(TEXT("K1 a2_welded does NOT fire while courtyard is Ruine"), QuestSys->HasCoreWorldEvent(FName(TEXT("a2_welded"))));
@@ -3475,21 +3492,6 @@ bool FOutpostQuestK1PropsA2EggsAndOverflightTest::RunTest(const FString& Paramet
 	TestTrue(TEXT("K1 a2_welded fired after A2 work scene finished"), QuestSys->HasCoreWorldEvent(FName(TEXT("a2_welded"))));
 	TestTrue(TEXT("K1 a2_welded broadcast via OnCoreWorldEvent"), LiveCoreEvents.Contains(FName(TEXT("a2_welded"))));
 
-	// 2. overflight: fires live (e.g. on h2b_clock_spring & h9_report_foreman & repeatable backdrop), NEVER persisted in AppliedCoreWorldEvents or save!
-	LiveCoreEvents.Reset();
-	TestTrue(TEXT("Jump to h2b_clock"), QuestSys->JumpToQuest(TEXT("h2b_clock"), Key, false));
-	TestTrue(TEXT("Collect clock spring"), QuestSys->NotifyPlayerInteractByKey(Key, FVector(-2100.f, -11300.f, 196.f), NAME_None));
-	TestTrue(TEXT("Install clock spring on upper tower -> triggers transient overflight without blocking quest"),
-		QuestSys->NotifyPlayerInteractByKey(Key, FVector(3627.7f, -1200.f, 5681.f), NAME_None));
-	TestTrue(TEXT("h2b_clock completed even without core.json import"), QuestSys->IsQuestCompletedForPlayer(Key, FName(TEXT("h2b_clock"))));
-	TestTrue(TEXT("K1 overflight fired live via OnCoreWorldEvent"), LiveCoreEvents.Contains(FName(TEXT("overflight"))));
-	TestFalse(TEXT("K1 overflight is NOT stored in AppliedCoreWorldEvents"), QuestSys->HasCoreWorldEvent(FName(TEXT("overflight"))));
-
-	// Verify overflight is repeatable (fires a second time cleanly) and absent from exported save!
-	const int32 OverflightBefore = LiveCoreEvents.FilterByPredicate([](FName N) { return N == FName(TEXT("overflight")); }).Num();
-	TestTrue(TEXT("TriggerTransientCoreWorldEvent('overflight') repeatable"), QuestSys->TriggerTransientCoreWorldEvent(FName(TEXT("overflight"))));
-	const int32 OverflightAfter = LiveCoreEvents.FilterByPredicate([](FName N) { return N == FName(TEXT("overflight")); }).Num();
-	TestEqual(TEXT("K1 overflight fired a second time cleanly"), OverflightAfter, OverflightBefore + 1);
 	FOutpostPlayerQuestSaveData Exported;
 	TestTrue(TEXT("Export save"), QuestSys->ExportPlayerQuestSave(Key, Exported));
 	TestTrue(TEXT("Exported save persists a2_welded"), Exported.AppliedCoreEventNames.Contains(FName(TEXT("a2_welded"))));
