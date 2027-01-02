@@ -122,6 +122,9 @@
       "armorColor": [0.19, 0.22, 0.20],
       "accentColor": [0.55, 0.40, 0.14],
       "dialogLineIds": ["R-06"],
+      "questPositions": [
+        { "questId": "h7_great_wave", "objectiveIds": ["h7_bring_calder_rifle"], "pos": [-1450.0, 5600.0, 0.0], "yaw": 20.0, "activity": "funken" }
+      ],
       "schedule": [
         { "workplace": "Funk", "activity": "funken", "durationSeconds": 60.0 },
         { "workplace": "Funk", "activity": "rasten", "durationSeconds": 15.0 }

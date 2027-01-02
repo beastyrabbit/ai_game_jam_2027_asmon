@@ -473,7 +473,7 @@
           "type": "defeat_enemies",
           "labelEn": "Clear the landing zone",
           "labelDe": "Landezone sichern",
-          "hideInHud": true,
+          "hideInHud": false,
           "deferStartUntilDialogLineId": "H1-14",
           "location": [
             -3800.0,

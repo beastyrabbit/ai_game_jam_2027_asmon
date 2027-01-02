@@ -1628,7 +1628,7 @@
       "sequenceOrder": 13,
       "priority": 90,
       "cooldownSeconds": 0.0,
-      "radio": true,
+      "radio": false,
       "callout": false,
       "sound": "Dialog/H7-27",
       "sceneMode": "conversation",

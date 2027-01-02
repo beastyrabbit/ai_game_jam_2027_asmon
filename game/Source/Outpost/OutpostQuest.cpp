@@ -3760,6 +3760,48 @@ void UOutpostQuestSubsystem::TickDeferredObjectiveStarts()
 					{
 						ExecutedWorldEffectKeys.Add(WorldKey);
 						ExecuteEffects(ObjDef.OnStart, Prog.PlayerKey, Def->Id, ObjDef.Id);
+						// HW1 Nachtrag P11: If the player already ran far ahead during the deferred dialog (e.g. H1-09..14),
+						// relocate the freshly spawned single-target enemy onto their path ahead so they never miss it.
+						if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && ObjDef.RequiredCount == 1 && !ObjDef.EnemyTag.IsEmpty())
+						{
+							if (UWorld* World = GetWorld())
+							{
+								const AOutpostCharacter* TriggerChar = nullptr;
+								for (TActorIterator<AOutpostCharacter> PIt(World); PIt; ++PIt)
+								{
+									if (*PIt && ResolvePlayerKeyForCharacter(*PIt).Equals(Prog.PlayerKey, ESearchCase::IgnoreCase))
+									{
+										TriggerChar = *PIt;
+										break;
+									}
+								}
+								if (TriggerChar)
+								{
+									const FName TargetTag(*ObjDef.EnemyTag);
+									const FVector PlayerLoc = TriggerChar->GetActorLocation();
+									for (TActorIterator<AOutpostEnemy> EIt(World); EIt; ++EIt)
+									{
+										AOutpostEnemy* Spawned = *EIt;
+										if (!Spawned || !Spawned->IsAlive() || Spawned->GetQuestEnemyTag() != TargetTag)
+										{
+											continue;
+										}
+										if (FVector::Dist2D(PlayerLoc, Spawned->GetActorLocation()) > 2200.f)
+										{
+											FVector AheadDir = TriggerChar->GetActorForwardVector().GetSafeNormal2D();
+											if (AheadDir.IsNearlyZero())
+											{
+												AheadDir = (FVector(-3800.f, -6480.f, 0.f) - PlayerLoc).GetSafeNormal2D();
+											}
+											const FVector PathSpot = FindFreeSpawnPoint(PlayerLoc + AheadDir * 900.f, 180.f, 0);
+											Spawned->SetActorLocation(PathSpot, false, nullptr, ETeleportType::TeleportPhysics);
+											Spawned->SetHomeLocation(PathSpot);
+											bStateDirty = true;
+										}
+									}
+								}
+							}
+						}
 					}
 				}
 				// HW1 Nachtrag P4: Credit early kills recorded while this player's start was deferred
@@ -5587,6 +5629,13 @@ void UOutpostQuestSubsystem::HandlePlayerDialogLineFinished(const FString& Playe
 	if (!IsServerWorld() || PlayerKey.IsEmpty() || LineId.IsNone())
 	{
 		return;
+	}
+	// HW1 Nachtrag P10: Play radio static audio cue for H7-27 ("Es rauscht") while keeping H7-27 inside SafeConversation.
+	if (LineId == FName(TEXT("H7-26")))
+	{
+		const FVector SoundLoc(-1450.f, 5600.f, 120.f);
+		UOutpostAudio::PlayCue(this, FName(TEXT("world_speaker_hum")), &SoundLoc, 0.70f);
+		RecordWorldEvent(FName(TEXT("sound:h7_27_radio_static")), 1);
 	}
 	if (FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey))
 	{
@@ -7548,6 +7597,18 @@ void UOutpostQuestSubsystem::BuildStepFromObjective(
 		FOutpostQuestTargetInfo T;
 		T.Kind = ObjDef.TargetKind;
 		T.LocationCm = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
+		if (!OutStep.bCompleted && ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && ObjDef.RequiredCount == 1 && !ObjDef.EnemyTag.IsEmpty())
+		{
+			const FName LiveTag(*ObjDef.EnemyTag);
+			for (TActorIterator<AOutpostEnemy> EIt(GetWorld()); EIt; ++EIt)
+			{
+				if (*EIt && EIt->IsAlive() && EIt->GetQuestEnemyTag() == LiveTag)
+				{
+					T.LocationCm = EIt->GetActorLocation();
+					break;
+				}
+			}
+		}
 		T.SearchRadiusCm = (ObjDef.TargetKind == EOutpostQuestTargetKind::SearchCircle) ? ObjDef.SearchRadiusCm : 0.f;
 		T.MapLayer = ObjDef.MapLayer;
 		T.LabelEn = ObjDef.LabelEn;
@@ -7969,6 +8030,18 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 				Out.ProgressRequired = ObjDef.RequiredCount;
 			}
 			Out.TargetLocation = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
+			if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && ObjDef.RequiredCount == 1 && !ObjDef.EnemyTag.IsEmpty())
+			{
+				const FName LiveTag(*ObjDef.EnemyTag);
+				for (TActorIterator<AOutpostEnemy> EIt(GetWorld()); EIt; ++EIt)
+				{
+					if (*EIt && EIt->IsAlive() && EIt->GetQuestEnemyTag() == LiveTag)
+					{
+						Out.TargetLocation = EIt->GetActorLocation();
+						break;
+					}
+				}
+			}
 			Out.bHasTargetLocation = true;
 			Out.PrimaryTargetKind = ObjDef.TargetKind;
 			Out.PrimarySearchRadiusCm = ObjDef.SearchRadiusCm;

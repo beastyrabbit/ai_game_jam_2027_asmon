@@ -4630,7 +4630,7 @@ bool FOutpostQuestHW1P7H1StartTest::RunTest(const FString& Parameters)
 		return nullptr;
 	};
 	TestNull(TEXT("Garrity is NOT at Nordtor during h1_take_rifle"), FindGarrity());
-	const AOutpostGate* LowerGate = AOutpostGate::FindGate(World, FName(TEXT("sperre_untere_ebene")));
+	AOutpostGate* LowerGate = AOutpostGate::FindGate(World, FName(TEXT("sperre_untere_ebene")));
 	if (TestNotNull(TEXT("sperre_untere_ebene gate exists"), LowerGate))
 	{
 		TestFalse(TEXT("Lower level gate stays CLOSED during H1"), LowerGate->IsOpen());
@@ -4725,6 +4725,60 @@ bool FOutpostQuestHW1P7H1StartTest::RunTest(const FString& Parameters)
 			SumB.PrimaryObjectiveId, FName(TEXT("h1_first_monster")));
 	}
 
+	// 6. HW1 Nachtrag P11: Player runs far ahead down the road BEFORE H1-14 finishes ->
+	//    first monster spawns ahead on their path (NOT back at the landing deck) with a visible HUD target!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	if (HeroB) { HeroB->Destroy(); HeroB = nullptr; }
+	QuestSys->RegisterOrRestorePlayer(Key, 0);
+	TestTrue(TEXT("Complete h1_take_rifle for P11 run-ahead test"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	const FVector FarAheadPos(-3800.f, -14000.f, 92.f);
+	Hero->SetActorLocationAndRotation(FarAheadPos, FRotator(0.f, 90.f, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+	CollectQueuedAndActiveLineIds(); // finishes H1-14 while player is far down the road!
+	QuestSys->Tick(0.05f);
+	AOutpostEnemy* FirstMonsterAhead = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.H1.FirstMonster")))
+		{
+			FirstMonsterAhead = *It;
+			break;
+		}
+	}
+	if (TestNotNull(TEXT("HW1 N11: First monster spawned after H1-14 while player ran ahead"), FirstMonsterAhead))
+	{
+		TestTrue(TEXT("HW1 N11: First monster spawned ahead on player's path (within 15 m, NOT back at deck)"),
+			FVector::Dist2D(FarAheadPos, FirstMonsterAhead->GetActorLocation()) <= 1500.f);
+		FOutpostReplicatedQuestSummary SumP11;
+		TestTrue(TEXT("Summary readable for h1_first_monster"), QuestSys->GetPlayerSummary(Key, SumP11));
+		TestFalse(TEXT("HW1 N11: h1_first_monster is visible in HUD (hideInHud == false)"), SumP11.bHideInHud);
+		TestTrue(TEXT("HW1 N11: HUD target points directly at the live first monster"),
+			SumP11.bHasTargetLocation && FVector::Dist2D(SumP11.TargetLocation, FirstMonsterAhead->GetActorLocation()) <= 50.f);
+	}
+
+	// 7. HW1 Nachtrag P12: Old save positioned behind closed sperre_untere_ebene (e.g. raum2_licht)
+	//    MUST relocate cleanly in front of the closed barrier at Nordtor (Y < -6250)!
+	if (UOutpostSaveSubsystem* SaveSys = UOutpostSaveSubsystem::Find(World))
+	{
+		const FString OldSaveDir = FPaths::ProjectSavedDir() / TEXT("SaveGames/OutpostHW1N12_") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
+		SaveSys->SetStorageDirectoryOverrideForTests(OldSaveDir);
+		SaveSys->SetActiveProfile(EOutpostProfileMode::Offline);
+		SaveSys->SetWorldPlaceInMemory(FVector(-1800.f, -3800.f, 92.f), 0.f, FName(TEXT("raum2_licht")));
+		if (LowerGate)
+		{
+			LowerGate->SetOpen(false);
+		}
+		if (AOutpostGameMode* GM = World->SpawnActor<AOutpostGameMode>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams))
+		{
+			FTransform SafeXform;
+			GM->FindSafeSpawnTransform(Hero, 0, SafeXform);
+			TestTrue(TEXT("HW1 N12: Old save behind closed sperre_untere_ebene spawns in front at Nordtor (Y < -6250)"),
+				SafeXform.GetLocation().Y < -6250.f && FVector::Dist2D(SafeXform.GetLocation(), FVector(-3800.f, -6650.f, 95.f)) < 400.f);
+			GM->Destroy();
+		}
+		IFileManager::Get().DeleteDirectory(*OldSaveDir, false, true);
+	}
+
 	WorldWrapper.DestroyTestWorld(false);
 	return !HasAnyErrors();
 }
@@ -4767,6 +4821,8 @@ bool FOutpostQuestHW1P8H7OrderAndAftermathTest::RunTest(const FString& Parameter
 	{
 		TestEqual(FString::Printf(TEXT("%s uses SafeConversation mode"), *L->Id.ToString()),
 			L->SceneMode, EOutpostDialogSceneMode::SafeConversation);
+		TestFalse(FString::Printf(TEXT("%s has radio=false so it stays inside the same SafeConversation"), *L->Id.ToString()),
+			L->bRadio);
 	}
 	const FOutpostQuestDef* H7 = QuestData->FindQuest(FName(TEXT("h7_great_wave")));
 	if (TestNotNull(TEXT("H7 quest exists"), H7))
@@ -4890,10 +4946,38 @@ bool FOutpostQuestHW1P8H7OrderAndAftermathTest::RunTest(const FString& Parameter
 	}
 
 	// 3. Complete h7_hold_south_wall and h7_bring_calder_rifle -> Dialog.H7.Aftermath opens in SafeConversation mode!
+	//    HW1 Nachtrag P10: Ovid, Garrity, AND Tully stay at the South Wall until H7-27 finishes,
+	//    and radio static plays as an audio cue when H7-27 begins (without breaking SafeConversation!).
+	UOutpostNpcSubsystem* NpcSys = UOutpostNpcSubsystem::Find(World);
 	TestTrue(TEXT("Complete h7_hold_south_wall"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
 	CollectLineIds();
 	TestTrue(TEXT("Complete h7_bring_calder_rifle -> triggers Dialog.H7.Aftermath"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
 	TestTrue(TEXT("H7-15..H7-27 runs in calm SafeConversation mode"), DialogSys->IsPlayerInSafeConversation(Key));
+	if (NpcSys)
+	{
+		AOutpostScene::SetCourtyardStateOnServer(World, EOutpostCourtyardState::Fertig);
+		NpcSys->Tick(0.5f);
+		auto IsNpcAtSouthWall = [World](FName WantedId) -> bool
+		{
+			for (TActorIterator<AOutpostNpc> It(World); It; ++It)
+			{
+				if (It->GetNpcId() == WantedId && It->GetActorLocation().Y > 5000.f)
+				{
+					return true;
+				}
+			}
+			return false;
+		};
+		TestTrue(TEXT("HW1 N10: Ovid stays at South Wall during H7-15..H7-27"), IsNpcAtSouthWall(FName(TEXT("ovid"))));
+		TestTrue(TEXT("HW1 N10: Garrity stays at South Wall during H7-15..H7-27"), IsNpcAtSouthWall(FName(TEXT("garrity"))));
+		TestTrue(TEXT("HW1 N10: Tully stands with them at South Wall during H7-15..H7-27"), IsNpcAtSouthWall(FName(TEXT("tully"))));
+	}
+	// Advance through H7-15..H7-27 -> radio static audio event fires for H7-27!
+	const TArray<FName> AftermathPlayed = CollectLineIds();
+	TestTrue(TEXT("HW1 N10: H7-27 played in the same Aftermath conversation"), AftermathPlayed.Contains(FName(TEXT("H7-27"))));
+	const bool bStaticPlayed = QuestSys->GetTriggeredWorldEvents().ContainsByPredicate(
+		[](const FOutpostTriggeredWorldEvent& Ev) { return Ev.EventName == FName(TEXT("sound:h7_27_radio_static")); });
+	TestTrue(TEXT("HW1 N10: Radio static audio cue played for H7-27"), bStaticPlayed);
 
 	// 4. HW1 Nachtrag P5 fallback: If NOBODY fires Patience during Stage 2, H7-10..H7-13 MUST still fire before H7-14 (WITHOUT H7-09)!
 	QuestSys->ResetAllProgress();

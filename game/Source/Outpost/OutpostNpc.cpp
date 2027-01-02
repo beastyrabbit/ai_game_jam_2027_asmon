@@ -2236,6 +2236,28 @@ void UOutpostNpcSubsystem::SyncQuestPositionedNpcs(const UOutpostNpcData& Data, 
 	{
 		return;
 	}
+	// HW1 Nachtrag P10: Keep Ovid, Garrity, and Tully at the South Wall while Dialog.H7.Aftermath (H7-15..H7-27)
+	// is still running after h7_bring_calder_rifle completes, until H7-27 finishes.
+	bool bH7AftermathActive = false;
+	if (const UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+	{
+		if (UWorld* World = GetWorld())
+		{
+			for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
+			{
+				const FString PKey = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(*It);
+				if (!PKey.IsEmpty()
+					&& QuestSys->IsQuestCompletedForPlayer(PKey, FName(TEXT("h7_great_wave")))
+					&& Dialog->IsPlayerInSafeConversation(PKey)
+					&& !Dialog->HasLineFinishedForPlayer(PKey, FName(TEXT("H7-27"))))
+				{
+					bH7AftermathActive = true;
+					break;
+				}
+			}
+		}
+	}
+
 	for (const FOutpostNpcDef& Def : Data.File().Npcs)
 	{
 		if (Def.QuestPositions.IsEmpty())
@@ -2254,7 +2276,8 @@ void UOutpostNpcSubsystem::SyncQuestPositionedNpcs(const UOutpostNpcData& Data, 
 			{
 				for (FName ReqObjId : QP.ObjectiveIds)
 				{
-					if (QuestSys->IsObjectiveActionableForAnyPlayer(QP.QuestId, ReqObjId))
+					if (QuestSys->IsObjectiveActionableForAnyPlayer(QP.QuestId, ReqObjId)
+						|| (bH7AftermathActive && QP.QuestId == FName(TEXT("h7_great_wave")) && ReqObjId == FName(TEXT("h7_bring_calder_rifle"))))
 					{
 						bMatches = true;
 						break;
