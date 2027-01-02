@@ -1432,8 +1432,8 @@ bool FOutpostQuestSaveAndFreshReloadEveryStepTest::RunTest(const FString& Parame
 			}
 			else
 			{
-				// Allow real encounter respawn tick if needed, never fabricate fake enemies!
-				for (int32 k = 0; k < 20; ++k)
+				// Allow real encounter respawn and boss ceiling-drop transitions (~5s) to finish before killing!
+				for (int32 k = 0; k < 60; ++k)
 				{
 					WorldWrapper.TickTestWorld(0.25f);
 					for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
