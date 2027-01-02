@@ -45,7 +45,7 @@ bool FOutpostAudioCatalogAndBudgetTest::RunTest(const FString& Parameters)
 	{
 		AddError(Err);
 	}
-	TestEqual(TEXT("sounds.json loads all 64 cue entries"), Config.Cues.Num(), 64);
+	TestEqual(TEXT("sounds.json loads all 65 cue entries"), Config.Cues.Num(), 65);
 	TestTrue(TEXT("MaxTotalVoices bounded cleanly"), Config.MaxTotalVoices >= 12 && Config.MaxTotalVoices <= 64);
 
 	// Verify every referenced WAV file (primary + spatial comparison variants) exists and is a valid RIFF/WAVE PCM file.
@@ -65,6 +65,7 @@ bool FOutpostAudioCatalogAndBudgetTest::RunTest(const FString& Parameters)
 
 	bool bFoundRifleSpatial = false;
 	bool bFoundSpitterWindup = false;
+	bool bFoundChoirboyTelegraph = false;
 	bool bFoundShooterWindup = false;
 	bool bFoundShepherdRevive = false;
 	bool bFoundCapsuleBreak = false;
@@ -90,6 +91,10 @@ bool FOutpostAudioCatalogAndBudgetTest::RunTest(const FString& Parameters)
 		{
 			bFoundSpitterWindup = Cue.Files.Num() >= 3 && Cue.CueKind == TEXT("danger") && !Cue.CueLabelEn.IsEmpty() && !Cue.CueLabelDe.IsEmpty();
 		}
+		else if (Cue.Id == TEXT("enemy_choirboy_telegraph"))
+		{
+			bFoundChoirboyTelegraph = Cue.Files.Num() >= 3 && Cue.CueKind == TEXT("danger") && !Cue.CueLabelEn.IsEmpty() && !Cue.CueLabelDe.IsEmpty();
+		}
 		else if (Cue.Id == TEXT("enemy_shooter_windup"))
 		{
 			bFoundShooterWindup = Cue.Files.Num() >= 3 && Cue.CueKind == TEXT("danger") && !Cue.CueLabelEn.IsEmpty() && !Cue.CueLabelDe.IsEmpty();
@@ -104,8 +109,9 @@ bool FOutpostAudioCatalogAndBudgetTest::RunTest(const FString& Parameters)
 		}
 	}
 	TestTrue(TEXT("Rifle has optional spatial room-tail comparison variants"), bFoundRifleSpatial);
-	TestEqual(TEXT("62 cues load cleanly with optional SpatialCompareFiles omitted"), CuesWithoutSpatialCompare, 62);
+	TestEqual(TEXT("63 cues load cleanly with optional SpatialCompareFiles omitted"), CuesWithoutSpatialCompare, 63);
 	TestTrue(TEXT("Spitter windup has 3 variants + danger visual cue"), bFoundSpitterWindup);
+	TestTrue(TEXT("Choirboy high-pitch telegraph has 3 variants + danger visual cue"), bFoundChoirboyTelegraph);
 	TestTrue(TEXT("Shooter windup has 3 variants + danger visual cue"), bFoundShooterWindup);
 	TestTrue(TEXT("Shepherd revive hum has 3 variants + danger visual cue"), bFoundShepherdRevive);
 	TestTrue(TEXT("Shepherd capsule shatter has 3 variants + world visual cue"), bFoundCapsuleBreak);

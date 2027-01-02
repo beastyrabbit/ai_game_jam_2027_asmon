@@ -3321,7 +3321,7 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 			{
 				HighPitchTelegraphCount++;
 				const FVector Loc = GetActorLocation();
-				UOutpostAudio::PlayCue(this, FName(TEXT("ui_quest_update")), &Loc, 0.9f, false);
+				UOutpostAudio::PlayCue(this, FName(TEXT("enemy_choirboy_telegraph")), &Loc, 1.0f, false);
 			}
 			if (AOutpostPlayerState* TargetPS = AOutpostPlayerState::FromPawn(Target))
 			{
@@ -3913,7 +3913,7 @@ uint32 AOutpostEnemy::TriggerDataAttack(const FOutpostAttackDef& AttackDef, AOut
 		{
 			HighPitchTelegraphCount++;
 			const FVector TelegraphLoc = GetActorLocation();
-			UOutpostAudio::PlayCue(this, FName(TEXT("ui_quest_update")), &TelegraphLoc, 0.9f, false);
+			UOutpostAudio::PlayCue(this, FName(TEXT("enemy_choirboy_telegraph")), &TelegraphLoc, 1.0f, false);
 		}
 		LastTriggeredAttackId = AttackId;
 		if (AOutpostPlayerState* TargetPS = AOutpostPlayerState::FromPawn(Target))
