@@ -1571,6 +1571,15 @@ void UOutpostDialogSubsystem::SkipCurrentLine()
 
 void UOutpostDialogSubsystem::ResetDialogState()
 {
+	if (UOutpostQuestSubsystem* Quest = UOutpostQuestSubsystem::Find(this))
+	{
+		const FOutpostDialogActiveSubtitle EmptySub;
+		for (const TPair<FString, FPlayerDialogChannel>& Pair : PlayerChannels)
+		{
+			Quest->BroadcastPersonalDialogLine(Pair.Key, EmptySub);
+		}
+		Quest->BroadcastDialogLine(EmptySub);
+	}
 	ActiveSubtitle = FOutpostDialogActiveSubtitle();
 	PendingQueue.Reset();
 	LastPlayedTimeByLine.Reset();
