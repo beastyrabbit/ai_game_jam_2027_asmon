@@ -8571,7 +8571,6 @@ void UOutpostQuestSubsystem::TickWave(float DeltaSeconds)
 					continue;
 				}
 				const int32 CurMag = Char->GetMagazine();
-				const int32 MaxMag = Char->GetEffectiveMagazineCapacity(Char->GetWeaponIndex());
 				if (int32* PrevMag = ActiveWave.LastObservedStageWeaponMagByPlayer.Find(CharKey))
 				{
 					if (CurMag < *PrevMag)
@@ -8583,12 +8582,8 @@ void UOutpostQuestSubsystem::TickWave(float DeltaSeconds)
 				}
 				else
 				{
+					// Stand8 P8: Record baseline magazine count; an already-spent magazine does not count as the first salvo.
 					ActiveWave.LastObservedStageWeaponMagByPlayer.Add(CharKey, CurMag);
-					if (MaxMag > 0 && CurMag < MaxMag)
-					{
-						FireWaveStageFirstSalvoDialogs(ActiveWave.WaveId, ActiveWave.StageIndex, /*bIncludeFirstSalvoLine=*/true);
-						break;
-					}
 				}
 			}
 		}
