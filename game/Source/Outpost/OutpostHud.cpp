@@ -1243,6 +1243,32 @@ namespace OutpostHudLayout
 
 		return bFound;
 	}
+
+	EInteractPromptKind ResolveInteractPromptKind(
+		bool bIsClimbing,
+		bool bCanMountNearbyLadder,
+		bool bHasQuestPrompt,
+		bool bHasSupplyCratePrompt)
+	{
+		// Review 28441c8 Finding 2: mirror OutpostQuestController.cpp:94-100 strictly — ladder wins over quest & crate!
+		if (bIsClimbing)
+		{
+			return EInteractPromptKind::LadderLetGo;
+		}
+		if (bCanMountNearbyLadder)
+		{
+			return EInteractPromptKind::LadderMount;
+		}
+		if (bHasQuestPrompt)
+		{
+			return EInteractPromptKind::QuestAction;
+		}
+		if (bHasSupplyCratePrompt)
+		{
+			return EInteractPromptKind::SupplyCrate;
+		}
+		return EInteractPromptKind::None;
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -5430,42 +5456,54 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 		};
 
 		const UOutpostQuestData* QuestData = UOutpostQuestData::Find(this);
-		FString ActionLabel;
-		if (OutpostHudLayout::FindInteractPromptInRange(
+		FString QuestActionLabel;
+		const bool bHasQuestAction = OutpostHudLayout::FindInteractPromptInRange(
 			this,
 			QuestData,
 			PlayerPos,
 			AuthorityEntries.IsEmpty() ? nullptr : &AuthorityEntries,
 			bHasLocalSummary ? &LocalSummary : nullptr,
 			bGerman,
-			ActionLabel) && !ActionLabel.IsEmpty())
-		{
-			Snapshot.bHasInteractPrompt = true;
-			Snapshot.InteractKeyLabel = FormatActionKeyLabel(TEXT("Use"), TEXT("E"), TEXT("X"), true);
-			Snapshot.InteractActionText = ActionLabel;
-		}
-		else if (Player && Player->IsClimbing())
-		{
-			Snapshot.bHasInteractPrompt = true;
-			Snapshot.InteractKeyLabel = FormatActionKeyLabel(TEXT("Jump"), TEXT("Space"), TEXT("A"), false);
-			Snapshot.InteractActionText = bGerman ? TEXT("Loslassen") : TEXT("Let go");
-		}
-		else if (Player && Player->CanMountNearbyLadder())
-		{
-			Snapshot.bHasInteractPrompt = true;
-			Snapshot.InteractKeyLabel = FormatActionKeyLabel(TEXT("Use"), TEXT("E"), TEXT("X"), true);
-			Snapshot.InteractActionText = bGerman ? TEXT("Leiter steigen") : TEXT("Climb ladder");
-		}
-		else if (OutpostHudLayout::FindSupplyCratePromptInRange(
+			QuestActionLabel) && !QuestActionLabel.IsEmpty();
+
+		FString SupplyCrateLabel;
+		const bool bHasSupplyCrate = !bHasQuestAction && OutpostHudLayout::FindSupplyCratePromptInRange(
 			QuestData,
 			UOutpostQuestSubsystem::Find(GetWorld()),
 			PlayerPos,
 			bGerman,
-			ActionLabel) && !ActionLabel.IsEmpty())
+			SupplyCrateLabel) && !SupplyCrateLabel.IsEmpty();
+
+		const OutpostHudLayout::EInteractPromptKind PromptKind = OutpostHudLayout::ResolveInteractPromptKind(
+			Player && Player->IsClimbing(),
+			Player && Player->CanMountNearbyLadder(),
+			bHasQuestAction,
+			bHasSupplyCrate);
+
+		switch (PromptKind)
 		{
+		case OutpostHudLayout::EInteractPromptKind::LadderLetGo:
+			Snapshot.bHasInteractPrompt = true;
+			Snapshot.InteractKeyLabel = FormatActionKeyLabel(TEXT("Jump"), TEXT("Space"), TEXT("A"), false);
+			Snapshot.InteractActionText = bGerman ? TEXT("Loslassen") : TEXT("Let go");
+			break;
+		case OutpostHudLayout::EInteractPromptKind::LadderMount:
 			Snapshot.bHasInteractPrompt = true;
 			Snapshot.InteractKeyLabel = FormatActionKeyLabel(TEXT("Use"), TEXT("E"), TEXT("X"), true);
-			Snapshot.InteractActionText = ActionLabel;
+			Snapshot.InteractActionText = bGerman ? TEXT("Leiter steigen") : TEXT("Climb ladder");
+			break;
+		case OutpostHudLayout::EInteractPromptKind::QuestAction:
+			Snapshot.bHasInteractPrompt = true;
+			Snapshot.InteractKeyLabel = FormatActionKeyLabel(TEXT("Use"), TEXT("E"), TEXT("X"), true);
+			Snapshot.InteractActionText = QuestActionLabel;
+			break;
+		case OutpostHudLayout::EInteractPromptKind::SupplyCrate:
+			Snapshot.bHasInteractPrompt = true;
+			Snapshot.InteractKeyLabel = FormatActionKeyLabel(TEXT("Use"), TEXT("E"), TEXT("X"), true);
+			Snapshot.InteractActionText = SupplyCrateLabel;
+			break;
+		default:
+			break;
 		}
 	}
 

@@ -3352,6 +3352,8 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 	PruneAndAutoTrack(Progress, !bSawTrackSavedFlag && SavedTracked.IsEmpty());
 
 	ReapplyWorldStateForProgress(Progress, Saved.Flags, Saved.CourtyardState);
+	// Review 28441c8 Finding 1: immediately propagate Player.Weapon.Patience unlock BEFORE any inventory magazine clamp.
+	SyncCharacterQuestBuffs();
 
 	if (bRestoreWorldPlace)
 	{
@@ -6515,9 +6517,28 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 		bPausedForSoloMainMenu = false;
 		const TArray<TPair<FString, int32>> Queued = MoveTemp(PendingMenuStartPlayers);
 		PendingMenuStartPlayers.Reset();
+		// Review 28441c8 Finding 1: restore quest progress & unlock Patience FIRST, then load deferred solo inventory!
 		for (const TPair<FString, int32>& Entry : Queued)
 		{
 			RegisterOrRestorePlayer(Entry.Key, Entry.Value);
+		}
+		SyncCharacterQuestBuffs();
+		if (UWorld* World = GetWorld(); World && World->GetNetMode() == NM_Standalone)
+		{
+			for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+			{
+				if (APlayerController* PC = It->Get())
+				{
+					if (AOutpostPlayerState* PS = AOutpostPlayerState::FromController(PC))
+					{
+						if (UOutpostInventoryComponent* Inv = PS->GetInventory(); Inv && Inv->GetEquippedItems().IsEmpty())
+						{
+							Inv->InitializeLoadout(TEXT("local"), true);
+						}
+					}
+				}
+			}
+			SyncCharacterQuestBuffs();
 		}
 		bStateDirty = true;
 		SyncReplicatedState();

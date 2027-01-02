@@ -275,6 +275,23 @@ bool FOutpostHudRulesTest::RunTest(const FString&)
 	TestTrue(TEXT("Next unseen hint (Aim) shows after cooldown"), Hints.TryShowHint(EOutpostOnboardingHint::Aim, true));
 	Hints.Tick(0.1f, false); // toggle off mid-display
 	TestEqual(TEXT("Toggling hints OFF immediately clears active hint"), Hints.ActiveHint, EOutpostOnboardingHint::None);
+
+	// Review 28441c8 Finding 2: HUD prompt priority strictly matches OutpostQuestController.cpp:94-100 (ladder wins over quest & crate)
+	TestEqual(TEXT("Climbing ladder beats quest and crate prompts"),
+		OutpostHudLayout::ResolveInteractPromptKind(true, true, true, true),
+		OutpostHudLayout::EInteractPromptKind::LadderLetGo);
+	TestEqual(TEXT("Mountable nearby ladder beats quest and crate prompts on shared E key"),
+		OutpostHudLayout::ResolveInteractPromptKind(false, true, true, true),
+		OutpostHudLayout::EInteractPromptKind::LadderMount);
+	TestEqual(TEXT("Quest prompt shows when no ladder is in reach"),
+		OutpostHudLayout::ResolveInteractPromptKind(false, false, true, true),
+		OutpostHudLayout::EInteractPromptKind::QuestAction);
+	TestEqual(TEXT("Supply crate shows when neither ladder nor quest is in reach"),
+		OutpostHudLayout::ResolveInteractPromptKind(false, false, false, true),
+		OutpostHudLayout::EInteractPromptKind::SupplyCrate);
+	TestEqual(TEXT("No prompt when nothing is in reach"),
+		OutpostHudLayout::ResolveInteractPromptKind(false, false, false, false),
+		OutpostHudLayout::EInteractPromptKind::None);
 	return true;
 }
 

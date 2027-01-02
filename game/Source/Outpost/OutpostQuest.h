@@ -916,6 +916,9 @@ public:
 	bool ResolveSafeRespawnTransform(const FString& PlayerKey, FTransform& OutTransform) const;
 	bool ResolveSafeRespawnTransformForCharacter(const AOutpostCharacter* Character, FTransform& OutTransform) const;
 
+	/** Applies quest-driven weapon unlocks (e.g. Player.Weapon.Patience) & buffs to spawned characters immediately. */
+	void SyncPlayerWeaponUnlocks() { SyncCharacterQuestBuffs(); }
+
 	/** Returns per-player ending & completion summary (bEndingReached, title, playtime, completed quests) for Menu I5. */
 	bool GetPlayerEndingInfo(const FString& PlayerKey, FOutpostPlayerEndingInfo& OutInfo) const;
 
