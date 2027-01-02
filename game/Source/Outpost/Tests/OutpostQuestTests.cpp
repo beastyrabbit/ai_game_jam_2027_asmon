@@ -4550,7 +4550,11 @@ bool FOutpostQuestHW1P4BossWipeOrderTest::RunTest(const FString& Parameters)
 	}
 	TestEqual(TEXT("Stray BroodEgg cleared on arena reset"), RemainingEggs, 0);
 
-	// Re-damaging Brood Mother below 70% HP MUST fire H8-10 again (health trigger lock was reset!).
+	// Re-damaging Brood Mother below 70% HP MUST fire H8-10 again (health trigger lock was reset; advance past 10s line cooldown).
+	for (int32 i = 0; i < 45; ++i)
+	{
+		DialogSys->Tick(0.25f);
+	}
 	Brood->RecordDamageContributor(Hero);
 	Brood->ApplyHit(0, Brood->GetMaxHealth() * 0.35f, FVector::ForwardVector, 0.f, Hero);
 	QuestSys->Tick(0.05f);
@@ -5218,7 +5222,14 @@ bool FOutpostDialogHW1P10CalloutsTest::RunTest(const FString& Parameters)
 		if (DialogSys->GetCurrentSubtitleForPlayer(Key, Sub) && Sub.IsActive())
 		{
 			const FName Id = Sub.LineId;
-			DialogSys->SkipCurrentLineForPlayer(Key);
+			if (Sub.bCallout)
+			{
+				DialogSys->SkipCurrentLine();
+			}
+			else
+			{
+				DialogSys->SkipCurrentLineForPlayer(Key);
+			}
 			return Id;
 		}
 		return NAME_None;

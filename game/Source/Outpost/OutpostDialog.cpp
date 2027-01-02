@@ -538,7 +538,8 @@ UOutpostDialogSubsystem* UOutpostDialogSubsystem::Find(const UObject* WorldConte
 double UOutpostDialogSubsystem::NowSeconds() const
 {
 	const UWorld* World = GetWorld();
-	return World ? World->GetTimeSeconds() : 0.0;
+	const double WorldTime = World ? World->GetTimeSeconds() : 0.0;
+	return FMath::Max(WorldTime, AccumulatedTickSeconds);
 }
 
 FString UOutpostDialogSubsystem::GetActiveLanguageCode()
@@ -1678,6 +1679,8 @@ void UOutpostDialogSubsystem::ResetDialogState()
 	LastPlayedTimeByLine.Reset();
 	PlayerChannels.Reset();
 	LastCalloutTime = -1000.0;
+	const UWorld* World = GetWorld();
+	AccumulatedTickSeconds = World ? World->GetTimeSeconds() : 0.0;
 	LastAppliedReplicatedSerial = 0;
 	PlayedHistory.Reset();
 	FinishedHistory.Reset();
@@ -1765,6 +1768,9 @@ void UOutpostDialogSubsystem::TickInternal(float DeltaTime)
 		}
 	}
 	const float Dt = FMath::Max(0.f, DeltaTime);
+	const UWorld* WorldForClock = GetWorld();
+	const double BaseNow = FMath::Max(WorldForClock ? WorldForClock->GetTimeSeconds() : 0.0, AccumulatedTickSeconds);
+	AccumulatedTickSeconds = BaseNow + static_cast<double>(Dt);
 
 	if (ActiveSubtitle.IsActive() && !ActiveSubtitle.bWaitingForChoice && !ActiveSubtitle.bHoldUntilAdvance)
 	{

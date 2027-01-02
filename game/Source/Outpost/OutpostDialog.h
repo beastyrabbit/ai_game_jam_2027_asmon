@@ -421,6 +421,7 @@ private:
 	TMap<FName, double> LastPlayedTimeByLine;
 	TMap<FString, FPlayerDialogChannel> PlayerChannels;
 	double LastCalloutTime = -1000.0;
+	double AccumulatedTickSeconds = 0.0;
 	uint32 NextSerial = 1;
 	uint32 LastAppliedReplicatedSerial = 0;
 	uint64 LastRealTickFrame = MAX_uint64;
