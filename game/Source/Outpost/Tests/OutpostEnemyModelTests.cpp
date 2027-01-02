@@ -8,6 +8,7 @@
 #include "Engine/EngineTypes.h"
 #include "Engine/GameInstance.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Misc/AutomationTest.h"
 #include "OutpostData.h"
@@ -382,15 +383,100 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 	TestFalse(TEXT("Runner additive Blink clip configured"), RunnerModel.AnimBlink.IsEmpty());
 	TestEqual(TEXT("Runner defines 6 Foot IK legs"), RunnerModel.FootIkLegs.Num(), 6);
 
-	int32 BreakableWithDetachedMesh = 0;
+	int32 RunnerPrimaryParts = 0;
+	int32 RunnerFallbackParts = 0;
 	for (const FOutpostEnemyBoneHitZoneDef& Zone : RunnerModel.HitZones)
 	{
-		if (Zone.Breakable && !Zone.DetachedMeshPath.IsEmpty())
+		if (Zone.Breakable && Zone.DetachedMeshPath.Contains(TEXT("SM_Runner02_")))
 		{
-			BreakableWithDetachedMesh++;
+			RunnerPrimaryParts++;
+		}
+		if (Zone.Breakable && Zone.FallbackDetachedMeshPath.Contains(TEXT("SM_Beetle_Runner_")))
+		{
+			RunnerFallbackParts++;
 		}
 	}
-	TestEqual(TEXT("Runner defines all 8 breakable parts with detached SM_Beetle_Runner_* meshes"), BreakableWithDetachedMesh, 8);
+	TestEqual(TEXT("Runner02 defines all 8 SM_Runner02_* breakable part meshes"), RunnerPrimaryParts, 8);
+	TestEqual(TEXT("Runner02 keeps all 8 SM_Beetle_Runner_* fallback part meshes"), RunnerFallbackParts, 8);
+
+	// Verify Spitter02 (d4373b6) integration: SK_Spitter02, 11 clips (Spit frame 26 = 0.867 s), muzzle (114.91, 0, 131.54),
+	// weakspot (76.68, 0, 71.28), 8 SM_Spitter02_* + fallback parts, and 4 LOD distances (25/40/80 m).
+	{
+		const FOutpostEnemyModelDef& SpitModel = Data->Enemies()[SpitterIdx].Model;
+		TestEqual(TEXT("Spitter02 primary skeletal mesh points to SK_Spitter02"),
+			SpitModel.SkeletalMeshPath, FString(TEXT("/Game/Enemies/Spitter/SK_Spitter02.SK_Spitter02")));
+		TestEqual(TEXT("Spitter02 fallback skeletal mesh keeps SK_Beetle_Spitter"),
+			SpitModel.FallbackSkeletalMeshPath, FString(TEXT("/Game/Enemies/Beetle/Spitter/SK_Beetle_Spitter.SK_Beetle_Spitter")));
+		TestEqual(TEXT("Spitter02 defines all 11 AS_Spitter02_* clips"), SpitModel.NamedClips.Num(), 11);
+		TestEqual(TEXT("Spitter02 shotFrame == 26"), SpitModel.ShotFrame, 26);
+		TestEqual(TEXT("Spitter02 muzzleBone == head"), SpitModel.MuzzleBone, FString(TEXT("head")));
+		TestTrue(TEXT("Spitter02 lip_cm_rest loaded as (114.91, 0, 131.54)"),
+			SpitModel.MuzzleLocalPos.Num() == 3
+			&& FMath::IsNearlyEqual(SpitModel.MuzzleLocalPos[0], 114.91f, 0.05f)
+			&& FMath::IsNearlyEqual(SpitModel.MuzzleLocalPos[1], 0.f, 0.05f)
+			&& FMath::IsNearlyEqual(SpitModel.MuzzleLocalPos[2], 131.54f, 0.05f));
+		TestTrue(TEXT("Spitter02 weak_spot_cm_rest loaded as (76.68, 0, 71.28)"),
+			SpitModel.CapsuleLocalPos.Num() == 3
+			&& FMath::IsNearlyEqual(SpitModel.CapsuleLocalPos[0], 76.68f, 0.05f)
+			&& FMath::IsNearlyEqual(SpitModel.CapsuleLocalPos[1], 0.f, 0.05f)
+			&& FMath::IsNearlyEqual(SpitModel.CapsuleLocalPos[2], 71.28f, 0.05f));
+		const FOutpostEnemyNamedClipDef* SpitClip = SpitModel.FindNamedClip(FName(TEXT("Spit")));
+		TestTrue(TEXT("Spitter02 Spit clip is 45 frames with cue at frame 26 (~0.867 s)"),
+			SpitClip && SpitClip->LastFrame == 45 && SpitClip->CueFrame == 26
+			&& FMath::IsNearlyEqual(SpitClip->GetCueSeconds(), 26.f / 30.f, 0.005f));
+		TestTrue(TEXT("Spitter02 Walk/Run ref speeds match 116 / 531 cm/s"),
+			FMath::IsNearlyEqual(SpitModel.WalkRefSpeedCmS, 116.f, 0.1f)
+			&& FMath::IsNearlyEqual(SpitModel.RunRefSpeedCmS, 531.f, 0.1f));
+		int32 SpitterPrimaryParts = 0;
+		int32 SpitterFallbackParts = 0;
+		for (const FOutpostEnemyBoneHitZoneDef& Z : SpitModel.HitZones)
+		{
+			if (Z.Breakable && Z.DetachedMeshPath.Contains(TEXT("SM_Spitter02_")))
+			{
+				SpitterPrimaryParts++;
+			}
+			if (Z.Breakable && Z.FallbackDetachedMeshPath.Contains(TEXT("SM_Beetle_Spitter_")))
+			{
+				SpitterFallbackParts++;
+			}
+		}
+		TestEqual(TEXT("Spitter02 defines all 8 SM_Spitter02_* breakable part meshes"), SpitterPrimaryParts, 8);
+		TestEqual(TEXT("Spitter02 keeps all 8 SM_Beetle_Spitter_* fallback part meshes"), SpitterFallbackParts, 8);
+
+		FActorSpawnParameters SpitParams;
+		SpitParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AOutpostEnemy* SpitActor = Harness.World->SpawnActor<AOutpostEnemy>(FVector(1600.f, 0.f, 100.f), FRotator::ZeroRotator, SpitParams);
+		if (TestNotNull(TEXT("Spitter02 spawned for muzzle & weakspot test"), SpitActor))
+		{
+			SpitActor->Activate(SpitterIdx, FVector(1600.f, 0.f, 0.f));
+			SpitActor->ActivateBoneHitZonesForTest();
+			const float BaseScale = SpitModel.MeshScale > 0.f ? SpitModel.MeshScale : SpitActor->GetEffectiveScale();
+			const FVector ExpectedLocalMuzzle = FVector(114.91f, 0.f, 131.54f) * BaseScale + FVector(0.f, 0.f, SpitModel.MeshOffsetZ);
+			const FVector ExpectedWorldMuzzle = SpitActor->GetActorTransform().TransformPosition(ExpectedLocalMuzzle);
+			TestTrue(TEXT("Spitter02 ComputeMuzzleWorldLocation matches lip_cm_rest (114.91, 0, 131.54)"),
+				FVector::Dist(SpitActor->ComputeMuzzleWorldLocation(), ExpectedWorldMuzzle) <= 2.f);
+			UCapsuleComponent* OrganWeak = SpitActor->GetBoneHitZone(AOutpostEnemy::GetAccessoryPartIndex());
+			const FVector ExpectedWeakLocal = FVector(76.68f, 0.f, 71.28f) * BaseScale + FVector(0.f, 0.f, SpitModel.MeshOffsetZ);
+			TestTrue(TEXT("Spitter02 weakspot capsule sits at exact authored weak_spot_cm_rest (76.68, 0, 71.28)"),
+				OrganWeak && FVector::Dist(OrganWeak->GetRelativeLocation(), ExpectedWeakLocal) <= 2.f);
+		}
+	}
+
+	// Verify pure data-only variant entries on runner_old & spitter_caustic (zero C++ needed for new variants).
+	{
+		const int32 OldRunnerIdx = Data->FindEnemyIndex(TEXT("runner_old"));
+		if (TestTrue(TEXT("runner_old defined"), OldRunnerIdx != INDEX_NONE))
+		{
+			const FOutpostEnemyModelDef& OldModel = Data->Enemies()[OldRunnerIdx].Model;
+			TestEqual(TEXT("runner_old defines data-only OldRunner morph variant slot"), OldModel.MorphVariants.Num(), 1);
+			TestTrue(TEXT("runner_old loads scalarParams from JSON"),
+				OldModel.MorphVariants.Num() == 1 && OldModel.MorphVariants[0].ScalarParams.Num() >= 1);
+		}
+		const FOutpostEnemyModelDef& CausticModel = Data->Enemies()[CausticIdx].Model;
+		TestEqual(TEXT("spitter_caustic defines data-only CausticSpitter morph variant slot"), CausticModel.MorphVariants.Num(), 1);
+		TestTrue(TEXT("spitter_caustic loads scalarParams from JSON"),
+			CausticModel.MorphVariants.Num() == 1 && CausticModel.MorphVariants[0].ScalarParams.Num() >= 1);
+	}
 
 	// 3. Spawn an enemy whose model hitZones are empty (brood_egg): must NEVER switch to invulnerable real-model mode (A2).
 	const int32 EggIdx = Data->FindEnemyIndex(TEXT("brood_egg"));
@@ -679,6 +765,77 @@ bool FOutpostEnemyAnimSecondaryIkAndUroTest::RunTest(const FString& Parameters)
 		AllowedSameFrame, OutpostEnemyAnimRules::DefaultMaxFootIkTracesPerFrame);
 	TestTrue(TEXT("Foot-IK trace budget resets cleanly on next frame (C10)"),
 		OutpostEnemyAnimRules::TryConsumeFootIkTraceBudget(101u, BudgetFrame, BudgetUsed, OutpostEnemyAnimRules::DefaultMaxFootIkTracesPerFrame));
+
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostClientDebrisCapAndFadeOutTest,
+	"Outpost.Model.ClientDebrisCapAndFadeOut",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostClientDebrisCapAndFadeOutTest::RunTest(const FString& Parameters)
+{
+	// 1. Fade-out scale curve stays 1.0 before FadeStart (4.5 s) and smoothly fades to 0.01 at 6.0 s.
+	TestTrue(TEXT("Debris scale is 1.0 at t=0 s"),
+		FMath::IsNearlyEqual(OutpostEnemyAnimRules::ComputeDebrisFadeScaleFactor(0.f), 1.f, 0.001f));
+	TestTrue(TEXT("Debris scale is 1.0 at t=4.5 s (FadeStart)"),
+		FMath::IsNearlyEqual(OutpostEnemyAnimRules::ComputeDebrisFadeScaleFactor(4.5f), 1.f, 0.001f));
+	const float MidFade = OutpostEnemyAnimRules::ComputeDebrisFadeScaleFactor(5.25f);
+	TestTrue(FString::Printf(TEXT("Debris scale is ~0.5 mid-fade at 5.25 s (got %.3f)"), MidFade),
+		MidFade > 0.45f && MidFade < 0.55f);
+	TestTrue(TEXT("Debris scale reaches 0.01 at t=6.0 s"),
+		FMath::IsNearlyEqual(OutpostEnemyAnimRules::ComputeDebrisFadeScaleFactor(6.0f), 0.01f, 0.005f));
+
+	// 2. Client-only debris cap enforcement & smooth fade-out lifecycle in a real world.
+	FModelTestWorld Harness;
+	if (!TestTrue(TEXT("Debris test world created"), Harness.Create()))
+	{
+		return false;
+	}
+	UStaticMesh* CubeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
+	if (!TestNotNull(TEXT("Built-in cube mesh available for headless debris test"), CubeMesh))
+	{
+		return false;
+	}
+	const int32 Cap = AOutpostDetachedPartActor::GetEffectiveDebrisCap();
+	TestTrue(TEXT("Debris cap is positive and bounded"), Cap >= 16 && Cap <= OutpostEnemyAnimRules::DefaultMaxDetachedDebris);
+
+	TWeakObjectPtr<AOutpostDetachedPartActor> FirstPiece;
+	AOutpostDetachedPartActor* LastPiece = nullptr;
+	for (int32 i = 0; i < Cap + 10; ++i)
+	{
+		const FTransform Xform(FRotator::ZeroRotator, FVector(i * 40.f, 0.f, 120.f));
+		AOutpostDetachedPartActor* Piece = AOutpostDetachedPartActor::SpawnCappedDebris(
+			Harness.World, Xform, CubeMesh, nullptr, 1.0f, FVector::ForwardVector, 220.f);
+		if (i == 0)
+		{
+			FirstPiece = Piece;
+		}
+		LastPiece = Piece;
+		if (Piece)
+		{
+			TestFalse(TEXT("Detached debris actor is strictly client-only (not replicated)"), Piece->GetIsReplicated());
+		}
+	}
+	TestTrue(TEXT("Active debris count never exceeds effective global cap"),
+		AOutpostDetachedPartActor::GetActiveDebrisCount(Harness.World) <= Cap);
+	TestTrue(TEXT("Oldest debris piece was evicted when exceeding cap (FIFO)"),
+		!FirstPiece.IsValid() || FirstPiece->IsActorBeingDestroyed());
+
+	if (TestNotNull(TEXT("Newest debris piece remains alive"), LastPiece))
+	{
+		const int32 CountBeforeDestroy = AOutpostDetachedPartActor::GetActiveDebrisCount(Harness.World);
+		LastPiece->Tick(5.25f);
+		TestTrue(TEXT("Debris piece shrinks smoothly during fade-out window"),
+			LastPiece->GetDebrisMesh() && LastPiece->GetDebrisMesh()->GetComponentScale().X < 0.65f);
+		TestTrue(TEXT("Debris piece disables collision during fade-out"),
+			LastPiece->GetDebrisMesh() && LastPiece->GetDebrisMesh()->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
+		LastPiece->Tick(1.0f); // Age 6.25 s >= 6.0 s -> Destroy()
+		TestTrue(TEXT("Debris piece destroys itself after fade-out completes"),
+			LastPiece->IsActorBeingDestroyed()
+			|| AOutpostDetachedPartActor::GetActiveDebrisCount(Harness.World) < CountBeforeDestroy);
+	}
 
 	return !HasAnyErrors();
 }

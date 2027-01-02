@@ -13,6 +13,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "OutpostBoss.h"
 #include "OutpostEnemy.h"
@@ -27,8 +28,16 @@ namespace
 		TEXT("Maximum global Foot-IK ground line traces performed per rendered frame across all nearby enemies."),
 		ECVF_Default);
 
+	TAutoConsoleVariable<int32> CVarMaxDetachedDebris(
+		TEXT("outpost.MaxDetachedDebris"),
+		OutpostEnemyAnimRules::DefaultMaxDetachedDebris,
+		TEXT("Maximum active client-only detached enemy debris pieces (SM_Runner02/SM_Spitter02/SM_Porter_02) before oldest fade/evict."),
+		ECVF_Default);
+
 	uint64 GFootIkBudgetFrame = MAX_uint64;
 	int32 GFootIkTracesUsedThisFrame = 0;
+
+	TArray<TWeakObjectPtr<AOutpostDetachedPartActor>> GActiveDebrisQueue;
 }
 
 namespace OutpostEnemyAnimRules
@@ -1019,18 +1028,106 @@ void UOutpostEnemyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 
 AOutpostDetachedPartActor::AOutpostDetachedPartActor()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickInterval = 0.05f;
 	bReplicates = false;
-	InitialLifeSpan = 8.f;
+	InitialLifeSpan = 0.f; // Managed cleanly by Tick fade-out + Destroy().
 
 	DebrisMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DebrisMesh"));
 	SetRootComponent(DebrisMesh);
 	DebrisMesh->SetCollisionObjectType(ECC_PhysicsBody);
 	DebrisMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
 	DebrisMesh->SetCollisionResponseToChannel(ECC_WorldStatic, ECR_Block);
-	DebrisMesh->SetCollisionResponseToChannel(OUTPOST_WEAPON_TRACE, ECR_Block);
 	DebrisMesh->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 	DebrisMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+}
+
+int32 AOutpostDetachedPartActor::GetEffectiveDebrisCap()
+{
+	const int32 BaseCap = FMath::Max(1, CVarMaxDetachedDebris.GetValueOnGameThread());
+	return OutpostShapes::ReducedEffects()
+		? FMath::Min(BaseCap, OutpostEnemyAnimRules::ReducedEffectsMaxDetachedDebris)
+		: BaseCap;
+}
+
+int32 AOutpostDetachedPartActor::GetActiveDebrisCount(const UWorld* World)
+{
+	int32 Count = 0;
+	for (const TWeakObjectPtr<AOutpostDetachedPartActor>& Weak : GActiveDebrisQueue)
+	{
+		if (const AOutpostDetachedPartActor* Piece = Weak.Get(); Piece && !Piece->IsActorBeingDestroyed()
+			&& (!World || Piece->GetWorld() == World))
+		{
+			Count++;
+		}
+	}
+	return Count;
+}
+
+void AOutpostDetachedPartActor::RegisterAndEnforceCap(UWorld* World, AOutpostDetachedPartActor* NewPiece)
+{
+	// Prune stale/destroyed entries first.
+	for (int32 i = GActiveDebrisQueue.Num() - 1; i >= 0; --i)
+	{
+		if (!GActiveDebrisQueue[i].IsValid() || GActiveDebrisQueue[i]->IsActorBeingDestroyed())
+		{
+			GActiveDebrisQueue.RemoveAt(i);
+		}
+	}
+	const int32 Cap = GetEffectiveDebrisCap();
+	while (GetActiveDebrisCount(World) >= Cap)
+	{
+		bool bEvicted = false;
+		for (int32 i = 0; i < GActiveDebrisQueue.Num(); ++i)
+		{
+			AOutpostDetachedPartActor* Oldest = GActiveDebrisQueue[i].Get();
+			if (Oldest && (!World || Oldest->GetWorld() == World))
+			{
+				GActiveDebrisQueue.RemoveAt(i);
+				Oldest->Destroy();
+				bEvicted = true;
+				break;
+			}
+		}
+		if (!bEvicted)
+		{
+			break;
+		}
+	}
+	if (NewPiece)
+	{
+		GActiveDebrisQueue.Add(NewPiece);
+	}
+}
+
+AOutpostDetachedPartActor* AOutpostDetachedPartActor::SpawnCappedDebris(
+	UWorld* World,
+	const FTransform& SpawnXform,
+	UStaticMesh* Mesh,
+	UMaterialInterface* Material,
+	float UniformScale,
+	const FVector& LaunchDirection,
+	float LaunchSpeed,
+	const FOutpostEnemyMorphVariantDef* Variant,
+	const FString& DyeParamName,
+	const TArray<FString>* DyeSlots)
+{
+	if (!World || !Mesh || World->GetNetMode() == NM_DedicatedServer)
+	{
+		return nullptr;
+	}
+	RegisterAndEnforceCap(World, nullptr);
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostDetachedPartActor* Debris = World->SpawnActor<AOutpostDetachedPartActor>(
+		SpawnXform.GetLocation(), SpawnXform.Rotator(), Params);
+	if (!Debris)
+	{
+		return nullptr;
+	}
+	Debris->InitDetachedPart(Mesh, Material, UniformScale, LaunchDirection, LaunchSpeed, Variant, DyeParamName, DyeSlots);
+	RegisterAndEnforceCap(World, Debris);
+	return Debris;
 }
 
 void AOutpostDetachedPartActor::InitDetachedPart(
@@ -1038,7 +1135,10 @@ void AOutpostDetachedPartActor::InitDetachedPart(
 	UMaterialInterface* Material,
 	float UniformScale,
 	const FVector& LaunchDirection,
-	float LaunchSpeed)
+	float LaunchSpeed,
+	const FOutpostEnemyMorphVariantDef* Variant,
+	const FString& DyeParamName,
+	const TArray<FString>* DyeSlots)
 {
 	if (!DebrisMesh || !Mesh)
 	{
@@ -1048,11 +1148,108 @@ void AOutpostDetachedPartActor::InitDetachedPart(
 	DebrisMesh->SetStaticMesh(Mesh);
 	if (Material)
 	{
-		DebrisMesh->SetMaterial(0, Material);
+		for (int32 Slot = 0; Slot < DebrisMesh->GetNumMaterials(); ++Slot)
+		{
+			DebrisMesh->SetMaterial(Slot, Material);
+		}
 	}
-	DebrisMesh->SetWorldScale3D(FVector(FMath::Max(0.1f, UniformScale)));
+
+	// Inherit Runner02 / variant dye & material parameters on static debris pieces (stand.md).
+	if (Variant)
+	{
+		const FName DyeParam = DyeParamName.IsEmpty() ? FName(TEXT("Dye")) : FName(*DyeParamName);
+		const bool bHasDye = Variant->DyeColor.Num() == 3;
+		const FLinearColor DyeLinear = bHasDye
+			? FLinearColor(Variant->DyeColor[0], Variant->DyeColor[1], Variant->DyeColor[2], 1.f)
+			: FLinearColor::White;
+		const bool bHasExtraParams = !Variant->ScalarParams.IsEmpty() || !Variant->VectorParams.IsEmpty();
+		if (bHasDye || bHasExtraParams)
+		{
+			for (int32 Slot = 0; Slot < DebrisMesh->GetNumMaterials(); ++Slot)
+			{
+				UMaterialInterface* SlotMat = DebrisMesh->GetMaterial(Slot);
+				if (!SlotMat)
+				{
+					continue;
+				}
+				bool bMatch = !DyeSlots || DyeSlots->IsEmpty();
+				if (!bMatch && DyeSlots)
+				{
+					const FString MatName = SlotMat->GetName();
+					for (const FString& Wanted : *DyeSlots)
+					{
+						if (!Wanted.IsEmpty() && MatName.Contains(Wanted, ESearchCase::IgnoreCase))
+						{
+							bMatch = true;
+							break;
+						}
+					}
+				}
+				if (!bMatch)
+				{
+					continue;
+				}
+				if (UMaterialInstanceDynamic* Mid = DebrisMesh->CreateDynamicMaterialInstance(Slot, SlotMat))
+				{
+					if (bHasDye)
+					{
+						Mid->SetVectorParameterValue(DyeParam, DyeLinear);
+						if (DyeParam != FName(TEXT("Tint")))
+						{
+							Mid->SetVectorParameterValue(FName(TEXT("Tint")), DyeLinear);
+						}
+					}
+					for (const FOutpostMaterialScalarParam& Sp : Variant->ScalarParams)
+					{
+						if (!Sp.Name.IsEmpty()) { Mid->SetScalarParameterValue(FName(*Sp.Name), Sp.Value); }
+					}
+					for (const FOutpostMaterialVectorParam& Vp : Variant->VectorParams)
+					{
+						if (!Vp.Name.IsEmpty() && Vp.Value.Num() >= 3)
+						{
+							const float A = Vp.Value.Num() >= 4 ? Vp.Value[3] : 1.f;
+							Mid->SetVectorParameterValue(FName(*Vp.Name), FLinearColor(Vp.Value[0], Vp.Value[1], Vp.Value[2], A));
+						}
+					}
+				}
+			}
+		}
+	}
+
+	InitialScale = FMath::Max(0.1f, UniformScale);
+	AgeSeconds = 0.f;
+	bFadingOut = false;
+	DebrisMesh->SetWorldScale3D(FVector(InitialScale));
 	DebrisMesh->SetSimulatePhysics(true);
 	const FVector Dir = LaunchDirection.GetSafeNormal().IsNearlyZero() ? FVector::UpVector : LaunchDirection.GetSafeNormal();
 	DebrisMesh->SetPhysicsLinearVelocity(FMath::VRandCone(Dir, 0.45f) * LaunchSpeed + FVector(0.f, 0.f, 185.f));
 	DebrisMesh->SetPhysicsAngularVelocityInDegrees(FMath::VRand() * 380.f);
+}
+
+void AOutpostDetachedPartActor::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	AgeSeconds += FMath::Max(0.f, DeltaSeconds);
+	if (AgeSeconds >= LifeSeconds)
+	{
+		Destroy();
+		return;
+	}
+	const float FadeFactor = OutpostEnemyAnimRules::ComputeDebrisFadeScaleFactor(AgeSeconds, LifeSeconds, FadeSeconds);
+	if (FadeFactor < 0.999f && DebrisMesh)
+	{
+		if (!bFadingOut)
+		{
+			bFadingOut = true;
+			DebrisMesh->SetSimulatePhysics(false);
+			DebrisMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		DebrisMesh->SetWorldScale3D(FVector(InitialScale * FadeFactor));
+	}
+}
+
+void AOutpostDetachedPartActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	GActiveDebrisQueue.RemoveSingle(this);
+	Super::EndPlay(EndPlayReason);
 }

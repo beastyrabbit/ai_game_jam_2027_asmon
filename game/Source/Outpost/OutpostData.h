@@ -100,6 +100,8 @@ struct FOutpostEnemyBoneHitZoneDef
 	UPROPERTY() bool Breakable = false;
 	UPROPERTY() float PartHealth = 0.f;
 	UPROPERTY() FString DetachedMeshPath;
+	/** Optional fallback detached mesh (e.g. SM_Beetle_Runner_* while SM_Runner02_* is pending import). */
+	UPROPERTY() FString FallbackDetachedMeshPath;
 	UPROPERTY() bool SlowsOnBreak = false;
 };
 
@@ -137,7 +139,37 @@ struct FOutpostEnemyNamedClipDef
 	float GetCueSeconds() const { return CueFrame >= 0 && Fps > 0.f ? static_cast<float>(CueFrame) / Fps : -1.f; }
 };
 
-/** Visual morph-target, scale and linear-RGB dye variant inside a shared skeletal mesh (e.g. Runner02 Chalk/Reed/Flint). */
+/** Data-only material scalar parameter override for a model variant (e.g. Roughness, EmissiveScale). */
+USTRUCT()
+struct FOutpostMaterialScalarParam
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Name;
+	UPROPERTY() float Value = 0.f;
+};
+
+/** Data-only material vector/color parameter override for a model variant. */
+USTRUCT()
+struct FOutpostMaterialVectorParam
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Name;
+	UPROPERTY() TArray<float> Value;
+};
+
+/** Data-only morph target name + weight pair so variants can combine multiple morph targets purely from JSON. */
+USTRUCT()
+struct FOutpostMorphWeightDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Name;
+	UPROPERTY() float Weight = 1.f;
+};
+
+/** Visual morph-target, scale and material-parameter variant inside a shared skeletal mesh (e.g. Runner02 Chalk/Reed/Flint, OldRunner, CausticSpitter, Hatchling). */
 USTRUCT()
 struct FOutpostEnemyMorphVariantDef
 {
@@ -146,10 +178,16 @@ struct FOutpostEnemyMorphVariantDef
 	UPROPERTY() FString VariantId;
 	UPROPERTY() FString MorphTargetName;
 	UPROPERTY() float MorphWeight = 1.f;
+	/** Additional morph targets to activate together with MorphTargetName (purely data-driven). */
+	UPROPERTY() TArray<FOutpostMorphWeightDef> ExtraMorphs;
 	/** Visual mesh scale multiplier ONLY; collision capsule, bone hit zones and combat stats stay identical across variants. */
 	UPROPERTY() float VisualScale = 1.f;
 	/** Linear RGB multiplier applied to DyeMaterialSlots (e.g. Carapace, Ivory, Lining). */
 	UPROPERTY() TArray<float> DyeColor;
+	/** Optional arbitrary material scalar overrides applied on DyeMaterialSlots (zero C++ needed for new variants). */
+	UPROPERTY() TArray<FOutpostMaterialScalarParam> ScalarParams;
+	/** Optional arbitrary material vector overrides applied on DyeMaterialSlots (zero C++ needed for new variants). */
+	UPROPERTY() TArray<FOutpostMaterialVectorParam> VectorParams;
 };
 
 /** Data-driven real skeletal model, animations, bone hit zones and Foot IK config (falls back to placeholders if absent). */

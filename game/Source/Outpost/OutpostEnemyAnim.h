@@ -48,7 +48,25 @@ namespace OutpostEnemyAnimRules
 	inline constexpr int32 MaxFootIkLegs = 6;
 	inline constexpr int32 MaxFootIkTracesPerBeetlePerTick = 2;
 	inline constexpr int32 DefaultMaxFootIkTracesPerFrame = 24;
+	inline constexpr int32 DefaultMaxDetachedDebris = 48;
+	inline constexpr int32 ReducedEffectsMaxDetachedDebris = 16;
+	inline constexpr float DetachedDebrisLifetimeSeconds = 6.0f;
+	inline constexpr float DetachedDebrisFadeSeconds = 1.5f;
 	inline constexpr float FootIkMaxOffsetCm = 42.f;
+
+	/** Smooth scale fade-out curve for client-only detached debris pieces (1.0 until FadeStart, easing to 0.0 at LifeSeconds). */
+	inline float ComputeDebrisFadeScaleFactor(float AgeSeconds, float LifeSeconds = DetachedDebrisLifetimeSeconds, float FadeSeconds = DetachedDebrisFadeSeconds)
+	{
+		const float SafeLife = FMath::Max(0.2f, LifeSeconds);
+		const float SafeFade = FMath::Clamp(FadeSeconds, 0.1f, SafeLife);
+		const float FadeStart = SafeLife - SafeFade;
+		if (AgeSeconds <= FadeStart)
+		{
+			return 1.f;
+		}
+		const float T = FMath::Clamp((AgeSeconds - FadeStart) / SafeFade, 0.f, 1.f);
+		return FMath::Max(0.01f, 1.f - (T * T * (3.f - 2.f * T)));
+	}
 	inline constexpr float FootIkTraceUpCm = 55.f;
 	inline constexpr float FootIkTraceDownCm = 75.f;
 
@@ -621,8 +639,9 @@ private:
 };
 
 /**
- * Local-only (non-replicated) short-lived detached real limb/plate debris actor (SM_Beetle_*).
- * Spawned on clients when State.BrokenParts sets a new bit — zero physics data sent over the network (U5).
+ * Local-only (non-replicated) short-lived detached real limb/plate debris actor (SM_Runner02_*, SM_Spitter02_*, SM_Porter_02_*).
+ * Spawned ONLY on clients on part break or death — hard global cap (outpost.MaxDetachedDebris), smooth scale fade-out,
+ * and automatic variant scale + linear-RGB dye inheritance (zero network physics data).
  */
 UCLASS(NotBlueprintable)
 class AOutpostDetachedPartActor : public AActor
@@ -632,11 +651,47 @@ class AOutpostDetachedPartActor : public AActor
 public:
 	AOutpostDetachedPartActor();
 
-	void InitDetachedPart(UStaticMesh* Mesh, UMaterialInterface* Material, float UniformScale, const FVector& LaunchDirection, float LaunchSpeed);
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+	void InitDetachedPart(
+		UStaticMesh* Mesh,
+		UMaterialInterface* Material,
+		float UniformScale,
+		const FVector& LaunchDirection,
+		float LaunchSpeed,
+		const FOutpostEnemyMorphVariantDef* Variant = nullptr,
+		const FString& DyeParamName = FString(),
+		const TArray<FString>* DyeSlots = nullptr);
+
+	/** Spawns a client-only detached piece while strictly enforcing the active debris cap (evicting oldest when full). */
+	static AOutpostDetachedPartActor* SpawnCappedDebris(
+		UWorld* World,
+		const FTransform& SpawnXform,
+		UStaticMesh* Mesh,
+		UMaterialInterface* Material,
+		float UniformScale,
+		const FVector& LaunchDirection,
+		float LaunchSpeed,
+		const FOutpostEnemyMorphVariantDef* Variant = nullptr,
+		const FString& DyeParamName = FString(),
+		const TArray<FString>* DyeSlots = nullptr);
+
+	static int32 GetActiveDebrisCount(const UWorld* World);
+	static int32 GetEffectiveDebrisCap();
 
 	UStaticMeshComponent* GetDebrisMesh() const { return DebrisMesh.Get(); }
+	float GetAgeSeconds() const { return AgeSeconds; }
 
 private:
+	static void RegisterAndEnforceCap(UWorld* World, AOutpostDetachedPartActor* NewPiece);
+
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> DebrisMesh;
+
+	float InitialScale = 1.f;
+	float AgeSeconds = 0.f;
+	float LifeSeconds = OutpostEnemyAnimRules::DetachedDebrisLifetimeSeconds;
+	float FadeSeconds = OutpostEnemyAnimRules::DetachedDebrisFadeSeconds;
+	bool bFadingOut = false;
 };

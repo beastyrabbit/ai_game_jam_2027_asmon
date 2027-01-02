@@ -1,3 +1,24 @@
+# Spucker 02 (`origin/jam/gegner-3d` `d4373b6`), 8 Bruchstücke beim Tod & datengetriebene Varianten
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben unberührt.
+
+- **Spucker 02 (`SK_Spitter02`, `d4373b6`, `enemies.json`, `OutpostEnemy.*`):**
+  - `spitter` und `spitter_caustic` auf `/Game/Enemies/Spitter/SK_Spitter02.SK_Spitter02` mit automatischem Rückfall auf `SK_Beetle_Spitter` + `M_Beetle` + `AS_Beetle_Spitter_*` umgestellt (kein Rückfall auf Klötze bis zum Import).
+  - **51 Knochen, 11 Clips (`AS_Spitter02_*`), 4 LOD-Stufen (25 / 40 / 80 m):** `Walk = 116 cm/s`, `Run = 531 cm/s`, `Spit` (45 Bilder, Schuss exakt bei **Bild 26 = `0,867 s`**), `Blink` und `Snap` additiv.
+  - **Exakte Mündung & Schwachstelle:** `lip_cm_rest: [114,91, 0,0, 131,54]` an `head` (Mündungsspritzer & Knackton über `PlaySpitterMuzzleEffects()` exakt bei Bild 26; `CachedMuzzleBoneLocalOffset` transformiert den Ruhepunkt exakt in den Knochenraum von `head`), `weak_spot_cm_rest: [76,68, 0,0, 71,28]` an `organ` (`Part 9`, ebenfalls exakt in den Knochenraum transformiert und mitgeführt). Bisherige Angriffszeiten im Spiel (`spitter_acid_lob`) unverändert beibehalten.
+- **Je 8 Bruchstücke beim Tod für Läufer (`SM_Runner02_*`) und Spucker (`SM_Spitter02_*`) — nur Client, mit Obergrenze & Ausblenden (`OutpostEnemyAnim.*`, `OutpostEnemy.*`, `enemies.json`):**
+  - Alle 8 abbrechbaren Teile (`vane_l/r`, `front/mid/rear_leg_l/r`) tragen primär `/Game/Enemies/Runner/Parts/SM_Runner02_*` bzw. `/Game/Enemies/Spitter/Parts/SM_Spitter02_*` sowie `fallbackDetachedMeshPath` auf `SM_Beetle_Runner_*` / `SM_Beetle_Spitter_*`.
+  - Beim Tod sprengt `BurstAllRemainingDebrisOnDeath()` auf dem Client (`GetNetMode() != NM_DedicatedServer`) alle noch nicht abgebrochenen Teile (bis 8, bei `ReducedEffects` bis 3) als nicht-replizierte `AOutpostDetachedPartActor` (`bReplicates = false`) ab und blendet deren Knochen am Skelett aus. Bei Wiederbelebung durch den Hirten oder Wiederverwendung kommen alle Knochen und Trefferzonen vollständig zurück.
+  - **Obergrenze & Ausblenden:** Globale FIFO-Obergrenze über `AOutpostDetachedPartActor::SpawnCappedDebris` (Standard **48**, bei `ReducedEffects` **16**, per CVar `outpost.MaxDetachedDebris` einstellbar; älteste Stücke werden sauber zuerst entfernt). Jedes Stück bleibt `4,5 s` voll sichtbar, schaltet dann Physik & Kollision ab, blendet über `1,5 s` glatt auf `0` aus (`ComputeDebrisFadeScaleFactor`) und zerstört sich bei `6,0 s`. Bruchstücke erben Größe (`visualScale`) sowie Farbe/Materialparameter (`dyeColor`, `scalarParams`, `vectorParams`) der sterbenden Variante (Kalk/Schilf/Feuerstein, Alter Läufer, Ätzspucker).
+- **Vorbereitung für reine Daten-Varianten (Brutling, Eierhaufen, Alter Läufer, Ätzspucker — null C++ nötig):**
+  - `FOutpostEnemyMorphVariantDef` in `OutpostData.h` unterstützt ab sofort beliebige zusätzliche Morph Targets (`extraMorphs`), `visualScale`, `dyeColor` sowie beliebige Material-Parameter (`scalarParams` und `vectorParams`) direkt aus `enemies.json`.
+  - `runner_old` (`OldRunner`) und `spitter_caustic` (`CausticSpitter`) tragen bereits fertige Varianten-Einträge in `enemies.json`; sobald 3D-Gegner die Morph-Namen, Größen und Materialwerte für **Alter Läufer**, **Ätzspucker**, **Brutling** und **Eierhaufen** liefert, genügt ein reiner JSON-Eintrag ohne eine einzige Zeile C++.
+- **Tests (`OutpostEnemyModelTests.cpp`):**
+  - `Outpost.Model.FallbackWhenAssetsMissing`: prüft `SK_Spitter02` (11 Clips, Bild 26, `Walk 116 / Run 531`, Mündung `[114,91, 0, 131,54]`, Schwachstelle `[76,68, 0, 71,28]`, 8 `SM_Spitter02_*` + Rückfall), 8 `SM_Runner02_*` + Rückfall sowie die datengetriebenen Varianteneinträge auf `runner_old` und `spitter_caustic`.
+  - `Outpost.Model.ClientDebrisCapAndFadeOut` (neu): prüft die Ausblendkurve (`4,5..6,0 s`), Client-only (`!GetIsReplicated()`), harte FIFO-Obergrenze (`<= Cap`, ältestes Stück verdrängt), Abschalten von Kollision beim Ausblenden und Selbstzerstörung nach `6,0 s`.
+
+---
+
 # Basis `origin/jam/spiel` (`28441c8`) & Läufer `SK_Runner02` mit 3 Formzielen (`origin/jam/gegner-3d` `98ad0af`)
 
 **Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben unberührt.

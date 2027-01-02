@@ -99,6 +99,7 @@ public:
 	bool IsInCover() const { return State.bInCover || ShooterPhase == EShooterPhase::InCoverWait; }
 	FVector ComputeMuzzleWorldLocation() const;
 	void PlayShooterMuzzleEffects();
+	void PlaySpitterMuzzleEffects();
 	int32 GetShotsFromCurrentCover() const { return ShotsFromCurrentCover; }
 	int32 GetRepositionCount() const { return RepositionCount; }
 	FVector GetCurrentCoverSpot() const { return CurrentCoverSpot; }
@@ -222,6 +223,7 @@ private:
 	void SyncBrokenPartsOnRealModel(uint16 NewlyBrokenMask, const FVector& Direction);
 	void ThrowPart(int32 Part, const FVector& Direction, float Speed);
 	void ThrowRealPart(int32 Part, const FVector& Direction, float Speed);
+	void BurstAllRemainingDebrisOnDeath(const FVector& Direction);
 	bool IsLegPart(int32 Part) const;
 	bool IsBreakablePart(int32 Part) const;
 	void InitPartHealthFromDef();
@@ -282,6 +284,9 @@ private:
 	TArray<TObjectPtr<UCapsuleComponent>> BoneHitZones;
 
 	bool bUsingRealModel = false;
+	bool bUsedFallbackRealMesh = false;
+	bool bHasCachedMuzzleBoneOffset = false;
+	FVector CachedMuzzleBoneLocalOffset = FVector::ZeroVector;
 	bool bSyntheticBoneZonesActive = false;
 	FString LoadedRealMeshPath;
 	uint16 RealHiddenPartsMask = 0;
