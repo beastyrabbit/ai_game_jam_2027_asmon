@@ -227,6 +227,9 @@ public:
 	void ServerShootForTest(uint8 Index, const FVector& End, uint16 SwapSeq = 0) { ServerShoot_Implementation(Index, SwapSeq, FVector_NetQuantize(End), nullptr, 0, 0); }
 	uint16 GetServerWeaponSwapSeqForTest() const { return ServerWeaponSwapSeq; }
 	uint16 GetClientWeaponSwapSeqForTest() const { return ClientWeaponSwapSeq; }
+	void SetWeaponSwapSeqForTest(uint16 InClientSeq, uint16 InServerSeq) { ClientWeaponSwapSeq = InClientSeq; ServerWeaponSwapSeq = InServerSeq; }
+	void SimulateClientOnRepWeaponSwapSeqForTest(uint16 ReplicatedSeq) { ServerWeaponSwapSeq = ReplicatedSeq; OnRep_ServerWeaponSwapSeq(); }
+	void SimulateClientRejectionSyncForTest(uint16 AuthoritativeSeq, uint16 RejectedClientSeq) { ClientSyncWeaponSwapSeq_Implementation(AuthoritativeSeq, RejectedClientSeq); }
 	double GetServerWeaponSwapReadyTimeForTest() const { return ServerWeaponSwapReadyTime; }
 	bool HasPendingSwapShotForTest() const { return bHasPendingSwapShot; }
 	void SetAimForTest(bool bNewAim) { bAim = bNewAim; }
@@ -246,6 +249,16 @@ public:
 	 * - Valid early shot arriving within swap cooldown due to network jitter is buffered (max 1) until SwapReadyTime.
 	 */
 	static constexpr double WeaponSwapCooldownSeconds = 0.12;
+	/** Advances a non-zero cyclic weapon-swap sequence number (1..65535, wrapping 65535 -> 1). */
+	static uint16 AdvanceWeaponSwapSeq(uint16 Seq);
+	/** Wrap-safe cyclic comparison on 1..65535: true iff CandidateSeq is strictly newer than ReferenceSeq. */
+	static bool IsWeaponSwapSeqNewer(uint16 CandidateSeq, uint16 ReferenceSeq);
+	/** Server rule: strictly advances monotonically (adopts RequestedSwapSeq if newer, else +1) so ServerWeaponSwapSeq never regresses. */
+	static uint16 ResolveNextServerWeaponSwapSeq(uint16 CurrentServerSeq, uint16 RequestedSwapSeq);
+	/** Client OnRep rule: only advances forward (wrap-safe); delayed acks from earlier swaps never overwrite newer local swaps. */
+	static uint16 ResolveClientWeaponSwapSeqOnRep(uint16 CurrentClientSeq, uint16 ReplicatedServerSeq);
+	/** Client rejection-sync rule: reconciles a rejected swap RPC with AuthoritativeSeq iff no newer local swap was issued. */
+	static uint16 ResolveClientWeaponSwapSeqOnRejection(uint16 CurrentClientSeq, uint16 AuthoritativeSeq, uint16 RejectedClientSeq);
 	static EOutpostSwapShotDecision EvaluateServerShotSwapGuard(
 		uint8 RequestedIndex,
 		uint8 ActiveWeaponIndex,
@@ -354,6 +367,9 @@ private:
 	/** Puts the client right when the server counted differently (scoped to exact WeaponInstanceId). */
 	UFUNCTION(Client, Reliable)
 	void ClientAmmo(uint8 Index, int64 WeaponInstanceId, int32 Magazine, int32 Reserve);
+	/** Re-syncs the client swap sequence when a raced swap RPC is rejected on the server (e.g. empty slot after inventory unequip). */
+	UFUNCTION(Client, Reliable)
+	void ClientSyncWeaponSwapSeq(uint16 AuthoritativeSeq, uint16 RejectedClientSeq);
 	UFUNCTION(Client, Reliable)
 	void ClientHurt(FVector_NetQuantize AttackerLocation);
 
