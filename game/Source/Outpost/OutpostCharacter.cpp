@@ -897,6 +897,8 @@ void AOutpostCharacter::SyncAmmoWithInventory()
 		}
 	}
 
+	const AOutpostPlayerState* PSForMain = AOutpostPlayerState::FromPawn(this);
+	const bool bLockedPatienceEquipped = (!bPatienceUnlocked && PSForMain && PSForMain->GetActiveWeaponDefId(false) == FName(TEXT("patience")));
 	const bool bHasMain = HasEquippedMainWeapon();
 	if (!bHasMain)
 	{
@@ -910,7 +912,7 @@ void AOutpostCharacter::SyncAmmoWithInventory()
 			WeaponIndex = 1;
 		}
 	}
-	else
+	else if (!bLockedPatienceEquipped)
 	{
 		// Track main-weapon changes by BOTH InstanceId and DefId so two identical guns keep independent ammo
 		// and swapping never refills spent magazines or reserves.
@@ -956,6 +958,11 @@ void AOutpostCharacter::SyncAmmoWithInventory()
 
 	for (int32 i = 0; i < Ammo.Num(); ++i)
 	{
+		if (i == 0 && bLockedPatienceEquipped)
+		{
+			// Never clamp a saved Patience weapon's magazine against the carbine 30-round limit before unlock.
+			continue;
+		}
 		const int32 MaxMag = GetEffectiveMagazineCapacity(i);
 		if (Ammo[i].Magazine > MaxMag)
 		{
@@ -1749,7 +1756,15 @@ void AOutpostCharacter::SetPatienceUnlocked(bool bUnlocked)
 	{
 		// Patience item handover belongs exclusively to quest H7 (quests.json ServerGrantQuestItem);
 		// never grant a second duplicate copy here.
+		const bool bNewlyUnlocked = bUnlocked && !bPatienceUnlocked;
 		bPatienceUnlocked = bUnlocked;
+		if (bNewlyUnlocked)
+		{
+			// Reload saved Patience ammo cleanly under its real 75-round capacity on unlock.
+			bHadEquippedMainWeapon = false;
+			CachedMainWeaponDefId = NAME_None;
+			CachedMainWeaponInstanceId = 0;
+		}
 		SyncAmmoWithInventory();
 	}
 }
