@@ -53,7 +53,29 @@ Im Rahmen der Arbeit am Hauptweg wurden die drei in unseren Bereich fallenden Te
 
 ---
 
-## 4. Was erst der echte UE-5.9-Bau und Spieltest zeigen kann
+## 4. Nachtrag nach der Gegenprüfung von `23ac338` (13 Punkte)
+
+Alle 13 Punkte wurden am Code bestätigt und behoben; alle Tests gehen den echten Spielweg (ohne Abkürzung an den Lücken vorbei):
+
+| Nr. | Punkt | Commit | Umsetzung & realer Testweg |
+| --- | --- | --- | --- |
+| 1 | Kritisch: Inventar-Speichern & sauberer Start nach „Neues Spiel“ | `1070d34` | Frisches leeres Offline-Profil wird **vor** `InitializeLoadout(OwnerId, true)` aktiviert (`bPersistenceEnabled = true` + `OnBeforeSave` gebunden), Figur auf H1-Start zurückgesetzt, im Live-Standalone danach frischer Karten-Reload (`OpenLevel`) nach In-Memory-Reset. Test in `OutpostMenuTests.cpp`: Figur abseits vom Start → Neues Spiel → Figur am Start → Waffe (`scharfschuetze`) aufnehmen → `SaveActiveProfile(true)` → Kalt-Reload in neuer Welt → Waffe vorhanden. |
+| 2 | Kritisch: Innenhof H2 (Galerie-Ring, Außenweg-Trigger, Recovery, HUD-Zähler) | `9d6cf90` | Alle 6 Galerie-Gegner (4 Läufer + 2 Schützen) auf Ringmitte `R=1950, Z=600` (`spreadRadiusCm=110`), `FindFreeSpawnPoint` respektiert kleine Streuung und prüft Bodenkontakt; `h2_prox_courtyard_fight` auf `r=2450` (erfasst Außenweg `R=2150`, bleibt ~8 m vor Raum 3); `RescueUnreachableObjectiveEnemies` versetzt auch zu tief gefallene (`Z < TargetZ - 350`) und 3× feststeckende Gegner immer in den Innenhof (`TargetLoc`); `ComputeDefeatEnemiesProgress` zeigt im HUD/Questbuch die exakt fehlenden Gegner (0 Toleranz, z. B. `24/25` bei 1 Restgegner). |
+| 3 | Kritisch: Besiegter Boss steht bei gleichzeitigem Tod nicht wieder auf | `cc32158` | `FlushPendingBossResets` (`OutpostRescue.cpp`) und `ResetBossEncounterForArena` (`OutpostQuest.cpp`) setzen weder Boss noch Quest zurück, wenn der Boss tot, im `CeilingFall` oder `bVictoryLocked` ist; Spieler stehen dennoch sauber wieder auf. Test in `HW1P4`: gleichzeitiger Spieler-Tod + Boss-Kill vor `FlushPendingBossResets`. |
+| 4 | Hoch: H1-Koop-Hänger nach Dialog-Überspringen | `b35d27f` | `Progress->PlayerKey` in `NotifyEnemyKilled` korrigiert (behob zugleich einen latenten Tippfehler), `EarlyKillsByTag` für noch verzögerte Koop-Spieler vorgemerkt und in `TickDeferredObjectiveStarts` beim Ende von H1-14 gutgeschrieben. 2-Spieler-Koop-Test in `HW1P7`. |
+| 5 | Hoch: Calders Tod (H7-10..13) auf erste Patience-Salve + Fallback | `b35d27f` | `TickWave` beobachtet die erste echte Patience-Salve (`GetMagazine()`-Abfall, kein Kill nötig) und löst `H7-09` + `H7-10..13` für **alle** Wellen-Teilnehmer aus; schießt niemand mit Patience, löst `CompleteWaveStageObjectives` `H7-10..13` ohne `H7-09` streng vor `H7-14` aus. 2-Spieler-Salven- & Fallback-Test in `HW1P8`. |
+| 6 | Hoch: Nachschubkisten-Hinweis bei Remote-Clients | `b35d27f` | `AOutpostHUD::UpdateSnapshot` und `FindSupplyCratePromptInRange` ignorieren das leere Client-`UOutpostQuestSubsystem` und nutzen replizierte `AOutpostQuestState` + `LocalSummary`. Test in `OutpostHudTests.cpp` geht direkt über echte `AOutpostHUD::RefreshSnapshotForTest()` im simulierten Remote-Client-Modus. |
+| 7 | Hoch: R-02 (Dunmore) im echten Spiel | `b35d27f` | `AOutpostNpc::StepDunmoreWaveIncident`: während der H7-Welle geht Dunmore einmalig kurz zu Boden, wenn ein lebender Gegner ≤ 5,5 m herankommt, ruft `R-02`, stirbt nie (`IsAlive() == true`) und steht nach 5 s wieder auf. Real-Path-Test in `HW1P10` ohne direktes `ApplyEnemyDamage`. |
+| 8 | Mittel: Hauptmenü-Spielstandsprüfung cachen | `1070d34` | `UOutpostSaveSubsystem::ProfileFileRevision` + Cache in `UOutpostMenuSubsystem::HasExistingSaveForMainMenu()`; Aktualisierung beim Öffnen, nach Speichern/Löschen/Archivieren und nach „Neues Spiel“. Test prüft 0 zusätzliche Plattenlesungen über 60 Frames. |
+| 9 | Mittel: Tote Bosse aus der Boss-Liste austragen | `cc32158` | `OnBossDeath` trägt sofort aus, `OnRep_BossState` trägt nur lebende Bosse ein, `GetActiveBosses`/`GetRegisteredBossCount` filtern tote Bosse, `ResetBossEncounter` trägt nach Neustart wieder ein. Test in `HW1P11`. |
+| 10 | Mittel: H7-Nachspiel bis H7-27 mit Ovid, Garrity, Tully & Rauschen | `12cb554` | `H7-27` auf `"radio": false` (bleibt in derselben `SafeConversation` mit `H7-15..26`), Rauschen als Audio-Cue (`world_speaker_hum` + `sound:h7_27_radio_static`) bei Übergang zu `H7-27`; Tully-Position an der Südmauer in `npcs.json`; `SyncQuestPositionedNpcs` hält Ovid, Garrity und Tully bis zum Abschluss von `H7-27` an der Südmauer. Test in `HW1P8`. |
+| 11 | Mittel: H1 erstes Monster beim Vorauslaufen sichtbar & auf dem Weg | `12cb554` | `h1_first_monster` auf `"hideInHud": false`; läuft der Spieler vor Ende von H1-14 > 22 m weg, erscheint das Monster in `TickDeferredObjectiveStarts` auf seinem Weg vor ihm; HUD-/Questbuch-Ziel zeigt direkt auf den lebenden Gegner. Test in `HW1P7`. |
+| 12 | Alte Spielstände hinter geschlossener `sperre_untere_ebene` | `12cb554` | `AOutpostGameMode` (`GrayboxSpawnTransform` + `HandleStartingNewPlayer_Implementation`) setzt gespeicherte Positionen hinter geschlossener `sperre_untere_ebene` (`raum*` / `Y > -6250`) sauber davor ans Nordtor (`[-3800, -6650, 95]`). Test in `HW1P7`. |
+| 13 | Sicheres Backup beim neuen Spiel | `1070d34` | `ArchiveProfileForNewGame` nutzt RAII-Lock-Guard (räumt `.lock` bei jedem Fehler auf), garantiert eindeutige Namen + `bReplace = false` (überschreibt nie ältere Sicherungen); bei Fehler kurze lokalisierte Meldung (`NewGameFailed`) im Menü. Test in `OutpostMenuTests.cpp`. |
+
+---
+
+## 5. Was erst der echte UE-5.9-Bau und Spieltest zeigen kann
 
 Da auf diesem Rechner keine Unreal Engine 5.9 installiert ist, konnten Code und Tests nur statisch (Compiler-Audit, Daten-/Geometrie-/Prüfskripte) geprüft werden. Im echten Bau und Spieltest sind insbesondere zu verifizieren:
 
