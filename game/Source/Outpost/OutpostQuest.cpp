@@ -7748,11 +7748,9 @@ void UOutpostQuestSubsystem::HandlePlayerDialogLineFinished(const FString& Playe
 	{
 		return;
 	}
-	// HW1 Nachtrag P10: Play radio static audio cue for H7-27 ("Es rauscht") while keeping H7-27 inside SafeConversation.
+	// HW1 Nachtrag P10 & Stand8 P6: Record H7-27 static event on server; audio cue plays locally on each client in UOutpostDialogSubsystem.
 	if (LineId == FName(TEXT("H7-26")))
 	{
-		const FVector SoundLoc(-1450.f, 5600.f, 120.f);
-		UOutpostAudio::PlayCue(this, FName(TEXT("world_speaker_hum")), &SoundLoc, 0.70f);
 		RecordWorldEvent(FName(TEXT("sound:h7_27_radio_static")), 1);
 	}
 	if (FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey))
@@ -7799,6 +7797,28 @@ void UOutpostQuestSubsystem::HandleDialogLineFinished(FName LineId, bool /*bWasS
 	if (bAnyActivated)
 	{
 		SyncReplicatedState();
+	}
+}
+
+void UOutpostQuestSubsystem::GetActiveWaveParticipantKeys(TArray<FString>& OutKeys) const
+{
+	OutKeys.Reset();
+	if (!ActiveWave.bActive)
+	{
+		return;
+	}
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	const FOutpostWaveConfigDef* Config = (Data && Data->IsLoaded()) ? Data->FindWave(ActiveWave.WaveId) : nullptr;
+	if (!Config)
+	{
+		return;
+	}
+	for (const TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+	{
+		if (IsPlayerParticipatingInWave(Pair.Value, *Config, *Data, false, false))
+		{
+			OutKeys.Add(Pair.Key);
+		}
 	}
 }
 

@@ -1471,6 +1471,12 @@ void UOutpostDialogSubsystem::SetPlayerConversationPaused(const FString& /*Playe
 void UOutpostDialogSubsystem::PlayLineAudioAndComputeDuration(const FOutpostDialogLineDef& Line, float& OutDurationSeconds, bool& bOutHasAudio) const
 {
 	bOutHasAudio = false;
+	// Stand8 P6 / HW1 N10: Each client plays the H7-27 radio static cue locally (never server-only).
+	if (Line.Id == FName(TEXT("H7-27")) && GetWorld() && GetWorld()->GetNetMode() != NM_DedicatedServer)
+	{
+		const FVector SoundLoc(-1450.f, 5600.f, 120.f);
+		UOutpostAudio::PlayCue(this, FName(TEXT("world_speaker_hum")), &SoundLoc, 0.70f);
+	}
 	const UOutpostDialogData* Data = UOutpostDialogData::Find(this);
 	const float Wps = Data ? Data->File().WordsPerSecond : 2.6f;
 	const float MinSec = Data ? Data->File().MinDurationSeconds : 1.6f;

@@ -1189,6 +1189,8 @@ public:
 	const FGameplayTagContainer& GetWorldTags() const { return WorldTags; }
 	const FGameplayTagContainer* FindPlayerTags(const FString& PlayerKey) const;
 	const FOutpostReplicatedWaveState& GetWaveState() const { return ReplicatedWave; }
+	/** Stand8 P6: Collects keys of all currently participating players in the active Great Wave. */
+	void GetActiveWaveParticipantKeys(TArray<FString>& OutKeys) const;
 	const FOutpostReplicatedEndingState& GetEndingState() const { return ReplicatedEnding; }
 	/** Returns true when PlayerKey has personally completed Brood Mother (h8_down_into_nest or later). */
 	bool HasPlayerDefeatedBroodmother(const FString& PlayerKey) const;

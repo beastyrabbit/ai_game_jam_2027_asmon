@@ -1857,7 +1857,20 @@ bool AOutpostNpc::StepDunmoreWaveIncident(float DeltaSeconds, bool bWaveActive)
 				ForceNetUpdate();
 				if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
 				{
-					Dialog->TriggerDialog(TEXT("Dialog.Callout.DunmoreDown"));
+					// Stand8 P6: Deliver R-02 strictly to active Great Wave participants (fallback to global only if no quest wave is active in isolated NPC tests).
+					if (const UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this); QuestSys && QuestSys->GetWaveState().bActive)
+					{
+						TArray<FString> Participants;
+						QuestSys->GetActiveWaveParticipantKeys(Participants);
+						for (const FString& PKey : Participants)
+						{
+							Dialog->TriggerDialogForPlayer(PKey, TEXT("Dialog.Callout.DunmoreDown"));
+						}
+					}
+					else
+					{
+						Dialog->TriggerDialog(TEXT("Dialog.Callout.DunmoreDown"));
+					}
 				}
 				return true;
 			}
