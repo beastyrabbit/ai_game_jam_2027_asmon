@@ -991,6 +991,8 @@ public:
 	bool CompleteCurrentObjectiveForPlayer(const FString& PlayerKey);
 	void ResetAllProgress();
 	bool ForceFailActiveWave();
+	/** Resets quest-side boss encounter state (adds/eggs, health triggers, K1 events) for a specific boss arena BEFORE players stand up after a wipe. */
+	bool ResetBossEncounterForArena(FName BossQuestTag, const FVector& ArenaCenter, bool bDestroyBossActor = false);
 
 	/**
 	 * Headless end-to-end automated playthrough of all data-defined quests in quests.json.

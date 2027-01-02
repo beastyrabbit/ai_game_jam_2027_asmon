@@ -23,6 +23,7 @@
 #include "OutpostEnemyRules.h"
 #include "OutpostGraybox.h"
 #include "OutpostNpc.h"
+#include "OutpostQuest.h"
 #include "OutpostShapes.h"
 
 namespace
@@ -1104,6 +1105,16 @@ void UOutpostRescueSubsystem::FlushPendingBossResets()
 					BossComp->ResetBossEncounter();
 				}
 			}
+		}
+
+		// HW1 P4: Reset the quest state for THIS boss arena (adds, eggs, health triggers, K1 events)
+		// strictly BEFORE standing up downed players, so quest reset never races against revive.
+		if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
+		{
+			const FName BossTag = (ReqBossDef && !ReqBossDef->QuestTag.IsEmpty())
+				? FName(*ReqBossDef->QuestTag)
+				: (ReqBoss ? ReqBoss->GetQuestEnemyTag() : NAME_None);
+			QuestSys->ResetBossEncounterForArena(BossTag, Req.ArenaCenter, /*bDestroyBossActor=*/false);
 		}
 
 		// A3 + Finding 9 + Arena filter: Collect ONLY downed players belonging to THIS boss arena

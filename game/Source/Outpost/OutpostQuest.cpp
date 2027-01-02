@@ -6561,6 +6561,128 @@ void UOutpostQuestSubsystem::RescueUnreachableObjectiveEnemies(const FOutpostQue
 	}
 }
 
+bool UOutpostQuestSubsystem::ResetBossEncounterForArena(FName BossQuestTag, const FVector& ArenaCenter, bool bDestroyBossActor)
+{
+	UWorld* World = GetWorld();
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	if (!World || !IsServerWorld() || !Data || !Data->IsLoaded())
+	{
+		return false;
+	}
+
+	bool bResetAny = false;
+	for (const FOutpostQuestDef& Def : Data->Quests())
+	{
+		for (int32 ObjIdx = 0; ObjIdx < Def.Objectives.Num(); ++ObjIdx)
+		{
+			const FOutpostQuestObjectiveDef& ObjDef = Def.Objectives[ObjIdx];
+			if (ObjDef.Type != EOutpostObjectiveType::DefeatEnemies
+				|| ObjDef.RequiredCount != 1
+				|| ObjDef.EncounterSpawns.IsEmpty()
+				|| ObjDef.EnemyTag.IsEmpty())
+			{
+				continue;
+			}
+
+			const FName ObjBossTag(*ObjDef.EnemyTag);
+			const bool bMatchesTag = !BossQuestTag.IsNone() && ObjBossTag == BossQuestTag;
+			const bool bMatchesArena = BossQuestTag.IsNone() && !ArenaCenter.IsNearlyZero()
+				&& FVector::DistSquared(UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location), ArenaCenter) <= FMath::Square(3500.f);
+			if (!bMatchesTag && !bMatchesArena)
+			{
+				continue;
+			}
+
+			// Victory lock: never reset a boss encounter once the boss has released into its victory-locked ceiling fall.
+			bool bAnyVictoryLocked = false;
+			for (TActorIterator<AOutpostEnemy> VIt(World); VIt; ++VIt)
+			{
+				if (!VIt->IsStateDead() && VIt->GetQuestEnemyTag() == ObjBossTag)
+				{
+					if (const UOutpostBossComponent* BossComp = VIt->GetBossComponent(); BossComp && BossComp->IsCeilingFallVictoryLocked())
+					{
+						bAnyVictoryLocked = true;
+						break;
+					}
+				}
+			}
+			if (bAnyVictoryLocked)
+			{
+				continue;
+			}
+
+			// Collect helper/add/egg tags belonging strictly to this boss arena.
+			TSet<FName> TagsToClear;
+			if (bDestroyBossActor)
+			{
+				TagsToClear.Add(ObjBossTag);
+			}
+			for (const FOutpostQuestEffectDef& Sp : ObjDef.EncounterSpawns)
+			{
+				if (!Sp.EnemyTag.IsEmpty() && (bDestroyBossActor || FName(*Sp.EnemyTag) != ObjBossTag))
+				{
+					TagsToClear.Add(FName(*Sp.EnemyTag));
+				}
+			}
+			for (const FOutpostHealthTriggerDef& Ht : ObjDef.HealthTriggers)
+			{
+				for (const FOutpostQuestEffectDef& E : Ht.Effects)
+				{
+					if (E.Type == EOutpostEffectType::SpawnEnemies && !E.EnemyTag.IsEmpty()
+						&& (bDestroyBossActor || FName(*E.EnemyTag) != ObjBossTag))
+					{
+						TagsToClear.Add(FName(*E.EnemyTag));
+					}
+				}
+			}
+			if (ObjBossTag == FName(TEXT("Enemy.Miniboss.Porter")))
+			{
+				TagsToClear.Add(FName(TEXT("Enemy.Miniboss.PorterAdd")));
+				TagsToClear.Add(FName(TEXT("Enemy.H2.PorterAdds")));
+			}
+			else if (ObjBossTag == FName(TEXT("Enemy.Boss.BroodMother")))
+			{
+				TagsToClear.Add(FName(TEXT("Enemy.Boss.BroodEgg")));
+				TagsToClear.Add(FName(TEXT("Enemy.Boss.BroodHatchling")));
+				TagsToClear.Add(FName(TEXT("Enemy.Boss.Broodlings")));
+			}
+
+			for (TActorIterator<AOutpostEnemy> EIt(World); EIt; ++EIt)
+			{
+				if (TagsToClear.Contains(EIt->GetQuestEnemyTag()))
+				{
+					EIt->Destroy();
+				}
+			}
+
+			for (TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+			{
+				for (FActiveQuestInstance& Inst : Pair.Value.ActiveQuests)
+				{
+					if (Inst.QuestId == Def.Id && Inst.Objectives.IsValidIndex(ObjIdx))
+					{
+						Inst.Objectives[ObjIdx].FiredHealthTriggers.Reset();
+					}
+				}
+			}
+			for (int32 h = 0; h < ObjDef.HealthTriggers.Num(); ++h)
+			{
+				ExecutedWorldEffectKeys.Remove(FName(*FString::Printf(TEXT("HP:%s:%s:%d"),
+					*Def.Id.ToString(), *ObjDef.Id.ToString(), h)));
+			}
+			for (FName ResetEv : ObjDef.ResetCoreEventsOnWipe)
+			{
+				ResetCoreWorldEvent(ResetEv);
+			}
+			bStateDirty = true;
+			bResetAny = true;
+			UE_LOG(LogTemp, Display, TEXT("outpost.Quest: reset boss encounter '%s.%s' for arena wipe (destroyBoss=%d)"),
+				*Def.Id.ToString(), *ObjDef.Id.ToString(), bDestroyBossActor ? 1 : 0);
+		}
+	}
+	return bResetAny;
+}
+
 void UOutpostQuestSubsystem::ResetBossEncountersOnWipe()
 {
 	UWorld* World = GetWorld();
@@ -6580,7 +6702,6 @@ void UOutpostQuestSubsystem::ResetBossEncountersOnWipe()
 			if (ObjDef.Type != EOutpostObjectiveType::DefeatEnemies
 				|| ObjDef.RequiredCount != 1
 				|| ObjDef.EncounterSpawns.IsEmpty()
-				|| ObjDef.HealthTriggers.IsEmpty()
 				|| ObjDef.EnemyTag.IsEmpty())
 			{
 				continue;
@@ -6588,7 +6709,6 @@ void UOutpostQuestSubsystem::ResetBossEncountersOnWipe()
 
 			int32 ActiveParticipants = 0;
 			int32 LivingParticipants = 0;
-			TArray<FObjectiveProgress*> ObjectiveProgressToReset;
 			for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
 			{
 				const AOutpostCharacter* Char = *It;
@@ -6608,7 +6728,6 @@ void UOutpostQuestSubsystem::ResetBossEncountersOnWipe()
 							{
 								LivingParticipants++;
 							}
-							ObjectiveProgressToReset.Add(&Inst.Objectives[ObjIdx]);
 						}
 					}
 				}
@@ -6616,67 +6735,9 @@ void UOutpostQuestSubsystem::ResetBossEncountersOnWipe()
 
 			if (ActiveParticipants > 0 && LivingParticipants == 0 && CountLivingEnemiesForObjective(ObjDef) > 0)
 			{
-				// Victory lock (Review 28441c8 / Auftrag F2 A.2): never abort or reset a boss encounter
-				// once the boss has released into its victory-locked ceiling fall (0.400 s..1.933 s).
-				const FName BossTag(*ObjDef.EnemyTag);
-				bool bAnyVictoryLocked = false;
-				for (TActorIterator<AOutpostEnemy> VIt(World); VIt; ++VIt)
-				{
-					if (!VIt->IsStateDead() && VIt->GetQuestEnemyTag() == BossTag)
-					{
-						if (const UOutpostBossComponent* BossComp = VIt->GetBossComponent(); BossComp && BossComp->IsCeilingFallVictoryLocked())
-						{
-							bAnyVictoryLocked = true;
-							break;
-						}
-					}
-				}
-				if (bAnyVictoryLocked)
-				{
-					continue;
-				}
-
-				// Collect tags of boss + encounter adds to clean up.
-				TSet<FName> TagsToClear;
-				TagsToClear.Add(FName(*ObjDef.EnemyTag));
-				for (const FOutpostQuestEffectDef& Sp : ObjDef.EncounterSpawns)
-				{
-					if (!Sp.EnemyTag.IsEmpty()) { TagsToClear.Add(FName(*Sp.EnemyTag)); }
-				}
-				for (const FOutpostHealthTriggerDef& Ht : ObjDef.HealthTriggers)
-				{
-					for (const FOutpostQuestEffectDef& E : Ht.Effects)
-					{
-						if (E.Type == EOutpostEffectType::SpawnEnemies && !E.EnemyTag.IsEmpty())
-						{
-							TagsToClear.Add(FName(*E.EnemyTag));
-						}
-					}
-				}
-
-				for (TActorIterator<AOutpostEnemy> EIt(World); EIt; ++EIt)
-				{
-					if (TagsToClear.Contains(EIt->GetQuestEnemyTag()))
-					{
-						EIt->Destroy();
-					}
-				}
-				for (FObjectiveProgress* ObjProg : ObjectiveProgressToReset)
-				{
-					ObjProg->FiredHealthTriggers.Reset();
-				}
-				for (int32 h = 0; h < ObjDef.HealthTriggers.Num(); ++h)
-				{
-					ExecutedWorldEffectKeys.Remove(FName(*FString::Printf(TEXT("HP:%s:%s:%d"),
-						*Def.Id.ToString(), *ObjDef.Id.ToString(), h)));
-				}
-				// K1 props: reset data-driven boss encounter core events (e.g. egg_group_0..3) when the boss restarts!
-				for (FName ResetEv : ObjDef.ResetCoreEventsOnWipe)
-				{
-					ResetCoreWorldEvent(ResetEv);
-				}
-				UE_LOG(LogTemp, Display, TEXT("outpost.Quest: reset boss encounter '%s.%s' after solo/party wipe (quest progress preserved)"),
-					*Def.Id.ToString(), *ObjDef.Id.ToString());
+				ResetBossEncounterForArena(FName(*ObjDef.EnemyTag),
+					UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location),
+					/*bDestroyBossActor=*/true);
 			}
 		}
 	}

@@ -4301,4 +4301,129 @@ bool FOutpostQuestHW1P3PorterAddsTest::RunTest(const FString& Parameters)
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestHW1P4BossWipeOrderTest,
+	"Outpost.Quest.HW1P4_BossWipeResetsQuestBeforeRevive",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostQuestHW1P4BossWipeOrderTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for HW1 P4"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	UOutpostRescueSubsystem* RescueSys = UOutpostRescueSubsystem::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys)
+		|| !TestNotNull(TEXT("DialogSys"), DialogSys)
+		|| !TestNotNull(TEXT("RescueSys"), RescueSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(
+		AOutpostCharacter::StaticClass(), FVector(-2200.f, 1800.f, -2504.f), FRotator::ZeroRotator, SpawnParams);
+	if (!TestNotNull(TEXT("Hero spawned in Brood Mother arena"), Hero))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Hero);
+
+	auto DrainDialogAndCheckLine = [&](FName WantedLineId) -> bool
+	{
+		bool bSaw = false;
+		FOutpostDialogActiveSubtitle Sub;
+		for (int32 Guard = 0; Guard < 32 && DialogSys->GetCurrentSubtitleForPlayer(Key, Sub); ++Guard)
+		{
+			if (Sub.LineId == WantedLineId) { bSaw = true; }
+			DialogSys->SkipCurrentLineForPlayer(Key);
+		}
+		return bSaw;
+	};
+
+	TestTrue(TEXT("Jump to h8_down_into_nest"), QuestSys->JumpToQuest(FName(TEXT("h8_down_into_nest")), Key, false));
+	TestTrue(TEXT("Complete h8_enter_nest"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h8_reach_cave -> spawns Brood Mother"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	DrainDialogAndCheckLine(NAME_None);
+
+	AOutpostEnemy* Brood = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodMother")))
+		{
+			Brood = *It;
+			break;
+		}
+	}
+	if (!TestNotNull(TEXT("Brood Mother spawned"), Brood))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	// Let spawn protection expire and let Brood Mother engage while Hero is in the cave.
+	Hero->SetConversationProtected(false);
+	for (int32 i = 0; i < 75 && Hero->IsSpawnProtected(); ++i)
+	{
+		WorldWrapper.TickTestWorld(0.05f);
+	}
+	WorldWrapper.TickTestWorld(0.1f);
+
+	// Engage Brood Mother, trigger 70% HP quest healthTrigger (H8-10), fire egg_group_0, and spawn a stray egg helper.
+	Brood->RecordDamageContributor(Hero);
+	Brood->ApplyHit(0, Brood->GetMaxHealth() * 0.35f, FVector::ForwardVector, 0.f, Hero);
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("70% HP quest healthTrigger fired H8-10 on first attempt"), DrainDialogAndCheckLine(FName(TEXT("H8-10"))));
+
+	QuestSys->TriggerCoreWorldEvent(FName(TEXT("egg_group_0")), false);
+	TestTrue(TEXT("egg_group_0 active before wipe"), QuestSys->HasCoreWorldEvent(FName(TEXT("egg_group_0"))));
+
+	AOutpostEnemy* StrayEgg = World->SpawnActor<AOutpostEnemy>(
+		AOutpostEnemy::StaticClass(), FVector(-2000.f, 1800.f, -2504.f), FRotator::ZeroRotator, SpawnParams);
+	if (StrayEgg)
+	{
+		StrayEgg->Activate(0, FVector(-2000.f, 1800.f, -2504.f));
+		StrayEgg->SetQuestEnemyTag(FName(TEXT("Enemy.Boss.BroodEgg")));
+	}
+
+	// Simulate lethal wipe inside Brood Mother arena via real TakeDamage, then tick ONLY RescueSys BEFORE QuestSys!
+	// Before HW1 P4, RescueSys stood Hero back up first so QuestSys never saw LivingParticipants == 0,
+	// leaving FiredHealthTriggers, egg_group_0 and stray eggs stuck.
+	Hero->TakeDamage(10000.f, FDamageEvent(), nullptr, Brood);
+	TestFalse(TEXT("Hero downed by lethal hit in Brood Mother arena"), Hero->IsAlive());
+	RescueSys->Tick(0.05f);
+
+	TestTrue(TEXT("Hero stood back up after boss wipe"), Hero->IsAlive());
+	TestFalse(TEXT("egg_group_0 reset BEFORE player stood up"), QuestSys->HasCoreWorldEvent(FName(TEXT("egg_group_0"))));
+	int32 RemainingEggs = 0;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (!It->IsActorBeingDestroyed() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodEgg")))
+		{
+			++RemainingEggs;
+		}
+	}
+	TestEqual(TEXT("Stray BroodEgg cleared on arena reset"), RemainingEggs, 0);
+
+	// Re-damaging Brood Mother below 70% HP MUST fire H8-10 again (health trigger lock was reset!).
+	Brood->RecordDamageContributor(Hero);
+	Brood->ApplyHit(0, Brood->GetMaxHealth() * 0.35f, FVector::ForwardVector, 0.f, Hero);
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("70% HP quest healthTrigger H8-10 fires again on second attempt"), DrainDialogAndCheckLine(FName(TEXT("H8-10"))));
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
 #endif
