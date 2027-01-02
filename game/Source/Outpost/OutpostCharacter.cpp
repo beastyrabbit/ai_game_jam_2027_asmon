@@ -2665,6 +2665,21 @@ void AOutpostCharacter::FireOnceForTest()
 	}
 }
 
+void AOutpostCharacter::ServerSelectWeaponForTest(uint8 Index, uint16 SwapSeq)
+{
+	ServerSelectWeapon_Implementation(Index, SwapSeq);
+}
+
+void AOutpostCharacter::ServerShootForTest(uint8 Index, const FVector& End, uint16 SwapSeq)
+{
+	ServerShoot_Implementation(Index, SwapSeq, FVector_NetQuantize(End), nullptr, 0, 0);
+}
+
+void AOutpostCharacter::SimulateClientRejectionSyncForTest(uint16 AuthoritativeSeq, uint16 RejectedClientSeq)
+{
+	ClientSyncWeaponSwapSeq_Implementation(AuthoritativeSeq, RejectedClientSeq);
+}
+
 void AOutpostCharacter::UpdateWeapon(float DeltaSeconds)
 {
 	const FOutpostWeaponDef& Def = Weapon();

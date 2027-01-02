@@ -223,13 +223,13 @@ public:
 	void FireOnceForTest();
 	void StartReloadForTest() { StartReload(); }
 	void SelectWeaponForTest(int32 Index) { SelectWeapon(Index); }
-	void ServerSelectWeaponForTest(uint8 Index, uint16 SwapSeq = 0) { ServerSelectWeapon_Implementation(Index, SwapSeq); }
-	void ServerShootForTest(uint8 Index, const FVector& End, uint16 SwapSeq = 0) { ServerShoot_Implementation(Index, SwapSeq, FVector_NetQuantize(End), nullptr, 0, 0); }
+	void ServerSelectWeaponForTest(uint8 Index, uint16 SwapSeq = 0);
+	void ServerShootForTest(uint8 Index, const FVector& End, uint16 SwapSeq = 0);
 	uint16 GetServerWeaponSwapSeqForTest() const { return ServerWeaponSwapSeq; }
 	uint16 GetClientWeaponSwapSeqForTest() const { return ClientWeaponSwapSeq; }
 	void SetWeaponSwapSeqForTest(uint16 InClientSeq, uint16 InServerSeq) { ClientWeaponSwapSeq = InClientSeq; ServerWeaponSwapSeq = InServerSeq; }
 	void SimulateClientOnRepWeaponSwapSeqForTest(uint16 ReplicatedSeq) { ServerWeaponSwapSeq = ReplicatedSeq; OnRep_ServerWeaponSwapSeq(); }
-	void SimulateClientRejectionSyncForTest(uint16 AuthoritativeSeq, uint16 RejectedClientSeq) { ClientSyncWeaponSwapSeq_Implementation(AuthoritativeSeq, RejectedClientSeq); }
+	void SimulateClientRejectionSyncForTest(uint16 AuthoritativeSeq, uint16 RejectedClientSeq);
 	double GetServerWeaponSwapReadyTimeForTest() const { return ServerWeaponSwapReadyTime; }
 	bool HasPendingSwapShotForTest() const { return bHasPendingSwapShot; }
 	void SetAimForTest(bool bNewAim) { bAim = bNewAim; }
