@@ -2094,26 +2094,6 @@
         },
         {
           "type": "set_gate",
-          "target": "nest_sperre",
-          "boolValue": true
-        },
-        {
-          "type": "set_gate",
-          "target": "nest_einstieg",
-          "boolValue": true
-        },
-        {
-          "type": "set_gate",
-          "target": "porter_sperre",
-          "boolValue": true
-        },
-        {
-          "type": "set_gate",
-          "target": "nest_ausstieg",
-          "boolValue": true
-        },
-        {
-          "type": "set_gate",
           "target": "roofGate",
           "boolValue": true
         },

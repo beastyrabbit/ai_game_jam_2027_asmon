@@ -4026,6 +4026,14 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 		{
 			AOutpostGate::ResetGatesToArrival(World);
 		}
+		else if (Effect.Target.Equals(TEXT("nest_sperre"), ESearchCase::IgnoreCase)
+			|| Effect.Target.Equals(TEXT("nest_einstieg"), ESearchCase::IgnoreCase)
+			|| Effect.Target.Equals(TEXT("porter_sperre"), ESearchCase::IgnoreCase)
+			|| Effect.Target.Equals(TEXT("nest_ausstieg"), ESearchCase::IgnoreCase))
+		{
+			// HW1 P2: The four elevator doors/barriers are controlled exclusively by AOutpostLift.
+			UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: ignoring set_gate on lift-owned door '%s'"), *Effect.Target);
+		}
 		else
 		{
 			AOutpostGate::SetGateOpenByName(World, FName(*Effect.Target), Effect.bBoolValue);

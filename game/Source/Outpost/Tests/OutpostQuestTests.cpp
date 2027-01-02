@@ -4086,4 +4086,91 @@ bool FOutpostQuestHW1P1H2LowerLevelTest::RunTest(const FString& Parameters)
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestHW1P2LiftDoorsTest,
+	"Outpost.Quest.HW1P2_LiftOwnsAllFourElevatorDoors",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostQuestHW1P2LiftDoorsTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for HW1 P2"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys) || !TestNotNull(TEXT("QuestData"), QuestData))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	// 1. Verify h8_down_into_nest.onComplete never directly sets any of the 4 elevator doors.
+	const FOutpostQuestDef* H8 = QuestData->FindQuest(FName(TEXT("h8_down_into_nest")));
+	if (TestNotNull(TEXT("H8 quest def exists"), H8))
+	{
+		const TArray<FString> LiftDoors = { TEXT("nest_sperre"), TEXT("nest_einstieg"), TEXT("porter_sperre"), TEXT("nest_ausstieg") };
+		for (const FOutpostQuestEffectDef& Eff : H8->OnComplete)
+		{
+			if (Eff.Type == EOutpostEffectType::SetGate)
+			{
+				for (const FString& Door : LiftDoors)
+				{
+					TestFalse(*FString::Printf(TEXT("h8_down_into_nest.onComplete does NOT set_gate %s"), *Door),
+						Eff.Target.Equals(Door, ESearchCase::IgnoreCase));
+				}
+			}
+		}
+	}
+
+	// 2. Spawn gates + lift, complete H8 -> bottom opens (nest_sperre), top shaft barrier (porter_sperre) stays CLOSED!
+	AOutpostGate::SpawnAllGates(World);
+	AOutpostLift* Lift = World->SpawnActor<AOutpostLift>(AOutpostLift::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+	if (!TestNotNull(TEXT("Lift spawned"), Lift))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	Lift->InitializeLift(0, nullptr);
+
+	const FString Key = TEXT("HW1P2Hero");
+	TestTrue(TEXT("Jump to h8_down_into_nest"), QuestSys->JumpToQuest(FName(TEXT("h8_down_into_nest")), Key, false));
+	TestTrue(TEXT("Complete h8_enter_nest"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h8_reach_cave"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h8_kill_brood_mother"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+
+	TestEqual(TEXT("Lift waiting at bottom after Brood Mother dies"), Lift->GetPhase(), EOutpostLiftPhase::WaitingAtBottom);
+	const AOutpostGate* NestSperre = AOutpostGate::FindGate(World, FName(TEXT("nest_sperre")));
+	const AOutpostGate* PorterSperre = AOutpostGate::FindGate(World, FName(TEXT("porter_sperre")));
+	if (TestNotNull(TEXT("nest_sperre exists"), NestSperre) && TestNotNull(TEXT("porter_sperre exists"), PorterSperre))
+	{
+		TestTrue(TEXT("Bottom barrier nest_sperre opened by lift"), NestSperre->IsOpen());
+		TestFalse(TEXT("Top shaft barrier porter_sperre stays CLOSED while cabin is at bottom"), PorterSperre->IsOpen());
+	}
+
+	// 3. Only when lift arrives at top does porter_sperre open (and nest_sperre closes).
+	const double T0 = 100.0;
+	TestTrue(TEXT("Lift starts trip up"), Lift->StartTripUp(T0));
+	if (PorterSperre)
+	{
+		TestFalse(TEXT("porter_sperre remains CLOSED mid-trip"), PorterSperre->IsOpen());
+	}
+	Lift->StepLift(T0 + AOutpostLift::DefaultTravelDurationSeconds + 1.0, 0.1f);
+	TestEqual(TEXT("Lift arrived at top after travel duration"), Lift->GetPhase(), EOutpostLiftPhase::ArrivedAtTop);
+	if (PorterSperre && NestSperre)
+	{
+		TestTrue(TEXT("porter_sperre opens once cabin arrives at top"), PorterSperre->IsOpen());
+		TestFalse(TEXT("nest_sperre closes once cabin is at top"), NestSperre->IsOpen());
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
 #endif
