@@ -111,6 +111,8 @@ Vorschlag von Main, gepackte Größe. Der erste gepackte Bau entscheidet, ob sie
 | Ton, Musik, Stimmen | 40 MB |
 | Programm, Interface, Reserve | 60 MB |
 
+**Welt, Stand 2. Januar.** Die 3D-Leitung schätzt Räume und Nest auf 88,85 von 90 MB, weitere Außenbereiche fehlen darin noch. Die Grenze bleibt bis zum ersten gepackten Bau. Außenbereiche nutzen die vorhandenen Bauteile, Werkstoffe und Detailkarten und werden als eigener Posten geschätzt. An dem, was man direkt vor sich hat, wird nicht gespart. Reicht es nicht, entscheidet Main nach der Messung über eine andere Aufteilung. [Main]
+
 ### Speicher im Repo
 
 GitHub gibt 10 GiB LFS-Speicher kostenlos, am 2. Januar waren rund 4,8 GiB belegt. Jede Fassung zählt dauerhaft, die Historie bleibt unverändert. Deshalb: Hochmodelle, 4096er-Sätze und Vergleichsfassungen bleiben gesichert auf dem Rechner des Threads. Ins Repo kommt nur, was importiert wird. Mehr als 100 MB in einem Push nur nach Rückfrage bei Main.
