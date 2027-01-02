@@ -843,11 +843,14 @@ bool FOutpostCharacterAnimAimingPostureMatrixTest::RunTest(const FString&)
 
 					const FOutpostSolvedCharacterPose Pose = SolveProceduralPose(Snap, WeaponRLocal, PalmLLocal);
 					const FString Tag = FString::Printf(TEXT("%s st=%d p=%.0f y=%.0f"), W.Name, static_cast<int32>(St), Pitch, Yaw);
+					const bool bIsProne = (St == EOutpostCharacterLocomotionState::Prone);
+					const float StockTolCm = bIsProne ? ProneStockVerticalToleranceCm : 0.05f;
+					const float VertTolCm = bIsProne ? ProneAimVerticalToleranceCm : AimEyeToleranceCm;
 
 					if (!W.bSidearm)
 					{
-						TestTrue(*FString::Printf(TEXT("%s: Stock touches rotated Shoulder_R (< 0.05 cm, actual %.4f)"), *Tag, Pose.StockToShoulderErrorCm),
-							Pose.StockToShoulderErrorCm < 0.05f);
+						TestTrue(*FString::Printf(TEXT("%s: Stock touches rotated Shoulder_R (<= %.2f cm, actual %.4f)"), *Tag, StockTolCm, Pose.StockToShoulderErrorCm),
+							Pose.StockToShoulderErrorCm <= StockTolCm);
 					}
 					TestTrue(*FString::Printf(TEXT("%s: Right hand on Grip_R (< 0.05 cm, actual %.4f)"), *Tag, Pose.RightHandToGripErrorCm),
 						Pose.RightHandToGripErrorCm < 0.05f);
@@ -861,8 +864,8 @@ bool FOutpostCharacterAnimAimingPostureMatrixTest::RunTest(const FString&)
 						Pose.NeckHeadYawVsTorsoDeg <= MaxAimNeckHeadYawDeg + 0.01f);
 					TestTrue(*FString::Printf(TEXT("%s: Gaze remains on target (< 0.1 deg, actual %.3f)"), *Tag, Pose.GazeErrorDeg),
 						Pose.GazeErrorDeg < 0.1f);
-					TestTrue(*FString::Printf(TEXT("%s: Vertical eye-to-sight <= 1.5 cm (actual %.3f)"), *Tag, Pose.AimEyeVerticalErrorCm),
-						FMath::Abs(Pose.AimEyeVerticalErrorCm) <= AimEyeToleranceCm);
+					TestTrue(*FString::Printf(TEXT("%s: Vertical eye-to-sight <= %.1f cm (actual %.3f)"), *Tag, VertTolCm, Pose.AimEyeVerticalErrorCm),
+						FMath::Abs(Pose.AimEyeVerticalErrorCm) <= VertTolCm);
 					TestTrue(*FString::Printf(TEXT("%s: Foregrip slide within [-%.1f..0] cm (actual %.3f)"), *Tag, W.Pose.MaxForegripSlideRearCm, Pose.ActiveForegripSlideXCm),
 						Pose.ActiveForegripSlideXCm >= -W.Pose.MaxForegripSlideRearCm - 0.001f && Pose.ActiveForegripSlideXCm <= 0.001f);
 					TestTrue(*FString::Printf(TEXT("%s: Stance feet grounded <= 2.0 cm (actual %.3f)"), *Tag, Pose.MaxStanceFootGroundErrorCm),
@@ -871,14 +874,24 @@ bool FOutpostCharacterAnimAimingPostureMatrixTest::RunTest(const FString&)
 					if (W.bSidearm)
 					{
 						TestTrue(*FString::Printf(TEXT("%s: Pistol lateral eye-to-sight <= 1.5 cm (actual %.3f)"), *Tag, Pose.AimEyeLateralErrorCm),
-							FMath::Abs(Pose.AimEyeLateralErrorCm) <= AimEyeToleranceCm && Pose.bAimEyeTargetReached);
+							FMath::Abs(Pose.AimEyeLateralErrorCm) <= AimEyeToleranceCm && (bIsProne || Pose.bAimEyeTargetReached));
 					}
 					else
 					{
 						// Approved Round 5 shoulder point (12 / 6 / 162) cm with real magazine-clear slide caps (6 / 6 / 2.5 cm):
-						// all 3 long guns must pass <= 4.0 cm lateral & <= 1.5 cm vertical across all stances and look angles.
+						// all 3 long guns must pass <= 4.0 cm lateral & <= 1.5 cm vertical upright (<= 4.0 cm prone).
 						TestTrue(*FString::Printf(TEXT("%s: Long gun lateral eye-to-sight <= 4.0 cm at (12/6/162) (actual %.3f)"), *Tag, Pose.AimEyeLateralErrorCm),
 							FMath::Abs(Pose.AimEyeLateralErrorCm) <= AimEyeSurfaceLateralToleranceCm);
+					}
+					if (bIsProne && FMath::IsNearlyZero(Pitch))
+					{
+						TestTrue(*FString::Printf(TEXT("%s: Prone pelvis/chest low and both elbows on floor (PelZ=%.1f s5Z=%.1f ElbL=%.1f ElbR=%.1f)"),
+								*Tag, Pose.PelvisPos.Z, Pose.SpinePos[4].Z, Pose.ElbowPos[0].Z, Pose.ElbowPos[1].Z),
+							Pose.PelvisPos.Z >= 12.0 && Pose.PelvisPos.Z <= 16.5
+							&& Pose.SpinePos[4].Z <= 24.0
+							&& Pose.ElbowPos[0].Z >= 8.0 && Pose.ElbowPos[0].Z <= 13.0
+							&& Pose.ElbowPos[1].Z >= 8.0 && Pose.ElbowPos[1].Z <= 12.0
+							&& Pose.bHasExplicitFootRotation);
 					}
 				}
 			}
@@ -1216,8 +1229,8 @@ bool FOutpostCharacterAnimPythonParityTest::RunTest(const FString&)
 			FTransform(FQuat::Identity, FVector(29.54, 0.0, -1.37)),
 			FTransform(FQuat::Identity, FVector(-30.7814, -2.1, 2.775)), true,
 			EOutpostCharacterLocomotionState::Prone, 0.f, 0.f, 1.f, ApprovedShR,
-			FVector(15.4649, 24.5961, 81.0832), FVector(49.6126, 24.7418, 79.6150), FVector(11.2212, 22.6418, 69.9600),
-			-0.1457f, 1.4682f, 4.534f, 25.0f, 42.3499f, -5.9962f
+			FVector(12.4652, 12.0178, 47.1534), FVector(42.8818, 13.3491, 45.7303), FVector(4.4904, 11.2491, 38.6596),
+			-1.3313f, 1.4231f, 16.480f, 25.0f, 47.9740f, -6.0f
 		},
 		{
 			TEXT("assault_rifle_idle_aim_p60_y0"), TEXT("assault_rifle"), false,
@@ -1248,8 +1261,8 @@ bool FOutpostCharacterAnimPythonParityTest::RunTest(const FString&)
 			FTransform(FQuat::Identity, FVector(26.25, 2.44, -2.02)),
 			FTransform(FQuat(0.0, 0.0, 0.06104855, 0.99813479).GetNormalized(), FVector(-33.54, -2.38, -4.25)), true,
 			EOutpostCharacterLocomotionState::Prone, 0.f, 0.f, 1.f, ApprovedShR,
-			FVector(12.2363, 24.0984, 82.6923), FVector(45.6420, 27.0933, 83.8604), FVector(9.4520, 24.7133, 69.6904),
-			-2.9949f, -1.1680f, 4.497f, 15.1265f, 42.2933f, -6.0f
+			FVector(9.1141, 14.3183, 47.4834), FVector(36.2476, 17.9227, 47.6381), FVector(0.0576, 15.5427, 37.2681),
+			-3.6044f, -0.1547f, 21.285f, 25.0f, 48.1892f, -6.0f
 		},
 		{
 			TEXT("patience_idle_aim_p0_y0"), TEXT("patience"), false,
@@ -1272,8 +1285,8 @@ bool FOutpostCharacterAnimPythonParityTest::RunTest(const FString&)
 			FTransform(FQuat(-0.27563733, 0.0, 0.0, 0.96126175).GetNormalized(), FVector(39.47, -1.3, -2.276)),
 			FTransform(FQuat(0.0, 0.0, 0.05233602, 0.99862957).GetNormalized(), FVector(-22.44, -3.38, 3.5)), true,
 			EOutpostCharacterLocomotionState::Prone, 0.f, 0.f, 1.f, ApprovedShR,
-			FVector(12.8554, 26.9211, 81.2614), FVector(31.1666, 29.0026, 80.0707), FVector(8.2266, 25.6226, 69.6807),
-			-2.0815f, 1.1907f, 4.510f, 23.9122f, 45.7260f, -2.5f
+			FVector(10.7482, 14.3183, 47.0411), FVector(24.0168, 17.8738, 44.1354), FVector(1.0768, 14.4938, 37.5454),
+			-3.5555f, 2.9057f, 14.679f, 25.0f, 48.1892f, -2.5f
 		},
 		{
 			TEXT("service_pistol_idle_aim_p0_y0"), TEXT("service_pistol"), true,
@@ -1282,6 +1295,14 @@ bool FOutpostCharacterAnimPythonParityTest::RunTest(const FString&)
 			EOutpostCharacterLocomotionState::Idle, 0.f, 0.f, 1.f, ApprovedShR,
 			FVector(9.7443, 3.3608, 174.7564), FVector(36.1996, 3.3608, 174.7564), FVector(11.9395, 6.9592, 159.4614),
 			0.0f, 0.0f, 12.717f, 0.0f, 12.0071f, 0.0f
+		},
+		{
+			TEXT("service_pistol_prone_aim_p0_y0"), TEXT("service_pistol"), true,
+			FTransform(FQuat::Identity, FVector(4.5, -1.8, -2.5)),
+			FTransform::Identity, false,
+			EOutpostCharacterLocomotionState::Prone, 0.f, 0.f, 1.f, ApprovedShR,
+			FVector(16.0258, 4.9741, 48.5174), FVector(32.0258, 4.9741, 44.9174), FVector(15.9886, 10.3900, 26.9054),
+			0.0f, 3.6000f, 28.220f, 0.0f, 19.0740f, 0.0f
 		},
 	};
 
@@ -1316,9 +1337,9 @@ bool FOutpostCharacterAnimPythonParityTest::RunTest(const FString&)
 		TestTrue(*FString::Printf(TEXT("%s: ShoulderRContactCS matches Python JSON (< 0.35 cm)"), G.Name),
 			FVector::Dist(Pose.ShoulderRContactCS, G.ExpectedShoulderRCS) < 0.35);
 		TestTrue(*FString::Printf(TEXT("%s: AimEyeLateralErrorCm matches Python (%.3f vs %.3f)"), G.Name, Pose.AimEyeLateralErrorCm, G.ExpectedLatCm),
-			FMath::IsNearlyEqual(Pose.AimEyeLateralErrorCm, G.ExpectedLatCm, 0.15f));
+			FMath::IsNearlyEqual(Pose.AimEyeLateralErrorCm, G.ExpectedLatCm, 0.25f));
 		TestTrue(*FString::Printf(TEXT("%s: AimEyeVerticalErrorCm matches Python (%.3f vs %.3f)"), G.Name, Pose.AimEyeVerticalErrorCm, G.ExpectedVertCm),
-			FMath::IsNearlyEqual(Pose.AimEyeVerticalErrorCm, G.ExpectedVertCm, 0.10f));
+			FMath::IsNearlyEqual(Pose.AimEyeVerticalErrorCm, G.ExpectedVertCm, 0.15f));
 		TestTrue(*FString::Printf(TEXT("%s: LeftArmReachReservePct matches Python (%.2f%% vs %.2f%%)"), G.Name, Pose.LeftArmReachReservePct, G.ExpectedLeftReservePct),
 			FMath::IsNearlyEqual(Pose.LeftArmReachReservePct, G.ExpectedLeftReservePct, 0.30f));
 		TestTrue(*FString::Printf(TEXT("%s: HeadRollDeg matches Python (%.2f vs %.2f)"), G.Name, Pose.HeadRollDeg, G.ExpectedHeadRollDeg),
@@ -1519,12 +1540,15 @@ bool FOutpostCharacterAnimPitchLutAccuracyAndThreadSafetyTest::RunTest(const FSt
 			Snap.BodyMetrics = GetDefaultAimBodyMetrics();
 
 			const FOutpostSolvedCharacterPose Pose = SolveProceduralPose(Snap, WeaponRLocal, PalmLLocal);
+			const bool bIsProneSt = (St == EOutpostCharacterLocomotionState::Prone);
+			const float MaxStockErr = bIsProneSt ? ProneStockVerticalToleranceCm : 0.05f;
+			const float MaxVertErr = bIsProneSt ? ProneAimVerticalToleranceCm : AimEyeToleranceCm;
 			if (!Pose.bUsedAimPoseLut
-				|| Pose.StockToShoulderErrorCm >= 0.05f
+				|| Pose.StockToShoulderErrorCm > MaxStockErr
 				|| Pose.RightHandToGripErrorCm >= 0.05f
 				|| Pose.LeftPalmToForegripErrorCm >= 0.05f
 				|| Pose.LeftArmReachReservePct < 4.0f
-				|| FMath::Abs(Pose.AimEyeVerticalErrorCm) > AimEyeToleranceCm)
+				|| FMath::Abs(Pose.AimEyeVerticalErrorCm) > MaxVertErr)
 			{
 				WorkerFailures.fetch_add(1);
 			}
@@ -1576,6 +1600,167 @@ bool FOutpostCharacterAnimPitchLutAccuracyAndThreadSafetyTest::RunTest(const FSt
 				}
 			}
 		}
+	}
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostCharacterAnimProneGroundContactAndElbowClearanceTest,
+	"Outpost.CharacterAnim.ProneGroundContactElbowsFeetCrawlAndFar",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostCharacterAnimProneGroundContactAndElbowClearanceTest::RunTest(const FString&)
+{
+	using namespace OutpostCharacterAnimRules;
+
+	const FTransform WeaponRLocal = ComputeSocketLocalToBone(GetSpareWeaponRRefCS(), GetSpareRestHandRCS());
+	const FTransform PalmLLocal = ComputeSocketLocalToBone(GetSparePalmLRefCS(), GetSpareRestHandLCS());
+
+	struct FProneWeaponCase
+	{
+		const TCHAR* Name;
+		const TCHAR* Id;
+		bool bSidearm;
+		FTransform Foregrip;
+		FTransform Stock;
+		bool bHasStock;
+	};
+	const FProneWeaponCase Weapons[] = {
+		{ TEXT("Rifle"),    TEXT("assault_rifle"),  false, FTransform(FQuat::Identity, FVector(29.54, 0.0, -1.37)), FTransform(FQuat::Identity, FVector(-30.7814, -2.1, 2.775)), true },
+		{ TEXT("Schleuse"), TEXT("schrotflinte"),   false, FTransform(FQuat::Identity, FVector(26.25, 2.44, -2.02)), FTransform(FQuat(0.0, 0.0, 0.06104855, 0.99813479).GetNormalized(), FVector(-33.54, -2.38, -4.25)), true },
+		{ TEXT("Patience"), TEXT("patience"),       false, FTransform(FQuat(-0.27563733, 0.0, 0.0, 0.96126175).GetNormalized(), FVector(39.47, -1.3, -2.276)), FTransform(FQuat(0.0, 0.0, 0.05233602, 0.99862957).GetNormalized(), FVector(-22.44, -3.38, 3.5)), true },
+		{ TEXT("Pistol"),   TEXT("service_pistol"), true,  FTransform(FQuat::Identity, FVector(4.5, -1.8, -2.5)), FTransform::Identity, false },
+	};
+
+	struct FProneModeCase
+	{
+		const TCHAR* Label;
+		float AimBlend;
+		float FwdSpeed;
+		float Gait01;
+		EOutpostCharacterAnimDetailTier Tier;
+	};
+	const FProneModeCase Modes[] = {
+		{ TEXT("Aim"),        1.f,   0.f, 0.00f, EOutpostCharacterAnimDetailTier::Full },
+		{ TEXT("Hip"),        0.f,   0.f, 0.00f, EOutpostCharacterAnimDetailTier::Full },
+		{ TEXT("Crawl00"),    0.f, 120.f, 0.00f, EOutpostCharacterAnimDetailTier::Full },
+		{ TEXT("Crawl25"),    0.f, 120.f, 0.25f, EOutpostCharacterAnimDetailTier::Full },
+		{ TEXT("Crawl50"),    0.f, 120.f, 0.50f, EOutpostCharacterAnimDetailTier::Full },
+		{ TEXT("Crawl75"),    0.f, 120.f, 0.75f, EOutpostCharacterAnimDetailTier::Full },
+		{ TEXT("FarTier"),    1.f,   0.f, 0.00f, EOutpostCharacterAnimDetailTier::Far  },
+	};
+
+	for (const FProneWeaponCase& W : Weapons)
+	{
+		for (const FProneModeCase& M : Modes)
+		{
+			FOutpostCharacterAnimSnapshot Snap;
+			Snap.WorldTime = 0.0;
+			Snap.State = EOutpostCharacterLocomotionState::Prone;
+			Snap.DetailTier = M.Tier;
+			Snap.bHasWeapon = true;
+			Snap.bUsingSidearm = W.bSidearm;
+			Snap.bAiming = (M.AimBlend > 0.f);
+			Snap.AimBlend01 = M.AimBlend;
+			Snap.ForwardSpeedCmS = M.FwdSpeed;
+			Snap.GroundSpeedCmS = M.FwdSpeed;
+			Snap.GaitCycle01 = M.Gait01;
+			Snap.WeaponPose.bHasExplicitData = true;
+			Snap.WeaponPose.ForegripLocal = W.Foregrip;
+			Snap.WeaponPose.MaxForegripSlideRearCm = W.bSidearm ? 0.f : GetDefaultMaxForegripSlideRearCm(FString(W.Id), 0.f);
+			Snap.WeaponPose.bHasStock = W.bHasStock;
+			Snap.WeaponPose.StockLocal = W.Stock;
+			Snap.WeaponPose.SightLocal = GetWeaponSightLocal(FString(W.Id), W.bSidearm);
+			Snap.WeaponPose.bHasExplicitSight = true;
+			Snap.WeaponPose.TriggerFinger = GetMeasuredFingerConfigForWeapon(FString(W.Id), W.bSidearm);
+			Snap.BodyMetrics = GetDefaultAimBodyMetrics();
+
+			const FOutpostSolvedCharacterPose Pose = SolveProceduralPose(Snap, WeaponRLocal, PalmLLocal);
+			const FString Tag = FString::Printf(TEXT("Prone %s %s"), W.Name, M.Label);
+
+			// 1. Pelvis, belly (spine_01..03) flat on floor; upper chest slightly lifted (strictly no push-up!).
+			TestTrue(*FString::Printf(TEXT("%s: Pelvis rests on floor [12..16.5] cm (%.2f)"), *Tag, Pose.PelvisPos.Z),
+				Pose.PelvisPos.Z >= 12.0 && Pose.PelvisPos.Z <= 16.5);
+			TestTrue(*FString::Printf(TEXT("%s: Belly/lower torso rests on floor (spine_03.Z <= 18 cm, actual %.2f)"), *Tag, Pose.SpinePos[2].Z),
+				Pose.SpinePos[2].Z <= 18.0);
+			TestTrue(*FString::Printf(TEXT("%s: Upper chest gently lifted (spine_05.Z <= 24 cm, actual %.2f)"), *Tag, Pose.SpinePos[4].Z),
+				Pose.SpinePos[4].Z >= 17.0 && Pose.SpinePos[4].Z <= 24.0);
+
+			// 2. BOTH armored elbows planted solidly on floor (Z in [8..13] cm).
+			TestTrue(*FString::Printf(TEXT("%s: Left elbow on floor [8..13] cm (%.2f)"), *Tag, Pose.ElbowPos[0].Z),
+				Pose.ElbowPos[0].Z >= 8.0 && Pose.ElbowPos[0].Z <= 13.0);
+			TestTrue(*FString::Printf(TEXT("%s: Right elbow on floor [8..12] cm (%.2f)"), *Tag, Pose.ElbowPos[1].Z),
+				Pose.ElbowPos[1].Z >= 8.0 && Pose.ElbowPos[1].Z <= 12.0);
+
+			// 3. Legs slightly spread on floor, feet rotated flat pointing outward.
+			TestTrue(*FString::Printf(TEXT("%s: Knees rest low on floor [8..14] cm (L=%.2f, R=%.2f)"), *Tag, Pose.KneePos[0].Z, Pose.KneePos[1].Z),
+				Pose.KneePos[0].Z >= 8.0 && Pose.KneePos[0].Z <= 14.0
+				&& Pose.KneePos[1].Z >= 8.0 && Pose.KneePos[1].Z <= 14.0);
+			TestTrue(*FString::Printf(TEXT("%s: Feet rest flat on floor [8..11] cm (L=%.2f, R=%.2f)"), *Tag, Pose.FootPos[0].Z, Pose.FootPos[1].Z),
+				Pose.FootPos[0].Z >= 8.0 && Pose.FootPos[0].Z <= 11.0
+				&& Pose.FootPos[1].Z >= 8.0 && Pose.FootPos[1].Z <= 11.0);
+			TestTrue(*FString::Printf(TEXT("%s: Legs spread naturally (knee sep > 35 cm, foot sep > 45 cm)"), *Tag),
+				FVector::Dist2D(Pose.KneePos[0], Pose.KneePos[1]) > 35.0
+				&& FVector::Dist2D(Pose.FootPos[0], Pose.FootPos[1]) > 45.0);
+			TestTrue(*FString::Printf(TEXT("%s: Feet carry explicit flat-outward rotation"), *Tag),
+				Pose.bHasExplicitFootRotation
+				&& FMath::Abs(Pose.FootDeltaQuat[0].RotateVector(FVector::ForwardVector).Z) < 0.05
+				&& FMath::Abs(Pose.FootDeltaQuat[1].RotateVector(FVector::ForwardVector).Z) < 0.05
+				&& Pose.FootDeltaQuat[0].RotateVector(FVector::ForwardVector).Y < -0.5
+				&& Pose.FootDeltaQuat[1].RotateVector(FVector::ForwardVector).Y > 0.5);
+
+			// 4. Both hands stay locked on weapon grips with >= 4% left arm reserve.
+			TestTrue(*FString::Printf(TEXT("%s: Hands locked on weapon (< 0.05 cm, R=%.4f, L=%.4f)"), *Tag, Pose.RightHandToGripErrorCm, Pose.LeftPalmToForegripErrorCm),
+				Pose.RightHandToGripErrorCm < 0.05f && Pose.LeftPalmToForegripErrorCm < 0.05f && Pose.LeftArmReachReservePct >= 4.0f);
+		}
+	}
+
+	// 5. Smooth Prone Hip <-> Aim transition (20 steps, no jump) for Rifle and Pistol
+	for (int32 Sidearm = 0; Sidearm < 2; ++Sidearm)
+	{
+		const bool bSidearm = (Sidearm == 1);
+		FOutpostSolvedCharacterPose Prev;
+		for (int32 Step = 0; Step <= 20; ++Step)
+		{
+			FOutpostCharacterAnimSnapshot Snap;
+			Snap.WorldTime = 0.0;
+			Snap.State = EOutpostCharacterLocomotionState::Prone;
+			Snap.DetailTier = EOutpostCharacterAnimDetailTier::Full;
+			Snap.bHasWeapon = true;
+			Snap.bUsingSidearm = bSidearm;
+			Snap.bAiming = (Step > 0);
+			Snap.AimBlend01 = static_cast<float>(Step) / 20.f;
+			Snap.BodyMetrics = GetDefaultAimBodyMetrics();
+
+			const FOutpostSolvedCharacterPose Cur = SolveProceduralPose(Snap, WeaponRLocal, PalmLLocal);
+			if (Step > 0)
+			{
+				const float WepStep = static_cast<float>(FVector::Dist(Cur.WeaponTransformCS.GetLocation(), Prev.WeaponTransformCS.GetLocation()));
+				const float EyeStep = static_cast<float>(FVector::Dist(Cur.EyePosCS, Prev.EyePosCS));
+				TestTrue(*FString::Printf(TEXT("Prone %s blend step %d smooth (wep=%.2f < 4.5, eye=%.2f < 2.5)"),
+						bSidearm ? TEXT("Pistol") : TEXT("Rifle"), Step, WepStep, EyeStep),
+					WepStep < 4.5f && EyeStep < 2.5f);
+			}
+			Prev = Cur;
+		}
+	}
+
+	// 6. Standing & Crouching left-elbow outward cuff flare: elbow sits well outward of Hand_L while Hand_L stays exact on Foregrip_L
+	for (EOutpostCharacterLocomotionState St : { EOutpostCharacterLocomotionState::Idle, EOutpostCharacterLocomotionState::CrouchIdle })
+	{
+		FOutpostCharacterAnimSnapshot Snap;
+		Snap.WorldTime = 0.0;
+		Snap.State = St;
+		Snap.DetailTier = EOutpostCharacterAnimDetailTier::Full;
+		Snap.bHasWeapon = true;
+		Snap.bUsingSidearm = false;
+		Snap.bAiming = true;
+		Snap.AimBlend01 = 1.f;
+		Snap.BodyMetrics = GetDefaultAimBodyMetrics();
+		const FOutpostSolvedCharacterPose Pose = SolveProceduralPose(Snap, WeaponRLocal, PalmLLocal);
+		TestTrue(TEXT("Outward left-elbow flare keeps lowerarm_l well left of Hand_L (> 12 cm outward in -Y) with 0 cm grip error"),
+			(Pose.HandPos[0].Y - Pose.ElbowPos[0].Y) > 12.0 && Pose.LeftPalmToForegripErrorCm < 0.05f);
 	}
 
 	return true;

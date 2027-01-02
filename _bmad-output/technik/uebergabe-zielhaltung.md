@@ -340,3 +340,69 @@ Abnahme: seitlich `≤ 4,0 cm`, Höhe `≤ 1,5 cm`, Kopfneigung `≤ 25°`, Hals
 
 - **Referenz-JSON:** `_bmad-output/technik/zielhaltung-referenz.json` (**24 Posen** an `(12 / 6 / 162)` inkl. aller 4 Waffen × 3 Haltungen, Hüft-Posen `ready_finger_off` aller 4 Waffen, Blickwinkel `±60° / ±55°`, `*_raw`-Vergleich und aller 15 Fingerknochen je Pose mit `delta_rest_hand_ue_xyzw`).
 - **Nachprüfung:** `python3 game/tools/export_aim_pose.py --check` bestanden (420 Zielwinkel an `(12/6/162)` + 18 Althaltungen + 21 Übergänge + Pitch-Stetigkeit + `weapons.json`-Sync), 120 Finger-Quaternionen gegen `origin/jam/3d-sturmgewehr@7a702c7` auf `≤ 5e-7` geprüft, C++-Float32-Parität auf allen 11 Golden-Fällen verifiziert (`< 0,25 cm`), **172** eindeutige Tests im Modul (9 in `OutpostCharacterAnimTests.cpp`). Echter UE-5.9-Bau steht mangels lokaler Engine weiter aus.
+
+---
+
+## 12. Sechste Runde: Flaches Liegen mit Bodenkontakt (Ellbogen, Becken, Füße) & linke Stulpe
+
+### 12.1 Vermessung der bestehenden Spielhöhen im Liegen (unverändert, Vorschlag an Main)
+
+Aus `OutpostMovement.h` / `OutpostMovement.cpp` und `OutpostCharacter.cpp` gemessen (nichts geändert, Schießgefühl `7f5a804` unberührt):
+
+| Größe im Spiel (`Prone`) | Aktueller Spielwert (über Boden `Z = 0`) | Echte liegende A01-Figur (mit Ellbogen am Boden) | Differenz & Befund |
+| --- | ---: | ---: | --- |
+| **Kollisionskapsel** (`OutpostMovement.h:58-60`, `OutpostMovement.cpp:184`) | `HalfHeight = 60 cm` → **Gesamthöhe `120 cm`** (teilt Hocken-Kapsel, Radius `36 cm`) | ca. `48–52 cm` (Helm-Oberkante ca. `58–62 cm`) | **~60–70 cm zu hoch:** Treffer- und Deckungshöhe im Liegen entspricht noch Hocken. |
+| **Kamera 1P** (`OutpostCharacter.cpp:3434, 3670`) | `EyeHeight = 62,0 cm` | Auge visuell bei **`47–49 cm`** | **~13–15 cm zu hoch** gegenüber der realen liegenden Figur. |
+| **Kamera 3P-Pivot** (`OutpostCharacter.cpp:3524`, `ShoulderOffset.Z = +14`) | `62,0 + 14,0 = 76,0 cm` | — | Hoch über der liegenden Silhouette, für 3P-Übersicht aber funktional. |
+| **Ballistische Mündung 3P** (`OutpostCharacter.cpp:2749, 3489`) | `HandHeight = 30,0 cm` + `Muzzle().Z = +7 cm` → **`37,0 cm`** | Visuelle Lauf-/Visierhöhe ca. `36–41 cm` | **Passt bereits sehr gut** zur liegenden Figur! |
+| **Ballistische Mündung 1P** (`OutpostCharacter.cpp:3485`) | `Camera 62,0` + `Hold.Z (-15,0)` + `Muzzle().Z (+7,0)` → **`54,0 cm`** | Visuelle Laufhöhe ca. `36–41 cm` | **~13–17 cm zu hoch** (folgt direkt der 1P-Kamerahöhe `62 cm`). |
+
+**Vorschlag an Main (für einen eigenen Bewegungs-/Kamera-Auftrag, nicht in diesem Branch):**
+1. **1P-Augenhöhe im Liegen** von `62 cm` auf ca. **`47–49 cm`** absenken (damit sinkt die 1P-Mündung automatisch von `54 cm` auf `~39–41 cm` in den Bereich der 3P-Mündung `37 cm`).
+2. **3P-`HandHeight = 30 cm` (`Muzzle() = 37 cm`)** unverändert lassen — sie trifft bereits die reale liegende Gewehrhöhe.
+3. **Kollisionskapsel im Liegen:** eigene `ProneHalfHeight` von ca. **`30–34 cm`** (Gesamthöhe `60–68 cm`, ggf. kleinerer Radius oder Kapsel-Prüfung beim Aufstehen) statt der 120-cm-Hocken-Kapsel einführen, damit Deckung und Beschuss im Liegen zur liegenden Figur passen.
+
+### 12.2 Umbau Liegen (`Prone`) — vorher vs. nachher
+
+Ursache des bisherigen „Liegestützes“: `PelvisZ = 22 cm`, `PelvisPitch = -76°` und lineare SLERP auf `ChestPitch = -6°` hoben `spine_05` auf `54,3 cm`, das Auge auf `81 cm` und beide Ellbogen auf `40–50 cm` in die Luft; die Füße standen auf den Zehenspitzen.
+
+**Neuer Aufbau (gilt einheitlich für Zielen, Hüfte, Kriechen, Pistole und `DetailTier::Far`):**
+- **Becken, Bauch, Oberschenkel am Boden:** `PelvisZ = 14,0 cm`, `PelvisPitch = -88°`, niedriger Lendenbogen `ProneSpineAlphas = { 0,01, 0,03, 0,08, 0,22, 1,00 }` → `spine_01..03` liegen flach bei `14,3–15,6 cm`, die obere Brust (`spine_05`) hebt sich leicht auf `19,8–20,7 cm`.
+- **Beide Ellbogen am Boden (`CharAnim_SolveProneElbowOnFloorIk`):** Exakte analytische 2-Knochen-IK wählt den Ellbogenwinkel auf dem Schulter-Hand-Kreis gezielt auf Bodenhöhe `TargetElbowZ = 10,0 cm` (A01-Ellbogenschützer-Radius `~9,5–10,5 cm` laut `sizes.json`), bei `0,000 cm` Hand-zu-Griff-Fehler und exakten Knochenlängen.
+- **Dedizierter Prone-Zielsucher im selben threadsicheren LUT-Cache (`FCharAnimAimLutCache`):** 13 anatomische Parameter mit Bodenkontakt-Priorität und der freigegebenen 4-cm-Höhentoleranz für Auge und Schaft (`ProneAimVerticalToleranceCm = 4,0 cm`, `ProneStockVerticalToleranceCm = 4,0 cm`), **0 Iterationen je Bild bei Cache-Treffer**, `< 0,2 cm` LUT-Abweichung.
+- **Beine leicht gespreizt, Füße flach nach außen (`FootDeltaQuat[2]`, `bHasExplicitFootRotation`):** Oberschenkel/Knie flach am Boden (`Knee.Z = 11,6 cm`), Beine leicht gespreizt (`Knie-Abstand > 35 cm`, `Fuß-Abstand > 45 cm`), beim Kriechen horizontaler Frosch-Beinzug entlang `Z = 0` ohne Hochstechen der Knie. `CharAnim_MakeProneFootDeltaQuat` dreht `foot_l`/`foot_r` knochenroll-unabhängig flach nach außen (Zehen horizontal nach außen, Stiefel-Innenkante auf `Z = 0`, `Foot.Z = 9,5 cm`).
+- **`DetailTier::Far` im Liegen:** Überspringt weiterhin die iterative Zielsuche (0 Suchschritte), wendet aber im Liegen den flachen Rumpf + die billige analytische Bein-/Arm-IK an, damit auch weit entfernte liegende Figuren flach auf Bauch und beiden Ellbogen mit gespreizten Füßen liegen.
+
+| Fall (`Prone`, `Pitch = 0°, Yaw = 0°`) | Becken / `spine_05` Z (cm) | Ellbogen L / R Z (cm) | Knie / Fuß Z (cm) | Auge seitl. / Höhe (cm) | Schaft-Abstand (cm) | Reserve L | Kopf / Hals-Yaw |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Vorher (`bbc0b49`, Sturmgewehr Zielen)** | `22,0` / `54,3` | `~44` / `~41` *(Luft)* | `~21` / `15,0` *(Spitzen)* | `-0,15` / `+1,47` | `0,00` | `4,5 %` | `25,0°` / `42,3°` |
+| **Sturmgewehr · Liegen Zielen** | **`14,0` / `20,5`** | **`10,3` / `10,0`** | **`11,6` / `9,5`** | **`-1,33` / `+1,42`** | **`2,58`** | `16,5 %` | `25,0°` / `48,0°` |
+| **Schrotflinte · Liegen Zielen** | **`14,0` / `20,7`** | **`12,4` / `10,5`** | **`11,6` / `9,5`** | **`-3,60` / `-0,15`** | **`3,80`** | `21,3 %` | `25,0°` / `48,2°` |
+| **Patience · Liegen Zielen** | **`14,0` / `20,7`** | **`12,0` / `10,0`** | **`11,6` / `9,5`** | **`-3,56` / `+2,91`** | **`3,80`** | `14,7 %` | `25,0°` / `48,2°` |
+| **Pistole · Liegen Zielen** | **`14,0` / `19,8`** | **`10,0` / `10,0`** | **`11,6` / `9,5`** | **`0,00` / `+3,60`** | `—` | `28,2 %` | `0,0°` / `19,1°` |
+| **Sturmgewehr · Liegen Hüfte / Kriechen / Far** | **`14,0` / `19,9–20,1`** | **`10,0` / `10,0`** | **`11,6` / `9,5`** | *(Hüfte/Far)* | — | `16,9–20,0 %` | `0,0°` / `29°` |
+| **Pistole · Liegen Hüfte / Kriechen / Far** | **`14,0` / `19,8–20,0`** | **`10,0` / `10,0`** | **`11,6` / `9,5`** | *(Hüfte/Far)* | — | `34,9–45,1 %` | `0,0°` / `15°` |
+
+**Ehrliche Grenzen im Liegen:**
+- Bei **Schrotflinte** (`ElbL.Z = 12,4 cm`) und **Patience** (`ElbL.Z = 12,0 cm`) liegt der linke Ellbogen-Knochen wegen des hohen/langen Vordergriffs `2,0–2,4 cm` höher als der rechte (`10,0–10,5 cm`); mit dem ~`10 cm`-A01-Ellbogenschutz liegt er damit noch sehr bodennah (~`1–2 cm` Restluft am linken Schützer), während alle Ziel-, Schaft- (`≤ 3,8 cm`) und Winkelgrenzen eingehalten bleiben.
+- Bei **Stehen und Hocken** blieben alle abgenommenen Werte aus `bbc0b49` (Auge, Schaft, Kopfneigung, Finger, Armreserve) bitgenau unverändert.
+
+### 12.3 Linke Stulpe am Magazin (Stehen & Hocken, Langwaffen)
+
+`LeftElbowHint` wurde für Langwaffen (Stehen & Hocken) von `(-0,70, -0,62, -0,35)` auf **`(-0,94, -0,22, -0,25)`** nach außen gedreht — **`hand_l` (Position und Drehung) bleibt zu 100 % unverändert**:
+- Der linke Ellbogen schwingt um **`2,0 cm`** weiter nach außen (`Elb_wep_Y`: Sturmgewehr `-18,05 → -20,25 cm`, Patience `-19,82 → -21,81 cm`, Höhe bleibt natürlich unter Schulterniveau).
+- **Unterarm-/Stulpenabstand zum Magazin:**
+  - **Sturmgewehr (`Rifle_Magazine`):** `+4,1 mm` mehr Luft bei 4 cm hinter dem Handgelenk (`5,38 → 5,79 cm`), `+7,3 mm` bei 8 cm (`8,03 → 8,76 cm`).
+  - **Patience (`Patience_Magazine`):** `+3,8 mm` mehr Luft bei 4 cm (`2,58 → 2,96 cm`), `+7,4 mm` bei 8 cm (`4,51 → 5,25 cm`).
+- **Ehrlicher Hinweis:** Ein direkter lokaler Kontakt am starren Handgelenk/Handballen selbst (`hand_l` bei `t = 1,0`, Abstand `3,06 cm` zur Magazinbox am Sturmgewehr) hängt allein an der festen `Hand_L`-Position (`"Die Hand bleibt, wo sie ist"`) und lässt sich durch Ellbogendrehung nicht weiter vergrößern — wie vorgegeben belassen für die neuen Waffenmodelle.
+
+### 12.4 Blender-Referenz & Prüfstand (Runde 6)
+
+- **Referenz-JSON:** `_bmad-output/technik/zielhaltung-referenz.json` (**30 Posen**, neu erzeugt über `python3 game/tools/export_aim_pose.py --check`), jetzt zusätzlich mit:
+  - allen 4 Waffen im neuen flachen Liegen (`*_prone_aim_p0_y0`),
+  - Prone-Hüfte (`assault_rifle_prone_hip_p0_y0`, `service_pistol_prone_hip_p0_y0`),
+  - Prone-Kriechen (`assault_rifle_prone_crawl_p0_y0`, `service_pistol_prone_crawl_p0_y0`),
+  - Prone-Distanz (`assault_rifle_prone_far_p0_y0`, `service_pistol_prone_far_p0_y0`),
+  - `delta_rotation_xyzw` nun auch auf `thigh_l/r`, `calf_l/r` und (im Liegen) auf `foot_l/r` für die flach nach außen gedrehten Stiefel.
+- **Tests:** **173** eindeutige Automation-Tests im Modul (**10** in `OutpostCharacterAnimTests.cpp`, neu: `Outpost.CharacterAnim.ProneGroundContactElbowsFeetCrawlAndFar`).
+- **Nachprüfung ohne lokale UE 5.9:** `export_aim_pose.py --check` (420 Zielwinkel + 12 Prone-Hüft/Kriech/Far-Fälle + 18 Althaltungen + 21 Übergänge + Pitch-Stetigkeit), C++-Float32-Parität gegen Python via `g++ -std=c++20 -O2` (`max 0,22 cm` Ort / `0,17 cm` `lat`), statische C++-Prüfskripte und `gitleaks` über neue Commits bestanden. Erst der echte UE-5.9-Bau und die Blender-Nachstellung können die visuelle Bodensilhouette der A01-Stiefel, -Ellbogenschützer und der Brustplatte im Liegen endgültig bestätigen.
