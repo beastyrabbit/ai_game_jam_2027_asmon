@@ -10,11 +10,11 @@
   "meshes": {
     "SM_BroodEgg_Whole.fbx": {
       "triangles": 8408,
-      "bytes": 349196
+      "bytes": 344588
     },
     "SM_BroodEgg_Whole_LOD1.fbx": {
       "triangles": 2144,
-      "bytes": 105340
+      "bytes": 104236
     },
     "SM_BroodEgg_Open.fbx": {
       "triangles": 8096,

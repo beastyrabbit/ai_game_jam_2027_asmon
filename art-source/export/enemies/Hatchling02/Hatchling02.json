@@ -7,13 +7,14 @@
   "materials": {
     "M_Brood_Milk": {
       "map": "Resin",
-      "coat": 0.49,
+      "coat": 0.18,
       "coat_roughness": 0.17,
-      "subsurface": 0.32,
+      "subsurface": 0.13,
       "subsurface_scale_cm": 2.4,
-      "normal": 0.29,
-      "blue_mix": 0.26,
-      "emission": 0.045
+      "normal": 0.67,
+      "blue_mix": 0.66,
+      "emission": 0.045,
+      "roughness": "Wear.a"
     },
     "M_Husk_Resin": {
       "map": "Resin",
@@ -21,8 +22,8 @@
     }
   },
   "lods": {
-    "LOD0": 4340,
-    "LOD1": 1329
+    "LOD0": 4339,
+    "LOD1": 1323
   },
   "clips": {
     "Hatch": {
@@ -33,19 +34,19 @@
   },
   "bounds_cm": [
     [
-      -122.17514038085938,
-      -115.53791809082031,
+      -127.23320770263672,
+      -121.89856719970703,
       0.25999999046325684
     ],
     [
-      114.72965240478516,
-      115.53791809082031,
-      113.58866882324219
+      121.0,
+      121.89856719970703,
+      113.63796997070312
     ]
   ],
   "fbx_bytes": {
     "AS_Hatchling02.fbx": 164604,
-    "SK_Hatchling02.fbx": 275276,
-    "SK_Hatchling02_LOD1.fbx": 183292
+    "SK_Hatchling02.fbx": 312108,
+    "SK_Hatchling02_LOD1.fbx": 189196
   }
 }

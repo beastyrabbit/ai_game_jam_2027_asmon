@@ -53,6 +53,7 @@ def build(state, lod):
     cols = []
     slots = []
     starts = []
+    skin_uv = {}
     for i, (cx, cy, r, h) in enumerate(eggs):
         n = [64, 28][lod] if not i else [28, 12][lod]
         m = [28, 13][lod] if not i else [14, 8][lod]
@@ -206,6 +207,20 @@ def build(state, lod):
                     for tri in [(0, 1, 2)] if len(ids) == 3 else [(0, 1, 2), (0, 2, 3)]:
                         faces.append(tuple(ids[l] for l in tri))
                         slots.append(slot)
+                        if alive and slot == 1:
+                            # Integer repeats make both sides of the wrap agree. Reuse an
+                            # identical U at the pole, limiting distortion to the last fan.
+                            repeat = round(2 * pi * r / 31)
+                            st = [(j, k - 1), (j + 1, k - 1), (j + 1, k), (j, k)]
+                            if count == 1:
+                                st = [(j, k - 1), (j + 1, k - 1), (j + 0.5, k)]
+                            skin_uv[len(faces) - 1] = [
+                                (
+                                    st[v][0] * repeat / n + i * 0.173,
+                                    st[v][1] / m * h * 1.35 / 31,
+                                )
+                                for v in tri
+                            ]
             prev = start
     # Silk anchors meet shell vertices. Reject strands that would cross the clutch.
     if state != "Broken":
@@ -327,6 +342,8 @@ def build(state, lod):
     uv = np.empty((len(faces), 3, 2))
     for axis in range(3):
         uv[axes == axis] = np.delete(triangles[axes == axis], axis, axis=2) / 31
+    for idx, st in skin_uv.items():
+        uv[idx] = st
     name = "SM_BroodEgg_" + state + ("_LOD1" if lod else "")
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(pts, [], faces)

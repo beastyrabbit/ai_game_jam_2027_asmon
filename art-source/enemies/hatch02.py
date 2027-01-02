@@ -32,13 +32,15 @@ sc.frame_set(0)
 soft = bpy.data.materials["M_Husk_Resin"].copy()
 soft.name = "M_Brood_Milk"
 bs = soft.node_tree.nodes["Principled BSDF"]
-bs.inputs["Coat Weight"].default_value = 0.49
+bs.inputs["Coat Weight"].default_value = 0.18
 bs.inputs["Emission Strength"].default_value = 0.045
-bs.inputs["Subsurface Weight"].default_value = 0.32
+bs.inputs["Subsurface Weight"].default_value = 0.13
 bs.inputs["Subsurface Scale"].default_value = 2.4
-soft.node_tree.nodes["Normal Map"].inputs["Strength"].default_value = 0.29
-soft.node_tree.nodes["Dye"].inputs[1].links[0].from_node.inputs[0].default_value = 0.26
+soft.node_tree.nodes["Normal Map"].inputs["Strength"].default_value = 0.67
+soft.node_tree.nodes["Dye"].inputs[1].links[0].from_node.inputs[0].default_value = 0.66
 bs.inputs["Coat Roughness"].default_value = 0.17
+paint = next(node for node in soft.node_tree.nodes if node.type == "VERTEX_COLOR")
+soft.node_tree.links.new(paint.outputs["Alpha"], bs.inputs["Roughness"])
 resin = bpy.data.materials["M_Husk_Resin"]
 report = dict(
     bones=51,
@@ -49,13 +51,14 @@ report = dict(
     materials={
         soft.name: dict(
             map="Resin",
-            coat=0.49,
+            coat=0.18,
             coat_roughness=0.17,
-            subsurface=0.32,
+            subsurface=0.13,
             subsurface_scale_cm=2.4,
-            normal=0.29,
-            blue_mix=0.26,
+            normal=0.67,
+            blue_mix=0.66,
             emission=0.045,
+            roughness="Wear.a",
         ),
         resin.name: dict(map="Resin", emission=1.18),
     },
@@ -72,8 +75,8 @@ for lod in [0, 1]:
         xyz = np.array([v.co[:] for v in mesh.vertices])
         report["bounds_cm"] = [xyz.min(0).tolist(), xyz.max(0).tolist()]
         if "probe" in args:
-            studio(8, (768, 560))
-            picture("Runner", (41, 0, 54), 227, out / "probe.png", (487, 576, 292))
+            studio(7, (656, 478))
+            picture("Runner", (0, 0, 58), 302, out / "probe.png", (487, 576, 292))
             sys.exit(0)
     delivery.fbx(str(out / (obj.name + ".fbx")), [arm, obj], {"ARMATURE", "MESH"})
     obj.hide_set(bool(lod))
