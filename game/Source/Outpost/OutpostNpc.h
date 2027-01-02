@@ -298,6 +298,7 @@ public:
 	int32 GetWaypointsReachedCount() const { return WaypointsReachedCount; }
 	int32 GetCrateCarrierWaypointsReachedCount() const { return CrateCarrierWaypointsReachedCount; }
 	int32 GetCombatKillCount() const { return CombatKillCount; }
+	int32 GetPatrolTargetScanCount() const { return PatrolTargetScanCount; }
 	const TArray<FString>& GetCollisionDiagnostics() const { return CollisionDiagnostics; }
 	const TArray<FName>& GetDialogLineIds() const { return DialogLineIds; }
 
@@ -318,6 +319,7 @@ private:
 	void StepWorkerSchedule(float DeltaSeconds, const FOutpostNpcLimitsDef& Limits, const TArray<FVector>& PlayerLocations);
 	void StepPatrolSoldier(float DeltaSeconds, const FOutpostNpcLimitsDef& Limits, const TArray<FVector>& PlayerLocations);
 	bool HasLineOfSightToEnemy(const AOutpostEnemy* Enemy) const;
+	bool IsPatrolTargetStillValid(const AOutpostEnemy* Enemy, const FOutpostNpcLimitsDef& Limits) const;
 	AOutpostEnemy* FindValidPatrolTarget(const FOutpostNpcLimitsDef& Limits) const;
 	FVector CurrentPatrolAnchor() const;
 	bool TrySafeTeleportToNav(const FVector& DesiredLocation);
@@ -366,6 +368,9 @@ private:
 	float EnemyCounterDamageTimer = 0.f;
 	float RecoveryTimer = 0.f;
 	float WalkSpeedCmPerSec = 300.f;
+	TWeakObjectPtr<AOutpostEnemy> CachedPatrolTarget;
+	float PatrolTargetScanTimer = 0.f;
+	mutable int32 PatrolTargetScanCount = 0;
 
 	// NavMesh pathing & anti-stuck / anti-wall tracking
 	TArray<FVector> PathPoints;

@@ -1973,18 +1973,10 @@ bool UOutpostTrafficSubsystem::ResolveGateCombatOnServer() const
 		}
 	}
 
-	for (TActorIterator<AActor> It(const_cast<UWorld*>(World)); It; ++It)
+	// HW1 P11: O(active bosses) registry lookup instead of scanning every actor in the world.
+	if (UOutpostBossComponent::HasAnyEngagedBoss(World))
 	{
-		if (const AActor* Actor = *It)
-		{
-			if (const UOutpostBossComponent* Boss = Actor->FindComponentByClass<UOutpostBossComponent>())
-			{
-				if (Boss->IsEncounterEngaged())
-				{
-					return true;
-				}
-			}
-		}
+		return true;
 	}
 
 	for (TActorIterator<AOutpostCharacter> It(const_cast<UWorld*>(World)); It; ++It)
@@ -2585,7 +2577,23 @@ void UOutpostTrafficSubsystem::Tick(float DeltaTime)
 	if (World->GetNetMode() != NM_Client)
 	{
 		const bool bUnlocked = ResolveTrafficUnlockedOnServer();
-		const bool bGateCombat = bUnlocked && ResolveGateCombatOnServer();
+		if (bUnlocked)
+		{
+			// HW1 P11: throttle gate combat scan to at most 4x per second (0.25 s).
+			GateCombatScanTimer += FMath::Clamp(DeltaTime, 0.f, 1.f);
+			if (GateCombatScanTimer >= 0.25f)
+			{
+				GateCombatScanTimer = 0.f;
+				bCachedGateCombat = ResolveGateCombatOnServer();
+				GateCombatScanCount++;
+			}
+		}
+		else
+		{
+			bCachedGateCombat = false;
+			GateCombatScanTimer = 0.f;
+		}
+		const bool bGateCombat = bUnlocked && bCachedGateCombat;
 		UpdateServerPlan(ServerNow, bUnlocked, bGateCombat);
 	}
 	else if (!RelayActor.IsValid())

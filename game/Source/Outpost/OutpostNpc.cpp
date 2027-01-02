@@ -1606,6 +1606,32 @@ bool AOutpostNpc::HasLineOfSightToEnemy(const AOutpostEnemy* Enemy) const
 	return !World->LineTraceTestByChannel(EyeStart, TargetAim, ECC_WorldStatic, LosQuery);
 }
 
+bool AOutpostNpc::IsPatrolTargetStillValid(const AOutpostEnemy* Enemy, const FOutpostNpcLimitsDef& Limits) const
+{
+	if (!Enemy || !Enemy->IsAlive() || Enemy->IsInvulnerable())
+	{
+		return false;
+	}
+	const FVector MyLoc = GetActorLocation();
+	const FVector Anchor = CurrentPatrolAnchor();
+	const FVector EnemyLoc = Enemy->GetActorLocation();
+	const float DistToEnemy = static_cast<float>(FVector::Dist(MyLoc, EnemyLoc));
+	const float DistFromAnchor = static_cast<float>(FVector::Dist(Anchor, EnemyLoc));
+	if (!OutpostNpcRules::CanPatrolEngageEnemy(
+		Enemy->IsAlive() && !Enemy->IsInvulnerable(),
+		Enemy->IsProtectedQuestEnemy(),
+		static_cast<float>(EnemyLoc.Z),
+		Limits.NestForbiddenBelowZCm,
+		DistToEnemy,
+		DistFromAnchor,
+		Limits.PatrolEngageRadiusCm,
+		Limits.PatrolLeashRadiusCm))
+	{
+		return false;
+	}
+	return HasLineOfSightToEnemy(Enemy);
+}
+
 AOutpostEnemy* AOutpostNpc::FindValidPatrolTarget(const FOutpostNpcLimitsDef& Limits) const
 {
 	UWorld* World = GetWorld();
@@ -1613,6 +1639,7 @@ AOutpostEnemy* AOutpostNpc::FindValidPatrolTarget(const FOutpostNpcLimitsDef& Li
 	{
 		return nullptr;
 	}
+	PatrolTargetScanCount++;
 	const FVector MyLoc = GetActorLocation();
 	const FVector Anchor = CurrentPatrolAnchor();
 	AOutpostEnemy* Best = nullptr;
@@ -1673,7 +1700,21 @@ void AOutpostNpc::StepPatrolSoldier(float DeltaSeconds, const FOutpostNpcLimitsD
 	}
 
 	// Engage real non-quest enemies within tight leash radius so patrols fight genuinely without chain-pulling.
-	if (AOutpostEnemy* Target = FindValidPatrolTarget(Limits))
+	// HW1 P11: throttle patrol enemy scan to at most 4x per second (0.25 s) while validating cached target every tick.
+	AOutpostEnemy* Target = CachedPatrolTarget.Get();
+	if (Target && !IsPatrolTargetStillValid(Target, Limits))
+	{
+		Target = nullptr;
+		CachedPatrolTarget.Reset();
+	}
+	PatrolTargetScanTimer += FMath::Clamp(DeltaSeconds, 0.f, 1.f);
+	if (PatrolTargetScanTimer >= 0.25f)
+	{
+		PatrolTargetScanTimer = 0.f;
+		Target = FindValidPatrolTarget(Limits);
+		CachedPatrolTarget = Target;
+	}
+	if (Target)
 	{
 		SetActivity(EOutpostNpcActivity::Fighting);
 		const FVector MyLoc = GetActorLocation();

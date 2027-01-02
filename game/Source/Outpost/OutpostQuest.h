@@ -989,6 +989,7 @@ public:
 	void MarkEndingSeenForPlayer(const FString& PlayerKey);
 	int32 GetPendingItemGrantCount(const FString& PlayerKey) const;
 	bool HasGrantedItemKey(const FString& PlayerKey, FName GrantKey) const;
+	int32 GetBossWipeScanCount() const { return BossWipeScanCount; }
 	const TArray<FOutpostTriggeredWorldEvent>& GetTriggeredWorldEvents() const { return TriggeredWorldEvents; }
 
 	// --- Debug / Jump / Wave controls (server) ---
@@ -1213,6 +1214,8 @@ private:
 	bool bInitialSaveChecked = false;
 	int32 DiskSaveCount = 0;
 	float EncounterRespawnTimer = 0.f;
+	float BossWipeCheckTimer = 0.f;
+	int32 BossWipeScanCount = 0;
 	float QuietMomentSeconds = 0.f;
 	bool bStateDirty = true;
 };

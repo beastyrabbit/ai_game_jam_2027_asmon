@@ -1797,6 +1797,11 @@ public:
 	/** Auftrag I6b: true when Actor must be ignored by all enemies & bosses (e.g. Rescue Drone). */
 	static bool IsActorIgnoredByEnemies(const AActor* Actor);
 
+	/** HW1 P11: O(active bosses) registry queries replacing per-frame full-world actor scans. */
+	static bool HasAnyEngagedBoss(const UWorld* World);
+	static void GetActiveBosses(const UWorld* World, TArray<UOutpostBossComponent*>& OutBosses);
+	static int32 GetRegisteredBossCount(const UWorld* World);
+
 	/** Server: lets Player use the nearest ready boss arena ammo crate within UseRadiusCm (e.g. from Use/E input). */
 	static bool TryUseNearbyAmmoCrateOnServer(UWorld* World, AOutpostCharacter* Player, double NowOverride = -1.0);
 

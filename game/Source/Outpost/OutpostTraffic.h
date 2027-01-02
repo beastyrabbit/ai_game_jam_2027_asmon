@@ -584,6 +584,8 @@ public:
 		const FOutpostTrafficPlanSnapshot& ExternalSnapshot,
 		int32 QualityTierIndex = 2);
 
+	int32 GetGateCombatScanCount() const { return GateCombatScanCount; }
+
 private:
 	double ResolveServerTimeSeconds() const;
 	bool ResolveTrafficUnlockedOnServer() const;
@@ -624,4 +626,7 @@ private:
 	int32 PendingOriginSpawnSlotIndex = INDEX_NONE;
 	int32 TotalHornsPlayed = 0;
 	bool bTestOverrideActive = false;
+	bool bCachedGateCombat = false;
+	float GateCombatScanTimer = 0.f;
+	int32 GateCombatScanCount = 0;
 };

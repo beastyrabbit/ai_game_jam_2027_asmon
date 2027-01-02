@@ -4997,6 +4997,7 @@ bool AOutpostHUD::ResolveActorLayer(const AActor* Actor, EOutpostMapLayer& OutLa
 
 void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 {
+	LastSnapshotEnemyScanPasses = 0;
 	const FString RequestedLang = CVarHudLang.GetValueOnGameThread();
 	if (!RequestedLang.IsEmpty() && !RequestedLang.Equals(LastAppliedCulture, ESearchCase::IgnoreCase))
 	{
@@ -5211,8 +5212,12 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	}
 
 	// Shared map & minimap markers (same layer only; enemies only when awake and near)
+	// HW1 P11: single pass over AOutpostEnemy also finds the active boss for the top-center boss bar.
 	Snapshot.MapMarkers.Reset();
 	const float NearEnemyRangeCm = LayerDef.MinimapDiameterCm * 0.5f;
+	float BestBossDistSq = FMath::Square(6500.f);
+	const AOutpostEnemy* BestBossEnemy = nullptr;
+	const UOutpostBossComponent* BestBossComp = nullptr;
 
 	if (GetWorld())
 	{
@@ -5237,15 +5242,30 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			Snapshot.MapMarkers.Add(M);
 		}
 
-		// Awake and nearby enemies on the same layer (sleeping enemies stay hidden so sneaking works)
+		// Single pass over enemies: capture active boss for HUD bar + awake nearby enemies for map/minimap
+		LastSnapshotEnemyScanPasses++;
 		for (TActorIterator<AOutpostEnemy> It(GetWorld()); It; ++It)
 		{
 			const AOutpostEnemy* Enemy = *It;
-			if (!Enemy || !Enemy->IsAlive() || !Enemy->IsAwake())
+			if (!Enemy || !Enemy->IsAlive())
 			{
 				continue;
 			}
 			const FVector EnemyPos = Enemy->GetActorLocation();
+			if (const UOutpostBossComponent* BossComp = Enemy->GetBossComponent(); BossComp && BossComp->IsActiveBoss())
+			{
+				const float BossDistSq = static_cast<float>(FVector::DistSquared(PlayerPos, EnemyPos));
+				if ((BossComp->IsEncounterEngaged() || BossDistSq <= BestBossDistSq) && BossDistSq < BestBossDistSq)
+				{
+					BestBossDistSq = BossDistSq;
+					BestBossEnemy = Enemy;
+					BestBossComp = BossComp;
+				}
+			}
+			if (!Enemy->IsAwake())
+			{
+				continue;
+			}
 			const float Dist2D = static_cast<float>(FVector::Dist2D(PlayerPos, EnemyPos));
 			if (Dist2D > NearEnemyRangeCm)
 			{
@@ -5545,46 +5565,27 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	}
 
 	// 3b. Top-center Boss bar (H2 The Porter / H8 Brood Mother) + bright paper attack announcement card
+	//     Populated from the single AOutpostEnemy pass above (HW1 P11).
 	Snapshot.bHasBoss = false;
 	Snapshot.BossKind = EOutpostBossKind::None;
 	Snapshot.BossName.Empty();
 	Snapshot.bBossHasAnnouncement = false;
 	Snapshot.BossAnnouncementTitle.Empty();
 	Snapshot.BossAnnouncementDetail.Empty();
-	if (UWorld* World = GetWorld())
+	if (BestBossEnemy && BestBossComp)
 	{
-		float BestBossDistSq = FMath::Square(6500.f);
-		const AOutpostEnemy* BestBossEnemy = nullptr;
-		const UOutpostBossComponent* BestBossComp = nullptr;
-		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
-		{
-			const AOutpostEnemy* E = *It;
-			if (!E || !E->IsAlive()) { continue; }
-			const UOutpostBossComponent* BossComp = E->GetBossComponent();
-			if (!BossComp || !BossComp->IsActiveBoss()) { continue; }
-			const float DistSq = FVector::DistSquared(PlayerPos, E->GetActorLocation());
-			if ((BossComp->IsEncounterEngaged() || DistSq <= BestBossDistSq) && DistSq < BestBossDistSq)
-			{
-				BestBossDistSq = DistSq;
-				BestBossEnemy = E;
-				BestBossComp = BossComp;
-			}
-		}
-		if (BestBossEnemy && BestBossComp)
-		{
-			Snapshot.bHasBoss = true;
-			Snapshot.BossKind = BestBossComp->GetBossKind();
-			Snapshot.BossName = OutpostHudLayout::ResolveBossDisplayName(Snapshot.BossKind, bGerman);
-			Snapshot.BossHealth = BestBossEnemy->GetHealth();
-			Snapshot.BossMaxHealth = FMath::Max(1.f, BestBossEnemy->GetMaxHealth());
-			Snapshot.BossPhase = FMath::Max(1, static_cast<int32>(BestBossComp->GetBossState().ActivePhaseNumber));
-			Snapshot.bBossHasAnnouncement = OutpostHudLayout::ResolveBossAnnouncement(
-				Snapshot.BossKind,
-				BestBossComp->GetBossAction(),
-				bGerman,
-				Snapshot.BossAnnouncementTitle,
-				Snapshot.BossAnnouncementDetail);
-		}
+		Snapshot.bHasBoss = true;
+		Snapshot.BossKind = BestBossComp->GetBossKind();
+		Snapshot.BossName = OutpostHudLayout::ResolveBossDisplayName(Snapshot.BossKind, bGerman);
+		Snapshot.BossHealth = BestBossEnemy->GetHealth();
+		Snapshot.BossMaxHealth = FMath::Max(1.f, BestBossEnemy->GetMaxHealth());
+		Snapshot.BossPhase = FMath::Max(1, static_cast<int32>(BestBossComp->GetBossState().ActivePhaseNumber));
+		Snapshot.bBossHasAnnouncement = OutpostHudLayout::ResolveBossAnnouncement(
+			Snapshot.BossKind,
+			BestBossComp->GetBossAction(),
+			bGerman,
+			Snapshot.BossAnnouncementTitle,
+			Snapshot.BossAnnouncementDetail);
 	}
 
 	// 3c. H7 Wave status banner (warning / active wave / breaches / retry countdown)

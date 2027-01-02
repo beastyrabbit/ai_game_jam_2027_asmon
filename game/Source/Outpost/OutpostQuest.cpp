@@ -7090,7 +7090,14 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 		}
 	}
 
-	ResetBossEncountersOnWipe();
+	// HW1 P11: throttle boss-wipe scan to at most 4x per second (0.25 s).
+	BossWipeCheckTimer += Dt;
+	if (BossWipeCheckTimer >= 0.25f)
+	{
+		BossWipeCheckTimer = 0.f;
+		BossWipeScanCount++;
+		ResetBossEncountersOnWipe();
+	}
 	ProcessPendingItemGrants();
 	TickDeferredObjectiveStarts();
 	TickPlayersProximityAndTimers(Dt);
@@ -7944,6 +7951,8 @@ void UOutpostQuestSubsystem::ResetAllProgress()
 		State->SetEndingHorizonState(ReplicatedHorizon);
 	}
 	EncounterRespawnTimer = 0.f;
+	BossWipeCheckTimer = 0.f;
+	BossWipeScanCount = 0;
 	QuietMomentSeconds = 0.f;
 	DiskSaveCount = 0;
 	bInitialSaveChecked = true;

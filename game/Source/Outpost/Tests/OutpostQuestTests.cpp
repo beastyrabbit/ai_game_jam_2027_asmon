@@ -5,7 +5,9 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
 #include "JsonObjectConverter.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/Guid.h"
@@ -22,6 +24,7 @@
 #include "OutpostGameMode.h"
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
+#include "OutpostHud.h"
 #include "OutpostInventory.h"
 #include "OutpostItems.h"
 #include "OutpostLadder.h"
@@ -34,6 +37,7 @@
 #include "OutpostRescue.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
+#include "OutpostTraffic.h"
 #include "Tests/AutomationCommon.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
@@ -4907,6 +4911,155 @@ bool FOutpostDialogHW1P10CalloutsTest::RunTest(const FString& Parameters)
 		TestEqual(TEXT("Grant +300 soul for 2nd weapon soul rise"),
 			Inv->AddSoul(WepId, 300), EOutpostInventoryOpResult::Success);
 		TestEqual(TEXT("R-05 fires on 2nd weapon soul rise"), PopPlayerLine(), FName(TEXT("R-05")));
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostPerfHW1P11BossListThrottledScansAndHudTest,
+	"Outpost.Perf.HW1P11_BossListThrottledScansAndSingleHudPass",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostPerfHW1P11BossListThrottledScansAndHudTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create world for HW1 P11"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	UWorld* World = WorldWrapper.GetTestWorld();
+	if (!TestNotNull(TEXT("World valid"), World))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	const UOutpostData* Data = UOutpostData::Find(World);
+	const int32 PorterBossIdx = Data ? Data->FindBossIndexById(TEXT("porter")) : INDEX_NONE;
+	if (!TestTrue(TEXT("Porter boss def exists"), PorterBossIdx != INDEX_NONE))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	// 1. Active boss registry (replaces per-frame TActorIterator<AActor> in AmbientDrones & Traffic).
+	TestEqual(TEXT("No registered bosses before spawn"), UOutpostBossComponent::GetRegisteredBossCount(World), 0);
+	TestFalse(TEXT("HasAnyEngagedBoss false before spawn"), UOutpostBossComponent::HasAnyEngagedBoss(World));
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostEnemy* Porter = World->SpawnActor<AOutpostEnemy>(FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("Spawned Porter enemy"), Porter))
+	{
+		Porter->Activate(0, FVector(0.f, 0.f, 100.f));
+		UOutpostBossComponent* BossComp = Porter->GetBossComponent();
+		if (TestNotNull(TEXT("Porter has boss component"), BossComp))
+		{
+			TestTrue(TEXT("Configure Porter boss component"), BossComp->ConfigureForBoss(PorterBossIdx));
+			TestEqual(TEXT("Active boss registered in small boss list"), UOutpostBossComponent::GetRegisteredBossCount(World), 1);
+
+			TArray<UOutpostBossComponent*> ActiveBosses;
+			UOutpostBossComponent::GetActiveBosses(World, ActiveBosses);
+			TestEqual(TEXT("GetActiveBosses returns exact 1 active boss"), ActiveBosses.Num(), 1);
+			TestFalse(TEXT("Unengaged boss reports HasAnyEngagedBoss = false"), UOutpostBossComponent::HasAnyEngagedBoss(World));
+
+			TestTrue(TEXT("Engage Porter"), BossComp->ForceStartChargeForTest(FVector::ForwardVector));
+			TestTrue(TEXT("Engaged boss reports HasAnyEngagedBoss = true"), UOutpostBossComponent::HasAnyEngagedBoss(World));
+
+			// 2. Single-pass HUD enemy scan: populates boss bar AND map markers in 1 AOutpostEnemy pass.
+			APlayerController* PC = World->SpawnActor<APlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+			AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(FVector(-400.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+			if (TestNotNull(TEXT("PC spawned"), PC) && TestNotNull(TEXT("Hero spawned"), Hero))
+			{
+				PC->Possess(Hero);
+				FActorSpawnParameters HudParams = SpawnParams;
+				HudParams.Owner = PC;
+				AOutpostHUD* Hud = World->SpawnActor<AOutpostHUD>(FVector::ZeroVector, FRotator::ZeroRotator, HudParams);
+				if (TestNotNull(TEXT("HUD spawned"), Hud))
+				{
+					Hud->PlayerOwner = PC;
+					Hud->RefreshSnapshotForTest(0.016f);
+					TestEqual(TEXT("HUD UpdateSnapshot iterates AOutpostEnemy in a single pass"), Hud->GetLastSnapshotEnemyScanPasses(), 1);
+					TestTrue(TEXT("Single-pass HUD detects nearby active boss"), Hud->GetSnapshot().bHasBoss);
+					TestEqual(TEXT("Single-pass HUD identifies The Porter"),
+						static_cast<uint8>(Hud->GetSnapshot().BossKind), static_cast<uint8>(EOutpostBossKind::Porter));
+				}
+			}
+		}
+
+		Porter->Destroy();
+		TestEqual(TEXT("Destroyed boss removed from active boss list"), UOutpostBossComponent::GetRegisteredBossCount(World), 0);
+		TestFalse(TEXT("HasAnyEngagedBoss false after boss destroyed"), UOutpostBossComponent::HasAnyEngagedBoss(World));
+	}
+
+	// 3. Boss-wipe scan throttled to at most 4x/sec at 60 FPS.
+	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
+	{
+		QuestSys->ResetAllProgress();
+		const int32 BeforeWipeScans = QuestSys->GetBossWipeScanCount();
+		for (int32 i = 0; i < 60; ++i)
+		{
+			QuestSys->Tick(1.f / 60.f);
+		}
+		const int32 WipeScansPerSec = QuestSys->GetBossWipeScanCount() - BeforeWipeScans;
+		TestTrue(TEXT("Boss wipe scan runs 1..4 times per second at 60 FPS"), WipeScansPerSec >= 1 && WipeScansPerSec <= 4);
+	}
+
+	// 4. Patrol target scan throttled to at most 4x/sec at 60 FPS.
+	AOutpostNpc* Patrol = World->SpawnActor<AOutpostNpc>(FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("Patrol NPC spawned"), Patrol))
+	{
+		FOutpostPatrolSquadDef SquadDef;
+		SquadDef.Id = FName(TEXT("perf_squad"));
+		FOutpostPatrolMemberDef MemberDef;
+		MemberDef.Id = FName(TEXT("perf_member"));
+		MemberDef.Callsign = TEXT("Perf1");
+		FOutpostPatrolRouteDef RouteDef;
+		RouteDef.Id = FName(TEXT("perf_route"));
+		RouteDef.SpawnPoint = FVector(0.f, 0.f, 100.f);
+		FOutpostPatrolWaypointDef Wp0;
+		Wp0.Pos = FVector(0.f, 0.f, 100.f);
+		Wp0.RestSeconds = 1.f;
+		FOutpostPatrolWaypointDef Wp1;
+		Wp1.Pos = FVector(500.f, 0.f, 100.f);
+		Wp1.RestSeconds = 1.f;
+		RouteDef.Waypoints.Add(Wp0);
+		RouteDef.Waypoints.Add(Wp1);
+		Patrol->InitializePatrolSoldier(SquadDef, MemberDef, RouteDef, 0, 1);
+
+		FOutpostNpcLimitsDef Limits;
+		TArray<FVector> PlayerLocs;
+		for (int32 i = 0; i < 60; ++i)
+		{
+			Patrol->StepServerBrain(1.f / 60.f, Limits, PlayerLocs, false);
+		}
+		const int32 PatrolScansPerSec = Patrol->GetPatrolTargetScanCount();
+		TestTrue(TEXT("Patrol target scan runs 1..4 times per second at 60 FPS"), PatrolScansPerSec >= 1 && PatrolScansPerSec <= 4);
+	}
+
+	// 5. Traffic gate-combat scan throttled to at most 4x/sec at 60 FPS.
+	if (UOutpostTrafficSubsystem* Traffic = UOutpostTrafficSubsystem::Find(World))
+	{
+		IConsoleVariable* ForceFertigVar = IConsoleManager::Get().FindConsoleVariable(TEXT("outpost.Traffic.ForceFertig"));
+		const int32 PrevForceFertig = ForceFertigVar ? ForceFertigVar->GetInt() : 0;
+		if (ForceFertigVar)
+		{
+			ForceFertigVar->Set(1, ECVF_SetByCode);
+		}
+		const int32 BeforeGateScans = Traffic->GetGateCombatScanCount();
+		for (int32 i = 0; i < 60; ++i)
+		{
+			Traffic->Tick(1.f / 60.f);
+		}
+		const int32 GateScansPerSec = Traffic->GetGateCombatScanCount() - BeforeGateScans;
+		if (ForceFertigVar)
+		{
+			ForceFertigVar->Set(PrevForceFertig, ECVF_SetByCode);
+		}
+		TestTrue(TEXT("Traffic gate-combat scan runs 1..4 times per second at 60 FPS"), GateScansPerSec >= 1 && GateScansPerSec <= 4);
 	}
 
 	WorldWrapper.DestroyTestWorld(false);

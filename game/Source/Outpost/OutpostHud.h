@@ -607,6 +607,8 @@ public:
 	bool TryHandleHudClick(const FVector2f& LocalPos, const FVector2f& ViewSize);
 	void ToggleGoggles();
 	void TriggerDevice();
+	int32 GetLastSnapshotEnemyScanPasses() const { return LastSnapshotEnemyScanPasses; }
+	void RefreshSnapshotForTest(float DeltaSeconds = 0.016f) { UpdateSnapshot(DeltaSeconds); }
 
 private:
 	void LoadMapResources();
@@ -672,4 +674,5 @@ private:
 	FOutpostOnboardingHintController OnboardingHints;
 	double NextShotTime = 3.0;
 	FString LastAppliedCulture;
+	int32 LastSnapshotEnemyScanPasses = 0;
 };
