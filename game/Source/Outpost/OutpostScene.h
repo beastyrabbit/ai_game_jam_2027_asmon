@@ -201,13 +201,32 @@ struct FOutpostTimedTrackSampleResult
 	TMap<int32, FTransform> FlyingPoses;  // flying instanceIndex -> interpolated world transform
 };
 
-/** Merged contents of World/core.json across all installed core kits (e.g. service, altar, passage, outlook, ringfall). */
+/** Data-driven rising smoke plume parsed from World/core.json effects.<name> (baseCm/topCm/radiusCm). */
+struct FOutpostCoreSmokeEffectDef
+{
+	FName Name = NAME_None;
+	FVector BaseCm = FVector::ZeroVector;
+	FVector TopCm = FVector::ZeroVector;
+	float RadiusCm = 200.f;
+};
+
+/** Data-driven moving switch effect parsed from World/core.json effects.<switchName> (speedCmS/durationSec). */
+struct FOutpostCoreMovingSwitchEffectDef
+{
+	FName SwitchName = NAME_None;
+	float SpeedCmS = 0.f;
+	float DurationSec = 0.f;
+};
+
+/** Merged contents of World/core.json across all installed core kits (e.g. service, altar, passage, outlook, ringfall, props). */
 struct FOutpostCoreConfig
 {
 	TMap<FName, FOutpostCoreEventDef> Events;
 	TMap<FName, FOutpostTimedTrackEventDef> TimedTrackEvents;
 	TMap<FName, FOutpostCorePhaseDef> Phases;
 	TArray<FOutpostCoreArticulationDef> Articulations;
+	TArray<FOutpostCoreSmokeEffectDef> SmokeEffects;
+	TMap<FName, FOutpostCoreMovingSwitchEffectDef> MovingSwitchEffects;
 	bool bHasFallbackCm = false;
 	FVector FallbackCm = FVector::ZeroVector;
 };
@@ -822,6 +841,9 @@ public:
 	void FlushKernPendingUpdatesForTests(bool bFlushAll);
 	const TArray<TObjectPtr<ULocalLightComponent>>& GetBaseLightsForTests() const { return BaseLights; }
 	const TArray<TObjectPtr<ULocalFogVolumeComponent>>& GetKernFogComponentsForTests() const { return KernFogComponents; }
+	void StepMovingSwitchEffectsForTest(float DeltaSeconds) { UpdateMovingSwitchEffects(DeltaSeconds); }
+	bool IsMovingSwitchEffectActiveForTest(FName SwitchName) const;
+	int32 GetSmokePlumeCountForTest() const { return SmokePlumes.Num(); }
 
 private:
 	struct FSingleComponentEntry
@@ -1016,6 +1038,11 @@ private:
 	void UpdateSceneLightStates();
 	void UpdateCandleFlicker();
 	void ApplyCorePhaseForCourtyardState(EOutpostCourtyardState State);
+	void RebuildCoreSmokeEffects();
+	void UpdateCoreSmokeEffects(float DeltaSeconds);
+	void StartMovingSwitchEffect(FName SwitchName);
+	void ResetMovingSwitchEffect(FName SwitchName, bool bHideSwitch);
+	void UpdateMovingSwitchEffects(float DeltaSeconds);
 	void BindCoreArticulations(const TMap<int32, UStaticMeshComponent*>& SpawnedByIndex);
 	void BindCoreQuestStateListener();
 	void RefreshArticulationUnlocks();
@@ -1163,6 +1190,43 @@ private:
 		double StartServerTime = -1.0;
 		bool bPlaying = false;
 	};
+
+	struct FMovingSwitchCompAnchor
+	{
+		TObjectPtr<UStaticMeshComponent> Comp;
+		FVector BaseLocation = FVector::ZeroVector;
+		FVector ForwardAxis = FVector::ForwardVector;
+	};
+
+	struct FMovingSwitchLightAnchor
+	{
+		TObjectPtr<ULocalLightComponent> Light;
+		FVector BaseLocation = FVector::ZeroVector;
+		FVector ForwardAxis = FVector::ForwardVector;
+	};
+
+	struct FMovingSwitchRuntimeState
+	{
+		bool bActive = false;
+		float ElapsedSec = 0.f;
+		float SpeedCmS = 0.f;
+		float DurationSec = 0.f;
+		TArray<FMovingSwitchCompAnchor> Comps;
+		TArray<FMovingSwitchLightAnchor> Lights;
+	};
+
+	struct FSmokePlumeEntry
+	{
+		FOutpostCoreSmokeEffectDef Def;
+		TArray<TObjectPtr<UStaticMeshComponent>> Puffs;
+		float ElapsedSec = 0.f;
+	};
+
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> CoreSmokeComponents;
+
+	TArray<FSmokePlumeEntry> SmokePlumes;
+	TMap<FName, FMovingSwitchRuntimeState> MovingSwitchStates;
 
 	TArray<FDynamicDoorEntry> DoorEntries;
 	TArray<FRotatingPartEntry> CourtyardRotatingParts;
