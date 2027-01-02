@@ -27,3 +27,11 @@ Ovid nach `concept-art-figuren/ovid-04.webp`: hager, über 50, dunklere Haut, ku
 - **Rohdaten der Figuren nie ins öffentliche Repo.** Nie an Bildmodelle, nie zum Trainieren oder Testen von KI. Ins Repo kommen nur Anleitung, Zahlen und die eigene Anbindung.
 - Keine echten Personen als Vorbild, keine Fotos von Menschen hochladen.
 - Im Jam als fremdes Werkzeug von Epic angeben.
+
+## Ergebnis Schritt 1, 2. Januar 2027
+
+Bericht: [metahuman-test.md](metahuman-test.md). Ohne Anmeldung entstehen nur graue Formen. Für Haut, Haare und Vorlagen fehlen die Grunddaten "MetaHuman Creator Core Data" (laut Bericht rund 16 GB Download, 35 GB auf der Platte). Gesichtsbewegung und Hauttexturen laufen über den Onlinedienst von Epic mit Anmeldung. Beides macht der User einmal selbst.
+
+**Vorschlag von Main für den Bau:** Kopf und Hände von MetaHuman auf unserem eigenen Körper, denn alle Rüstungen, Waffen und Bewegungen sitzen schon auf unserem Skelett. Ganze Körper nur, wo es nötig ist und die Größe passt. Entschieden wird nach dem ersten Bild von Ovid.
+
+**Bilder:** Epics Seiten widersprechen sich bei KI. Bis der User etwas anderes sagt, sehen sich Agenten die gerenderten Gesichter nicht an. Der User beurteilt sie selbst.
