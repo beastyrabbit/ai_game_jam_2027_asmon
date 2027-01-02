@@ -142,7 +142,9 @@ bool FOutpostDeathUiPhasesAndDelegatesTest::RunTest(const FString&)
 		{
 			TearDownWorld->SetGameInstance(TestGI);
 			FWorldContext& WC = GEngine->CreateNewWorldContext(EWorldType::Game);
+			WC.OwningGameInstance = TestGI;
 			WC.SetCurrentWorld(TearDownWorld);
+			TearDownWorld->BeginTearingDown();
 			TearDownWorld->DestroyWorld(false);
 			GEngine->DestroyWorldContext(TearDownWorld);
 		}
