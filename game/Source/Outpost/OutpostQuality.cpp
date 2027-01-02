@@ -731,7 +731,11 @@ void UOutpostQualitySubsystem::ProbeHardwareProfile()
 		HardwareProfile.RhiName = GDynamicRHI->GetName();
 		HardwareProfile.bIsD3D11 = (RHIGetInterfaceType() == ERHIInterfaceType::D3D11);
 		HardwareProfile.bSupportsSM6 = (GMaxRHIFeatureLevel >= ERHIFeatureLevel::SM6);
+#if PLATFORM_WINDOWS
 		HardwareProfile.bFailedAdvancedRhi = GDynamicRHIFailedToInitializeAdvancedPlatform;
+#else
+		HardwareProfile.bFailedAdvancedRhi = false;
+#endif
 		HardwareProfile.bSupportsRayTracing = GRHISupportsRayTracing;
 		HardwareProfile.bIsIntegratedGpu = GRHIDeviceIsIntegrated || LooksLikeIntegratedAdapterName(GRHIAdapterName);
 

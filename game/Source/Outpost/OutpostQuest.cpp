@@ -1542,7 +1542,7 @@ AOutpostQuestState* AOutpostQuestState::Find(const UWorld* World)
 	{
 		return nullptr;
 	}
-	for (TActorIterator<AOutpostQuestState> It(World); It; ++It)
+	if (TActorIterator<AOutpostQuestState> It(World); It)
 	{
 		return *It;
 	}
