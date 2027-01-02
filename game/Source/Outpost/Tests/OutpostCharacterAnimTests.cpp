@@ -738,4 +738,457 @@ bool FOutpostDataDrivenWeaponsAndPatienceTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostCharacterAnimAimingPostureMatrixTest,
+	"Outpost.CharacterAnim.AimingPostureAllWeaponsStancesAndAngles",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostCharacterAnimAimingPostureMatrixTest::RunTest(const FString&)
+{
+	using namespace OutpostCharacterAnimRules;
+
+	const FTransform WeaponRLocal = ComputeSocketLocalToBone(GetSpareWeaponRRefCS(), GetSpareRestHandRCS());
+	const FTransform PalmLLocal = ComputeSocketLocalToBone(GetSparePalmLRefCS(), GetSpareRestHandLCS());
+
+	auto MakeWeaponPose = [](const TCHAR* Id, bool bSidearm, const FTransform& Foregrip, const FTransform& Stock, bool bHasStock) -> FOutpostWeaponPoseParams
+	{
+		FOutpostWeaponPoseParams P;
+		P.bHasExplicitData = true;
+		P.ForegripLocal = Foregrip;
+		P.bHasStock = bHasStock;
+		P.StockLocal = Stock;
+		P.SightLocal = GetWeaponSightLocal(FString(Id), bSidearm);
+		P.bHasExplicitSight = true;
+		P.TriggerFinger = GetDefaultTriggerFingerConfig(bSidearm);
+		P.MagTargetLocal = GetWeaponMagTargetLocal(bSidearm);
+		P.MagazineLocal = P.MagTargetLocal;
+		return P;
+	};
+
+	struct FWeaponCase
+	{
+		const TCHAR* Name;
+		bool bSidearm;
+		FOutpostWeaponPoseParams Pose;
+	};
+	const FWeaponCase Weapons[] = {
+		{
+			TEXT("Rifle"), false,
+			MakeWeaponPose(
+				TEXT("assault_rifle"), false,
+				FTransform(FQuat::Identity, FVector(29.54, 0.0, -1.37)),
+				FTransform(FQuat::Identity, FVector(-30.7814, -2.1, 2.775)),
+				true)
+		},
+		{
+			TEXT("Schleuse"), false,
+			MakeWeaponPose(
+				TEXT("schrotflinte"), false,
+				FTransform(FQuat::Identity, FVector(26.25, 2.44, -2.02)),
+				FTransform(FQuat(0.0, 0.0, 0.06104855, 0.99813479).GetNormalized(), FVector(-33.54, -2.38, -4.25)),
+				true)
+		},
+		{
+			TEXT("Patience"), false,
+			MakeWeaponPose(
+				TEXT("patience"), false,
+				FTransform(FQuat(-0.27563733, 0.0, 0.0, 0.96126175).GetNormalized(), FVector(39.47, -1.3, -2.276)),
+				FTransform(FQuat(0.0, 0.0, 0.05233602, 0.99862957).GetNormalized(), FVector(-22.44, -3.38, 3.5)),
+				true)
+		},
+		{
+			TEXT("Pistol"), true,
+			MakeWeaponPose(
+				TEXT("service_pistol"), true,
+				FTransform(FQuat::Identity, FVector(4.5, -1.8, -2.5)),
+				FTransform::Identity,
+				false)
+		},
+	};
+
+	const EOutpostCharacterLocomotionState Stances[] = {
+		EOutpostCharacterLocomotionState::Idle,
+		EOutpostCharacterLocomotionState::CrouchIdle,
+		EOutpostCharacterLocomotionState::Prone,
+	};
+	const float Pitches[] = { -60.f, -45.f, -30.f, 0.f, 30.f, 45.f, 60.f };
+	const float Yaws[] = { -55.f, -30.f, 0.f, 30.f, 55.f };
+
+	// Full 420-case sweep: 4 weapons x 3 stances x 7 pitches [-60..+60] x 5 yaws [-55..+55]
+	for (const FWeaponCase& W : Weapons)
+	{
+		for (EOutpostCharacterLocomotionState St : Stances)
+		{
+			for (float Pitch : Pitches)
+			{
+				for (float Yaw : Yaws)
+				{
+					FOutpostCharacterAnimSnapshot Snap;
+					Snap.WorldTime = 0.0;
+					Snap.State = St;
+					Snap.DetailTier = EOutpostCharacterAnimDetailTier::Full;
+					Snap.bHasWeapon = true;
+					Snap.bUsingSidearm = W.bSidearm;
+					Snap.bAiming = true;
+					Snap.AimBlend01 = 1.f;
+					Snap.AimPitchDeg = Pitch;
+					Snap.AimYawDeltaDeg = Yaw;
+					Snap.WeaponPose = W.Pose;
+					Snap.BodyMetrics = GetDefaultAimBodyMetrics();
+
+					const FOutpostSolvedCharacterPose Pose = SolveProceduralPose(Snap, WeaponRLocal, PalmLLocal);
+					const FString Tag = FString::Printf(TEXT("%s st=%d p=%.0f y=%.0f"), W.Name, static_cast<int32>(St), Pitch, Yaw);
+
+					if (!W.bSidearm)
+					{
+						TestTrue(*FString::Printf(TEXT("%s: Stock touches rotated Shoulder_R (< 0.05 cm, actual %.4f)"), *Tag, Pose.StockToShoulderErrorCm),
+							Pose.StockToShoulderErrorCm < 0.05f);
+					}
+					TestTrue(*FString::Printf(TEXT("%s: Right hand on Grip_R (< 0.05 cm, actual %.4f)"), *Tag, Pose.RightHandToGripErrorCm),
+						Pose.RightHandToGripErrorCm < 0.05f);
+					TestTrue(*FString::Printf(TEXT("%s: Left palm on Foregrip_L (< 0.05 cm, actual %.4f)"), *Tag, Pose.LeftPalmToForegripErrorCm),
+						Pose.LeftPalmToForegripErrorCm < 0.05f);
+					TestTrue(*FString::Printf(TEXT("%s: Left arm reserve >= 4%% (actual %.2f%%)"), *Tag, Pose.LeftArmReachReservePct),
+						Pose.LeftArmReachReservePct >= 4.0f);
+					TestTrue(*FString::Printf(TEXT("%s: Head roll <= 25 deg (actual %.2f)"), *Tag, Pose.HeadRollDeg),
+						FMath::Abs(Pose.HeadRollDeg) <= MaxAimHeadRollDeg + 0.01f);
+					TestTrue(*FString::Printf(TEXT("%s: Neck+Head yaw vs torso <= 50 deg (actual %.2f)"), *Tag, Pose.NeckHeadYawVsTorsoDeg),
+						Pose.NeckHeadYawVsTorsoDeg <= MaxAimNeckHeadYawDeg + 0.01f);
+					TestTrue(*FString::Printf(TEXT("%s: Gaze remains on target (< 0.1 deg, actual %.3f)"), *Tag, Pose.GazeErrorDeg),
+						Pose.GazeErrorDeg < 0.1f);
+					TestTrue(*FString::Printf(TEXT("%s: Vertical eye-to-sight <= 1.5 cm (actual %.3f)"), *Tag, Pose.AimEyeVerticalErrorCm),
+						FMath::Abs(Pose.AimEyeVerticalErrorCm) <= AimEyeToleranceCm);
+					TestTrue(*FString::Printf(TEXT("%s: Stance feet grounded <= 2.0 cm (actual %.3f)"), *Tag, Pose.MaxStanceFootGroundErrorCm),
+						Pose.MaxStanceFootGroundErrorCm <= 2.0f);
+
+					if (W.bSidearm)
+					{
+						TestTrue(*FString::Printf(TEXT("%s: Pistol lateral eye-to-sight <= 1.5 cm (actual %.3f)"), *Tag, Pose.AimEyeLateralErrorCm),
+							FMath::Abs(Pose.AimEyeLateralErrorCm) <= AimEyeToleranceCm && Pose.bAimEyeTargetReached);
+					}
+					else
+					{
+						// On A01 Mittel 190 cm (Shoulder_R Y=26.21 cm), report unreachable lateral residual honestly without breaking neck limits.
+						TestFalse(*FString::Printf(TEXT("%s: A01 M190 long gun reports remaining lateral residual rather than breaking limits"), *Tag),
+							Pose.bAimEyeTargetReached);
+					}
+				}
+			}
+		}
+	}
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostCharacterAnimTransitionsFingerMetricsAndFarTest,
+	"Outpost.CharacterAnim.AimingTransitionsTriggerFingerBodyMetricsAndFarTier",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostCharacterAnimTransitionsFingerMetricsAndFarTest::RunTest(const FString&)
+{
+	using namespace OutpostCharacterAnimRules;
+
+	const FTransform WeaponRLocal = ComputeSocketLocalToBone(GetSpareWeaponRRefCS(), GetSpareRestHandRCS());
+	const FTransform PalmLLocal = ComputeSocketLocalToBone(GetSparePalmLRefCS(), GetSpareRestHandLCS());
+
+	// 1. Smooth Hip <-> Aim transition without jumps (20 steps of 5% blend) for Rifle and Pistol
+	for (int32 Sidearm = 0; Sidearm < 2; ++Sidearm)
+	{
+		const bool bSidearm = (Sidearm == 1);
+		FOutpostSolvedCharacterPose Prev;
+		for (int32 Step = 0; Step <= 20; ++Step)
+		{
+			FOutpostCharacterAnimSnapshot Snap;
+			Snap.WorldTime = 0.0;
+			Snap.State = EOutpostCharacterLocomotionState::Idle;
+			Snap.DetailTier = EOutpostCharacterAnimDetailTier::Full;
+			Snap.bHasWeapon = true;
+			Snap.bUsingSidearm = bSidearm;
+			Snap.bAiming = (Step > 0);
+			Snap.AimBlend01 = static_cast<float>(Step) / 20.f;
+			Snap.BodyMetrics = GetDefaultAimBodyMetrics();
+
+			const FOutpostSolvedCharacterPose Cur = SolveProceduralPose(Snap, WeaponRLocal, PalmLLocal);
+			TestTrue(TEXT("Transition keeps right hand on Grip_R (< 0.5 cm)"), Cur.RightHandToGripErrorCm < 0.5f);
+			TestTrue(TEXT("Transition keeps left palm on Foregrip_L (< 0.5 cm)"), Cur.LeftPalmToForegripErrorCm < 0.5f);
+			TestTrue(TEXT("Transition preserves >= 4% left arm reserve"), Cur.LeftArmReachReservePct >= 4.0f);
+
+			if (Step > 0)
+			{
+				const float WepStep = static_cast<float>(FVector::Dist(Cur.WeaponTransformCS.GetLocation(), Prev.WeaponTransformCS.GetLocation()));
+				const float EyeStep = static_cast<float>(FVector::Dist(Cur.EyePosCS, Prev.EyePosCS));
+				const float RollStep = FMath::Abs(Cur.HeadRollDeg - Prev.HeadRollDeg);
+				TestTrue(*FString::Printf(TEXT("Smooth %s blend step %d: weapon delta < 4.5 cm (%.3f)"), bSidearm ? TEXT("Pistol") : TEXT("Rifle"), Step, WepStep),
+					WepStep < 4.5f);
+				TestTrue(*FString::Printf(TEXT("Smooth %s blend step %d: eye delta < 2.5 cm (%.3f)"), bSidearm ? TEXT("Pistol") : TEXT("Rifle"), Step, EyeStep),
+					EyeStep < 2.5f);
+				TestTrue(*FString::Printf(TEXT("Smooth %s blend step %d: head roll delta < 2.5 deg (%.3f)"), bSidearm ? TEXT("Pistol") : TEXT("Rifle"), Step, RollStep),
+					RollStep < 2.5f);
+			}
+			Prev = Cur;
+		}
+	}
+
+	// 2. Trigger finger discipline: straight at hip/reload, curled on trigger when aiming or firing, and JSON override interface
+	{
+		FOutpostCharacterAnimSnapshot BaseSnap;
+		BaseSnap.WorldTime = 0.0;
+		BaseSnap.State = EOutpostCharacterLocomotionState::Idle;
+		BaseSnap.DetailTier = EOutpostCharacterAnimDetailTier::Full;
+		BaseSnap.bHasWeapon = true;
+		BaseSnap.bUsingSidearm = false;
+		BaseSnap.bAiming = false;
+		BaseSnap.AimBlend01 = 0.f;
+
+		const FOutpostSolvedCharacterPose HipPose = SolveProceduralPose(BaseSnap, WeaponRLocal, PalmLLocal);
+		TestTrue(TEXT("Hip idle keeps trigger finger straight (blend == 0)"), FMath::IsNearlyZero(HipPose.TriggerFingerBlend01));
+		TestTrue(TEXT("Hip idle uses placeholder straight flexion (-6, 4, 4)"),
+			HipPose.RightIndexFingerFlexionDeg.Equals(FVector(-6.0, 4.0, 4.0), 0.01));
+
+		FOutpostCharacterAnimSnapshot AimSnap = BaseSnap;
+		AimSnap.bAiming = true;
+		AimSnap.AimBlend01 = 1.f;
+		const FOutpostSolvedCharacterPose AimPose = SolveProceduralPose(AimSnap, WeaponRLocal, PalmLLocal);
+		TestTrue(TEXT("Aiming places index finger on trigger (blend == 1)"), FMath::IsNearlyEqual(AimPose.TriggerFingerBlend01, 1.f, 0.01f));
+		TestTrue(TEXT("Aiming curls index finger onto trigger (12, 48, 36)"),
+			AimPose.RightIndexFingerFlexionDeg.Equals(FVector(12.0, 48.0, 36.0), 0.01));
+
+		FOutpostCharacterAnimSnapshot FireSnap = BaseSnap;
+		FireSnap.FireElapsedSeconds = 0.06f; // mid trigger pull even from hip
+		const FOutpostSolvedCharacterPose FirePose = SolveProceduralPose(FireSnap, WeaponRLocal, PalmLLocal);
+		TestTrue(TEXT("Firing engages trigger finger and adds pull flexion"),
+			FirePose.TriggerFingerBlend01 > 0.99f && FirePose.RightIndexFingerFlexionDeg.Y > AimPose.RightIndexFingerFlexionDeg.Y + 5.0);
+
+		FOutpostCharacterAnimSnapshot ReloadSnap = AimSnap;
+		ReloadSnap.bReloading = true;
+		ReloadSnap.ReloadProgress01 = 0.5f;
+		const FOutpostSolvedCharacterPose ReloadPose = SolveProceduralPose(ReloadSnap, WeaponRLocal, PalmLLocal);
+		TestTrue(TEXT("Reloading takes index finger off trigger"), FMath::IsNearlyZero(ReloadPose.TriggerFingerBlend01));
+
+		// Verify ParseWeaponExportJson parses future Rifle trigger_finger & Sight sockets cleanly
+		const FString TempPath = FPaths::ProjectIntermediateDir() / TEXT("WeaponExportTest/RifleTriggerFinger.json");
+		IFileManager::Get().MakeDirectory(*FPaths::GetPath(TempPath), true);
+		const FString JsonText = TEXT(R"JSON({
+			"item_id": "assault_rifle",
+			"ue_reference_sockets": {
+				"Foregrip_L": { "bone": "root", "position_cm": [29.54, 0.0, -1.37], "rotation_xyzw": [0, 0, 0, 1] },
+				"Stock":      { "bone": "root", "position_cm": [-30.7814, -2.1, 2.775], "rotation_xyzw": [0, 0, 0, 1] },
+				"Sight":      { "bone": "root", "position_cm": [7.61, 0.0, 12.43], "rotation_xyzw": [0, 0, 0, 1] }
+			},
+			"trigger_finger": {
+				"straight_flexion_deg": [-5.0, 3.0, 2.0],
+				"straight_spread_deg": 7.5,
+				"trigger_flexion_deg": [15.0, 52.0, 38.0],
+				"trigger_spread_deg": 13.5,
+				"fire_pull_delta_deg": [5.0, 10.0, 7.0]
+			}
+		})JSON");
+		TestTrue(TEXT("Write RifleTriggerFinger fixture"), FFileHelper::SaveStringToFile(JsonText, *TempPath));
+		FOutpostWeaponPoseParams Parsed;
+		const bool bOk = ParseWeaponExportJson(TempPath, Parsed);
+		IFileManager::Get().Delete(*TempPath, false, true);
+		TestTrue(TEXT("ParseWeaponExportJson parses trigger_finger and Sight"), bOk && Parsed.bHasStock && Parsed.bHasExplicitSight && Parsed.TriggerFinger.bFromWeaponExport);
+		TestTrue(TEXT("Parsed custom Sight matches (7.61, 0, 12.43)"), Parsed.SightLocal.Equals(FVector(7.61, 0.0, 12.43), 0.01));
+		TestTrue(TEXT("Parsed custom trigger_flexion_deg matches (15, 52, 38)"),
+			Parsed.TriggerFinger.TriggerFlexionDeg.Equals(FVector(15.0, 52.0, 38.0), 0.01));
+	}
+
+	// 3. Per-character body metrics: default M190, F155 smaller body, and pectoral-pocket probe hitting <= 1.5 cm in BOTH axes!
+	{
+		const FOutpostCharacterBodyMetrics DefaultM190 = GetDefaultAimBodyMetrics();
+		TestTrue(TEXT("Default AimBodyMetrics is A01 Mittel 190 cm"),
+			FMath::IsNearlyEqual(DefaultM190.HeightCm, 190.f, 0.01f)
+			&& DefaultM190.ShoulderRRefCS.Equals(FVector(15.84978, 26.21454, 166.0), 0.01)
+			&& DefaultM190.EyeRefCS.Equals(FVector(8.239, 3.135, 176.89), 0.01));
+
+		// Pectoral-pocket probe: proves solver hits <= 1.5 cm laterally AND vertically when Shoulder_R is anatomically closer to neck
+		FOutpostCharacterAnimSnapshot PocketSnap;
+		PocketSnap.WorldTime = 0.0;
+		PocketSnap.State = EOutpostCharacterLocomotionState::Idle;
+		PocketSnap.DetailTier = EOutpostCharacterAnimDetailTier::Full;
+		PocketSnap.bHasWeapon = true;
+		PocketSnap.bUsingSidearm = false;
+		PocketSnap.bAiming = true;
+		PocketSnap.AimBlend01 = 1.f;
+		PocketSnap.BodyMetrics.HeightCm = 190.f;
+		PocketSnap.BodyMetrics.ShoulderRRefCS = FVector(6.0, 10.0, 164.0);
+		PocketSnap.BodyMetrics.EyeRefCS = FVector(8.239, 3.135, 176.89);
+		const FOutpostSolvedCharacterPose PocketPose = SolveProceduralPose(PocketSnap, WeaponRLocal, PalmLLocal);
+		TestTrue(*FString::Printf(TEXT("Pectoral-pocket probe achieves <= 1.5 cm BOTH axes (lat=%.3f, vert=%.3f)"),
+				PocketPose.AimEyeLateralErrorCm, PocketPose.AimEyeVerticalErrorCm),
+			PocketPose.bAimEyeTargetReached
+			&& FMath::Abs(PocketPose.AimEyeLateralErrorCm) <= AimEyeToleranceCm
+			&& FMath::Abs(PocketPose.AimEyeVerticalErrorCm) <= AimEyeToleranceCm
+			&& PocketPose.StockToShoulderErrorCm < 0.05f
+			&& PocketPose.LeftArmReachReservePct >= 4.0f);
+
+		// Smaller body F155 from schulterpunkte.md stays inside joint limits and >= 4% arm reserve
+		FOutpostCharacterAnimSnapshot SmallSnap = PocketSnap;
+		SmallSnap.BodyMetrics.HeightCm = 155.f;
+		SmallSnap.BodyMetrics.ShoulderRRefCS = FVector(14.98589, 24.80831, 134.58434);
+		SmallSnap.BodyMetrics.EyeRefCS = FVector(8.239, 3.135, 141.89);
+		const FOutpostSolvedCharacterPose SmallPose = SolveProceduralPose(SmallSnap, WeaponRLocal, PalmLLocal);
+		TestTrue(TEXT("F155 body keeps head roll <= 25 deg and neck+head yaw <= 50 deg"),
+			FMath::Abs(SmallPose.HeadRollDeg) <= MaxAimHeadRollDeg + 0.01f
+			&& SmallPose.NeckHeadYawVsTorsoDeg <= MaxAimNeckHeadYawDeg + 0.01f
+			&& SmallPose.LeftArmReachReservePct >= 4.0f);
+	}
+
+	// 4. Distant DetailTier::Far keeps simplified cheap posture without iterative aim solve
+	{
+		FOutpostCharacterAnimSnapshot FarSnap;
+		FarSnap.WorldTime = 0.0;
+		FarSnap.State = EOutpostCharacterLocomotionState::Idle;
+		FarSnap.DetailTier = EOutpostCharacterAnimDetailTier::Far;
+		FarSnap.bHasWeapon = true;
+		FarSnap.bAiming = true;
+		const FOutpostSolvedCharacterPose FarPose = SolveProceduralPose(FarSnap, WeaponRLocal, PalmLLocal);
+		TestTrue(TEXT("DetailTier::Far takes simplified cheap posture path"), FarPose.bUsedSimplifiedFarPose);
+	}
+
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostCharacterAnimPythonParityTest,
+	"Outpost.CharacterAnim.AimingPosturePythonReferenceParity",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostCharacterAnimPythonParityTest::RunTest(const FString&)
+{
+	using namespace OutpostCharacterAnimRules;
+
+	const FTransform WeaponRLocal = ComputeSocketLocalToBone(GetSpareWeaponRRefCS(), GetSpareRestHandRCS());
+	const FTransform PalmLLocal = ComputeSocketLocalToBone(GetSparePalmLRefCS(), GetSpareRestHandLCS());
+
+	// Golden reference values generated by game/tools/export_aim_pose.py -> _bmad-output/technik/zielhaltung-referenz.json
+	// Ensures C++ SolveProceduralPose and Python Blender export never drift apart.
+	struct FGoldenCase
+	{
+		const TCHAR* Name;
+		const TCHAR* WeaponId;
+		bool bSidearm;
+		FTransform Foregrip;
+		FTransform Stock;
+		bool bHasStock;
+		EOutpostCharacterLocomotionState State;
+		float Pitch;
+		float Yaw;
+		float AimBlend;
+		FVector ShoulderRRef;
+		FVector ExpectedEyeCS;
+		FVector ExpectedSightCS;
+		FVector ExpectedShoulderRCS;
+		float ExpectedLatCm;
+		float ExpectedVertCm;
+		float ExpectedLeftReservePct;
+		float ExpectedHeadRollDeg;
+		float ExpectedNeckYawDeg;
+	};
+
+	const FVector DefaultShR(15.84978, 26.21454, 166.0);
+	const FGoldenCase Golden[] = {
+		{
+			TEXT("assault_rifle_idle_aim_p0_y0"), TEXT("assault_rifle"), false,
+			FTransform(FQuat::Identity, FVector(29.54, 0.0, -1.37)),
+			FTransform(FQuat::Identity, FVector(-30.7814, -2.1, 2.775)), true,
+			EOutpostCharacterLocomotionState::Idle, 0.f, 0.f, 1.f, DefaultShR,
+			FVector(4.8045, 15.5411, 171.4271), FVector(16.5442, 32.0805, 171.8548), FVector(-21.8472, 29.9805, 162.1998),
+			-16.5393f, -0.4277f, 19.093f, 25.0f, 47.5772f
+		},
+		{
+			TEXT("schrotflinte_idle_aim_p0_y0"), TEXT("schrotflinte"), false,
+			FTransform(FQuat::Identity, FVector(26.25, 2.44, -2.02)),
+			FTransform(FQuat(0.0, 0.0, 0.06104855, 0.99813479).GetNormalized(), FVector(-33.54, -2.38, -4.25)), true,
+			EOutpostCharacterLocomotionState::Idle, 0.f, 0.f, 1.f, DefaultShR,
+			FVector(4.8460, 15.5411, 171.4245), FVector(12.5443, 33.3673, 171.7405), FVector(-23.6457, 30.9873, 157.5705),
+			-17.8262f, -0.3160f, 14.457f, 25.0f, 47.5772f
+		},
+		{
+			TEXT("patience_idle_aim_p0_y0"), TEXT("patience"), false,
+			FTransform(FQuat(-0.27563733, 0.0, 0.0, 0.96126175).GetNormalized(), FVector(39.47, -1.3, -2.276)),
+			FTransform(FQuat(0.0, 0.0, 0.05233602, 0.99862957).GetNormalized(), FVector(-22.44, -3.38, 3.5)), true,
+			EOutpostCharacterLocomotionState::Idle, 0.f, 0.f, 1.f, DefaultShR,
+			FVector(3.2470, 15.5411, 171.3381), FVector(3.9248, 35.1032, 172.4104), FVector(-19.0152, 31.7232, 162.0204),
+			-19.5621f, -1.0723f, 14.054f, 25.0f, 47.5772f
+		},
+		{
+			TEXT("service_pistol_idle_aim_p0_y0"), TEXT("service_pistol"), true,
+			FTransform(FQuat::Identity, FVector(4.5, -1.8, -2.5)),
+			FTransform::Identity, false,
+			EOutpostCharacterLocomotionState::Idle, 0.f, 0.f, 1.f, DefaultShR,
+			FVector(9.7443, 3.3608, 174.7564), FVector(36.1996, 3.3608, 174.7564), FVector(14.5024, 27.4213, 163.2277),
+			0.0f, 0.0f, 12.717f, 0.0f, 12.0071f
+		},
+		{
+			TEXT("assault_rifle_prone_aim_p0_y0"), TEXT("assault_rifle"), false,
+			FTransform(FQuat::Identity, FVector(29.54, 0.0, -1.37)),
+			FTransform(FQuat::Identity, FVector(-30.7814, -2.1, 2.775)), true,
+			EOutpostCharacterLocomotionState::Prone, 0.f, 0.f, 1.f, DefaultShR,
+			FVector(11.3873, 27.3585, 81.2790), FVector(23.6359, 44.1577, 81.6452), FVector(-14.7555, 42.0577, 71.9902),
+			-16.7992f, -0.3663f, 17.333f, 25.0f, 48.0913f
+		},
+		{
+			TEXT("assault_rifle_idle_aim_p60_y0"), TEXT("assault_rifle"), false,
+			FTransform(FQuat::Identity, FVector(29.54, 0.0, -1.37)),
+			FTransform(FQuat::Identity, FVector(-30.7814, -2.1, 2.775)), true,
+			EOutpostCharacterLocomotionState::Idle, 60.f, 0.f, 1.f, DefaultShR,
+			FVector(-41.3178, 17.9432, 156.1987), FVector(-35.8183, 34.4825, 166.5794), FVector(-46.6525, 32.3825, 128.5040),
+			-16.5393f, -0.4277f, 19.093f, 25.0f, 47.5772f
+		},
+		{
+			TEXT("assault_rifle_idle_aim_pocket_probe"), TEXT("assault_rifle"), false,
+			FTransform(FQuat::Identity, FVector(29.54, 0.0, -1.37)),
+			FTransform(FQuat::Identity, FVector(-30.7814, -2.1, 2.775)), true,
+			EOutpostCharacterLocomotionState::Idle, 0.f, 0.f, 1.f, FVector(6.0, 10.0, 164.0),
+			FVector(7.7810, 12.6075, 171.8581), FVector(32.3110, 13.7724, 171.9284), FVector(-6.0804, 11.6724, 162.2734),
+			-1.1649f, -0.0703f, 19.766f, 25.0f, 47.9975f
+		},
+	};
+
+	for (const FGoldenCase& G : Golden)
+	{
+		FOutpostCharacterAnimSnapshot Snap;
+		Snap.WorldTime = 0.0;
+		Snap.State = G.State;
+		Snap.DetailTier = EOutpostCharacterAnimDetailTier::Full;
+		Snap.bHasWeapon = true;
+		Snap.bUsingSidearm = G.bSidearm;
+		Snap.bAiming = (G.AimBlend > 0.f);
+		Snap.AimBlend01 = G.AimBlend;
+		Snap.AimPitchDeg = G.Pitch;
+		Snap.AimYawDeltaDeg = G.Yaw;
+		Snap.WeaponPose.bHasExplicitData = true;
+		Snap.WeaponPose.ForegripLocal = G.Foregrip;
+		Snap.WeaponPose.bHasStock = G.bHasStock;
+		Snap.WeaponPose.StockLocal = G.Stock;
+		Snap.WeaponPose.SightLocal = GetWeaponSightLocal(FString(G.WeaponId), G.bSidearm);
+		Snap.WeaponPose.bHasExplicitSight = true;
+		Snap.WeaponPose.TriggerFinger = GetDefaultTriggerFingerConfig(G.bSidearm);
+		Snap.BodyMetrics = GetDefaultAimBodyMetrics();
+		Snap.BodyMetrics.ShoulderRRefCS = G.ShoulderRRef;
+
+		const FOutpostSolvedCharacterPose Pose = SolveProceduralPose(Snap, WeaponRLocal, PalmLLocal);
+		TestTrue(*FString::Printf(TEXT("%s: EyePosCS matches Python JSON (< 0.05 cm)"), G.Name),
+			FVector::Dist(Pose.EyePosCS, G.ExpectedEyeCS) < 0.05);
+		TestTrue(*FString::Printf(TEXT("%s: WeaponSightCS matches Python JSON (< 0.05 cm)"), G.Name),
+			FVector::Dist(Pose.WeaponSightCS, G.ExpectedSightCS) < 0.05);
+		TestTrue(*FString::Printf(TEXT("%s: ShoulderRContactCS matches Python JSON (< 0.05 cm)"), G.Name),
+			FVector::Dist(Pose.ShoulderRContactCS, G.ExpectedShoulderRCS) < 0.05);
+		TestTrue(*FString::Printf(TEXT("%s: AimEyeLateralErrorCm matches Python (%.3f vs %.3f)"), G.Name, Pose.AimEyeLateralErrorCm, G.ExpectedLatCm),
+			FMath::IsNearlyEqual(Pose.AimEyeLateralErrorCm, G.ExpectedLatCm, 0.05f));
+		TestTrue(*FString::Printf(TEXT("%s: AimEyeVerticalErrorCm matches Python (%.3f vs %.3f)"), G.Name, Pose.AimEyeVerticalErrorCm, G.ExpectedVertCm),
+			FMath::IsNearlyEqual(Pose.AimEyeVerticalErrorCm, G.ExpectedVertCm, 0.05f));
+		TestTrue(*FString::Printf(TEXT("%s: LeftArmReachReservePct matches Python (%.2f%% vs %.2f%%)"), G.Name, Pose.LeftArmReachReservePct, G.ExpectedLeftReservePct),
+			FMath::IsNearlyEqual(Pose.LeftArmReachReservePct, G.ExpectedLeftReservePct, 0.15f));
+		TestTrue(*FString::Printf(TEXT("%s: HeadRollDeg matches Python (%.2f vs %.2f)"), G.Name, Pose.HeadRollDeg, G.ExpectedHeadRollDeg),
+			FMath::IsNearlyEqual(Pose.HeadRollDeg, G.ExpectedHeadRollDeg, 0.1f));
+		TestTrue(*FString::Printf(TEXT("%s: NeckHeadYawVsTorsoDeg matches Python (%.2f vs %.2f)"), G.Name, Pose.NeckHeadYawVsTorsoDeg, G.ExpectedNeckYawDeg),
+			FMath::IsNearlyEqual(Pose.NeckHeadYawVsTorsoDeg, G.ExpectedNeckYawDeg, 0.15f));
+	}
+
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS
