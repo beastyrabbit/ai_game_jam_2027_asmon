@@ -1,0 +1,121 @@
+{
+  "id": "Halm_Segge",
+  "instances": 7735,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Halm_Segge.fbx",
+    "bytes": 15356,
+    "triangles": 8,
+    "bounds": [
+      [
+        1.1995434761047363e-06,
+        -0.49999696016311646,
+        0.0
+      ],
+      [
+        1.0000005960464478,
+        0.5000030398368835,
+        1.0
+      ]
+    ],
+    "slots": [
+      "Segge"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_A_Halm_Segge.fbx",
+      "bytes": 15356,
+      "triangles": 8,
+      "bounds": [
+        [
+          1.1995434761047363e-06,
+          -0.49999696016311646,
+          0.0
+        ],
+        [
+          1.0000005960464478,
+          0.5000030398368835,
+          1.0
+        ]
+      ],
+      "slots": [
+        "Segge"
+      ]
+    },
+    {
+      "file": "SM_B1_Halm_Segge.fbx",
+      "bytes": 15212,
+      "triangles": 4,
+      "bounds": [
+        [
+          1.1995434761047363e-06,
+          -0.49999696016311646,
+          0.0
+        ],
+        [
+          1.0000005960464478,
+          0.5000030398368835,
+          1.0
+        ]
+      ],
+      "slots": [
+        "Segge"
+      ]
+    },
+    {
+      "file": "SM_B2_Halm_Segge.fbx",
+      "bytes": 15116,
+      "triangles": 2,
+      "bounds": [
+        [
+          1.1995434761047363e-06,
+          -0.49999696016311646,
+          0.0
+        ],
+        [
+          1.0000005960464478,
+          0.5000030398368835,
+          1.0
+        ]
+      ],
+      "slots": [
+        "Segge"
+      ]
+    }
+  ],
+  "materials": {
+    "Segge": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Segge_ACTR.png",
+        "Color": "T_Segge_Color.png",
+        "NormalDX": "T_Segge_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "TwoSidedFoliage",
+      "normal": "DirectX",
+      "roughness": 0.58,
+      "scan": null,
+      "size": 2048,
+      "source": "Segge",
+      "specular": 0.5,
+      "subsurface": 0.46,
+      "tint": [
+        0.167,
+        0.206,
+        0.042
+      ],
+      "twoSided": true
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "Halm_Flechten",
+  "instances": 3980,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Halm_Flechten.fbx",
+    "bytes": 15356,
+    "triangles": 8,
+    "bounds": [
+      [
+        4.604458808898926e-06,
+        -0.49998918175697327,
+        0.0
+      ],
+      [
+        1.000004768371582,
+        0.5000107288360596,
+        1.0
+      ]
+    ],
+    "slots": [
+      "Flechten"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_A_Halm_Flechten.fbx",
+      "bytes": 15356,
+      "triangles": 8,
+      "bounds": [
+        [
+          4.604458808898926e-06,
+          -0.49998918175697327,
+          0.0
+        ],
+        [
+          1.000004768371582,
+          0.5000107288360596,
+          1.0
+        ]
+      ],
+      "slots": [
+        "Flechten"
+      ]
+    },
+    {
+      "file": "SM_B1_Halm_Flechten.fbx",
+      "bytes": 15244,
+      "triangles": 4,
+      "bounds": [
+        [
+          4.604458808898926e-06,
+          -0.49998918175697327,
+          0.0
+        ],
+        [
+          1.000004768371582,
+          0.5000107288360596,
+          1.0
+        ]
+      ],
+      "slots": [
+        "Flechten"
+      ]
+    },
+    {
+      "file": "SM_B2_Halm_Flechten.fbx",
+      "bytes": 15132,
+      "triangles": 2,
+      "bounds": [
+        [
+          4.604458808898926e-06,
+          -0.49998918175697327,
+          0.0
+        ],
+        [
+          1.000004768371582,
+          0.5000107288360596,
+          1.0
+        ]
+      ],
+      "slots": [
+        "Flechten"
+      ]
+    }
+  ],
+  "materials": {
+    "Flechten": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Flechten_ACTR.png",
+        "Color": "T_Flechten_Color.png",
+        "NormalDX": "T_Flechten_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.68,
+      "scan": "mossy_rock",
+      "size": 2048,
+      "source": "Flechten",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        1.02,
+        1.34,
+        0.62
+      ],
+      "twoSided": true
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "Korn_Fuellsand0",
+  "instances": 93,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Korn_Fuellsand0.fbx",
+    "bytes": 25340,
+    "triangles": 320,
+    "bounds": [
+      [
+        -1.0374085903167725,
+        -1.076243281364441,
+        -1.0515658855438232
+      ],
+      [
+        1.0886776447296143,
+        1.0507532358169556,
+        0.9827110171318054
+      ]
+    ],
+    "slots": [
+      "Fuellsand"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_A_Korn_Fuellsand0.fbx",
+      "bytes": 25340,
+      "triangles": 320,
+      "bounds": [
+        [
+          -1.0374085903167725,
+          -1.076243281364441,
+          -1.0515658855438232
+        ],
+        [
+          1.0886776447296143,
+          1.0507532358169556,
+          0.9827110171318054
+        ]
+      ],
+      "slots": [
+        "Fuellsand"
+      ]
+    },
+    {
+      "file": "SM_B1_Korn_Fuellsand0.fbx",
+      "bytes": 17516,
+      "triangles": 80,
+      "bounds": [
+        [
+          -1.022753119468689,
+          -1.0762431621551514,
+          -0.922196626663208
+        ],
+        [
+          0.9372074604034424,
+          1.050753116607666,
+          0.9032411575317383
+        ]
+      ],
+      "slots": [
+        "Fuellsand"
+      ]
+    },
+    {
+      "file": "SM_B2_Korn_Fuellsand0.fbx",
+      "bytes": 15628,
+      "triangles": 20,
+      "bounds": [
+        [
+          -0.8383289575576782,
+          -0.8160472512245178,
+          -0.922196626663208
+        ],
+        [
+          0.9372061491012573,
+          0.8437595367431641,
+          0.9032411575317383
+        ]
+      ],
+      "slots": [
+        "Fuellsand"
+      ]
+    }
+  ],
+  "materials": {
+    "Fuellsand": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Fuellsand_ACTR.png",
+        "Color": "T_Fuellsand_Color.png",
+        "NormalDX": "T_Fuellsand_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.9,
+      "scan": null,
+      "size": 2048,
+      "source": "F\u00fcllsand",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.52,
+        0.347,
+        0.159
+      ],
+      "twoSided": true
+    }
+  }
+}

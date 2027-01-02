@@ -1,0 +1,121 @@
+{
+  "id": "Staude_Lanzette",
+  "instances": 10,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Staude_Lanzette.fbx",
+    "bytes": 113676,
+    "triangles": 3312,
+    "bounds": [
+      [
+        -0.18889009952545166,
+        -0.17962363362312317,
+        -0.0017411631997674704
+      ],
+      [
+        0.30610254406929016,
+        0.18060070276260376,
+        0.788160502910614
+      ]
+    ],
+    "slots": [
+      "Lanzette"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_A_Staude_Lanzette.fbx",
+      "bytes": 113676,
+      "triangles": 3312,
+      "bounds": [
+        [
+          -0.18889009952545166,
+          -0.17962363362312317,
+          -0.0017411631997674704
+        ],
+        [
+          0.30610254406929016,
+          0.18060070276260376,
+          0.788160502910614
+        ]
+      ],
+      "slots": [
+        "Lanzette"
+      ]
+    },
+    {
+      "file": "SM_B1_Staude_Lanzette.fbx",
+      "bytes": 43900,
+      "triangles": 864,
+      "bounds": [
+        [
+          -0.18889009952545166,
+          -0.17962363362312317,
+          -0.0017108847387135029
+        ],
+        [
+          0.3061025142669678,
+          0.18060070276260376,
+          0.788160502910614
+        ]
+      ],
+      "slots": [
+        "Lanzette"
+      ]
+    },
+    {
+      "file": "SM_B2_Staude_Lanzette.fbx",
+      "bytes": 23868,
+      "triangles": 216,
+      "bounds": [
+        [
+          -0.18889009952545166,
+          -0.17891086637973785,
+          -0.0017108847387135029
+        ],
+        [
+          0.3043452203273773,
+          0.17891891300678253,
+          0.788160502910614
+        ]
+      ],
+      "slots": [
+        "Lanzette"
+      ]
+    }
+  ],
+  "materials": {
+    "Lanzette": {
+      "baked": true,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Lanzette_ACTR.png",
+        "Color": "T_Lanzette_Color.png",
+        "NormalDX": "T_Lanzette_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "TwoSidedFoliage",
+      "normal": "DirectX",
+      "roughness": 0.5,
+      "scan": null,
+      "size": 2048,
+      "source": "Lanzette",
+      "specular": 0.5,
+      "subsurface": 0.44,
+      "tint": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "twoSided": true
+    }
+  }
+}

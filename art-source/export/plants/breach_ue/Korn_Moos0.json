@@ -1,0 +1,121 @@
+{
+  "id": "Korn_Moos0",
+  "instances": 188,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Korn_Moos0.fbx",
+    "bytes": 25292,
+    "triangles": 320,
+    "bounds": [
+      [
+        -1.085463047027588,
+        -1.0389955043792725,
+        -1.055518388748169
+      ],
+      [
+        0.9376251697540283,
+        1.013224482536316,
+        1.0496702194213867
+      ]
+    ],
+    "slots": [
+      "Moos"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_A_Korn_Moos0.fbx",
+      "bytes": 25292,
+      "triangles": 320,
+      "bounds": [
+        [
+          -1.085463047027588,
+          -1.0389955043792725,
+          -1.055518388748169
+        ],
+        [
+          0.9376251697540283,
+          1.013224482536316,
+          1.0496702194213867
+        ]
+      ],
+      "slots": [
+        "Moos"
+      ]
+    },
+    {
+      "file": "SM_B1_Korn_Moos0.fbx",
+      "bytes": 17500,
+      "triangles": 80,
+      "bounds": [
+        [
+          -0.9698658585548401,
+          -1.0013705492019653,
+          -1.055518388748169
+        ],
+        [
+          0.8851405382156372,
+          0.9560143351554871,
+          1.0496702194213867
+        ]
+      ],
+      "slots": [
+        "Moos"
+      ]
+    },
+    {
+      "file": "SM_B2_Korn_Moos0.fbx",
+      "bytes": 15612,
+      "triangles": 20,
+      "bounds": [
+        [
+          -0.8867611289024353,
+          -0.923173189163208,
+          -1.055518388748169
+        ],
+        [
+          0.8080528974533081,
+          0.9021269679069519,
+          1.0496702194213867
+        ]
+      ],
+      "slots": [
+        "Moos"
+      ]
+    }
+  ],
+  "materials": {
+    "Moos": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Moos_ACTR.png",
+        "Color": "T_Moos_Color.png",
+        "NormalDX": "T_Moos_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.68,
+      "scan": null,
+      "size": 2048,
+      "source": "Moos",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.114,
+        0.162,
+        0.032
+      ],
+      "twoSided": true
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "Korn_Armierung1",
+  "instances": 3,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Korn_Armierung1.fbx",
+    "bytes": 25292,
+    "triangles": 320,
+    "bounds": [
+      [
+        -1.0240271091461182,
+        -1.060564637184143,
+        -1.0409183502197266
+      ],
+      [
+        1.0420418977737427,
+        1.0378731489181519,
+        1.0489131212234497
+      ]
+    ],
+    "slots": [
+      "Armierung"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_A_Korn_Armierung1.fbx",
+      "bytes": 25292,
+      "triangles": 320,
+      "bounds": [
+        [
+          -1.0240271091461182,
+          -1.060564637184143,
+          -1.0409183502197266
+        ],
+        [
+          1.0420418977737427,
+          1.0378731489181519,
+          1.0489131212234497
+        ]
+      ],
+      "slots": [
+        "Armierung"
+      ]
+    },
+    {
+      "file": "SM_B1_Korn_Armierung1.fbx",
+      "bytes": 17532,
+      "triangles": 80,
+      "bounds": [
+        [
+          -0.9789350628852844,
+          -1.0605645179748535,
+          -0.9152846932411194
+        ],
+        [
+          1.0216442346572876,
+          0.9703264832496643,
+          1.0146052837371826
+        ]
+      ],
+      "slots": [
+        "Armierung"
+      ]
+    },
+    {
+      "file": "SM_B2_Korn_Armierung1.fbx",
+      "bytes": 15628,
+      "triangles": 20,
+      "bounds": [
+        [
+          -0.9635090827941895,
+          -0.8797715902328491,
+          -0.9152846932411194
+        ],
+        [
+          0.9687778949737549,
+          0.8528974652290344,
+          1.0146052837371826
+        ]
+      ],
+      "slots": [
+        "Armierung"
+      ]
+    }
+  ],
+  "materials": {
+    "Armierung": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Armierung_ACTR.png",
+        "Color": "T_Armierung_Color.png",
+        "NormalDX": "T_Armierung_NormalDX.png"
+      },
+      "metallic": 0.34,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.73,
+      "scan": "rusty_metal_02",
+      "size": 2048,
+      "source": "Armierung",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.31,
+        0.24,
+        0.21
+      ],
+      "twoSided": true
+    }
+  }
+}

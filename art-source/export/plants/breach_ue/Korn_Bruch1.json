@@ -1,0 +1,121 @@
+{
+  "id": "Korn_Bruch1",
+  "instances": 434,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Korn_Bruch1.fbx",
+    "bytes": 25548,
+    "triangles": 320,
+    "bounds": [
+      [
+        -0.8259676694869995,
+        -0.9706901907920837,
+        -0.8317319750785828
+      ],
+      [
+        0.8419910669326782,
+        0.9798747897148132,
+        0.7713631391525269
+      ]
+    ],
+    "slots": [
+      "Bruch"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_A_Korn_Bruch1.fbx",
+      "bytes": 25548,
+      "triangles": 320,
+      "bounds": [
+        [
+          -0.8259676694869995,
+          -0.9706901907920837,
+          -0.8317319750785828
+        ],
+        [
+          0.8419910669326782,
+          0.9798747897148132,
+          0.7713631391525269
+        ]
+      ],
+      "slots": [
+        "Bruch"
+      ]
+    },
+    {
+      "file": "SM_B1_Korn_Bruch1.fbx",
+      "bytes": 17564,
+      "triangles": 80,
+      "bounds": [
+        [
+          -0.7068405151367188,
+          -0.9554428458213806,
+          -0.8317319750785828
+        ],
+        [
+          0.8419910669326782,
+          0.9594752192497253,
+          0.6619340777397156
+        ]
+      ],
+      "slots": [
+        "Bruch"
+      ]
+    },
+    {
+      "file": "SM_B2_Korn_Bruch1.fbx",
+      "bytes": 15644,
+      "triangles": 20,
+      "bounds": [
+        [
+          -0.6232545375823975,
+          -0.8062845468521118,
+          -0.7371286749839783
+        ],
+        [
+          0.8419899344444275,
+          0.5767642855644226,
+          0.6546222567558289
+        ]
+      ],
+      "slots": [
+        "Bruch"
+      ]
+    }
+  ],
+  "materials": {
+    "Bruch": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Bruch_ACTR.png",
+        "Color": "T_Bruch_Color.png",
+        "NormalDX": "T_Bruch_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.68,
+      "scan": "chipped_concrete",
+      "size": 2048,
+      "source": "Bruch",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        1.18,
+        1.11,
+        1.04
+      ],
+      "twoSided": true
+    }
+  }
+}

@@ -1,0 +1,965 @@
+{
+  "Armierung": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Armierung_ACTR.png",
+      "Color": "T_Armierung_Color.png",
+      "NormalDX": "T_Armierung_NormalDX.png"
+    },
+    "metallic": 0.34,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.73,
+    "scan": "rusty_metal_02",
+    "size": 2048,
+    "source": "Armierung",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      0.31,
+      0.24,
+      0.21
+    ],
+    "twoSided": true
+  },
+  "Bast": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Bast_ACTR.png",
+      "Color": "T_Bast_Color.png",
+      "NormalDX": "T_Bast_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.55,
+    "scan": null,
+    "size": 2048,
+    "source": "Bast",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      0.096,
+      0.14,
+      0.037
+    ],
+    "twoSided": true
+  },
+  "Bitumen": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Bitumen_ACTR.png",
+      "Color": "T_Bitumen_Color.png",
+      "NormalDX": "T_Bitumen_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.72,
+    "scan": null,
+    "size": 2048,
+    "source": "Bitumen",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      0.025,
+      0.027,
+      0.024
+    ],
+    "twoSided": true
+  },
+  "Boden": {
+    "baked": true,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Boden_ACTR.png",
+      "Color": "T_Boden_Color.png",
+      "NormalDX": "T_Boden_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.5,
+    "scan": null,
+    "size": 4096,
+    "source": "Boden",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "twoSided": true
+  },
+  "Borke": {
+    "baked": true,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Borke_ACTR.png",
+      "Color": "T_Borke_Color.png",
+      "NormalDX": "T_Borke_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.5,
+    "scan": null,
+    "size": 4096,
+    "source": "Borke",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      1.23,
+      1.14,
+      1.06
+    ],
+    "twoSided": true
+  },
+  "Bruch": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Bruch_ACTR.png",
+      "Color": "T_Bruch_Color.png",
+      "NormalDX": "T_Bruch_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.68,
+    "scan": "chipped_concrete",
+    "size": 2048,
+    "source": "Bruch",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      1.18,
+      1.11,
+      1.04
+    ],
+    "twoSided": true
+  },
+  "Faltenblatt": {
+    "baked": true,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Faltenblatt_ACTR.png",
+      "Color": "T_Faltenblatt_Color.png",
+      "NormalDX": "T_Faltenblatt_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "TwoSidedFoliage",
+    "normal": "DirectX",
+    "roughness": 0.5,
+    "scan": null,
+    "size": 2048,
+    "source": "Faltenblatt",
+    "specular": 0.5,
+    "subsurface": 0.53,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "twoSided": true
+  },
+  "Flechten": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Flechten_ACTR.png",
+      "Color": "T_Flechten_Color.png",
+      "NormalDX": "T_Flechten_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.68,
+    "scan": "mossy_rock",
+    "size": 2048,
+    "source": "Flechten",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      1.02,
+      1.34,
+      0.62
+    ],
+    "twoSided": true
+  },
+  "Fuellsand": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Fuellsand_ACTR.png",
+      "Color": "T_Fuellsand_Color.png",
+      "NormalDX": "T_Fuellsand_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.9,
+    "scan": null,
+    "size": 2048,
+    "source": "F\u00fcllsand",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      0.52,
+      0.347,
+      0.159
+    ],
+    "twoSided": true
+  },
+  "Halme": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Halme_ACTR.png",
+      "Color": "T_Halme_Color.png",
+      "NormalDX": "T_Halme_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "TwoSidedFoliage",
+    "normal": "DirectX",
+    "roughness": 0.7,
+    "scan": null,
+    "size": 2048,
+    "source": "Halme",
+    "specular": 0.5,
+    "subsurface": 0.28,
+    "tint": [
+      0.31,
+      0.229,
+      0.093
+    ],
+    "twoSided": true
+  },
+  "Huelle": {
+    "baked": true,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Huelle_ACTR.png",
+      "Color": "T_Huelle_Color.png",
+      "NormalDX": "T_Huelle_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "TwoSidedFoliage",
+    "normal": "DirectX",
+    "roughness": 0.5,
+    "scan": null,
+    "size": 2048,
+    "source": "Huelle",
+    "specular": 0.16,
+    "subsurface": 0.96,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "twoSided": true
+  },
+  "Jute": {
+    "baked": true,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Jute_ACTR.png",
+      "Color": "T_Jute_Color.png",
+      "NormalDX": "T_Jute_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.5,
+    "scan": null,
+    "size": 2048,
+    "source": "Jute",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "twoSided": true
+  },
+  "Kautschuk": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Kautschuk_ACTR.png",
+      "Color": "T_Kautschuk_Color.png",
+      "NormalDX": "T_Kautschuk_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.34,
+    "scan": null,
+    "size": 2048,
+    "source": "Kautschuk",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      0.025,
+      0.027,
+      0.024
+    ],
+    "twoSided": true
+  },
+  "Kies": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Kies_ACTR.png",
+      "Color": "T_Kies_Color.png",
+      "NormalDX": "T_Kies_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.68,
+    "scan": "gravel_stones",
+    "size": 2048,
+    "source": "Kies",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      1.52,
+      1.3,
+      1.12
+    ],
+    "twoSided": true
+  },
+  "Lamellen": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Lamellen_ACTR.png",
+      "Color": "T_Lamellen_Color.png",
+      "NormalDX": "T_Lamellen_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.8,
+    "scan": null,
+    "size": 2048,
+    "source": "Lamellen",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      0.42,
+      0.27,
+      0.12
+    ],
+    "twoSided": true
+  },
+  "Lanzette": {
+    "baked": true,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Lanzette_ACTR.png",
+      "Color": "T_Lanzette_Color.png",
+      "NormalDX": "T_Lanzette_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "TwoSidedFoliage",
+    "normal": "DirectX",
+    "roughness": 0.5,
+    "scan": null,
+    "size": 2048,
+    "source": "Lanzette",
+    "specular": 0.5,
+    "subsurface": 0.44,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "twoSided": true
+  },
+  "Leitgefaess": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Leitgefaess_ACTR.png",
+      "Color": "T_Leitgefaess_Color.png",
+      "NormalDX": "T_Leitgefaess_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "TwoSidedFoliage",
+    "normal": "DirectX",
+    "roughness": 0.53,
+    "scan": null,
+    "size": 2048,
+    "source": "Leitgef\u00e4\u00df",
+    "specular": 0.5,
+    "subsurface": 0.28,
+    "tint": [
+      0.23,
+      0.27,
+      0.078
+    ],
+    "twoSided": true
+  },
+  "Moos": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Moos_ACTR.png",
+      "Color": "T_Moos_Color.png",
+      "NormalDX": "T_Moos_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.68,
+    "scan": null,
+    "size": 2048,
+    "source": "Moos",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      0.114,
+      0.162,
+      0.032
+    ],
+    "twoSided": true
+  },
+  "Nessel": {
+    "baked": true,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Nessel_ACTR.png",
+      "Color": "T_Nessel_Color.png",
+      "NormalDX": "T_Nessel_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "TwoSidedFoliage",
+    "normal": "DirectX",
+    "roughness": 0.5,
+    "scan": null,
+    "size": 2048,
+    "source": "Nessel",
+    "specular": 0.5,
+    "subsurface": 0.49,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "twoSided": true
+  },
+  "Platten": {
+    "baked": true,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Platten_ACTR.png",
+      "Color": "T_Platten_Color.png",
+      "NormalDX": "T_Platten_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.5,
+    "scan": null,
+    "size": 4096,
+    "source": "Platten",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      1.56,
+      1.42,
+      1.27
+    ],
+    "twoSided": true
+  },
+  "Porensaum": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Porensaum_ACTR.png",
+      "Color": "T_Porensaum_Color.png",
+      "NormalDX": "T_Porensaum_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "TwoSidedFoliage",
+    "normal": "DirectX",
+    "roughness": 0.73,
+    "scan": null,
+    "size": 2048,
+    "source": "Porensaum",
+    "specular": 0.5,
+    "subsurface": 0.21,
+    "tint": [
+      0.85,
+      0.61,
+      0.32
+    ],
+    "twoSided": true
+  },
+  "Regen": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "coat": 0.59,
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "ior": 1.333,
+    "maps": {
+      "ACTR": "T_Regen_ACTR.png",
+      "Color": "T_Regen_Color.png",
+      "NormalDX": "T_Regen_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "SingleLayerWater",
+    "normal": "DirectX",
+    "roughness": 0.084,
+    "scan": null,
+    "size": 2048,
+    "source": "Regen",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      0.037,
+      0.061,
+      0.041
+    ],
+    "transmission": 0.32,
+    "twoSided": true
+  },
+  "Schalung": {
+    "baked": true,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Schalung_ACTR.png",
+      "Color": "T_Schalung_Color.png",
+      "NormalDX": "T_Schalung_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.5,
+    "scan": null,
+    "size": 2048,
+    "source": "Schalung",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "twoSided": true
+  },
+  "Schichtpilz": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Schichtpilz_ACTR.png",
+      "Color": "T_Schichtpilz_Color.png",
+      "NormalDX": "T_Schichtpilz_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "TwoSidedFoliage",
+    "normal": "DirectX",
+    "roughness": 0.54,
+    "scan": null,
+    "size": 2048,
+    "source": "Schichtpilz",
+    "specular": 0.5,
+    "subsurface": 0.16,
+    "tint": [
+      0.46,
+      0.19,
+      0.057
+    ],
+    "twoSided": true
+  },
+  "Segge": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Segge_ACTR.png",
+      "Color": "T_Segge_Color.png",
+      "NormalDX": "T_Segge_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "TwoSidedFoliage",
+    "normal": "DirectX",
+    "roughness": 0.58,
+    "scan": null,
+    "size": 2048,
+    "source": "Segge",
+    "specular": 0.5,
+    "subsurface": 0.46,
+    "tint": [
+      0.167,
+      0.206,
+      0.042
+    ],
+    "twoSided": true
+  },
+  "Sichtbeton": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Sichtbeton_ACTR.png",
+      "Color": "T_Sichtbeton_Color.png",
+      "NormalDX": "T_Sichtbeton_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.81,
+    "scan": null,
+    "size": 2048,
+    "source": "Sichtbeton",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      0.43,
+      0.409,
+      0.37
+    ],
+    "twoSided": true
+  },
+  "Trockenrand": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Trockenrand_ACTR.png",
+      "Color": "T_Trockenrand_Color.png",
+      "NormalDX": "T_Trockenrand_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.77,
+    "scan": null,
+    "size": 2048,
+    "source": "Trockenrand",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      0.22,
+      0.094,
+      0.027
+    ],
+    "twoSided": true
+  },
+  "Warnlack": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Warnlack_ACTR.png",
+      "Color": "T_Warnlack_Color.png",
+      "NormalDX": "T_Warnlack_NormalDX.png"
+    },
+    "metallic": 0.22,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.44,
+    "scan": null,
+    "size": 2048,
+    "source": "Warnlack",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      0.76,
+      0.352,
+      0.039
+    ],
+    "twoSided": true
+  },
+  "Wurzelballen": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Wurzelballen_ACTR.png",
+      "Color": "T_Wurzelballen_Color.png",
+      "NormalDX": "T_Wurzelballen_NormalDX.png"
+    },
+    "metallic": 0.0,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.83,
+    "scan": "brown_mud_rocks_01",
+    "size": 2048,
+    "source": "Wurzelballen",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      0.57,
+      0.51,
+      0.43
+    ],
+    "twoSided": true
+  },
+  "Zink": {
+    "baked": false,
+    "channels": {
+      "ao": "ACTR.R",
+      "curvature": "ACTR.G",
+      "metallic": "scalar",
+      "roughness": "ACTR.A",
+      "thickness": "ACTR.B"
+    },
+    "colorSpace": "sRGB",
+    "dataSpace": "linear",
+    "maps": {
+      "ACTR": "T_Zink_ACTR.png",
+      "Color": "T_Zink_Color.png",
+      "NormalDX": "T_Zink_NormalDX.png"
+    },
+    "metallic": 0.78,
+    "model": "DefaultLit",
+    "normal": "DirectX",
+    "roughness": 0.45,
+    "scan": null,
+    "size": 2048,
+    "source": "Zink",
+    "specular": 0.5,
+    "subsurface": 0,
+    "tint": [
+      0.19,
+      0.21,
+      0.17
+    ],
+    "twoSided": true
+  }
+}

@@ -1,0 +1,337 @@
+{
+  "id": "Sperre",
+  "instances": 1,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Sperre.fbx",
+    "bytes": 10194316,
+    "triangles": 395332,
+    "bounds": [
+      [
+        -2.738844156265259,
+        0.002940532984212041,
+        -0.14553065598011017
+      ],
+      [
+        0.17883560061454773,
+        2.553804636001587,
+        1.7938950061798096
+      ]
+    ],
+    "slots": [
+      "Armierung",
+      "Bitumen",
+      "Kautschuk",
+      "Schalung",
+      "Sichtbeton",
+      "Warnlack",
+      "Zink"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_B0_Sperre.fbx",
+      "bytes": 5017244,
+      "triangles": 182412,
+      "bounds": [
+        [
+          -2.738844156265259,
+          0.002720467047765851,
+          -0.1447896808385849
+        ],
+        [
+          0.17883560061454773,
+          2.553804636001587,
+          1.7938950061798096
+        ]
+      ],
+      "slots": [
+        "Armierung",
+        "Bitumen",
+        "Kautschuk",
+        "Schalung",
+        "Sichtbeton",
+        "Warnlack",
+        "Zink"
+      ]
+    },
+    {
+      "file": "SM_B1_Sperre.fbx",
+      "bytes": 3616588,
+      "triangles": 126228,
+      "bounds": [
+        [
+          -2.738844156265259,
+          0.003000441938638687,
+          -0.14553065598011017
+        ],
+        [
+          0.17883560061454773,
+          2.553804636001587,
+          1.7938950061798096
+        ]
+      ],
+      "slots": [
+        "Armierung",
+        "Bitumen",
+        "Kautschuk",
+        "Schalung",
+        "Sichtbeton",
+        "Warnlack",
+        "Zink"
+      ]
+    },
+    {
+      "file": "SM_B2_Sperre.fbx",
+      "bytes": 3174876,
+      "triangles": 110382,
+      "bounds": [
+        [
+          -2.738844156265259,
+          0.010888700373470783,
+          -0.1447896808385849
+        ],
+        [
+          0.17883560061454773,
+          2.553804636001587,
+          1.7938950061798096
+        ]
+      ],
+      "slots": [
+        "Armierung",
+        "Bitumen",
+        "Kautschuk",
+        "Schalung",
+        "Sichtbeton",
+        "Warnlack",
+        "Zink"
+      ]
+    }
+  ],
+  "materials": {
+    "Armierung": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Armierung_ACTR.png",
+        "Color": "T_Armierung_Color.png",
+        "NormalDX": "T_Armierung_NormalDX.png"
+      },
+      "metallic": 0.34,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.73,
+      "scan": "rusty_metal_02",
+      "size": 2048,
+      "source": "Armierung",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.31,
+        0.24,
+        0.21
+      ],
+      "twoSided": true
+    },
+    "Bitumen": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Bitumen_ACTR.png",
+        "Color": "T_Bitumen_Color.png",
+        "NormalDX": "T_Bitumen_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.72,
+      "scan": null,
+      "size": 2048,
+      "source": "Bitumen",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.025,
+        0.027,
+        0.024
+      ],
+      "twoSided": true
+    },
+    "Kautschuk": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Kautschuk_ACTR.png",
+        "Color": "T_Kautschuk_Color.png",
+        "NormalDX": "T_Kautschuk_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.34,
+      "scan": null,
+      "size": 2048,
+      "source": "Kautschuk",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.025,
+        0.027,
+        0.024
+      ],
+      "twoSided": true
+    },
+    "Schalung": {
+      "baked": true,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Schalung_ACTR.png",
+        "Color": "T_Schalung_Color.png",
+        "NormalDX": "T_Schalung_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.5,
+      "scan": null,
+      "size": 2048,
+      "source": "Schalung",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "twoSided": true
+    },
+    "Sichtbeton": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Sichtbeton_ACTR.png",
+        "Color": "T_Sichtbeton_Color.png",
+        "NormalDX": "T_Sichtbeton_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.81,
+      "scan": null,
+      "size": 2048,
+      "source": "Sichtbeton",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.43,
+        0.409,
+        0.37
+      ],
+      "twoSided": true
+    },
+    "Warnlack": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Warnlack_ACTR.png",
+        "Color": "T_Warnlack_Color.png",
+        "NormalDX": "T_Warnlack_NormalDX.png"
+      },
+      "metallic": 0.22,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.44,
+      "scan": null,
+      "size": 2048,
+      "source": "Warnlack",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.76,
+        0.352,
+        0.039
+      ],
+      "twoSided": true
+    },
+    "Zink": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Zink_ACTR.png",
+        "Color": "T_Zink_Color.png",
+        "NormalDX": "T_Zink_NormalDX.png"
+      },
+      "metallic": 0.78,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.45,
+      "scan": null,
+      "size": 2048,
+      "source": "Zink",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.19,
+        0.21,
+        0.17
+      ],
+      "twoSided": true
+    }
+  }
+}

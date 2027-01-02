@@ -1,0 +1,157 @@
+{
+  "id": "Flechten",
+  "instances": 1,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Flechten.fbx",
+    "bytes": 16095164,
+    "triangles": 609840,
+    "bounds": [
+      [
+        1.1632442474365234,
+        0.4582046568393707,
+        0.23909564316272736
+      ],
+      [
+        2.647068977355957,
+        1.5522329807281494,
+        1.9260581731796265
+      ]
+    ],
+    "slots": [
+      "Flechten",
+      "Moos"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_B0_Flechten.fbx",
+      "bytes": 5117388,
+      "triangles": 175560,
+      "bounds": [
+        [
+          1.1638062000274658,
+          0.4583204984664917,
+          0.23906204104423523
+        ],
+        [
+          2.647068738937378,
+          1.5523409843444824,
+          1.9260175228118896
+        ]
+      ],
+      "slots": [
+        "Flechten",
+        "Moos"
+      ]
+    },
+    {
+      "file": "SM_B1_Flechten.fbx",
+      "bytes": 1961612,
+      "triangles": 61160,
+      "bounds": [
+        [
+          1.1632696390151978,
+          0.4584977328777313,
+          0.2397197037935257
+        ],
+        [
+          2.6470959186553955,
+          1.552327275276184,
+          1.925821304321289
+        ]
+      ],
+      "slots": [
+        "Flechten",
+        "Moos"
+      ]
+    },
+    {
+      "file": "SM_B2_Flechten.fbx",
+      "bytes": 947148,
+      "triangles": 26400,
+      "bounds": [
+        [
+          1.1640461683273315,
+          0.45836785435676575,
+          0.24066562950611115
+        ],
+        [
+          2.64664888381958,
+          1.5523594617843628,
+          1.925901174545288
+        ]
+      ],
+      "slots": [
+        "Flechten",
+        "Moos"
+      ]
+    }
+  ],
+  "materials": {
+    "Flechten": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Flechten_ACTR.png",
+        "Color": "T_Flechten_Color.png",
+        "NormalDX": "T_Flechten_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.68,
+      "scan": "mossy_rock",
+      "size": 2048,
+      "source": "Flechten",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        1.02,
+        1.34,
+        0.62
+      ],
+      "twoSided": true
+    },
+    "Moos": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Moos_ACTR.png",
+        "Color": "T_Moos_Color.png",
+        "NormalDX": "T_Moos_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.68,
+      "scan": null,
+      "size": 2048,
+      "source": "Moos",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.114,
+        0.162,
+        0.032
+      ],
+      "twoSided": true
+    }
+  }
+}

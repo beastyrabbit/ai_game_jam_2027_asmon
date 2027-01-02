@@ -1,0 +1,193 @@
+{
+  "id": "Saecke",
+  "instances": 1,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Saecke.fbx",
+    "bytes": 3975980,
+    "triangles": 148512,
+    "bounds": [
+      [
+        -3.593236207962036,
+        0.03840488940477371,
+        -0.028895733878016472
+      ],
+      [
+        -1.0095611810684204,
+        1.4903719425201416,
+        0.46215176582336426
+      ]
+    ],
+    "slots": [
+      "Fuellsand",
+      "Jute",
+      "Trockenrand"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_B0_Saecke.fbx",
+      "bytes": 1164348,
+      "triangles": 41122,
+      "bounds": [
+        [
+          -3.593236207962036,
+          0.03840488940477371,
+          -0.029115047305822372
+        ],
+        [
+          -1.0100793838500977,
+          1.4886962175369263,
+          0.4620892107486725
+        ]
+      ],
+      "slots": [
+        "Fuellsand",
+        "Jute",
+        "Trockenrand"
+      ]
+    },
+    {
+      "file": "SM_B1_Saecke.fbx",
+      "bytes": 394428,
+      "triangles": 12922,
+      "bounds": [
+        [
+          -3.593236207962036,
+          0.04317764192819595,
+          -0.028565427288413048
+        ],
+        [
+          -1.0136767625808716,
+          1.4829715490341187,
+          0.45678848028182983
+        ]
+      ],
+      "slots": [
+        "Fuellsand",
+        "Jute",
+        "Trockenrand"
+      ]
+    },
+    {
+      "file": "SM_B2_Saecke.fbx",
+      "bytes": 191324,
+      "triangles": 5540,
+      "bounds": [
+        [
+          -3.592961072921753,
+          0.04089201241731644,
+          -0.02871571108698845
+        ],
+        [
+          -1.0100793838500977,
+          1.4884446859359741,
+          0.44860565662384033
+        ]
+      ],
+      "slots": [
+        "Fuellsand",
+        "Jute",
+        "Trockenrand"
+      ]
+    }
+  ],
+  "materials": {
+    "Fuellsand": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Fuellsand_ACTR.png",
+        "Color": "T_Fuellsand_Color.png",
+        "NormalDX": "T_Fuellsand_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.9,
+      "scan": null,
+      "size": 2048,
+      "source": "F\u00fcllsand",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.52,
+        0.347,
+        0.159
+      ],
+      "twoSided": true
+    },
+    "Jute": {
+      "baked": true,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Jute_ACTR.png",
+        "Color": "T_Jute_Color.png",
+        "NormalDX": "T_Jute_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.5,
+      "scan": null,
+      "size": 2048,
+      "source": "Jute",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "twoSided": true
+    },
+    "Trockenrand": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Trockenrand_ACTR.png",
+        "Color": "T_Trockenrand_Color.png",
+        "NormalDX": "T_Trockenrand_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.77,
+      "scan": null,
+      "size": 2048,
+      "source": "Trockenrand",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.22,
+        0.094,
+        0.027
+      ],
+      "twoSided": true
+    }
+  }
+}

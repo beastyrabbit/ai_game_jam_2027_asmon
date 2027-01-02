@@ -1,0 +1,84 @@
+{
+  "id": "Wasser",
+  "instances": 1,
+  "nanite": false,
+  "A": {
+    "file": "SM_A_Wasser.fbx",
+    "bytes": 124476,
+    "triangles": 5170,
+    "bounds": [
+      [
+        -1.6200000047683716,
+        -1.5196819305419922,
+        -0.06121967360377312
+      ],
+      [
+        0.2799999713897705,
+        0.039681851863861084,
+        -0.06078014895319939
+      ]
+    ],
+    "slots": [
+      "Regen"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_A_Wasser.fbx",
+      "bytes": 124476,
+      "triangles": 5170,
+      "bounds": [
+        [
+          -1.6200000047683716,
+          -1.5196819305419922,
+          -0.06121967360377312
+        ],
+        [
+          0.2799999713897705,
+          0.039681851863861084,
+          -0.06078014895319939
+        ]
+      ],
+      "slots": [
+        "Regen"
+      ]
+    }
+  ],
+  "materials": {
+    "Regen": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "coat": 0.59,
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "ior": 1.333,
+      "maps": {
+        "ACTR": "T_Regen_ACTR.png",
+        "Color": "T_Regen_Color.png",
+        "NormalDX": "T_Regen_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "SingleLayerWater",
+      "normal": "DirectX",
+      "roughness": 0.084,
+      "scan": null,
+      "size": 2048,
+      "source": "Regen",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.037,
+        0.061,
+        0.041
+      ],
+      "transmission": 0.32,
+      "twoSided": true
+    }
+  }
+}

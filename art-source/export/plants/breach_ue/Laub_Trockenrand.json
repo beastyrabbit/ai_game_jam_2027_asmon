@@ -1,0 +1,121 @@
+{
+  "id": "Laub_Trockenrand",
+  "instances": 191,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Laub_Trockenrand.fbx",
+    "bytes": 18492,
+    "triangles": 120,
+    "bounds": [
+      [
+        0.0,
+        -0.20978161692619324,
+        -0.25309044122695923
+      ],
+      [
+        0.9857586622238159,
+        0.20978085696697235,
+        0.008507129736244678
+      ]
+    ],
+    "slots": [
+      "Trockenrand"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_A_Laub_Trockenrand.fbx",
+      "bytes": 18492,
+      "triangles": 120,
+      "bounds": [
+        [
+          0.0,
+          -0.20978161692619324,
+          -0.25309044122695923
+        ],
+        [
+          0.9857586622238159,
+          0.20978085696697235,
+          0.008507129736244678
+        ]
+      ],
+      "slots": [
+        "Trockenrand"
+      ]
+    },
+    {
+      "file": "SM_B1_Laub_Trockenrand.fbx",
+      "bytes": 16028,
+      "triangles": 30,
+      "bounds": [
+        [
+          0.0,
+          -0.20978161692619324,
+          -0.21234357357025146
+        ],
+        [
+          0.9857586622238159,
+          0.20978006720542908,
+          0.00827791541814804
+        ]
+      ],
+      "slots": [
+        "Trockenrand"
+      ]
+    },
+    {
+      "file": "SM_B2_Laub_Trockenrand.fbx",
+      "bytes": 15324,
+      "triangles": 8,
+      "bounds": [
+        [
+          0.0,
+          -0.19278639554977417,
+          -0.20775070786476135
+        ],
+        [
+          0.9857586622238159,
+          0.19278518855571747,
+          0.0
+        ]
+      ],
+      "slots": [
+        "Trockenrand"
+      ]
+    }
+  ],
+  "materials": {
+    "Trockenrand": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Trockenrand_ACTR.png",
+        "Color": "T_Trockenrand_Color.png",
+        "NormalDX": "T_Trockenrand_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.77,
+      "scan": null,
+      "size": 2048,
+      "source": "Trockenrand",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.22,
+        0.094,
+        0.027
+      ],
+      "twoSided": true
+    }
+  }
+}

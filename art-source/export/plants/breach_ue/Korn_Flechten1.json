@@ -1,0 +1,121 @@
+{
+  "id": "Korn_Flechten1",
+  "instances": 140,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Korn_Flechten1.fbx",
+    "bytes": 25276,
+    "triangles": 320,
+    "bounds": [
+      [
+        -1.034846305847168,
+        -0.9688477516174316,
+        -1.0381344556808472
+      ],
+      [
+        1.052504539489746,
+        1.0299850702285767,
+        1.0476584434509277
+      ]
+    ],
+    "slots": [
+      "Flechten"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_A_Korn_Flechten1.fbx",
+      "bytes": 25276,
+      "triangles": 320,
+      "bounds": [
+        [
+          -1.034846305847168,
+          -0.9688477516174316,
+          -1.0381344556808472
+        ],
+        [
+          1.052504539489746,
+          1.0299850702285767,
+          1.0476584434509277
+        ]
+      ],
+      "slots": [
+        "Flechten"
+      ]
+    },
+    {
+      "file": "SM_B1_Korn_Flechten1.fbx",
+      "bytes": 17516,
+      "triangles": 80,
+      "bounds": [
+        [
+          -1.0348461866378784,
+          -0.9688476920127869,
+          -0.9951598048210144
+        ],
+        [
+          0.932373583316803,
+          0.9214917421340942,
+          0.9616867899894714
+        ]
+      ],
+      "slots": [
+        "Flechten"
+      ]
+    },
+    {
+      "file": "SM_B2_Korn_Flechten1.fbx",
+      "bytes": 15628,
+      "triangles": 20,
+      "bounds": [
+        [
+          -0.9550148844718933,
+          -0.8573294281959534,
+          -0.9951598048210144
+        ],
+        [
+          0.8426772356033325,
+          0.9109870791435242,
+          0.9616867899894714
+        ]
+      ],
+      "slots": [
+        "Flechten"
+      ]
+    }
+  ],
+  "materials": {
+    "Flechten": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Flechten_ACTR.png",
+        "Color": "T_Flechten_Color.png",
+        "NormalDX": "T_Flechten_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.68,
+      "scan": "mossy_rock",
+      "size": 2048,
+      "source": "Flechten",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        1.02,
+        1.34,
+        0.62
+      ],
+      "twoSided": true
+    }
+  }
+}

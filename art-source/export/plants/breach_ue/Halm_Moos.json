@@ -1,0 +1,121 @@
+{
+  "id": "Halm_Moos",
+  "instances": 3951,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Halm_Moos.fbx",
+    "bytes": 15356,
+    "triangles": 8,
+    "bounds": [
+      [
+        -6.349384784698486e-05,
+        -0.5000145435333252,
+        0.0
+      ],
+      [
+        1.0000211000442505,
+        0.49998536705970764,
+        0.9999999403953552
+      ]
+    ],
+    "slots": [
+      "Moos"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_A_Halm_Moos.fbx",
+      "bytes": 15356,
+      "triangles": 8,
+      "bounds": [
+        [
+          -6.349384784698486e-05,
+          -0.5000145435333252,
+          0.0
+        ],
+        [
+          1.0000211000442505,
+          0.49998536705970764,
+          0.9999999403953552
+        ]
+      ],
+      "slots": [
+        "Moos"
+      ]
+    },
+    {
+      "file": "SM_B1_Halm_Moos.fbx",
+      "bytes": 15228,
+      "triangles": 4,
+      "bounds": [
+        [
+          -6.349384784698486e-05,
+          -0.5000145435333252,
+          0.0
+        ],
+        [
+          1.0000211000442505,
+          0.49998536705970764,
+          0.9999999403953552
+        ]
+      ],
+      "slots": [
+        "Moos"
+      ]
+    },
+    {
+      "file": "SM_B2_Halm_Moos.fbx",
+      "bytes": 15100,
+      "triangles": 2,
+      "bounds": [
+        [
+          -6.349384784698486e-05,
+          -0.5000145435333252,
+          0.0
+        ],
+        [
+          1.0000211000442505,
+          0.49998536705970764,
+          0.9999999403953552
+        ]
+      ],
+      "slots": [
+        "Moos"
+      ]
+    }
+  ],
+  "materials": {
+    "Moos": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Moos_ACTR.png",
+        "Color": "T_Moos_Color.png",
+        "NormalDX": "T_Moos_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.68,
+      "scan": null,
+      "size": 2048,
+      "source": "Moos",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.114,
+        0.162,
+        0.032
+      ],
+      "twoSided": true
+    }
+  }
+}

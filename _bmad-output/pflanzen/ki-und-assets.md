@@ -170,3 +170,7 @@ Alle folgenden Quellen stehen unter [CC0 1.0](https://creativecommons.org/public
 | [Chipped Concrete](https://polyhaven.com/a/chipped_concrete) | Amal Kumar | Abbruchflächen |
 | [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) | Rob Tuytel | Rippenstahl, Schild und Kabeltrommel |
 | [Mossy Rock](https://polyhaven.com/a/mossy_rock) | Rob Tuytel | Flechtenbewuchs |
+
+## Unreal-Messprobe der Bruchstelle
+
+OpenAI Codex (GPT-6.3-Astra) hat mit Blender 5.3.1, dem FBX-Leser von Blender, Cycles, Python, NumPy und Pillow zwei [Testfassungen](bruchstelle-unreal.md), die Materialzuordnung, den Rückimport, Vergleichsbilder und die Größenrechnung erstellt. Modell und Kartensätze stammen aus Revision 02. Für die ergänzenden Oberflächen wurden die oben aufgeführten CC0-Scans und eigene Verfahren verwendet. Die Bildbeschriftung nutzt DejaVu Sans aus dem System unter der [DejaVu-Schriftlizenz](https://dejavu-fonts.github.io/License.html). Die Schriftdatei wird nicht mitgeliefert.

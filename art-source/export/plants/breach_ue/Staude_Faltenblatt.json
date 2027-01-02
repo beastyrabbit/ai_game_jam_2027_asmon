@@ -1,0 +1,121 @@
+{
+  "id": "Staude_Faltenblatt",
+  "instances": 16,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Staude_Faltenblatt.fbx",
+    "bytes": 109468,
+    "triangles": 3312,
+    "bounds": [
+      [
+        -0.18903376162052155,
+        -0.31237873435020447,
+        -0.0020121990237385035
+      ],
+      [
+        0.37088748812675476,
+        0.22318094968795776,
+        0.6273263692855835
+      ]
+    ],
+    "slots": [
+      "Faltenblatt"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_A_Staude_Faltenblatt.fbx",
+      "bytes": 109468,
+      "triangles": 3312,
+      "bounds": [
+        [
+          -0.18903376162052155,
+          -0.31237873435020447,
+          -0.0020121990237385035
+        ],
+        [
+          0.37088748812675476,
+          0.22318094968795776,
+          0.6273263692855835
+        ]
+      ],
+      "slots": [
+        "Faltenblatt"
+      ]
+    },
+    {
+      "file": "SM_B1_Staude_Faltenblatt.fbx",
+      "bytes": 42508,
+      "triangles": 864,
+      "bounds": [
+        [
+          -0.1869944930076599,
+          -0.31237873435020447,
+          -0.0019377692369744182
+        ],
+        [
+          0.37088748812675476,
+          0.21950073540210724,
+          0.6273263692855835
+        ]
+      ],
+      "slots": [
+        "Faltenblatt"
+      ]
+    },
+    {
+      "file": "SM_B2_Staude_Faltenblatt.fbx",
+      "bytes": 23452,
+      "triangles": 216,
+      "bounds": [
+        [
+          -0.18451903760433197,
+          -0.3123723566532135,
+          -0.0019377692369744182
+        ],
+        [
+          0.36911511421203613,
+          0.21950073540210724,
+          0.5999115705490112
+        ]
+      ],
+      "slots": [
+        "Faltenblatt"
+      ]
+    }
+  ],
+  "materials": {
+    "Faltenblatt": {
+      "baked": true,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Faltenblatt_ACTR.png",
+        "Color": "T_Faltenblatt_Color.png",
+        "NormalDX": "T_Faltenblatt_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "TwoSidedFoliage",
+      "normal": "DirectX",
+      "roughness": 0.5,
+      "scan": null,
+      "size": 2048,
+      "source": "Faltenblatt",
+      "specular": 0.5,
+      "subsurface": 0.53,
+      "tint": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "twoSided": true
+    }
+  }
+}

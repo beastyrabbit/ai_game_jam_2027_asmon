@@ -1,0 +1,121 @@
+{
+  "id": "Korn_Zink0",
+  "instances": 7,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Korn_Zink0.fbx",
+    "bytes": 25324,
+    "triangles": 320,
+    "bounds": [
+      [
+        -1.0374085903167725,
+        -1.076243281364441,
+        -1.0515658855438232
+      ],
+      [
+        1.0886776447296143,
+        1.0507532358169556,
+        0.9827110171318054
+      ]
+    ],
+    "slots": [
+      "Zink"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_A_Korn_Zink0.fbx",
+      "bytes": 25324,
+      "triangles": 320,
+      "bounds": [
+        [
+          -1.0374085903167725,
+          -1.076243281364441,
+          -1.0515658855438232
+        ],
+        [
+          1.0886776447296143,
+          1.0507532358169556,
+          0.9827110171318054
+        ]
+      ],
+      "slots": [
+        "Zink"
+      ]
+    },
+    {
+      "file": "SM_B1_Korn_Zink0.fbx",
+      "bytes": 17500,
+      "triangles": 80,
+      "bounds": [
+        [
+          -1.022753119468689,
+          -1.0762431621551514,
+          -0.922196626663208
+        ],
+        [
+          0.9372074604034424,
+          1.050753116607666,
+          0.9032411575317383
+        ]
+      ],
+      "slots": [
+        "Zink"
+      ]
+    },
+    {
+      "file": "SM_B2_Korn_Zink0.fbx",
+      "bytes": 15612,
+      "triangles": 20,
+      "bounds": [
+        [
+          -0.8383289575576782,
+          -0.8160472512245178,
+          -0.922196626663208
+        ],
+        [
+          0.9372061491012573,
+          0.8437595367431641,
+          0.9032411575317383
+        ]
+      ],
+      "slots": [
+        "Zink"
+      ]
+    }
+  ],
+  "materials": {
+    "Zink": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Zink_ACTR.png",
+        "Color": "T_Zink_Color.png",
+        "NormalDX": "T_Zink_NormalDX.png"
+      },
+      "metallic": 0.78,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.45,
+      "scan": null,
+      "size": 2048,
+      "source": "Zink",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.19,
+        0.21,
+        0.17
+      ],
+      "twoSided": true
+    }
+  }
+}

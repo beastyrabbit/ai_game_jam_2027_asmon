@@ -1,0 +1,229 @@
+{
+  "id": "Frucht",
+  "instances": 1,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Frucht.fbx",
+    "bytes": 39704508,
+    "triangles": 1642284,
+    "bounds": [
+      [
+        0.42159226536750793,
+        -2.9716227054595947,
+        -0.06025230884552002
+      ],
+      [
+        3.5128870010375977,
+        3.7803518772125244,
+        1.3775252103805542
+      ]
+    ],
+    "slots": [
+      "Bast",
+      "Huelle",
+      "Leitgefaess",
+      "Trockenrand"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_B0_Frucht.fbx",
+      "bytes": 12431804,
+      "triangles": 486552,
+      "bounds": [
+        [
+          0.4216902554035187,
+          -2.9716689586639404,
+          -0.060296062380075455
+        ],
+        [
+          3.5128250122070312,
+          3.780244827270508,
+          1.376110553741455
+        ]
+      ],
+      "slots": [
+        "Bast",
+        "Huelle",
+        "Leitgefaess",
+        "Trockenrand"
+      ]
+    },
+    {
+      "file": "SM_B1_Frucht.fbx",
+      "bytes": 4603548,
+      "triangles": 171950,
+      "bounds": [
+        [
+          0.422793447971344,
+          -2.9715919494628906,
+          -0.06035174801945686
+        ],
+        [
+          3.512704372406006,
+          3.780244827270508,
+          1.3773516416549683
+        ]
+      ],
+      "slots": [
+        "Bast",
+        "Huelle",
+        "Leitgefaess",
+        "Trockenrand"
+      ]
+    },
+    {
+      "file": "SM_B2_Frucht.fbx",
+      "bytes": 2122300,
+      "triangles": 74214,
+      "bounds": [
+        [
+          0.42319709062576294,
+          -2.9713573455810547,
+          -0.06051977351307869
+        ],
+        [
+          3.511167526245117,
+          3.7802443504333496,
+          1.3695297241210938
+        ]
+      ],
+      "slots": [
+        "Bast",
+        "Huelle",
+        "Leitgefaess",
+        "Trockenrand"
+      ]
+    }
+  ],
+  "materials": {
+    "Bast": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Bast_ACTR.png",
+        "Color": "T_Bast_Color.png",
+        "NormalDX": "T_Bast_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.55,
+      "scan": null,
+      "size": 2048,
+      "source": "Bast",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.096,
+        0.14,
+        0.037
+      ],
+      "twoSided": true
+    },
+    "Huelle": {
+      "baked": true,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Huelle_ACTR.png",
+        "Color": "T_Huelle_Color.png",
+        "NormalDX": "T_Huelle_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "TwoSidedFoliage",
+      "normal": "DirectX",
+      "roughness": 0.5,
+      "scan": null,
+      "size": 2048,
+      "source": "Huelle",
+      "specular": 0.16,
+      "subsurface": 0.96,
+      "tint": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "twoSided": true
+    },
+    "Leitgefaess": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Leitgefaess_ACTR.png",
+        "Color": "T_Leitgefaess_Color.png",
+        "NormalDX": "T_Leitgefaess_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "TwoSidedFoliage",
+      "normal": "DirectX",
+      "roughness": 0.53,
+      "scan": null,
+      "size": 2048,
+      "source": "Leitgef\u00e4\u00df",
+      "specular": 0.5,
+      "subsurface": 0.28,
+      "tint": [
+        0.23,
+        0.27,
+        0.078
+      ],
+      "twoSided": true
+    },
+    "Trockenrand": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Trockenrand_ACTR.png",
+        "Color": "T_Trockenrand_Color.png",
+        "NormalDX": "T_Trockenrand_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.77,
+      "scan": null,
+      "size": 2048,
+      "source": "Trockenrand",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.22,
+        0.094,
+        0.027
+      ],
+      "twoSided": true
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "Boden",
+  "instances": 1,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Boden.fbx",
+    "bytes": 17558700,
+    "triangles": 781250,
+    "bounds": [
+      [
+        -4.0,
+        -4.0,
+        -0.315875381231308
+      ],
+      [
+        4.0,
+        4.0,
+        0.30143502354621887
+      ]
+    ],
+    "slots": [
+      "Boden"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_B0_Boden.fbx",
+      "bytes": 4418348,
+      "triangles": 195938,
+      "bounds": [
+        [
+          -4.0,
+          -4.0,
+          -0.315875381231308
+        ],
+        [
+          4.0,
+          4.0,
+          0.30143502354621887
+        ]
+      ],
+      "slots": [
+        "Boden"
+      ]
+    },
+    {
+      "file": "SM_B1_Boden.fbx",
+      "bytes": 1115020,
+      "triangles": 49298,
+      "bounds": [
+        [
+          -4.0,
+          -4.0,
+          -0.3129764199256897
+        ],
+        [
+          4.0,
+          4.0,
+          0.30143502354621887
+        ]
+      ],
+      "slots": [
+        "Boden"
+      ]
+    },
+    {
+      "file": "SM_B2_Boden.fbx",
+      "bytes": 295500,
+      "triangles": 12482,
+      "bounds": [
+        [
+          -4.0,
+          -4.0,
+          -0.2990322709083557
+        ],
+        [
+          4.0,
+          4.0,
+          0.29194092750549316
+        ]
+      ],
+      "slots": [
+        "Boden"
+      ]
+    }
+  ],
+  "materials": {
+    "Boden": {
+      "baked": true,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Boden_ACTR.png",
+        "Color": "T_Boden_Color.png",
+        "NormalDX": "T_Boden_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.5,
+      "scan": null,
+      "size": 4096,
+      "source": "Boden",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "twoSided": true
+    }
+  }
+}

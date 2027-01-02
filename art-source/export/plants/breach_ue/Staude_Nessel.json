@@ -1,0 +1,121 @@
+{
+  "id": "Staude_Nessel",
+  "instances": 17,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Staude_Nessel.fbx",
+    "bytes": 108732,
+    "triangles": 3312,
+    "bounds": [
+      [
+        -0.29636844992637634,
+        -0.3539321720600128,
+        -0.0022995469626039267
+      ],
+      [
+        0.40110963582992554,
+        0.20361696183681488,
+        0.4429677724838257
+      ]
+    ],
+    "slots": [
+      "Nessel"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_A_Staude_Nessel.fbx",
+      "bytes": 108732,
+      "triangles": 3312,
+      "bounds": [
+        [
+          -0.29636844992637634,
+          -0.3539321720600128,
+          -0.0022995469626039267
+        ],
+        [
+          0.40110963582992554,
+          0.20361696183681488,
+          0.4429677724838257
+        ]
+      ],
+      "slots": [
+        "Nessel"
+      ]
+    },
+    {
+      "file": "SM_B1_Staude_Nessel.fbx",
+      "bytes": 42364,
+      "triangles": 864,
+      "bounds": [
+        [
+          -0.29636844992637634,
+          -0.3539321720600128,
+          -0.0022995469626039267
+        ],
+        [
+          0.40110963582992554,
+          0.20361696183681488,
+          0.4380110502243042
+        ]
+      ],
+      "slots": [
+        "Nessel"
+      ]
+    },
+    {
+      "file": "SM_B2_Staude_Nessel.fbx",
+      "bytes": 23340,
+      "triangles": 216,
+      "bounds": [
+        [
+          -0.2950085997581482,
+          -0.3539321720600128,
+          -0.0022995469626039267
+        ],
+        [
+          0.40110963582992554,
+          0.20203369855880737,
+          0.4377429783344269
+        ]
+      ],
+      "slots": [
+        "Nessel"
+      ]
+    }
+  ],
+  "materials": {
+    "Nessel": {
+      "baked": true,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Nessel_ACTR.png",
+        "Color": "T_Nessel_Color.png",
+        "NormalDX": "T_Nessel_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "TwoSidedFoliage",
+      "normal": "DirectX",
+      "roughness": 0.5,
+      "scan": null,
+      "size": 2048,
+      "source": "Nessel",
+      "specular": 0.5,
+      "subsurface": 0.49,
+      "tint": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "twoSided": true
+    }
+  }
+}

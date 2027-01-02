@@ -1,0 +1,121 @@
+{
+  "id": "Nah_Faltenblatt",
+  "instances": 1,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Nah_Faltenblatt.fbx",
+    "bytes": 7390524,
+    "triangles": 294528,
+    "bounds": [
+      [
+        0.303154319524765,
+        -1.5187315940856934,
+        -0.08841662108898163
+      ],
+      [
+        1.5745823383331299,
+        2.8814897537231445,
+        0.9916437864303589
+      ]
+    ],
+    "slots": [
+      "Faltenblatt"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_B0_Nah_Faltenblatt.fbx",
+      "bytes": 1920508,
+      "triangles": 73656,
+      "bounds": [
+        [
+          0.3033031225204468,
+          -1.5187256336212158,
+          -0.08841662108898163
+        ],
+        [
+          1.5744794607162476,
+          2.8814873695373535,
+          0.9916437864303589
+        ]
+      ],
+      "slots": [
+        "Faltenblatt"
+      ]
+    },
+    {
+      "file": "SM_B1_Nah_Faltenblatt.fbx",
+      "bytes": 521324,
+      "triangles": 18412,
+      "bounds": [
+        [
+          0.303471177816391,
+          -1.5182443857192993,
+          -0.08837749809026718
+        ],
+        [
+          1.5744794607162476,
+          2.8808138370513916,
+          0.9897778034210205
+        ]
+      ],
+      "slots": [
+        "Faltenblatt"
+      ]
+    },
+    {
+      "file": "SM_B2_Nah_Faltenblatt.fbx",
+      "bytes": 201196,
+      "triangles": 6294,
+      "bounds": [
+        [
+          0.3034765124320984,
+          -1.5175141096115112,
+          -0.0884053111076355
+        ],
+        [
+          1.5736796855926514,
+          2.880504846572876,
+          0.9907596111297607
+        ]
+      ],
+      "slots": [
+        "Faltenblatt"
+      ]
+    }
+  ],
+  "materials": {
+    "Faltenblatt": {
+      "baked": true,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Faltenblatt_ACTR.png",
+        "Color": "T_Faltenblatt_Color.png",
+        "NormalDX": "T_Faltenblatt_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "TwoSidedFoliage",
+      "normal": "DirectX",
+      "roughness": 0.5,
+      "scan": null,
+      "size": 2048,
+      "source": "Faltenblatt",
+      "specular": 0.5,
+      "subsurface": 0.53,
+      "tint": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "twoSided": true
+    }
+  }
+}

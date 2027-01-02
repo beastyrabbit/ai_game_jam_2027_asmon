@@ -1,0 +1,157 @@
+{
+  "id": "Reisig",
+  "instances": 1,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Reisig.fbx",
+    "bytes": 679388,
+    "triangles": 21540,
+    "bounds": [
+      [
+        0.1924736350774765,
+        -3.9454636573791504,
+        -0.14393316209316254
+      ],
+      [
+        4.041660308837891,
+        3.8599414825439453,
+        0.29096949100494385
+      ]
+    ],
+    "slots": [
+      "Bruch",
+      "Lamellen"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_B0_Reisig.fbx",
+      "bytes": 300956,
+      "triangles": 8640,
+      "bounds": [
+        [
+          0.1932409405708313,
+          -3.9454383850097656,
+          -0.13537663221359253
+        ],
+        [
+          4.041074752807617,
+          3.8593292236328125,
+          0.29060837626457214
+        ]
+      ],
+      "slots": [
+        "Bruch",
+        "Lamellen"
+      ]
+    },
+    {
+      "file": "SM_B1_Reisig.fbx",
+      "bytes": 142892,
+      "triangles": 3620,
+      "bounds": [
+        [
+          0.19484330713748932,
+          -3.945495367050171,
+          -0.12916648387908936
+        ],
+        [
+          4.041731834411621,
+          3.8598968982696533,
+          0.29063236713409424
+        ]
+      ],
+      "slots": [
+        "Bruch",
+        "Lamellen"
+      ]
+    },
+    {
+      "file": "SM_B2_Reisig.fbx",
+      "bytes": 78892,
+      "triangles": 1656,
+      "bounds": [
+        [
+          0.19665409624576569,
+          -3.9452686309814453,
+          -0.12739591300487518
+        ],
+        [
+          4.041329860687256,
+          3.859262228012085,
+          0.2912047803401947
+        ]
+      ],
+      "slots": [
+        "Bruch",
+        "Lamellen"
+      ]
+    }
+  ],
+  "materials": {
+    "Bruch": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Bruch_ACTR.png",
+        "Color": "T_Bruch_Color.png",
+        "NormalDX": "T_Bruch_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.68,
+      "scan": "chipped_concrete",
+      "size": 2048,
+      "source": "Bruch",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        1.18,
+        1.11,
+        1.04
+      ],
+      "twoSided": true
+    },
+    "Lamellen": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Lamellen_ACTR.png",
+        "Color": "T_Lamellen_Color.png",
+        "NormalDX": "T_Lamellen_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "DefaultLit",
+      "normal": "DirectX",
+      "roughness": 0.8,
+      "scan": null,
+      "size": 2048,
+      "source": "Lamellen",
+      "specular": 0.5,
+      "subsurface": 0,
+      "tint": [
+        0.42,
+        0.27,
+        0.12
+      ],
+      "twoSided": true
+    }
+  }
+}

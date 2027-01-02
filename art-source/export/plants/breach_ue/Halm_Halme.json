@@ -1,0 +1,121 @@
+{
+  "id": "Halm_Halme",
+  "instances": 1994,
+  "nanite": true,
+  "A": {
+    "file": "SM_A_Halm_Halme.fbx",
+    "bytes": 15340,
+    "triangles": 8,
+    "bounds": [
+      [
+        -2.086162567138672e-07,
+        -0.5,
+        0.0
+      ],
+      [
+        0.9999988079071045,
+        0.5,
+        1.0
+      ]
+    ],
+    "slots": [
+      "Halme"
+    ]
+  },
+  "B": [
+    {
+      "file": "SM_A_Halm_Halme.fbx",
+      "bytes": 15340,
+      "triangles": 8,
+      "bounds": [
+        [
+          -2.086162567138672e-07,
+          -0.5,
+          0.0
+        ],
+        [
+          0.9999988079071045,
+          0.5,
+          1.0
+        ]
+      ],
+      "slots": [
+        "Halme"
+      ]
+    },
+    {
+      "file": "SM_B1_Halm_Halme.fbx",
+      "bytes": 15212,
+      "triangles": 4,
+      "bounds": [
+        [
+          -2.086162567138672e-07,
+          -0.5,
+          0.0
+        ],
+        [
+          0.9999988079071045,
+          0.5,
+          1.0
+        ]
+      ],
+      "slots": [
+        "Halme"
+      ]
+    },
+    {
+      "file": "SM_B2_Halm_Halme.fbx",
+      "bytes": 15116,
+      "triangles": 2,
+      "bounds": [
+        [
+          -2.086162567138672e-07,
+          -0.5,
+          0.0
+        ],
+        [
+          0.9999988079071045,
+          0.5,
+          1.0
+        ]
+      ],
+      "slots": [
+        "Halme"
+      ]
+    }
+  ],
+  "materials": {
+    "Halme": {
+      "baked": false,
+      "channels": {
+        "ao": "ACTR.R",
+        "curvature": "ACTR.G",
+        "metallic": "scalar",
+        "roughness": "ACTR.A",
+        "thickness": "ACTR.B"
+      },
+      "colorSpace": "sRGB",
+      "dataSpace": "linear",
+      "maps": {
+        "ACTR": "T_Halme_ACTR.png",
+        "Color": "T_Halme_Color.png",
+        "NormalDX": "T_Halme_NormalDX.png"
+      },
+      "metallic": 0.0,
+      "model": "TwoSidedFoliage",
+      "normal": "DirectX",
+      "roughness": 0.7,
+      "scan": null,
+      "size": 2048,
+      "source": "Halme",
+      "specular": 0.5,
+      "subsurface": 0.28,
+      "tint": [
+        0.31,
+        0.229,
+        0.093
+      ],
+      "twoSided": true
+    }
+  }
+}
