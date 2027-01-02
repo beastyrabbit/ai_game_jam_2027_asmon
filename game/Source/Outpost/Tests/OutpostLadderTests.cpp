@@ -38,7 +38,9 @@ namespace OutpostLadderTestHelpers
 			World->SetGameInstance(GI);
 			FWorldContext& WorldContext = GEngine->CreateNewWorldContext(EWorldType::Game);
 			WorldContext.SetCurrentWorld(World);
+			World->SetGameMode(FURL(nullptr, TEXT("?game=/Script/Engine.GameModeBase"), TRAVEL_Absolute));
 			World->InitializeActorsForPlay(FURL());
+			World->BeginPlay();
 
 			LadderSub = World->GetSubsystem<UOutpostLadderSubsystem>();
 			if (LadderSub)

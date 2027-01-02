@@ -54,6 +54,7 @@ namespace
 			WorldContext->OwningGameInstance = GameInstance;
 			World->SetGameInstance(GameInstance);
 			GameInstance->Init();
+			World->SetGameMode(FURL(nullptr, TEXT("?game=/Script/Engine.GameModeBase"), TRAVEL_Absolute));
 			World->InitializeActorsForPlay(FURL());
 			World->BeginPlay();
 			if (AWorldSettings* WS = World->GetWorldSettings())
