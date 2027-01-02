@@ -13,10 +13,10 @@ import blkit as bk, rigkit
 args = sys.argv[sys.argv.index("--") + 1 :]
 root = Path(args[0]).resolve()
 name = root.name
-kind = name[:-2]
+kind = "Runner" if name == "RunnerUE03" else name[:-2]
 stride = float(args[1]) if len(args) > 1 else 0.5
 meta = json.loads((root / (name + ".json")).read_text())
-base = meta.get("shared", name)[:-2]
+base = meta["shared"][:-2] if "shared" in meta else kind
 ref = here.parent / "export" / ("beetle_" + base.lower())
 old = json.loads((ref / ("Beetle_" + base + ".json")).read_text())
 if base != kind:
@@ -132,7 +132,7 @@ for lod, total in meta["lods"].items():
         xyz = np.array([v.co[:] for v in mesh.data.vertices])
         assert np.allclose([xyz.min(0), xyz.max(0)], meta["bounds_cm"], atol=0.002)
     legacy, _ = import_fbx(ref / ("SK_Beetle_" + base + ".fbx"))
-    if name == "Runner03":
+    if name in ("Runner03", "RunnerUE03"):
         motion, _ = import_fbx(here.parent / "export/enemies/Runner02/AS_Runner02.fbx")
         assert [m.name for m in mesh.data.materials] == [
             "Runner_" + k for k in meta["slots"]
@@ -155,7 +155,7 @@ for lod, total in meta["lods"].items():
     rig.animation_data_create()
     takes = {a.name.split("|")[-1]: a for a in bpy.data.actions}
     assert set(takes) == set(meta["clips"]), takes.keys()
-    if kind in ("Runner", "Spitter") and name != "Runner03":
+    if kind in ("Runner", "Spitter") and name not in ("Runner03", "RunnerUE03"):
         assert all(k.value == 0 for k in mesh.data.shape_keys.key_blocks[1:])
     result[lod] = {}
     for variant in meta.get("variants", {"Base": {}}):

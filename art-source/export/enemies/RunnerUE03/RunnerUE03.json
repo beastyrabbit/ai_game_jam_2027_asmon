@@ -1,0 +1,257 @@
+{
+  "bones": 51,
+  "clips": {
+    "Idle": {
+      "frames": 144,
+      "loop": true,
+      "speed_cm_s": 0,
+      "note": ""
+    },
+    "Walk": {
+      "frames": 28,
+      "loop": true,
+      "speed_cm_s": 107,
+      "note": ""
+    },
+    "Run": {
+      "frames": 14,
+      "loop": true,
+      "speed_cm_s": 492,
+      "note": ""
+    },
+    "ChargeRun": {
+      "frames": 12,
+      "loop": true,
+      "speed_cm_s": 656,
+      "note": "Back plates lowered, straight line"
+    },
+    "ChargeWarn": {
+      "frames": 24,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Readable warning: plates flare, then lock down at frame 13"
+    },
+    "AttackLunge": {
+      "frames": 26,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Hit frame 12-13"
+    },
+    "HitFront": {
+      "frames": 12,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Additive use possible"
+    },
+    "HitLeft": {
+      "frames": 12,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Shot comes from the left"
+    },
+    "HitRight": {
+      "frames": 12,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Shot comes from the right"
+    },
+    "Stagger": {
+      "frames": 30,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Plate lost or weak point burst, weak point stays open"
+    },
+    "Death": {
+      "frames": 45,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Last pose stays on the ground"
+    },
+    "Snap": {
+      "frames": 26,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Local additive, frame 0 reference, mandibles and jaw only"
+    },
+    "Blink": {
+      "frames": 9,
+      "loop": false,
+      "speed_cm_s": 0,
+      "note": "Local additive, frame 0 reference, lids only"
+    }
+  },
+  "additive_local_frame_zero": {
+    "Blink": [
+      "lid_l",
+      "lid_r"
+    ],
+    "Snap": [
+      "tusk_l",
+      "tusk_r",
+      "jaw"
+    ]
+  },
+  "bounds_cm": [
+    [
+      -137.4733428955078,
+      -130.603759765625,
+      0.27953577041625977
+    ],
+    [
+      135.79165649414062,
+      130.603759765625,
+      171.0683135986328
+    ]
+  ],
+  "lods": {
+    "LOD0": 98346,
+    "LOD1": 45940,
+    "LOD2": 15290,
+    "LOD3": 4220
+  },
+  "fps": 30,
+  "master_triangles": 7277852,
+  "slots": [
+    "Skin",
+    "Organ",
+    "Chitin",
+    "Joint",
+    "Eye",
+    "Horn",
+    "Membrane",
+    "Mouth",
+    "Tendon",
+    "Yolk",
+    "Inclusion",
+    "Cornea",
+    "Moss"
+  ],
+  "sheets": {
+    "Skin": "Body",
+    "Organ": "Body",
+    "Chitin": "Plate",
+    "Joint": "Body",
+    "Eye": "Body",
+    "Horn": "Plate",
+    "Membrane": "Body",
+    "Mouth": "Body",
+    "Tendon": "Body",
+    "Yolk": "Body",
+    "Inclusion": "Body",
+    "Cornea": "Body",
+    "Moss": "Moss"
+  },
+  "animation": "../Runner02/AS_Runner02.fbx",
+  "detail_uv_scale_and_cm": {
+    "Moss": [
+      4.7,
+      0.106
+    ],
+    "Skin": [
+      17,
+      0.059
+    ],
+    "Horn": [
+      21,
+      0.027
+    ],
+    "Joint": [
+      19,
+      0.034
+    ],
+    "Membrane": [
+      12,
+      0.016
+    ],
+    "Mouth": [
+      15,
+      0.02
+    ],
+    "Tendon": [
+      14,
+      0.014
+    ]
+  },
+  "detail_normal": {
+    "Chitin": {
+      "uv_scale": 16,
+      "blend": "whiteout",
+      "strength": 0.92
+    }
+  },
+  "materials": "materials.json",
+  "files": {
+    "LOD0": {
+      "file": "SK_RunnerUE03.fbx",
+      "bytes": 2830556,
+      "corners": 199546,
+      "used_slots": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    "LOD1": {
+      "file": "SK_RunnerUE03_LOD1.fbx",
+      "bytes": 1448460,
+      "corners": 93552,
+      "used_slots": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ]
+    },
+    "LOD2": {
+      "file": "SK_RunnerUE03_LOD2.fbx",
+      "bytes": 599180,
+      "corners": 31126,
+      "used_slots": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        11
+      ]
+    },
+    "LOD3": {
+      "file": "SK_RunnerUE03_LOD3.fbx",
+      "bytes": 274364,
+      "corners": 8608,
+      "used_slots": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        9
+      ]
+    }
+  }
+}

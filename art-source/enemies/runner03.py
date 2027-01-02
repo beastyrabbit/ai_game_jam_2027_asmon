@@ -360,7 +360,11 @@ def build():
     (out / "Runner03.json").write_text(json.dumps(meta, indent=2) + "\n")
 
 
-if "high" in args:
+if "unreal" in args:
+    from lod03 import package
+
+    package(folder, [patch(p) for p in pieces] + moss(), names)
+elif "high" in args:
     master()
 else:
     build()

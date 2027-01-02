@@ -12,7 +12,14 @@ from check_ground import import_fbx
 src = Path(__file__).resolve().parents[1] / "export/enemies"
 meta = json.loads((src / "Runner03/Runner03.json").read_text())
 bk.reset()
-arm, (ob,) = import_fbx(src / "Runner03/SK_Runner03.fbx")
+lod = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else None
+target = src / "RunnerUE03" if lod else src / "Runner03"
+path = (
+    (f"SK_RunnerUE03_{lod}.fbx" if lod != "LOD0" else "SK_RunnerUE03.fbx")
+    if lod
+    else "SK_Runner03.fbx"
+)
+arm, (ob,) = import_fbx(target / path)
 import_fbx(src / "Runner02/AS_Runner02.fbx")
 arm.animation_data_create()
 me = ob.data
@@ -73,6 +80,9 @@ pairs = [
     ("tooth_head", "gum1"),
     ("tooth_jaw", "gum0"),
 ]
+if lod == "LOD3":
+    pairs = [p for p in pairs if all(k in groups for k in p)]
+assert pairs and all(k in groups for p in pairs for k in p)
 report = {"pairs": pairs, "clips": {}}
 pts = np.empty((len(me.vertices), 3), "f")
 for a in bpy.data.actions:
@@ -102,5 +112,7 @@ for a in bpy.data.actions:
     report["clips"][clip] = dict(samples=half + 1, contacts=hits)
     print(clip, [(k, len(v), v[0]) for k, v in hits.items()], flush=True)
 assert set(report["clips"]) == set(meta["clips"])
-(src / "Runner03/face-check.json").write_text(json.dumps(report, indent=2) + "\n")
+(target / (f"face-check-{lod}.json" if lod else "face-check.json")).write_text(
+    json.dumps(report, indent=2) + "\n"
+)
 assert not any(c["contacts"] for c in report["clips"].values())

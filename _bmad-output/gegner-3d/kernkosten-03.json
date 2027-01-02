@@ -1,0 +1,54 @@
+{
+  "unit": "bytes",
+  "boss_revision": "ce823c74404b1d88df16e26df6e1e40ad47488de",
+  "measured_runner": {
+    "mesh": 5152560,
+    "plate": 18773232,
+    "body": 12284478,
+    "detail_and_moss": 3466851,
+    "total": 39677121
+  },
+  "projection": {
+    "runner": {
+      "fbx": 10078480,
+      "png": 34524561,
+      "total": 44603041
+    },
+    "spitter": {
+      "fbx": 7900152,
+      "png": 28100777,
+      "total": 36000929
+    },
+    "shepherd": {
+      "fbx": 7755676,
+      "png": 34524561,
+      "total": 42280237
+    },
+    "shooter": {
+      "fbx": 7647868,
+      "png": 18773232,
+      "total": 26421100
+    },
+    "brood": {
+      "fbx": 1845452,
+      "png": 12284478,
+      "total": 14129930
+    },
+    "porter": {
+      "fbx": 13027676,
+      "png": 72713004,
+      "total": 85740680
+    },
+    "broodmother": {
+      "fbx": 23069492,
+      "png": 72713004,
+      "total": 95782496
+    }
+  },
+  "projected_bytes": {
+    "fbx": 71324796,
+    "png": 273633617,
+    "total": 344958413,
+    "independent_full_boss_sets": 470355324
+  }
+}
