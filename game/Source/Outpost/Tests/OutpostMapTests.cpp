@@ -2,7 +2,6 @@
 
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
-#include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/Character.h"
@@ -219,12 +218,6 @@ bool FOutpostMapGrayboxFloorTransitionsTest::RunTest(const FString&)
 	AOutpostHUD* TestHud = TestWorld->SpawnActor<AOutpostHUD>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
 	if (TestNotNull(TEXT("Map input test PC"), TestPC) && TestNotNull(TEXT("Map input test HUD"), TestHud))
 	{
-		FString LocalPlayerErr;
-		if (ULocalPlayer* TestLP = GI->CreateLocalPlayer(0, LocalPlayerErr, false))
-		{
-			TestLP->PlayerController = TestPC;
-			TestPC->SetPlayer(TestLP);
-		}
 		TestHud->PlayerOwner = TestPC;
 		TestFalse(TEXT("World map starts closed"), TestHud->IsWorldMapOpen());
 		TestHud->SetWorldMapOpen(true);

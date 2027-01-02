@@ -4624,6 +4624,10 @@ void UOutpostMenuSubsystem::SyncTopmostUiFocus()
 	UGameInstance* GI = GetGameInstance();
 	UWorld* World = GI ? GI->GetWorld() : nullptr;
 	APlayerController* PC = GI ? GI->GetFirstLocalPlayerController(World) : nullptr;
+	if (!PC && World && World->GetNetMode() == NM_Standalone)
+	{
+		PC = World->GetFirstPlayerController();
+	}
 	if (!PC)
 	{
 		if (UiFocusStack.IsEmpty())
