@@ -2405,6 +2405,36 @@
       "radio": false,
       "callout": false,
       "sound": ""
+    },
+    {
+      "id": "N39-01",
+      "part": "side",
+      "speaker": "Notice Board",
+      "textEn": "KNOWN OFFENDERS. Bring proof, not stories.",
+      "textDe": "BEKANNTE ÜBELTÄTER. Bring Beweise, keine Geschichten.",
+      "deStatus": "ungeprüft",
+      "trigger": "Dialog.Side.N39.Offer",
+      "sequenceOrder": 1,
+      "priority": 60,
+      "cooldownSeconds": 0.0,
+      "radio": false,
+      "callout": false,
+      "sound": ""
+    },
+    {
+      "id": "N39-02",
+      "part": "side",
+      "speaker": "Notice Board",
+      "textEn": "Crossed out. Next.",
+      "textDe": "Durchgestrichen. Nächster.",
+      "deStatus": "ungeprüft",
+      "trigger": "Dialog.Side.N39.Complete",
+      "sequenceOrder": 1,
+      "priority": 60,
+      "cooldownSeconds": 0.0,
+      "radio": false,
+      "callout": false,
+      "sound": ""
     }
   ]
 }

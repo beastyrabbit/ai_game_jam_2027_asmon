@@ -3227,6 +3227,354 @@
       "summaryDe": "Dreißig Ziele, sechzig Sekunden! Schlag meine Punktzahl und ich trag dein Gepäck! Mach ich nicht, aber versuch's!",
       "rewardEn": "Ammunition (first clear per difficulty) and board record",
       "rewardDe": "Munition (Erstabschluss je Schwierigkeit) und Bestenliste"
+    },
+    {
+      "id": "n39_known_offenders",
+      "tag": "Quest.Side.N39",
+      "category": "side",
+      "titleEn": "Known Offenders",
+      "titleDe": "Known Offenders",
+      "autoStart": false,
+      "repeatable": true,
+      "firstClearRewardsOnly": true,
+      "autoOfferOnSighting": true,
+      "sightingRadiusCm": 2800.0,
+      "prerequisites": {
+        "allOf": [
+          "h2_lower_level"
+        ],
+        "anyOf": []
+      },
+      "offer": {
+        "location": [
+          240.0,
+          -320.0,
+          0.0
+        ],
+        "radiusCm": 450.0,
+        "interactTag": "Interact.Side.N39.NoticeBoard",
+        "dialogTrigger": "Dialog.Side.N39.Offer",
+        "mapLayer": "hall"
+      },
+      "worldAmbientSpawns": [
+        {
+          "type": "spawn_enemies",
+          "enemyId": "runner_old",
+          "enemyTag": "Enemy.Side.N39.OldTin",
+          "intValue": 1,
+          "perExtraPlayer": 0,
+          "location": [
+            -3800.0,
+            -10400.0,
+            120.0
+          ],
+          "spreadRadiusCm": 150.0,
+          "overrideName": "Old Tin",
+          "overrideHealth": 420.0,
+          "overrideScale": 1.25,
+          "overrideSpeed": 420.0,
+          "soulValue": 40,
+          "eliteBackShield": true,
+          "suppressLootAndSoulOnRepeat": true
+        },
+        {
+          "type": "spawn_enemies",
+          "enemyId": "spitter",
+          "enemyTag": "Enemy.Side.N39.Choirboy",
+          "intValue": 1,
+          "perExtraPlayer": 0,
+          "location": [
+            5200.0,
+            -2800.0,
+            0.0
+          ],
+          "spreadRadiusCm": 150.0,
+          "overrideName": "The Choirboy",
+          "overrideHealth": 280.0,
+          "overrideScale": 1.2,
+          "soulValue": 40,
+          "eliteHighPitchTelegraph": true,
+          "suppressLootAndSoulOnRepeat": true
+        },
+        {
+          "type": "spawn_enemies",
+          "enemyId": "shepherd",
+          "enemyTag": "Enemy.Side.N39.MothersHelp",
+          "intValue": 1,
+          "perExtraPlayer": 0,
+          "location": [
+            -1600.0,
+            5200.0,
+            0.0
+          ],
+          "spreadRadiusCm": 150.0,
+          "overrideName": "Mother's Help",
+          "overrideHealth": 360.0,
+          "overrideScale": 1.2,
+          "soulValue": 45,
+          "eliteReviveSeconds": 1.0,
+          "eliteReviveCooldown": 2.0,
+          "suppressLootAndSoulOnRepeat": true
+        },
+        {
+          "type": "spawn_enemies",
+          "enemyId": "shooter",
+          "enemyTag": "Enemy.Side.N39.NineLives",
+          "intValue": 1,
+          "perExtraPlayer": 0,
+          "location": [
+            -1800.0,
+            -4000.0,
+            0.0
+          ],
+          "spreadRadiusCm": 150.0,
+          "overrideName": "Nine Lives",
+          "overrideHealth": 320.0,
+          "overrideScale": 1.15,
+          "overrideSpeed": 540.0,
+          "soulValue": 45,
+          "eliteMaxFleeCount": 3,
+          "suppressLootAndSoulOnRepeat": true
+        }
+      ],
+      "onStart": [],
+      "onComplete": [
+        {
+          "type": "add_world_tag",
+          "target": "Side.N39.FirstClear"
+        },
+        {
+          "type": "grant_item",
+          "target": "munition",
+          "intValue": 0,
+          "equip": false
+        },
+        {
+          "type": "grant_item",
+          "target": "verband",
+          "intValue": 0,
+          "equip": false
+        }
+      ],
+      "objectives": [
+        {
+          "id": "n39_kill_old_tin",
+          "type": "defeat_enemies",
+          "labelEn": "Hunt Old Tin",
+          "labelDe": "Old Tin jagen",
+          "hideInHud": false,
+          "parallelGroup": "known_offenders",
+          "location": [
+            -3800.0,
+            -10400.0,
+            120.0
+          ],
+          "radiusCm": 2200.0,
+          "enemyTag": "Enemy.Side.N39.OldTin",
+          "enemyId": "runner_old",
+          "requiredCount": 1,
+          "targetKind": "search_circle",
+          "searchRadiusCm": 1400.0,
+          "mapLayer": "outside",
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner_old",
+              "enemyTag": "Enemy.Side.N39.OldTin",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -3800.0,
+                -10400.0,
+                120.0
+              ],
+              "spreadRadiusCm": 150.0,
+              "overrideName": "Old Tin",
+              "overrideHealth": 420.0,
+              "overrideScale": 1.25,
+              "overrideSpeed": 420.0,
+              "soulValue": 40,
+              "eliteBackShield": true,
+              "suppressLootAndSoulOnRepeat": true
+            }
+          ]
+        },
+        {
+          "id": "n39_kill_choirboy",
+          "type": "defeat_enemies",
+          "labelEn": "Hunt The Choirboy",
+          "labelDe": "The Choirboy jagen",
+          "hideInHud": false,
+          "parallelGroup": "known_offenders",
+          "location": [
+            5200.0,
+            -2800.0,
+            0.0
+          ],
+          "radiusCm": 2200.0,
+          "enemyTag": "Enemy.Side.N39.Choirboy",
+          "enemyId": "spitter",
+          "requiredCount": 1,
+          "targetKind": "search_circle",
+          "searchRadiusCm": 1400.0,
+          "mapLayer": "outside",
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "spitter",
+              "enemyTag": "Enemy.Side.N39.Choirboy",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                5200.0,
+                -2800.0,
+                0.0
+              ],
+              "spreadRadiusCm": 150.0,
+              "overrideName": "The Choirboy",
+              "overrideHealth": 280.0,
+              "overrideScale": 1.2,
+              "soulValue": 40,
+              "eliteHighPitchTelegraph": true,
+              "suppressLootAndSoulOnRepeat": true
+            }
+          ]
+        },
+        {
+          "id": "n39_kill_mothers_help",
+          "type": "defeat_enemies",
+          "labelEn": "Hunt Mother's Help",
+          "labelDe": "Mother's Help jagen",
+          "hideInHud": false,
+          "parallelGroup": "known_offenders",
+          "location": [
+            -1600.0,
+            5200.0,
+            0.0
+          ],
+          "radiusCm": 2200.0,
+          "enemyTag": "Enemy.Side.N39.MothersHelp",
+          "enemyId": "shepherd",
+          "requiredCount": 1,
+          "targetKind": "search_circle",
+          "searchRadiusCm": 1400.0,
+          "mapLayer": "outside",
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "shepherd",
+              "enemyTag": "Enemy.Side.N39.MothersHelp",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -1600.0,
+                5200.0,
+                0.0
+              ],
+              "spreadRadiusCm": 150.0,
+              "overrideName": "Mother's Help",
+              "overrideHealth": 360.0,
+              "overrideScale": 1.2,
+              "soulValue": 45,
+              "eliteReviveSeconds": 1.0,
+              "eliteReviveCooldown": 2.0,
+              "suppressLootAndSoulOnRepeat": true
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.Side.N39.MothersHelpAdds",
+              "intValue": 2,
+              "perExtraPlayer": 0,
+              "location": [
+                -1500.0,
+                5000.0,
+                0.0
+              ],
+              "spreadRadiusCm": 300.0,
+              "suppressLootAndSoulOnRepeat": true
+            }
+          ]
+        },
+        {
+          "id": "n39_kill_nine_lives",
+          "type": "defeat_enemies",
+          "labelEn": "Hunt Nine Lives",
+          "labelDe": "Nine Lives jagen",
+          "hideInHud": false,
+          "parallelGroup": "known_offenders",
+          "location": [
+            -1800.0,
+            -4000.0,
+            0.0
+          ],
+          "radiusCm": 2200.0,
+          "enemyTag": "Enemy.Side.N39.NineLives",
+          "enemyId": "shooter",
+          "requiredCount": 1,
+          "targetKind": "search_circle",
+          "searchRadiusCm": 1400.0,
+          "mapLayer": "hall",
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "shooter",
+              "enemyTag": "Enemy.Side.N39.NineLives",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -1800.0,
+                -4000.0,
+                0.0
+              ],
+              "spreadRadiusCm": 150.0,
+              "overrideName": "Nine Lives",
+              "overrideHealth": 320.0,
+              "overrideScale": 1.15,
+              "overrideSpeed": 540.0,
+              "soulValue": 45,
+              "eliteMaxFleeCount": 3,
+              "suppressLootAndSoulOnRepeat": true
+            }
+          ]
+        },
+        {
+          "id": "n39_turn_in_board",
+          "type": "interact",
+          "labelEn": "Cross them off the notice board",
+          "labelDe": "Am Aushang abstreichen",
+          "hideInHud": false,
+          "location": [
+            240.0,
+            -320.0,
+            0.0
+          ],
+          "radiusCm": 450.0,
+          "interactTag": "Interact.Side.N39.TurnIn",
+          "targetKind": "point",
+          "mapLayer": "hall",
+          "onComplete": [
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.Side.N39.Complete"
+            },
+            {
+              "type": "core_world_event",
+              "target": "n39_board_crossed_out"
+            }
+          ]
+        }
+      ],
+      "giverEn": "Notice Board",
+      "giverDe": "Aushang",
+      "giverId": "notice_board",
+      "placeNameEn": "Post Relief",
+      "placeNameDe": "Post Relief",
+      "placeImageId": "ruine",
+      "summaryEn": "KNOWN OFFENDERS. Bring proof, not stories.",
+      "summaryDe": "BEKANNTE ÜBELTÄTER. Bring Beweise, keine Geschichten.",
+      "rewardEn": "First-clear supplies and notice board tally",
+      "rewardDe": "Erstabschluss-Vorrat und Aushang-Liste"
     }
   ],
   "groups": [
