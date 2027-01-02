@@ -2345,6 +2345,66 @@
       "callout": false,
       "sceneMode": "safe_conversation",
       "sound": ""
+    },
+    {
+      "id": "N16-01",
+      "part": "side",
+      "speaker": "Lyle",
+      "textEn": "I need a hero for the poster, and everyone else is busy. Kill ten of them in front of my camera. Chin up.",
+      "textDe": "Ich brauche einen Helden fürs Plakat, und alle anderen haben zu tun. Töte zehn von ihnen vor meiner Kamera. Kinn hoch.",
+      "deStatus": "ungeprüft",
+      "trigger": "Dialog.Side.N16.Offer",
+      "sequenceOrder": 1,
+      "priority": 60,
+      "cooldownSeconds": 0.0,
+      "radio": false,
+      "callout": false,
+      "sound": ""
+    },
+    {
+      "id": "N16-02",
+      "part": "side",
+      "speaker": "Lyle",
+      "textEn": "Marvellous. I'll fix the face.",
+      "textDe": "Fabelhaft. Das Gesicht richte ich nach.",
+      "deStatus": "ungeprüft",
+      "trigger": "Dialog.Side.N16.Complete",
+      "sequenceOrder": 1,
+      "priority": 60,
+      "cooldownSeconds": 0.0,
+      "radio": false,
+      "callout": false,
+      "sound": ""
+    },
+    {
+      "id": "N17-01",
+      "part": "side",
+      "speaker": "Dunmore",
+      "textEn": "Thirty targets, sixty seconds! Beat my score and I'll carry your pack! I won't, but try!",
+      "textDe": "Dreißig Ziele, sechzig Sekunden! Schlag meine Punktzahl und ich trag dein Gepäck! Mach ich nicht, aber versuch's!",
+      "deStatus": "ungeprüft",
+      "trigger": "Dialog.Side.N17.Offer",
+      "sequenceOrder": 1,
+      "priority": 60,
+      "cooldownSeconds": 0.0,
+      "radio": false,
+      "callout": false,
+      "sound": ""
+    },
+    {
+      "id": "N17-02",
+      "part": "side",
+      "speaker": "Dunmore",
+      "textEn": "Ha! Again!",
+      "textDe": "Ha! Nochmal!",
+      "deStatus": "ungeprüft",
+      "trigger": "Dialog.Side.N17.Complete",
+      "sequenceOrder": 1,
+      "priority": 60,
+      "cooldownSeconds": 0.0,
+      "radio": false,
+      "callout": false,
+      "sound": ""
     }
   ]
 }

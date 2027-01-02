@@ -2909,6 +2909,324 @@
       "summaryDe": "Acht von uns liegen da draußen. Bring mir die Gewehre. Bring die Marken auch mit, wenn sie lose sind.",
       "rewardEn": "Soul power for one weapon",
       "rewardDe": "Seelenkraft für eine Waffe"
+    },
+    {
+      "id": "n16_hold_that_pose",
+      "tag": "Quest.Side.N16",
+      "category": "side",
+      "titleEn": "Hold That Pose",
+      "titleDe": "Hold That Pose",
+      "autoStart": false,
+      "repeatable": false,
+      "prerequisites": {
+        "allOf": [
+          "h2_lower_level"
+        ],
+        "anyOf": []
+      },
+      "offer": {
+        "location": [
+          -3600.0,
+          -5600.0,
+          0.0
+        ],
+        "radiusCm": 500.0,
+        "interactTag": "Interact.Side.N16.Offer",
+        "dialogTrigger": "Dialog.Side.N16.Offer",
+        "mapLayer": "hall"
+      },
+      "onStart": [],
+      "onComplete": [
+        {
+          "type": "add_world_tag",
+          "target": "Side.N16.PosterHung"
+        },
+        {
+          "type": "core_world_event",
+          "target": "n16_poster_hung"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "n16_fight_in_camera_view",
+          "type": "defeat_enemies",
+          "labelEn": "Fight in view of the camera",
+          "labelDe": "Im Blickfeld der Kamera kämpfen",
+          "hideInHud": false,
+          "location": [
+            -3600.0,
+            -4500.0,
+            0.0
+          ],
+          "radiusCm": 2200.0,
+          "enemyTag": "Enemy.Side.N16.CameraTargets",
+          "enemyId": "runner",
+          "requiredCount": 10,
+          "targetKind": "search_circle",
+          "searchRadiusCm": 1400.0,
+          "mapLayer": "hall",
+          "viewCone": {
+            "origin": [
+              -3600.0,
+              -5600.0,
+              0.0
+            ],
+            "yaw": 90.0,
+            "halfAngleDeg": 55.0,
+            "rangeCm": 2400.0
+          },
+          "onStart": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.Side.N16.CameraTargets",
+              "intValue": 5,
+              "perExtraPlayer": 1,
+              "location": [
+                -3600.0,
+                -4600.0,
+                0.0
+              ],
+              "spreadRadiusCm": 450.0
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "spitter",
+              "enemyTag": "Enemy.Side.N16.CameraTargets",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -3800.0,
+                -4200.0,
+                0.0
+              ],
+              "spreadRadiusCm": 250.0
+            }
+          ],
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.Side.N16.CameraTargets",
+              "intValue": 5,
+              "perExtraPlayer": 1,
+              "location": [
+                -3600.0,
+                -4600.0,
+                0.0
+              ],
+              "spreadRadiusCm": 450.0
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "spitter",
+              "enemyTag": "Enemy.Side.N16.CameraTargets",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -3800.0,
+                -4200.0,
+                0.0
+              ],
+              "spreadRadiusCm": 250.0
+            }
+          ]
+        },
+        {
+          "id": "n16_report_lyle",
+          "type": "talk_to",
+          "labelEn": "Return to Image Officer Lyle",
+          "labelDe": "Zu Bildoffizier Lyle zurückkehren",
+          "hideInHud": false,
+          "location": [
+            -3600.0,
+            -5600.0,
+            0.0
+          ],
+          "radiusCm": 450.0,
+          "speakerName": "Lyle",
+          "dialogTrigger": "Dialog.Side.N16.Complete",
+          "interactTag": "Talk.Side.N16.Lyle",
+          "targetKind": "point",
+          "mapLayer": "hall"
+        }
+      ],
+      "giverEn": "Image Officer Lyle",
+      "giverDe": "Bildoffizier Lyle",
+      "giverId": "lyle",
+      "placeNameEn": "Post Relief",
+      "placeNameDe": "Post Relief",
+      "placeImageId": "ruine",
+      "summaryEn": "I need a hero for the poster, and everyone else is busy. Kill ten of them in front of my camera. Chin up.",
+      "summaryDe": "Ich brauche einen Helden fürs Plakat, und alle anderen haben zu tun. Töte zehn von ihnen vor meiner Kamera. Kinn hoch.",
+      "rewardEn": "Outpost poster featuring your weapon",
+      "rewardDe": "Plakat im Outpost mit deiner Waffe"
+    },
+    {
+      "id": "n17_top_of_the_board",
+      "tag": "Quest.Side.N17",
+      "category": "side",
+      "titleEn": "Top of the Board",
+      "titleDe": "Top of the Board",
+      "autoStart": false,
+      "repeatable": true,
+      "firstClearRewardsOnly": true,
+      "prerequisites": {
+        "allOf": [
+          "h2_lower_level"
+        ],
+        "anyOf": []
+      },
+      "offer": {
+        "location": [
+          4200.0,
+          2000.0,
+          0.0
+        ],
+        "radiusCm": 500.0,
+        "interactTag": "Interact.Side.N17.Offer",
+        "dialogTrigger": "Dialog.Side.N17.Offer",
+        "mapLayer": "outside"
+      },
+      "onStart": [],
+      "onComplete": [
+        {
+          "type": "trigger_dialog",
+          "target": "Dialog.Side.N17.Complete"
+        },
+        {
+          "type": "core_world_event",
+          "target": "n17_leaderboard_updated"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "n17_beat_dunmore",
+          "type": "shooting_range",
+          "labelEn": "Beat Dunmore's score",
+          "labelDe": "Dunmores Punktzahl schlagen",
+          "hideInHud": false,
+          "location": [
+            4200.0,
+            2000.0,
+            0.0
+          ],
+          "radiusCm": 500.0,
+          "interactTag": "Interact.Side.N17.StartRange",
+          "targetKind": "point",
+          "mapLayer": "outside",
+          "rangeTargetSpots": [
+            [
+              5100.0,
+              1500.0,
+              0.0
+            ],
+            [
+              5100.0,
+              2000.0,
+              0.0
+            ],
+            [
+              5100.0,
+              2500.0,
+              0.0
+            ],
+            [
+              5600.0,
+              1650.0,
+              0.0
+            ],
+            [
+              5600.0,
+              2150.0,
+              0.0
+            ],
+            [
+              5600.0,
+              2450.0,
+              0.0
+            ]
+          ],
+          "rangeDifficulties": [
+            {
+              "id": "standard",
+              "labelEn": "Standard",
+              "labelDe": "Standard",
+              "targetCount": 30,
+              "durationSeconds": 60.0,
+              "scoreToBeat": 15,
+              "targetScale": 0.9,
+              "maxSimultaneousTargets": 5,
+              "firstClearRewards": [
+                {
+                  "type": "add_player_tag",
+                  "target": "Side.N17.Diff0Cleared"
+                },
+                {
+                  "type": "grant_item",
+                  "target": "munition",
+                  "intValue": 0,
+                  "equip": false
+                }
+              ]
+            },
+            {
+              "id": "veteran",
+              "labelEn": "Veteran",
+              "labelDe": "Veteran",
+              "targetCount": 30,
+              "durationSeconds": 60.0,
+              "scoreToBeat": 22,
+              "targetScale": 0.78,
+              "maxSimultaneousTargets": 5,
+              "firstClearRewards": [
+                {
+                  "type": "add_player_tag",
+                  "target": "Side.N17.Diff1Cleared"
+                },
+                {
+                  "type": "grant_item",
+                  "target": "munition",
+                  "intValue": 0,
+                  "equip": false
+                }
+              ]
+            },
+            {
+              "id": "expert",
+              "labelEn": "Expert",
+              "labelDe": "Experte",
+              "targetCount": 30,
+              "durationSeconds": 60.0,
+              "scoreToBeat": 27,
+              "targetScale": 0.66,
+              "maxSimultaneousTargets": 6,
+              "firstClearRewards": [
+                {
+                  "type": "add_player_tag",
+                  "target": "Side.N17.Diff2Cleared"
+                },
+                {
+                  "type": "grant_item",
+                  "target": "munition",
+                  "intValue": 0,
+                  "equip": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "giverEn": "Dunmore",
+      "giverDe": "Dunmore",
+      "giverId": "dunmore",
+      "placeNameEn": "Post Relief",
+      "placeNameDe": "Post Relief",
+      "placeImageId": "outpost",
+      "summaryEn": "Thirty targets, sixty seconds! Beat my score and I'll carry your pack! I won't, but try!",
+      "summaryDe": "Dreißig Ziele, sechzig Sekunden! Schlag meine Punktzahl und ich trag dein Gepäck! Mach ich nicht, aber versuch's!",
+      "rewardEn": "Ammunition (first clear per difficulty) and board record",
+      "rewardDe": "Munition (Erstabschluss je Schwierigkeit) und Bestenliste"
     }
   ],
   "groups": [
