@@ -53,7 +53,7 @@ namespace
 
 	// HW1 Nachtrag P12: Old saves created before sperre_untere_ebene existed may have stored a position
 	// behind the now-closed barrier (Y > -6250 in lower level). Relocate those cleanly in front at Nordtor.
-	bool IsSavedPositionBehindClosedLowerLevelGate(const UWorld* World, const FVector& PosCm, FName FloorZone)
+	bool IsSavedPositionBehindClosedLowerLevelGate(UWorld* World, const FVector& PosCm, FName FloorZone)
 	{
 		if (!World)
 		{
