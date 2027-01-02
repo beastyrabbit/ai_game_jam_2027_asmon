@@ -227,4 +227,77 @@ bool FOutpostAudioAmbientEnemyAndDirectionTest::RunTest(const FString& Parameter
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostAudioU9WeaponShotAcousticsTest,
+	"Outpost.Audio.U9WeaponShotSpatialAcousticsAndCap",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostAudioU9WeaponShotAcousticsTest::RunTest(const FString&)
+{
+	// 1. Acoustic space mapping: Outdoor vs Indoor (Hall) vs Cave (Nest / Z < -200).
+	TestEqual(TEXT("Outside courtyard -> Outdoor"),
+		static_cast<uint8>(OutpostAudioRules::ResolveAcousticSpaceForLocation(EOutpostMapLayer::Outside, FVector2f(0.f, 0.f), 0.f)),
+		static_cast<uint8>(EOutpostAcousticSpace::Outdoor));
+	TestEqual(TEXT("Hall -> Indoor"),
+		static_cast<uint8>(OutpostAudioRules::ResolveAcousticSpaceForLocation(EOutpostMapLayer::Hall, FVector2f(0.f, 0.f), 0.f)),
+		static_cast<uint8>(EOutpostAcousticSpace::Indoor));
+	TestEqual(TEXT("Nest / deep underground -> Cave"),
+		static_cast<uint8>(OutpostAudioRules::ResolveAcousticSpaceForLocation(EOutpostMapLayer::Nest, FVector2f(-2200.f, 1800.f), -2600.f)),
+		static_cast<uint8>(EOutpostAcousticSpace::Cave));
+
+	// 2. Own weapon: direct 2D, never cut, accepted rifle keeps pitch 1.0, indoor/cave adds room tail layer.
+	const FOutpostShotAcousticProfile OwnOutdoor = OutpostAudioRules::ComputeShotAcousticProfile(
+		EOutpostShotSourceKind::OwnPlayer, EOutpostAcousticSpace::Outdoor, 0.f, 7500.f, FName(TEXT("assault_rifle")));
+	const FOutpostShotAcousticProfile OwnIndoor = OutpostAudioRules::ComputeShotAcousticProfile(
+		EOutpostShotSourceKind::OwnPlayer, EOutpostAcousticSpace::Indoor, 0.f, 7500.f, FName(TEXT("assault_rifle")));
+	const FOutpostShotAcousticProfile OwnCave = OutpostAudioRules::ComputeShotAcousticProfile(
+		EOutpostShotSourceKind::OwnPlayer, EOutpostAcousticSpace::Cave, 0.f, 7500.f, FName(TEXT("patience")));
+	TestFalse(TEXT("Own shot is direct 2D (not spatialized 3D)"), OwnOutdoor.bSpatialize3D);
+	TestTrue(TEXT("Own shot is protected (neverCut)"), OwnOutdoor.bNeverCut);
+	TestEqual(TEXT("Own assault_rifle keeps pitch 1.0"), OwnOutdoor.PitchMultiplier, 1.f);
+	TestFalse(TEXT("Own outdoor shot adds no indoor tail"), OwnOutdoor.bPlayIndoorTailLayer);
+	TestTrue(TEXT("Own indoor shot adds subtle room tail layer"), OwnIndoor.bPlayIndoorTailLayer && OwnIndoor.RoomTailVolumeMultiplier > 0.1f);
+	TestTrue(TEXT("Own cave shot adds stronger room tail + heavier Patience bass pitch"),
+		OwnCave.bPlayIndoorTailLayer && OwnCave.RoomTailVolumeMultiplier > OwnIndoor.RoomTailVolumeMultiplier && OwnCave.PitchMultiplier < 0.9f);
+
+	// 3. Other players, companions and enemies: spatial 3D, distance low-pass, indoor differs from outdoor.
+	const FOutpostShotAcousticProfile AllyNearOut = OutpostAudioRules::ComputeShotAcousticProfile(
+		EOutpostShotSourceKind::OtherPlayer, EOutpostAcousticSpace::Outdoor, 600.f, 7500.f, FName(TEXT("assault_rifle")));
+	const FOutpostShotAcousticProfile AllyFarOut = OutpostAudioRules::ComputeShotAcousticProfile(
+		EOutpostShotSourceKind::OtherPlayer, EOutpostAcousticSpace::Outdoor, 5500.f, 7500.f, FName(TEXT("assault_rifle")));
+	const FOutpostShotAcousticProfile CompanionIn = OutpostAudioRules::ComputeShotAcousticProfile(
+		EOutpostShotSourceKind::Companion, EOutpostAcousticSpace::Indoor, 800.f, 7500.f, FName(TEXT("assault_rifle")));
+	const FOutpostShotAcousticProfile EnemyCave = OutpostAudioRules::ComputeShotAcousticProfile(
+		EOutpostShotSourceKind::Enemy, EOutpostAcousticSpace::Cave, 1200.f, 6200.f, FName(TEXT("shooter_rifle")));
+	TestTrue(TEXT("Other player shot is spatial 3D"), AllyNearOut.bSpatialize3D && !AllyNearOut.bNeverCut);
+	TestTrue(TEXT("Companion shot is spatial 3D"), CompanionIn.bSpatialize3D && !CompanionIn.bNeverCut);
+	TestTrue(TEXT("Enemy shot is spatial 3D"), EnemyCave.bSpatialize3D && !EnemyCave.bNeverCut);
+	TestTrue(TEXT("Distant shot has lower low-pass cutoff than near shot"), AllyFarOut.DistanceLowPassHz < AllyNearOut.DistanceLowPassHz);
+	TestFalse(TEXT("Outdoor remote shot uses dry base file"), AllyNearOut.bUseRoomTailVariant);
+	TestTrue(TEXT("Indoor remote shot uses room-tail variant & differs from outdoor"), CompanionIn.bUseRoomTailVariant && CompanionIn.FalloffCm < AllyNearOut.FalloffCm);
+	TestTrue(TEXT("Cave enemy shot uses room-tail variant & deeper resonance"), EnemyCave.bUseRoomTailVariant && EnemyCave.PitchMultiplier < AllyNearOut.PitchMultiplier);
+
+	// 4. Dedicated concurrent shot cap: max 8 shots; own shot NEVER cut even under 40 simultaneous remote shots.
+	TArray<FOutpostVoiceDescriptor> Active;
+	for (int32 i = 0; i < 8; ++i)
+	{
+		FOutpostVoiceDescriptor V;
+		V.CueId = FName(TEXT("rifle"));
+		V.bIsShotVoice = true;
+		V.bNeverCut = (i == 0); // slot 0 is our own shot
+		V.Priority = (i == 0) ? 100 : 70;
+		V.DistanceCm = (i == 0) ? 0.f : static_cast<float>(500 + i * 600);
+		V.StartTimeSeconds = static_cast<double>(i);
+		Active.Add(V);
+	}
+	const int32 VictimForNearEnemy = OutpostAudioRules::SelectShotVoiceToSteal(Active, 74, 400.f, false, 8);
+	TestTrue(TEXT("Near incoming enemy shot steals farthest remote shot (not own slot 0)"), VictimForNearEnemy == 7);
+	const int32 VictimForFarCompanion = OutpostAudioRules::SelectShotVoiceToSteal(Active, 64, 5000.f, false, 8);
+	TestEqual(TEXT("Far low-priority companion shot dropped when cap reached"), VictimForFarCompanion, INDEX_NONE);
+	const int32 VictimForOwnShot = OutpostAudioRules::SelectShotVoiceToSteal(Active, 100, 0.f, true, 8);
+	TestTrue(TEXT("Own shot steals a non-protected remote shot and is never blocked"), VictimForOwnShot > 0);
+
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

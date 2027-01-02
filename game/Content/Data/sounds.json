@@ -1,5 +1,6 @@
 {
 	"maxTotalVoices": 24,
+	"maxSimultaneousShots": 8,
 	"ambientCrossfadeSeconds": 2.5,
 	"occlusionVolumeMultiplier": 0.48,
 	"occlusionLowPassHz": 1150.0,

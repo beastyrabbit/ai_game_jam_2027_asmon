@@ -2444,7 +2444,13 @@ void AOutpostCharacter::ShowShot(const FVector& End)
 	}
 	PlayRealWeaponAnim(WeaponIndex, false);
 	OutpostShapes::Tracer(GetWorld(), From, End);
-	UOutpostAudio::Play(this, Weapon().Sound, IsLocallyControlled() ? nullptr : &From, 0.85f, 0.03f);
+	UOutpostAudio::PlayWeaponShot(
+		this,
+		Weapon().Sound,
+		FName(*Weapon().Id),
+		IsLocallyControlled() ? EOutpostShotSourceKind::OwnPlayer : EOutpostShotSourceKind::OtherPlayer,
+		&From,
+		0.85f);
 }
 
 void AOutpostCharacter::MulticastShot_Implementation(FVector_NetQuantize End)

@@ -1074,7 +1074,7 @@ void AOutpostNpc::MulticastNpcShot_Implementation(FVector_NetQuantize EndPoint)
 	}
 	const FVector From = RightHandPivot->GetComponentLocation() + GetActorForwardVector() * 65.f;
 	OutpostShapes::Tracer(GetWorld(), From, EndPoint);
-	UOutpostAudio::Play(this, TEXT("rifle"), &From, 0.55f, 0.06f);
+	UOutpostAudio::PlayWeaponShot(this, TEXT("rifle"), FName(TEXT("assault_rifle")), EOutpostShotSourceKind::Companion, &From, 0.65f);
 }
 
 void AOutpostNpc::OnRep_RepState()
