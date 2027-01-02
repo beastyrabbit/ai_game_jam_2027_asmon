@@ -235,13 +235,15 @@ bool AOutpostCharacter::ConsumeServerShotCredit(
 	double& InOutLastShot,
 	int32& InOutBurstShots,
 	double& InOutLastInterval,
-	bool& InOutInitialized)
+	bool& InOutInitialized,
+	bool* InOutAfterWeaponSwap)
 {
-	// Fresh burst after a pause exceeding last interval + 0.25 s (matches client burst decay window).
-	if (!InOutInitialized || (ServerNow - InOutLastShot) > (InOutLastInterval + 0.25))
+	const bool bAfterSwap = (InOutAfterWeaponSwap != nullptr && *InOutAfterWeaponSwap);
+	// Fresh burst after a real weapon swap OR after a pause exceeding last interval + 0.25 s (matches client burst decay window).
+	if (bAfterSwap || !InOutInitialized || (ServerNow - InOutLastShot) > (InOutLastInterval + 0.25))
 	{
-		// Even on a fresh burst, never accept a shot faster than the previous shot's required interval.
-		if (InOutInitialized && (ServerNow - InOutLastShot) + 1e-4 < InOutLastInterval)
+		// Without a real weapon swap, never accept a shot faster than the previous shot's required interval.
+		if (!bAfterSwap && InOutInitialized && (ServerNow - InOutLastShot) + 1e-4 < InOutLastInterval)
 		{
 			return false;
 		}
@@ -253,6 +255,10 @@ bool AOutpostCharacter::ConsumeServerShotCredit(
 		InOutLastShot = ServerNow;
 		InOutLastInterval = FirstInterval;
 		InOutBurstShots = 1;
+		if (InOutAfterWeaponSwap)
+		{
+			*InOutAfterWeaponSwap = false;
+		}
 		return true;
 	}
 
@@ -2909,16 +2915,16 @@ void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, uint16 SwapSeq, 
 		return;
 	}
 	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	// Process any due buffered swap shot strictly first, in arrival order, before evaluating a newly arriving shot.
+	if (bHasPendingSwapShot && Now + 0.005 >= ServerWeaponSwapReadyTime)
+	{
+		FlushPendingSwapShot();
+	}
 	const EOutpostSwapShotDecision Decision = EvaluateServerShotSwapGuard(
 		Index, WeaponIndex, SwapSeq, ServerWeaponSwapSeq, Now, ServerWeaponSwapReadyTime, bHasPendingSwapShot);
 
 	if (Decision == EOutpostSwapShotDecision::Reject)
 	{
-		// If a buffered swap shot is already due, flush it now while still rejecting this overlapping 2nd shot.
-		if (bHasPendingSwapShot && Now + 0.005 >= ServerWeaponSwapReadyTime)
-		{
-			FlushPendingSwapShot();
-		}
 		if (!IsLocallyControlled() && Ammo.IsValidIndex(Index))
 		{
 			const FAmmo& Count = Ammo[Index];
@@ -2960,10 +2966,11 @@ void AOutpostCharacter::FlushPendingSwapShot()
 	{
 		return;
 	}
-	ExecuteValidatedServerShot(Shot.WeaponIndex, Shot.End, Shot.Enemy.Get(), Shot.Part, Shot.EnemyGeneration);
+	const double EffectiveShotTime = FMath::Min(Now, FMath::Max(ServerWeaponSwapReadyTime, Now - 0.15));
+	ExecuteValidatedServerShot(Shot.WeaponIndex, Shot.End, Shot.Enemy.Get(), Shot.Part, Shot.EnemyGeneration, EffectiveShotTime);
 }
 
-void AOutpostCharacter::ExecuteValidatedServerShot(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration)
+void AOutpostCharacter::ExecuteValidatedServerShot(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration, double ExplicitShotTime)
 {
 	if (!Ammo.IsValidIndex(Index) || Index != WeaponIndex || !IsAlive() || IsClimbing() || (Index == 0 && !HasEquippedMainWeapon()))
 	{
@@ -2973,11 +2980,11 @@ void AOutpostCharacter::ExecuteValidatedServerShot(uint8 Index, FVector_NetQuant
 
 	// Server-authoritative shot-rate validator: enforces full interval + Patience spin-up while buffering
 	// bundled packets cleanly (and supporting slow sniper/shotgun intervals > 0.5 s).
-	const double Now = GetWorld()->GetTimeSeconds();
+	const double Now = (ExplicitShotTime >= 0.0) ? ExplicitShotTime : GetWorld()->GetTimeSeconds();
 	FAmmo& Count = Ammo[Index];
 	const bool bCounted = IsLocallyControlled();
 	const bool bHasAmmo = bCounted || Count.Magazine > 0;
-	if (!bHasAmmo || !ConsumeServerShotCredit(Def, Now, ServerShotCredit, ServerCreditTime, ServerLastShot, ServerBurstShots, ServerLastRequiredInterval, bServerCreditInitialized))
+	if (!bHasAmmo || !ConsumeServerShotCredit(Def, Now, ServerShotCredit, ServerCreditTime, ServerLastShot, ServerBurstShots, ServerLastRequiredInterval, bServerCreditInitialized, &bServerWeaponSwapCreditPending))
 	{
 		if (!bCounted)
 		{
@@ -3232,6 +3239,8 @@ void AOutpostCharacter::ApplyAuthoritativeWeaponSwap(uint8 Index, uint16 SwapSeq
 	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
 	ServerLastWeaponSwapTime = Now;
 	ServerWeaponSwapReadyTime = Now + WeaponSwapCooldownSeconds;
+	ServerCreditTime = Now;
+	bServerWeaponSwapCreditPending = true;
 }
 
 void AOutpostCharacter::SelectWeapon(int32 Index)
@@ -3269,7 +3278,7 @@ void AOutpostCharacter::ServerSelectWeapon_Implementation(uint8 Index, uint16 Sw
 	{
 		return;
 	}
-	if (Index == WeaponIndex && (SwapSeq == 0 || SwapSeq == ServerWeaponSwapSeq))
+	if (Index == WeaponIndex)
 	{
 		return;
 	}
@@ -3806,6 +3815,8 @@ void AOutpostCharacter::Respawn()
 	ServerBurstShots = 0;
 	ServerLastRequiredInterval = 0.0;
 	bServerCreditInitialized = false;
+	bServerWeaponSwapCreditPending = false;
+	bHasPendingSwapShot = false;
 	for (int32 i = 0; i < Ammo.Num(); ++i)
 	{
 		const FOutpostWeaponDef& Def = WeaponForSlot(i);

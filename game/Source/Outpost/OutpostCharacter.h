@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Components/SceneComponent.h"
 #include "GameFramework/Character.h"
 #include "OutpostData.h"
 #include "OutpostDeathUi.h"
@@ -215,7 +216,8 @@ public:
 		double& InOutLastShot,
 		int32& InOutBurstShots,
 		double& InOutLastInterval,
-		bool& InOutInitialized);
+		bool& InOutInitialized,
+		bool* InOutAfterWeaponSwap = nullptr);
 
 	/** Direct test helpers for exercising real weapon firing, switching and reloading in automation tests. */
 	void FireOnceForTest();
@@ -336,7 +338,7 @@ private:
 
 	void ApplyAuthoritativeWeaponSwap(uint8 Index, uint16 SwapSeq);
 	void AdvanceWeaponSwapStateForInventory(uint8 TargetSlot);
-	void ExecuteValidatedServerShot(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration);
+	void ExecuteValidatedServerShot(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration, double ExplicitShotTime = -1.0);
 	void FlushPendingSwapShot();
 
 	UFUNCTION(Server, Reliable)
@@ -479,6 +481,7 @@ private:
 	int32 ServerBurstShots = 0;
 	double ServerLastRequiredInterval = 0.0;
 	bool bServerCreditInitialized = false;
+	bool bServerWeaponSwapCreditPending = false;
 	int32 ActiveAttackerCount = 0;
 	double ServerLastShot = -100.0;
 	bool bServerReloadPending = false;
