@@ -6,6 +6,17 @@ Helldivers ist der Maßstab für Realismus, Material und Abnutzung. Keine Form, 
 
 **Diese Vorgabe geht vor allen früheren Größengrenzen einzelner Modelle und vor "keine neuen Bilder".** Diese Grenzen kamen von Main und haben die Qualität gedrückt.
 
+## So kommt es ohne Zutun des Users zustande
+
+Der User am 2. Januar: "Es kommt mir irgendwie so vor, als müsste ich jeden Blödsinn korrigieren, obwohl es überhaupt nicht notwendig sein sollte". Und zu den Figuren: "Wir wollen alle Qualität haben. Wir wollen richtig geile Charaktere haben. Wir wollen richtig geilen Stoff haben und wir wollen richtig geile Haut haben". Maßstab ist Helldivers 2.
+
+Der Grund lag bei Main: Diese Datei lag nur auf `main` und fehlte auf allen 3D-Branches. Deshalb gilt jetzt:
+
+1. Der Kern steht in `AGENTS.md`. Jeder 3D-Branch übernimmt ihn. Jeder neue Auftrag verweist darauf.
+2. Jede Lieferung enthält eine kurze Tabelle: je Werkstoff und Körperteil, was die Vorlagen zeigen, was unser Modell zeigt, was noch fehlt.
+3. **Main prüft zuerst und gibt Schwaches zurück.** Der User bekommt nur Stände, die diesen Vergleich bestehen, oder einen ehrlichen Hinweis, was noch nicht stimmt.
+4. Nennt der User in einem Thread einen Mangel, der auch andere betrifft, trägt Main ihn hier ein und gibt ihn sofort an alle 3D-Threads.
+
 ## Was bisher falsch lief
 
 Gemessen am 2. Januar in den Exporten:
