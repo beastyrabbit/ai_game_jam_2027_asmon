@@ -212,3 +212,9 @@ Für die lokale Materialprobe am 2. Januar 2027 geprüft und bezogen, jeweils [C
 
 - [Human Skin.jpg](https://commons.wikimedia.org/wiki/File:Human_Skin.jpg), Bot1036, Hautfoto als Quelle für feines Relief. Kein 3D-Scan.
 - [Rough Linen](https://polyhaven.com/a/rough_linen) und [Quatrefoil Jacquard Fabric](https://polyhaven.com/a/quatrefoil_jacquard_fabric), colormass und Rico Cilliers, [Assetlizenz von Poly Haven](https://polyhaven.com/license). Oberflächen für das Gewebe. Die anderen gesichteten Fotos und Spielbilder dienen nur dem Vergleich.
+
+### Tender Ovid · Gesicht und Hände aus der vollen Vorlage
+
+Modellwechsel am 2. Januar 2027. Claude Opus 5.6 in Claude Code statt OpenAI Codex für diesen Arbeitsschritt: Übertragung der Feinmodellierung, Alterung von Gesicht und Händen, erste Fassung von Haut, Augen, Haaren und Leder, Dokumentation. Ab dem Haltepunkt übernimmt Gemini Neon, der Einsatz wird dort eingetragen. Ardia zum Ansehen von Fotos älterer Gesichter, Ohren, Hände und Augen. Blender 5.2.1 / Cycles, Python, NumPy, FFmpeg und cwebp.
+
+Quelle bleibt die oben geprüfte CC0-Sammlung Human Base Meshes 1.4.1, jetzt mit allen drei Stufen von „Body Male - Realistic“. Hautfoto, Gewebe und Studiolicht wie in der Porträtprobe. Keine neuen fremden Assets oder Bildanfragen.

@@ -18,6 +18,46 @@ Wörtliche Rückmeldungen in zeitlicher Folge:
 
 > Wir wollen richtig geile Charaktere haben. Wir wollen richtig geilen Stoff haben und wir wollen richtig geile Haut haben, und, und, und, und, und, alles.
 
+## Haltepunkt am 2. Januar 2027 · Gesicht und Hände aus der vollen Vorlage
+
+Zwischenstand, **nicht abgenommen und nicht zum Zeigen**. Auf Anweisung von Main hier angehalten, Gemini Neon macht in diesem Thread weiter. Grundlage der Kritik ist die Rückgabe von 9d57944 durch die 3D-Leitung. Der Abschnitt „Aktueller Stand der Porträtprobe“ weiter unten beschreibt die zurückgegebene Fassung.
+
+### Was sich geändert hat
+
+Arbeitsordner im lokalen Modellarchiv ist ovid-alter-9d57944, die Datei heißt Ovid_Alter.blend (128.369.664 Byte). Ältere Ordner sind unverändert.
+
+- **Ursache der glatten Formen gefunden.** Die CC0-Körpervorlage enthält drei Stufen Feinmodellierung, der bisherige Aufbau lud nur die erste. Ohrknorpel, Lider, Sehnen und Nägel fehlten deshalb. form.py überträgt alle drei Stufen auf Ovids Haltung, 677.442 statt 169.362 Punkte.
+- **Kiefer repariert.** Die Anpassung des Nackens an den Kragen hatte auch das Kinn zusammengedrückt. Sie wirkt jetzt vorn nur noch am Hals.
+- **Gesicht** in alter.py: eingefallene Wangen und Schläfen, Jochbein, müde Lider, Tränensäcke, Stirn- und Augenfalten, schmalere Lippen, längere Ohrläppchen. Die Nasenfalte ist eine Wölbung der Wange und endet neben dem Mundwinkel. Die Falte darunter ist eigenständig und flacher.
+- **Hände** in hands.py: verzweigte Adern, Falten an den Gelenken, Beugefalten innen, Nagelfalz.
+- **Haut, Augen, Haare, Leder** in derma.py: erster Durchlauf mit Zonen für Farbe, Glanz, Poren und Furchen, dunkles Kalbsleder an Reif und Kragen.
+
+Bilder: [Form in Grau](bilder/spare-ovid-alter-grau.webp), [unveränderte Vorlage mit allen Stufen, noch mit altem Kiefer](bilder/spare-ovid-alter-vorlage.webp), [Porträt](bilder/spare-ovid-alter-portraet.webp), [Profil](bilder/spare-ovid-alter-profil.webp). Porträt und Profil sind schnelle Proben mit sechs Strahlen je Pixel.
+
+### Was noch fehlt
+
+| Teil | Stand | Offen |
+| --- | --- | --- |
+| Augen | Fehlerhaft. Iris nicht erkennbar, Augapfel fast schwarz, ein weißer Lichtbalken quer darüber | Vermutung, nicht geprüft: Die Abdunklung durch die Lider misst auch die durchsichtige Hornhaut dicht vor dem Augapfel und macht alles dunkel. Abdunklung stattdessen in die Augenfarbe malen, danach Lichtreflex beurteilen |
+| Haut | Poren und feine Furchen sind in den Proben kaum zu sehen, die Haut wirkt weiter glatt | Mit mehr Strahlen nah prüfen, dann Tiefe der Struktur anheben. Ohr, Nacken und Haut über dem Ohr sind zu rot |
+| Falten | In Grau tragfähig | Nasenfalte und Wangenfalte stehen im Porträt noch als zwei parallele dunkle Streifen. Weicher auslaufen lassen |
+| Bart und Haare | Stoppeln laufen zur Wange aus | Kahle Stelle über dem Ohr, Haaransatz an der Schläfe noch zu gerade |
+| Leder | Kein orangefarbener Glanz mehr | Maserung am Reif erinnert an Holz, quer statt längs verzerrt |
+| Hände | Nur in Grau und im Schatten gesehen | Gelenkfalten im Licht prüfen. Druck der Kuppen am Griff fehlt ganz |
+| Griff | **Ungeprüft** | Die neue Hand ist anders geformt, die alten Abstände und die Prüfung auf Überschneidungen gelten nicht mehr. check.py liest noch Ovid.blend |
+| Unberührt | | Goldschlaufen unter der Manschette, flache Tasche, Vergleich neben Fotos im selben Licht, Kontrollfigur, Film, Mimik, Spielfassung |
+
+### Nächste Schritte
+
+1. Augen in derma.py reparieren und mit show.py als Porträt prüfen.
+2. Hautstruktur sichtbar machen, Rot zurücknehmen, Haarlücke und Leder korrigieren.
+3. Hand im Licht ansehen, check.py auf Ovid_Alter.blend umstellen und den Griff neu prüfen. Danach die Kuppen am Griff abflachen, als Formziel, das mit dem Zugreifen einsetzt.
+4. Porträt und Profil im selben Licht, Seitenlicht, Grau, Hand von beiden Seiten und Ganzfigur neben echte Fotos stellen und an die 3D-Leitung geben. Der Grifffilm folgt erst danach.
+
+### Bedienung
+
+In den Arbeitsordner wechseln und `source env.sh` ausführen. `bash do.sh form` erzeugt die Grundform, nötig nur nach Änderungen an form.py. `bash do.sh clay NAME front three side eye mouth ear hand palm` rendert die Form in Grau, `bash sheet.sh NAME front three …` setzt die Bilder zusammen. `bash do.sh ovid` baut Ovid_Alter.blend neu und überschreibt sie, vorher also sichern oder den Namen in ovid.py ändern. `bash do.sh show portrait profile fast` rendert schnelle Proben, ohne `fast` in voller Größe, mit `rake` im Seitenlicht. gallery.py, finish.py, relief.py und gaze.py im selben Ordner stammen aus der alten Fassung. Der Ordner ovid-nahlicht-9d57944 ist ein abgebrochener Zwischenversuch und wird nicht gebraucht.
+
 ## Ausgangspunkt und Sicherungen
 
 Die statische Spielfassung in art-source/soldiers/ovid ist ein älterer Übertragungstest. Die folgenden Ordner liegen im lokalen Modellarchiv. Ihre Blender-Dateien sind Arbeitsproben, keine Unreal-Exporte. Maße in Zentimetern, X nach vorn, Z nach oben.
