@@ -6,9 +6,14 @@
   "tag": "Enemy.Boss.BroodHatchling",
   "materials": {
     "M_Brood_Milk": {
-      "map": "Ivory",
-      "coat": 0.31,
-      "coat_roughness": 0.17
+      "map": "Resin",
+      "coat": 0.49,
+      "coat_roughness": 0.17,
+      "subsurface": 0.32,
+      "subsurface_scale_cm": 2.4,
+      "normal": 0.29,
+      "blue_mix": 0.26,
+      "emission": 0.045
     },
     "M_Husk_Resin": {
       "map": "Resin",
@@ -16,8 +21,8 @@
     }
   },
   "lods": {
-    "LOD0": 4370,
-    "LOD1": 1348
+    "LOD0": 4340,
+    "LOD1": 1329
   },
   "clips": {
     "Hatch": {
@@ -28,19 +33,19 @@
   },
   "bounds_cm": [
     [
-      -137.44537353515625,
-      -130.5711669921875,
-      0.27501678466796875
+      -122.17514038085938,
+      -115.53791809082031,
+      0.25999999046325684
     ],
     [
-      135.7523193359375,
-      130.5711669921875,
-      126.67733764648438
+      114.72965240478516,
+      115.53791809082031,
+      113.58866882324219
     ]
   ],
   "fbx_bytes": {
     "AS_Hatchling02.fbx": 164604,
-    "SK_Hatchling02.fbx": 342316,
-    "SK_Hatchling02_LOD1.fbx": 212348
+    "SK_Hatchling02.fbx": 275276,
+    "SK_Hatchling02_LOD1.fbx": 183292
   }
 }

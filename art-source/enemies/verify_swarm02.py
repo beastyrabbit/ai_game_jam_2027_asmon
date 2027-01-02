@@ -111,6 +111,11 @@ def test(mesh, rig, takes, check_wings):
             max_cm=round(max(bottom), 5),
             contacts={k: [min(v), max(v), len(v)] for k, v in hits.items()},
         )
+        if base != kind and max(bottom) > 1:
+            # Visual offset at half-frame intervals, preserving the shared skeletal clips.
+            report[clip]["mesh_z_cm_60hz"] = [
+                round(-max(0.0, x - 0.52) * meta["scale"], 4) for x in bottom
+            ]
         print(clip, report[clip], flush=True)
     return report
 

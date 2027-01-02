@@ -6,7 +6,7 @@ import bpy, sys, json, numpy as np
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here))
 from carapace02 import bk, delivery, variants, studio, picture
-import motion, rigkit
+import motion, rigkit, larva02
 
 args = sys.argv[sys.argv.index("--") + 1 :]
 out = Path(args[0]).resolve()
@@ -15,7 +15,8 @@ name = "Hatchling02"
 # Append only the required data so the FBX scene metadata has no workstation path.
 sc = bk.reset()
 with bpy.data.libraries.load(str(here / "Runner02.blend")) as (src, dst):
-    dst.objects = ["Armature", "SK_Runner02_LOD2", "SK_Runner02_LOD3"]
+    dst.objects = ["Armature"]
+    dst.materials = ["M_Husk_Resin"]
 for obj in dst.objects:
     sc.collection.objects.link(obj)
 for im in bpy.data.images:
@@ -28,10 +29,15 @@ arm.animation_data_clear()
 for bone in arm.pose.bones:
     bone.matrix_basis.identity()
 sc.frame_set(0)
-soft = bpy.data.materials["M_Husk_Ivory"].copy()
+soft = bpy.data.materials["M_Husk_Resin"].copy()
 soft.name = "M_Brood_Milk"
 bs = soft.node_tree.nodes["Principled BSDF"]
-bs.inputs["Coat Weight"].default_value = 0.31
+bs.inputs["Coat Weight"].default_value = 0.49
+bs.inputs["Emission Strength"].default_value = 0.045
+bs.inputs["Subsurface Weight"].default_value = 0.32
+bs.inputs["Subsurface Scale"].default_value = 2.4
+soft.node_tree.nodes["Normal Map"].inputs["Strength"].default_value = 0.29
+soft.node_tree.nodes["Dye"].inputs[1].links[0].from_node.inputs[0].default_value = 0.26
 bs.inputs["Coat Roughness"].default_value = 0.17
 resin = bpy.data.materials["M_Husk_Resin"]
 report = dict(
@@ -41,61 +47,33 @@ report = dict(
     shared="Runner02",
     tag="Enemy.Boss.BroodHatchling",
     materials={
-        soft.name: dict(map="Ivory", coat=0.31, coat_roughness=0.17),
+        soft.name: dict(
+            map="Resin",
+            coat=0.49,
+            coat_roughness=0.17,
+            subsurface=0.32,
+            subsurface_scale_cm=2.4,
+            normal=0.29,
+            blue_mix=0.26,
+            emission=0.045,
+        ),
         resin.name: dict(map="Resin", emission=1.18),
     },
     lods={},
     clips={"Hatch": dict(frames=32, loop=False, speed_cm_s=0)},
 )
 for lod in [0, 1]:
-    obj = bpy.data.objects["SK_Runner02_LOD" + str(lod + 2)]
-    obj.hide_set(False)
+    obj = larva02.build("SK_" + name + ("_LOD1" if lod else ""), lod, [soft, resin])
+    rigkit.bind(obj, arm)
     obj.hide_render = bool(lod)
-    obj.shape_key_clear()
-    obj.name = "SK_" + name + ("_LOD1" if lod else "")
     mesh = obj.data
-    slots = np.array([p.material_index for p in mesh.polygons])
-    # Thin soft shell, blunt the mandibles and fold back the undeveloped vanes.
-    mat = np.zeros(len(mesh.vertices), int)
-    for p in mesh.polygons:
-        mat[list(p.vertices)] = p.material_index
-    for v, col, j in zip(mesh.vertices, mesh.color_attributes["Wear"].data, mat):
-        g = obj.vertex_groups[max(v.groups, key=lambda a: a.weight).group].name
-        x, y, z = v.co
-        w = np.clip((z - 91) / 76, 0, 1)
-        if g.startswith("vane"):
-            v.co.x += 38 * w * np.clip((-x - 8) / 58, 0, 1)
-            v.co.z -= 44 * w**1.55
-            v.co.y *= 1 - 0.15 * w
-        if g.startswith("tusk"):
-            v.co.x = 89 + 0.72 * (x - 89)
-            v.co.z = 38 + 0.71 * (z - 38)
-        if g == "organ":
-            v.co.z += 9
-            v.co.y *= 1.08
-        rgb = np.array(col.color[:3])
-        if j in (0, 5, 6, 7, 9):
-            pale = 0.5 + 0.38 * np.cos(0.089 * x + 0.065 * z + 0.4 * np.sin(y * 0.19))
-            rgb = np.array([1, 0.795, 0.52]) * (0.18 + 0.41 * pale + 0.72 * rgb[0])
-            if g.startswith("vane"):
-                rgb *= np.array([1, 0.62 + 0.41 * w, 0.4 + 0.7 * w])
-        elif j in (1, 8):
-            rgb = (0.12 + rgb[0] * 2) * np.array([1, 0.42, 0.12])
-        col.color = (*np.clip(rgb, 0, 1), 1)
-    mesh.materials.clear()
-    mesh.materials.append(soft)
-    mesh.materials.append(resin)
-    for p, j in zip(mesh.polygons, slots):
-        p.material_index = int(j == 3 or (j == 8 and p.center.z > 60))
-    mesh.set_sharp_from_angle(angle=np.radians(79))
-    mesh.update()
     report["lods"]["LOD" + str(lod)] = bk.tris(obj)
     if not lod:
         xyz = np.array([v.co[:] for v in mesh.vertices])
         report["bounds_cm"] = [xyz.min(0).tolist(), xyz.max(0).tolist()]
         if "probe" in args:
             studio(8, (768, 560))
-            picture("Runner", (43, 0, 65), 245, out / "probe.png", (487, 576, 292))
+            picture("Runner", (41, 0, 54), 227, out / "probe.png", (487, 576, 292))
             sys.exit(0)
     delivery.fbx(str(out / (obj.name + ".fbx")), [arm, obj], {"ARMATURE", "MESH"})
     obj.hide_set(bool(lod))
@@ -165,4 +143,4 @@ if "test" in args:
 studio(8, (752, 540))
 for frame in [0, 15, 32]:
     sc.frame_set(frame)
-    picture("Runner", (0, 0, 64), 338, out / f"h{frame}.png", (512, 633, 245))
+    picture("Runner", (0, 0, 55), 289, out / f"h{frame}.png", (512, 633, 245))
