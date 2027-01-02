@@ -116,21 +116,21 @@ Vorschlag von Main, gepackte Größe. Der erste gepackte Bau entscheidet, ob sie
 | Bereich | Schätzung |
 | --- | ---: |
 | Wald, Boden, Straßen | 116 MB |
-| Welt mit Räumen, Nest und Außenanlagen, dritte Rechnung, vorläufig (zweite: 116,58) | 124,75 MB |
-| Gegner und Bosse mit Varianten, davon 155,70 nur Karten | 199,68 MB |
+| Welt mit Räumen, Nest und Außenanlagen, dritte Rechnung ohne den neunfach gezählten Schrein | 114,53 MB |
+| Gegner und Bosse mit Varianten, kompakten Netzen und drei neuen Köpfen in voller Größe | 212,03 MB |
 | Figuren und Waffen | 72 MB |
 | Drohnen | 10 MB |
 | Ton, Musik, Stimmen | 40 MB |
 | Interface und Effekte | 10 MB |
-| **Summe ohne Programm** | **rund 572 MB** |
+| **Summe ohne Programm** | **rund 575 MB** |
 
-- Der Bau bricht über 480 MiB ab, das sind 503 MB. Die Jam-Grenze sind 512 MiB, also 537 MB. **Schon ohne Engine und Programm liegen wir rund 69 MB über unserer und 35 MB über der Jam-Grenze.**
-- Die Gegnerschätzung ist eine Probe an den Quelldaten: Karten in BC1, BC5 und BC3 mit allen Mips, echte FBX, alles mit Deflate. Die Netze werden im Spiel voraussichtlich kleiner. Eine Vergleichsrechnung mit kompakten Netzen folgt.
+- Der Bau bricht über 480 MiB ab, das sind 503 MB. Die Jam-Grenze sind 512 MiB, also 537 MB. **Schon ohne Engine und Programm liegen wir rund 71 MB über unserer und 38 MB über der Jam-Grenze.**
+- Die Gegnerschätzung ist eine Probe an den Quelldaten: Karten in BC1, BC5 und BC3 mit allen Mips, echte FBX, alles mit Deflate. Mit geteilten Detailkarten und kleineren Körperkarten wären es 157,02 MB, mit 2048 statt 4096 für die Schalen der Bosse 107,41 MB. Entschieden wird das erst nach Packmessung und Bildvergleich.
 - **Ab sofort:** keine neuen Gegnervarianten mit eigenen Kartensätzen. Varianten entstehen über Masken, Farbe, Abnutzung, Zusatzteile und Größe. Feine Struktur kommt aus Detailkarten, die sich alle Gegner teilen. Kopf, Maul und Augen behalten die volle Größe.
 - Die ältere Planung auf `jam/technik` (`technik/empfehlung.md`) rechnet mit 150 MB für Engine und Programm. Die 60 MB in der Tabelle oben samt Interface und Reserve waren von Main zu knapp angesetzt. **Gemessen ist die Größe des Programms noch nie.**
 - Die Schätzungen der 3D-Threads rechnen mit Deflate. Im Spiel packt Unreal die Inhalte selbst, das Ergebnis kann kleiner oder größer sein.
 - Bis zur Messung wird an fertigen Modellen nichts gekürzt und nichts neu verteilt. Zuerst misst Bau und Test das Spiel ohne unsere Modelle, danach dieselben Modelle mit verschiedenen Packeinstellungen. Dann gilt die Reihenfolge aus [platz-sparen.md](platz-sparen.md).
-- Die 3D-Leitung bereitet eine Sparliste vor, sortiert nach sichtbarer Wirkung. Was man direkt vor sich hat, kommt zuletzt.
+- Die Sparlisten der 3D-Leitung sind fertig: `3d-leitung/sparliste-welt.md` und `gegnergroesse.md` auf `jam/3d-leitung` ac4539d. Die Welt käme damit auf 89,77 MB. Mit beiden Listen läge alles zusammen bei rund 445 MB, dazu kommt das Programm. Was man direkt vor sich hat, kommt zuletzt.
 
 ### Speicher im Repo
 
