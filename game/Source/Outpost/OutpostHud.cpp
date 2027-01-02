@@ -5794,9 +5794,9 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 
 		// Look at a nearby solo player with unobstructed line of sight for >= 0.5 s to show dedicated PartyInvite prompt (never on E).
 		APlayerController* LocalPC = GetOwningPlayerController();
-		const UOutpostConversationUiSubsystem* ConvUi = UOutpostConversationUiSubsystem::Get(GetWorld());
+		const UOutpostConversationSubsystem* ConvUi = UOutpostConversationSubsystem::Get(GetWorld());
 		const bool bUiOrDialogOpen = bEndingScreenOpen || bWorldMapOpen || bInMainMenu
-			|| (ConvUi && ConvUi->IsConversationOpen())
+			|| (ConvUi && ConvUi->IsConversationActive())
 			|| (MenuSub && (MenuSub->IsMenuOpen() || MenuSub->GetTopUiLayer() != EOutpostUiLayer::None));
 		const int32 TotalPartySize = Snapshot.PartyId > 0 ? (Snapshot.PartyMembers.Num() + 1) : 1;
 		const bool bCanInvite = (Snapshot.PartyId == 0) || (Snapshot.bIsPartyLeader && TotalPartySize < OutpostQuestRules::MaxPartySize);

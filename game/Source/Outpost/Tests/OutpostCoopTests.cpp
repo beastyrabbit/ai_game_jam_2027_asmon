@@ -18,13 +18,16 @@
 #include "OutpostEnemy.h"
 #include "OutpostGameMode.h"
 #include "OutpostHud.h"
+#include "OutpostInputRouter.h"
 #include "OutpostInventory.h"
 #include "OutpostLift.h"
 #include "OutpostMenu.h"
 #include "OutpostQuest.h"
 #include "OutpostQuestController.h"
 #include "OutpostSave.h"
+#include "OutpostScene.h"
 #include "OutpostSession.h"
+#include "OutpostSettings.h"
 #include "Tests/AutomationCommon.h"
 #include "UObject/UnrealType.h"
 
@@ -869,6 +872,500 @@ bool FOutpostCoopClientPromptsPatienceOnRepAndHostAuthTest::RunTest(const FStrin
 				HostProxy->IsAuthenticated() && GM->IsPlayerAuthenticated(HostPC));
 		}
 	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+// ============================================================================
+// Nachbesserung Punkte 1, 3 & 11:
+// - Escape / Controller B schliesst Gespraechsprotokoll auch auf dem Server (Solo & Koop)
+// - Ende-H9-Lichter am Horizont gelten je Spieler und erst nach dessen eigenem H9-11
+// - Untertitel H9-12..H9-14 bleiben in der Pause stehen, bis weitergeschaltet wird
+// ============================================================================
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostCoopLogEscapeHorizonAndH9SubtitlesTest,
+	"Outpost.Coop.LogEscapePerPlayerHorizonAndH9SubtitleHold",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostCoopLogEscapeHorizonAndH9SubtitlesTest::RunTest(const FString&)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create KO1-N1/N3/N11 test world"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	UWorld* World = WorldWrapper.GetTestWorld();
+	UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World);
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostConversationSubsystem* Conv = UOutpostConversationSubsystem::Get(World);
+	if (!TestNotNull(TEXT("Dialog"), Dialog) || !TestNotNull(TEXT("QuestSys"), QuestSys) || !TestNotNull(TEXT("Conv"), Conv))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+	QuestSys->ResetAllProgress();
+	Dialog->ResetDialogState();
+
+	// --- Punkt 1: Escape / B closes conversation log on server as well (even solo!) ---
+	const FString SoloKey = TEXT("LogEscapeHero");
+	TestTrue(TEXT("Trigger H2 SafeConversation"), Dialog->TriggerDialogForPlayer(SoloKey, TEXT("Dialog.H2.LastDoor")) >= 2);
+	TestTrue(TEXT("Bind conversation UI to solo channel"), Conv->TrySyncFromDialogChannel(World, SoloKey));
+	Conv->HandleToggleLog();
+	TestTrue(TEXT("Log is open locally"), Conv->IsLogOpen());
+	FOutpostDialogConversationSnapshot SnapOpen;
+	TestTrue(TEXT("Server snapshot sees bLogOpenPaused=true"),
+		Dialog->GetConversationSnapshotForPlayer(SoloKey, SnapOpen) && SnapOpen.bLogOpenPaused);
+
+	// Press Escape / Controller B (HandleBackOrLeave): MUST close log on server too so next Tick does NOT reopen it!
+	Conv->HandleBackOrLeave();
+	TestFalse(TEXT("Log closed locally after HandleBackOrLeave"), Conv->IsLogOpen());
+	FOutpostDialogConversationSnapshot SnapClosed;
+	TestTrue(TEXT("Server snapshot sees bLogOpenPaused=false after Escape"),
+		Dialog->GetConversationSnapshotForPlayer(SoloKey, SnapClosed) && !SnapClosed.bLogOpenPaused);
+	Conv->Tick(0.1f);
+	TestFalse(TEXT("Log remains closed after next Tick sync"), Conv->IsLogOpen());
+	Conv->AbortConversation(TEXT("CleanupLogEscapeTest"));
+
+	// --- Punkt 3 & 11: Per-player H9 horizon beacons for latecomers + H9-12..H9-14 subtitle hold ---
+	QuestSys->SetForcePerPlayerServerStorageForTests(true);
+	const FString KeyA = OutpostSaveStorage::ComputePublicIdentityHash(TEXT("h9_first_player"));
+	const FString KeyB = OutpostSaveStorage::ComputePublicIdentityHash(TEXT("h9_latecomer_player"));
+	QuestSys->RegisterOrRestorePlayer(KeyA);
+	QuestSys->RegisterOrRestorePlayer(KeyB);
+
+	TestTrue(TEXT("Player A starts Dialog.H9.Report"), Dialog->TriggerDialogForPlayer(KeyA, TEXT("Dialog.H9.Report")) >= 8);
+	TestTrue(TEXT("Player B starts Dialog.H9.Report at H9-07"), Dialog->TriggerDialogForPlayer(KeyB, TEXT("Dialog.H9.Report")) >= 8);
+
+	// Advance Player A past H9-11 so all 3 of Player A's horizon beacons light up.
+	for (int32 Step = 0; Step < 20; ++Step)
+	{
+		FOutpostDialogActiveSubtitle SubA;
+		if (Dialog->GetCurrentSubtitleForPlayer(KeyA, SubA) && SubA.LineId == FName(TEXT("H9-12")))
+		{
+			break;
+		}
+		Dialog->AdvanceLineForPlayer(KeyA);
+		Dialog->TickForAutomation(0.6f);
+	}
+	for (int32 i = 0; i < 6; ++i)
+	{
+		Dialog->TickForAutomation(0.6f);
+	}
+
+	FOutpostReplicatedQuestSummary SumA, SumB;
+	TestTrue(TEXT("Summary A available"), QuestSys->GetPlayerSummary(KeyA, SumA));
+	TestTrue(TEXT("Summary B available"), QuestSys->GetPlayerSummary(KeyB, SumB));
+	TestEqual(TEXT("Player A has all 3 horizon beacons lit"), SumA.EndingHorizon.LitCount, 3);
+	TestEqual(TEXT("Latecomer B still on H9-07 has 0 horizon beacons lit"), SumB.EndingHorizon.LitCount, 0);
+	if (const AOutpostQuestState* State = AOutpostQuestState::Find(World))
+	{
+		TestEqual(TEXT("Global QuestState horizon stays 0 on multiplayer server"), State->GetEndingHorizonState().LitCount, 0);
+	}
+
+	// Punkt 11: Advance Player A to H9-12 with Auto ON, then let line duration finish into the 0.5 s pause -> subtitle MUST stay active!
+	Dialog->SetAutoAdvanceForPlayer(KeyA, true);
+	FOutpostDialogActiveSubtitle H912Start;
+	if (Dialog->GetCurrentSubtitleForPlayer(KeyA, H912Start) && H912Start.LineId != FName(TEXT("H9-12")))
+	{
+		Dialog->RestartDialogFromLineForPlayer(KeyA, TEXT("Dialog.H9.Report"), FName(TEXT("H9-12")), false);
+	}
+	TestTrue(TEXT("Player A is on H9-12"), Dialog->GetCurrentSubtitleForPlayer(KeyA, H912Start) && H912Start.LineId == FName(TEXT("H9-12")));
+	// Tick just past H9-12 speaking duration so it enters the 0.5 s Auto post-line hold.
+	Dialog->TickForAutomation(H912Start.DurationSeconds + 0.05f);
+	FOutpostDialogActiveSubtitle H912Hold;
+	TestTrue(TEXT("H9-12 subtitle stays active during Auto post-line pause"),
+		Dialog->GetCurrentSubtitleForPlayer(KeyA, H912Hold) && H912Hold.LineId == FName(TEXT("H9-12")) && H912Hold.bHoldUntilAdvance);
+	TestTrue(TEXT("Replicated ActiveDialog for H9-12 uses ServerEndTimeSeconds == 0 (never expires prematurely on client)"),
+		QuestSys->GetPlayerSummary(KeyA, SumA) && SumA.ActiveDialog.LineId == FName(TEXT("H9-12")) && SumA.ActiveDialog.ServerEndTimeSeconds == 0.0);
+
+	// Also verify Auto OFF holds H9-13 indefinitely until manual advance.
+	Dialog->SetAutoAdvanceForPlayer(KeyA, false);
+	Dialog->TickForAutomation(0.6f); // finishes Auto delay -> advances to H9-13
+	FOutpostDialogActiveSubtitle H913Manual;
+	TestTrue(TEXT("Advanced to H9-13"), Dialog->GetCurrentSubtitleForPlayer(KeyA, H913Manual) && H913Manual.LineId == FName(TEXT("H9-13")));
+	Dialog->TickForAutomation(H913Manual.DurationSeconds + 5.0f);
+	TestTrue(TEXT("H9-13 stays visible indefinitely with Auto OFF until player advances"),
+		Dialog->GetCurrentSubtitleForPlayer(KeyA, H913Manual) && H913Manual.LineId == FName(TEXT("H9-13")) && H913Manual.bHoldUntilAdvance);
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+// ============================================================================
+// Nachbesserung Punkte 2, 7 & 10:
+// - Server-Spielstand speichert nur eigenen Fortschritt (keine globale Weltvergiftung)
+// - Spaeter dazukommender H1-Spieler stellt Hof (E.Target) nicht zurueck und Nacht nicht auf Tag
+// - Kaputte .bak-Datei wird mit in Quarantaene verschoben; Server speichert Ort mit Questfortschritt
+// ============================================================================
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostCoopSaveIsolationNightGuardAndBakTest,
+	"Outpost.Coop.ServerSaveIsolationNightGuardAndBakQuarantine",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostCoopSaveIsolationNightGuardAndBakTest::RunTest(const FString&)
+{
+	const FString TempDir = MakeTempCoopTestDir();
+	IFileManager::Get().MakeDirectory(*TempDir, true);
+
+	const FString KeyH9 = OutpostSaveStorage::ComputePublicIdentityHash(TEXT("save_iso_veteran_h9"));
+	const FString KeyH1 = OutpostSaveStorage::ComputePublicIdentityHash(TEXT("save_iso_fresh_h1"));
+
+	// World 1: Veteran completes up to H9 (world becomes Fertig + global tags/events); fresh H1 saves alongside.
+	{
+		FTestWorldWrapper World1;
+		if (TestTrue(TEXT("Create World1"), World1.CreateTestWorld(EWorldType::Game)))
+		{
+			World1.BeginPlayInTestWorld();
+			UWorld* W1 = World1.GetTestWorld();
+			UOutpostQuestSubsystem* Q1 = UOutpostQuestSubsystem::Find(W1);
+			UOutpostSaveSubsystem* S1 = UOutpostSaveSubsystem::Get(W1);
+			if (TestNotNull(TEXT("Q1"), Q1) && TestNotNull(TEXT("S1"), S1))
+			{
+				S1->SetStorageDirectoryOverrideForTests(TempDir);
+				Q1->SetForcePerPlayerServerStorageForTests(true);
+				Q1->SetAutoSaveEnabled(false);
+				Q1->ResetAllProgress();
+
+				APlayerController* PCH1 = nullptr;
+				SpawnCoopTestPlayer(W1, KeyH1, TEXT("Newcomer"), FVector(-2000.f, -3500.f, 100.f), PCH1);
+				Q1->RegisterOrRestorePlayer(KeyH9);
+				Q1->RegisterOrRestorePlayer(KeyH1);
+
+				TestTrue(TEXT("Veteran jumps to h9_report (world becomes Fertig)"), Q1->JumpToQuest(FName(TEXT("h9_report")), KeyH9, false));
+				TestEqual(TEXT("World1 courtyard is Fertig"), AOutpostScene::GetCourtyardState(W1), EOutpostCourtyardState::Fertig);
+
+				// Fresh H1 saves on server while world is Fertig!
+				TestTrue(TEXT("Fresh H1 saves quest + place on server"), Q1->SavePlayerProgressToSaveSubsystem(KeyH1));
+
+				// Punkt 2: Saved H1 file must contain ZERO global WorldTag/CoreEvent/Event flags and CourtyardState == 0!
+				FOutpostQuestProgressSave SavedH1;
+				bool bCorrupt = false;
+				TestTrue(TEXT("Read saved H1 quest struct"), S1->LoadServerPlayerQuestProgress(KeyH1, SavedH1, bCorrupt) && !bCorrupt);
+				TestEqual(TEXT("Per-player server save stores CourtyardState == 0"), SavedH1.CourtyardState, static_cast<uint8>(0));
+				for (FName Flag : SavedH1.Flags)
+				{
+					const FString FlagStr = Flag.ToString();
+					TestFalse(TEXT("No WorldTag in per-player server save"), FlagStr.StartsWith(TEXT("WorldTag:"), ESearchCase::IgnoreCase));
+					TestFalse(TEXT("No CoreEvent in per-player server save"), FlagStr.StartsWith(TEXT("CoreEvent:"), ESearchCase::IgnoreCase));
+					TestFalse(TEXT("No Event in per-player server save"), FlagStr.StartsWith(TEXT("Event:"), ESearchCase::IgnoreCase));
+				}
+
+				// Punkt 10: Server world place was persisted together with quest progress!
+				FOutpostWorldPlaceSave SavedPlaceH1;
+				TestTrue(TEXT("Server world place saved alongside quest progress"), S1->LoadServerPlayerWorldPlace(KeyH1, SavedPlaceH1));
+				TestTrue(TEXT("Saved world place matches newcomer position"),
+					FVector::Dist(SavedPlaceH1.PositionCm, FVector(-2000.f, -3500.f, 100.f)) < 50.f);
+
+				// Punkt 10: QuarantineCorruptFile quarantines BOTH main file AND accompanying .bak file!
+				const FString CorruptMain = TempDir / TEXT("corrupt_pair_test.sav");
+				const FString CorruptBak = CorruptMain + TEXT(".bak");
+				FFileHelper::SaveStringToFile(TEXT("GARBAGE_MAIN"), *CorruptMain);
+				FFileHelper::SaveStringToFile(TEXT("GARBAGE_BAK"), *CorruptBak);
+				FString QuarPath;
+				TestTrue(TEXT("QuarantineCorruptFile succeeds"), S1->QuarantineCorruptFile(CorruptMain, &QuarPath));
+				TestFalse(TEXT("Corrupt main file moved out"), IFileManager::Get().FileExists(*CorruptMain));
+				TestFalse(TEXT("Corrupt .bak file also moved out"), IFileManager::Get().FileExists(*CorruptBak));
+			}
+			World1.DestroyTestWorld(false);
+		}
+	}
+
+	// World 2: Fresh server boots; H1 logs in -> world stays Ruine (not poisoned by H9!).
+	// Then H7 wave starts (night + Vorposten); another H1 joins -> courtyard does NOT regress to Ruine and night does NOT flip to day!
+	{
+		FTestWorldWrapper World2;
+		if (TestTrue(TEXT("Create World2"), World2.CreateTestWorld(EWorldType::Game)))
+		{
+			World2.BeginPlayInTestWorld();
+			UWorld* W2 = World2.GetTestWorld();
+			UOutpostQuestSubsystem* Q2 = UOutpostQuestSubsystem::Find(W2);
+			UOutpostSaveSubsystem* S2 = UOutpostSaveSubsystem::Get(W2);
+			if (TestNotNull(TEXT("Q2"), Q2) && TestNotNull(TEXT("S2"), S2))
+			{
+				S2->SetStorageDirectoryOverrideForTests(TempDir);
+				Q2->SetForcePerPlayerServerStorageForTests(true);
+				Q2->SetAutoSaveEnabled(false);
+				Q2->ResetAllProgress();
+
+				AOutpostScene::SetCourtyardStateOnServer(W2, EOutpostCourtyardState::Ruine);
+				Q2->RegisterOrRestorePlayer(KeyH1);
+				TestTrue(TEXT("Load H1 on fresh server"), Q2->LoadPlayerProgressFromSaveSubsystem(KeyH1, false));
+				TestEqual(TEXT("Fresh server stays Ruine after loading H1"), AOutpostScene::GetCourtyardState(W2), EOutpostCourtyardState::Ruine);
+				TestFalse(TEXT("Fresh server has no H9 world tag"), Q2->GetWorldTags().HasTag(FGameplayTag::RequestGameplayTag(FName(TEXT("World.H8.BroodMotherDead")), false)));
+
+				// Punkt 7: Start H7 wave (sets light to night, courtyard Vorposten), then join a brand-new H1 player.
+				const FString KeyWave = OutpostSaveStorage::ComputePublicIdentityHash(TEXT("wave_night_guard_host"));
+				const FString KeyJoiner = OutpostSaveStorage::ComputePublicIdentityHash(TEXT("wave_night_guard_joiner"));
+				Q2->RegisterOrRestorePlayer(KeyWave);
+				TestTrue(TEXT("Wave host jumps to h7_great_wave"), Q2->JumpToQuest(FName(TEXT("h7_great_wave")), KeyWave, false));
+				AOutpostScene::SetCourtyardStateOnServer(W2, EOutpostCourtyardState::Vorposten);
+				Q2->Tick(0.05f);
+				const AOutpostQuestState* State2 = AOutpostQuestState::Find(W2);
+				TestTrue(TEXT("Wave is active and night lighting is on"),
+					Q2->GetWaveState().bActive && State2 && State2->GetLightState().PresetName == FName(TEXT("night")));
+
+				// Brand-new H1 player joins during active night wave (h1_impact onStart tries SetCourtyardState(ruine) + TriggerLight(day))!
+				Q2->RegisterOrRestorePlayer(KeyJoiner);
+				Q2->Tick(0.05f);
+				TestEqual(TEXT("Late H1 joiner never regresses Vorposten courtyard back to Ruine"),
+					AOutpostScene::GetCourtyardState(W2), EOutpostCourtyardState::Vorposten);
+				if (State2)
+				{
+					TestEqual(TEXT("Late H1 joiner never flips active night back to day"),
+						State2->GetLightState().PresetName, FName(TEXT("night")));
+				}
+			}
+			World2.DestroyTestWorld(false);
+		}
+	}
+
+	IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+	return !HasAnyErrors();
+}
+
+// ============================================================================
+// Nachbesserung Punkte 4 & 5:
+// - Einladungen: Pawn/Lebend/Reichweite/Ablehnen-Option/kein Ueberschreiben/InviteId/60s-Pause
+// - Bedienung: eigene Aktionen PartyInvite/PartyAccept/PartyDecline ueber InputRouter (KB + Controller),
+//   keine doppelten Belegungen, E laedt nicht mehr ein
+// ============================================================================
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostCoopInviteHardeningAndRouterBindingsTest,
+	"Outpost.Coop.InviteHardeningAndDedicatedRouterBindings",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostCoopInviteHardeningAndRouterBindingsTest::RunTest(const FString&)
+{
+	// --- Punkt 5: Dedicated bindings in defaults, zero duplicates, KB + Controller chords work cleanly in RouterCore ---
+	const TArray<FOutpostActionBinding> KbDefs = OutpostSettingsRules::BuildDefaultKeyBindings();
+	const TArray<FOutpostActionBinding> PadDefs = OutpostSettingsRules::BuildDefaultGamepadBindings();
+	TestEqual(TEXT("Zero duplicate keyboard default bindings"), OutpostSettingsRules::FindDuplicateBindingIndices(KbDefs).Num(), 0);
+	TestEqual(TEXT("Zero duplicate gamepad default bindings"), OutpostSettingsRules::FindDuplicateBindingIndices(PadDefs).Num(), 0);
+
+	auto HasAction = [](const TArray<FOutpostActionBinding>& List, const TCHAR* Id)
+	{
+		return List.ContainsByPredicate([Id](const FOutpostActionBinding& B) { return B.ActionId == Id && B.IsBound(); });
+	};
+	TestTrue(TEXT("KB has PartyInvite"), HasAction(KbDefs, TEXT("PartyInvite")));
+	TestTrue(TEXT("KB has PartyAccept"), HasAction(KbDefs, TEXT("PartyAccept")));
+	TestTrue(TEXT("KB has PartyDecline"), HasAction(KbDefs, TEXT("PartyDecline")));
+	TestTrue(TEXT("Gamepad has PartyInvite"), HasAction(PadDefs, TEXT("PartyInvite")));
+	TestTrue(TEXT("Gamepad has PartyAccept"), HasAction(PadDefs, TEXT("PartyAccept")));
+	TestTrue(TEXT("Gamepad has PartyDecline"), HasAction(PadDefs, TEXT("PartyDecline")));
+
+	FOutpostInputRouterCore Router;
+	int32 InviteHits = 0, AcceptHits = 0, DeclineHits = 0, GogglesHits = 0, BagHits = 0, PistolHits = 0;
+	Router.BindActionPressed(TEXT("PartyInvite"), [&]() { ++InviteHits; });
+	Router.BindActionPressed(TEXT("PartyAccept"), [&]() { ++AcceptHits; });
+	Router.BindActionPressed(TEXT("PartyDecline"), [&]() { ++DeclineHits; });
+	Router.BindActionPressed(TEXT("Goggles"), [&]() { ++GogglesHits; });
+	Router.BindActionPressed(TEXT("Bag"), [&]() { ++BagHits; });
+	Router.BindActionPressed(TEXT("Pistol"), [&]() { ++PistolHits; });
+
+	// Keyboard P / J / K
+	Router.HandleKeyDown(EKeys::P); Router.HandleKeyUp(EKeys::P);
+	Router.HandleKeyDown(EKeys::J); Router.HandleKeyUp(EKeys::J);
+	Router.HandleKeyDown(EKeys::K); Router.HandleKeyUp(EKeys::K);
+	TestEqual(TEXT("KB P triggered PartyInvite"), InviteHits, 1);
+	TestEqual(TEXT("KB J triggered PartyAccept"), AcceptHits, 1);
+	TestEqual(TEXT("KB K triggered PartyDecline"), DeclineHits, 1);
+
+	// Controller chords LB + DPad_Up/Right/Left must NOT trigger Goggles/Bag/Pistol!
+	Router.HandleKeyDown(EKeys::Gamepad_LeftShoulder);
+	Router.HandleKeyDown(EKeys::Gamepad_DPad_Up); Router.HandleKeyUp(EKeys::Gamepad_DPad_Up);
+	Router.HandleKeyDown(EKeys::Gamepad_DPad_Right); Router.HandleKeyUp(EKeys::Gamepad_DPad_Right);
+	Router.HandleKeyDown(EKeys::Gamepad_DPad_Left); Router.HandleKeyUp(EKeys::Gamepad_DPad_Left);
+	Router.HandleKeyUp(EKeys::Gamepad_LeftShoulder);
+	TestEqual(TEXT("Controller LB+Up triggered PartyInvite"), InviteHits, 2);
+	TestEqual(TEXT("Controller LB+Right triggered PartyAccept"), AcceptHits, 2);
+	TestEqual(TEXT("Controller LB+Left triggered PartyDecline"), DeclineHits, 2);
+	TestEqual(TEXT("Controller LB chords never fired Goggles"), GogglesHits, 0);
+	TestEqual(TEXT("Controller LB chords never fired Bag"), BagHits, 0);
+	TestEqual(TEXT("Controller LB chords never fired Pistol"), PistolHits, 0);
+
+	// Punkt 4: bDeclinePartyInvites persists in FOutpostSettingsData
+	FOutpostSettingsData SettingsData;
+	SettingsData.bDeclinePartyInvites = true;
+	const FString TempSettingsPath = MakeTempCoopTestDir() / TEXT("settings.json");
+	TestTrue(TEXT("Save settings with bDeclinePartyInvites=true"), OutpostSettingsRules::SaveDataToFile(SettingsData, TempSettingsPath));
+	FOutpostSettingsData LoadedSettings;
+	TestTrue(TEXT("Load settings back"), OutpostSettingsRules::LoadDataFromFile(TempSettingsPath, LoadedSettings));
+	TestTrue(TEXT("bDeclinePartyInvites persisted as true"), LoadedSettings.bDeclinePartyInvites);
+	IFileManager::Get().DeleteDirectory(*FPaths::GetPath(TempSettingsPath), false, true);
+
+	// --- Punkt 4 & 5 world checks: no_pawn, not_alive, target_declines_invites, and E never invites ---
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create invite hardening test world"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	UWorld* World = WorldWrapper.GetTestWorld();
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+	QuestSys->ResetAllProgress();
+
+	const FString KeyA = TEXT("InviteHardA");
+	const FString KeyB = TEXT("InviteHardB");
+	const FString KeyNoPawn = TEXT("InviteHardNoPawn");
+	APlayerController* PCA = nullptr;
+	APlayerController* PCB = nullptr;
+	AOutpostCharacter* CharA = SpawnCoopTestPlayer(World, KeyA, TEXT("InvA"), FVector(-2000.f, -3500.f, 100.f), PCA);
+	AOutpostCharacter* CharB = SpawnCoopTestPlayer(World, KeyB, TEXT("InvB"), FVector(-1800.f, -3500.f, 100.f), PCB);
+	QuestSys->RegisterOrRestorePlayer(KeyA);
+	QuestSys->RegisterOrRestorePlayer(KeyB);
+	QuestSys->RegisterOrRestorePlayer(KeyNoPawn);
+
+	FString Reason;
+	TestFalse(TEXT("Target without pawn rejected"), QuestSys->InvitePlayerToParty(KeyA, KeyNoPawn, &Reason));
+	TestEqual(TEXT("Reason is no_pawn"), Reason, FString(TEXT("no_pawn")));
+
+	QuestSys->SetPlayerDeclinePartyInvites(KeyB, true);
+	TestFalse(TEXT("Target with DeclinePartyInvites rejected"), QuestSys->InvitePlayerToParty(KeyA, KeyB, &Reason));
+	TestEqual(TEXT("Reason is target_declines_invites"), Reason, FString(TEXT("target_declines_invites")));
+	QuestSys->SetPlayerDeclinePartyInvites(KeyB, false);
+
+	// Punkt 5: Pressing E (ExecuteInteractOnServer) while looking directly at nearby B must NEVER send a party invite!
+	if (PCA && CharA && CharB)
+	{
+		PCA->SetControlRotation((CharB->GetActorLocation() - CharA->GetActorLocation()).Rotation());
+		if (UOutpostQuestControllerComponent* CtrlA = PCA->FindComponentByClass<UOutpostQuestControllerComponent>())
+		{
+			CtrlA->ExecuteInteractOnServer();
+		}
+		TestFalse(TEXT("Use (E) ExecuteInteractOnServer NEVER invites looked-at player"), QuestSys->HasPendingPartyInvite(KeyB));
+	}
+
+	// Dead target rejected with not_alive
+	if (CharB)
+	{
+		FDamageEvent Lethal;
+		CharB->TakeDamage(9999.f, Lethal, nullptr, nullptr);
+		TestFalse(TEXT("Dead target rejected"), QuestSys->InvitePlayerToParty(KeyA, KeyB, &Reason));
+		TestEqual(TEXT("Reason is not_alive"), Reason, FString(TEXT("not_alive")));
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+// ============================================================================
+// Nachbesserung Punkte 6, 8 & 9:
+// - Grosse Welle: nur verbundene Spieler in der Naehe mit aktivem Wellenziel zaehlen & bekommen Fortschritt
+// - Netzlast: persoenliche Daten per COND_OwnerOnly, Broadcast-Array auf Server leer, echte Aenderungspruefung
+// - Kennungen: PlayerKey nie auf der Leitung/im Broadcast und nie in Logs, HUD-Namen immer gefiltert
+// ============================================================================
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostCoopWaveFilterOwnerOnlyAndPrivacyTest,
+	"Outpost.Coop.WaveParticipantsOwnerOnlyReplicationAndPrivacy",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostCoopWaveFilterOwnerOnlyAndPrivacyTest::RunTest(const FString&)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create KO1-N6/N8/N9 test world"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	UWorld* World = WorldWrapper.GetTestWorld();
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys) || !TestNotNull(TEXT("QuestData"), QuestData))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+	QuestSys->ResetAllProgress();
+	QuestSys->SetForcePerPlayerServerStorageForTests(true);
+
+	const FOutpostWaveConfigDef* WaveCfg = QuestData->FindWave(FName(TEXT("great_wave")));
+	const FVector BreachLoc = WaveCfg ? WaveCfg->BreachPoint : FVector::ZeroVector;
+
+	const FString KeyActive = OutpostSaveStorage::ComputePublicIdentityHash(TEXT("wave_active_defender"));
+	const FString KeyBystander = OutpostSaveStorage::ComputePublicIdentityHash(TEXT("wave_h1_bystander"));
+	const FString KeyFarH7 = OutpostSaveStorage::ComputePublicIdentityHash(TEXT("wave_far_h7_player"));
+
+	APlayerController* PCActive = nullptr;
+	APlayerController* PCBystander = nullptr;
+	APlayerController* PCFar = nullptr;
+	AOutpostCharacter* CharActive = SpawnCoopTestPlayer(World, KeyActive, TEXT("Defender"), BreachLoc + FVector(200.f, 0.f, 50.f), PCActive);
+	AOutpostCharacter* CharBystander = SpawnCoopTestPlayer(World, KeyBystander, TEXT("Bystander"), BreachLoc + FVector(300.f, 0.f, 50.f), PCBystander);
+	AOutpostCharacter* CharFar = SpawnCoopTestPlayer(World, KeyFarH7, TEXT("FarAway"), BreachLoc + FVector(40000.f, 40000.f, 50.f), PCFar);
+	if (!TestNotNull(TEXT("CharActive"), CharActive) || !TestNotNull(TEXT("CharBystander"), CharBystander) || !TestNotNull(TEXT("CharFar"), CharFar))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	QuestSys->RegisterOrRestorePlayer(KeyActive);
+	QuestSys->RegisterOrRestorePlayer(KeyBystander);
+	QuestSys->RegisterOrRestorePlayer(KeyFarH7);
+
+	// Active & Far are on h7_great_wave; Bystander stays on h1_impact right next to the breach!
+	TestTrue(TEXT("Active jumps to h7_great_wave"), QuestSys->JumpToQuest(FName(TEXT("h7_great_wave")), KeyActive, false));
+	TestTrue(TEXT("Far jumps to h7_great_wave"), QuestSys->JumpToQuest(FName(TEXT("h7_great_wave")), KeyFarH7, false));
+	QuestSys->Tick(0.05f);
+
+	// --- Punkt 8 & 9: Owner-only personal summaries on server; broadcast PlayerSummaries array stays EMPTY ---
+	const AOutpostQuestState* State = AOutpostQuestState::Find(World);
+	if (TestNotNull(TEXT("QuestState exists"), State))
+	{
+		TestEqual(TEXT("Broadcast AOutpostQuestState::PlayerSummaries is empty on multiplayer server"),
+			State->GetPlayerSummaries().Num(), 0);
+	}
+	const UOutpostQuestControllerComponent* CtrlActive = PCActive ? PCActive->FindComponentByClass<UOutpostQuestControllerComponent>() : nullptr;
+	const UOutpostQuestControllerComponent* CtrlBystander = PCBystander ? PCBystander->FindComponentByClass<UOutpostQuestControllerComponent>() : nullptr;
+	if (TestNotNull(TEXT("CtrlActive"), CtrlActive) && TestNotNull(TEXT("CtrlBystander"), CtrlBystander))
+	{
+		TestTrue(TEXT("CtrlActive received personal summary"), CtrlActive->HasPersonalQuestSummary());
+		TestTrue(TEXT("CtrlBystander received personal summary"), CtrlBystander->HasPersonalQuestSummary());
+		TestTrue(TEXT("PersonalQuestSummary strips PlayerKey on wire"), CtrlActive->GetPersonalQuestSummary().PlayerKey.IsEmpty());
+		TestEqual(TEXT("Active receives own H7 quest"), CtrlActive->GetPersonalQuestSummary().PrimaryQuestId, FName(TEXT("h7_great_wave")));
+		TestEqual(TEXT("Bystander receives own H1 quest (never Active's H7)"), CtrlBystander->GetPersonalQuestSummary().PrimaryQuestId, FName(TEXT("h1_impact")));
+	}
+
+	// Verify AreReplicatedSummariesEqual ignores PlaytimeSeconds drift while catching real HP changes.
+	FOutpostReplicatedQuestSummary S1, S2;
+	QuestSys->GetPlayerSummary(KeyActive, S1);
+	S2 = S1;
+	S2.PlaytimeSeconds += 12.5f;
+	TestTrue(TEXT("PlaytimeSeconds drift alone does not mark summary changed"),
+		OutpostQuestRules::AreReplicatedSummariesEqual(S1, S2));
+	S2.CompletedQuestCount += 1;
+	TestFalse(TEXT("Real quest completion marks summary changed"),
+		OutpostQuestRules::AreReplicatedSummariesEqual(S1, S2));
+
+	// Punkt 9: Log redaction & HUD display name filter
+	const FString Redacted = UOutpostQuestSubsystem::RedactPlayerKeyForLog(KeyActive);
+	TestFalse(TEXT("Redacted log tag never contains PlayerKey"), Redacted.Contains(KeyActive));
+	TestFalse(TEXT("Redacted log tag is non-empty"), Redacted.IsEmpty());
+	TestEqual(TEXT("64-char hex hash filtered to Spare 3"),
+		UOutpostQuestSubsystem::SanitizePlayerDisplayName(KeyActive, 3), FString(TEXT("Spare 3")));
+	TestEqual(TEXT("URL/colon string filtered to Spare 2"),
+		UOutpostQuestSubsystem::SanitizePlayerDisplayName(TEXT("127.0.0.1:7777"), 2), FString(TEXT("Spare 2")));
+	TestEqual(TEXT("Clean name preserved"),
+		UOutpostQuestSubsystem::SanitizePlayerDisplayName(TEXT("Defender"), 1), FString(TEXT("Defender")));
+
+	// --- Punkt 6: Downing the sole nearby active H7 defender MUST fail the wave even though Bystander (H1) and Far (400m) are alive! ---
+	FDamageEvent Lethal;
+	CharActive->TakeDamage(9999.f, Lethal, nullptr, nullptr);
+	QuestSys->Tick(0.1f);
+	TestTrue(TEXT("Wave failed when active nearby defender downed (H1 bystander & 400m far player do NOT count)"),
+		QuestSys->GetWaveState().bFailed);
 
 	WorldWrapper.DestroyTestWorld(false);
 	return !HasAnyErrors();

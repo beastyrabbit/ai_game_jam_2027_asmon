@@ -717,7 +717,7 @@ bool UOutpostInputRouter::IsGameplayInputBlocked() const
 	{
 		return true;
 	}
-	if (const UOutpostConversationUiSubsystem* ConvUi = UOutpostConversationUiSubsystem::Get(World); ConvUi && ConvUi->IsConversationOpen())
+	if (const UOutpostConversationSubsystem* ConvUi = UOutpostConversationSubsystem::Get(World); ConvUi && ConvUi->IsConversationActive())
 	{
 		return true;
 	}
