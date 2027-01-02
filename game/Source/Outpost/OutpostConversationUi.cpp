@@ -24,6 +24,7 @@
 #include "OutpostAudio.h"
 #include "OutpostCharacter.h"
 #include "OutpostDialog.h"
+#include "OutpostDroneBench.h"
 #include "OutpostHud.h"
 #include "OutpostInventoryUi.h"
 #include "OutpostMenu.h"
@@ -1053,6 +1054,10 @@ bool UOutpostConversationSubsystem::StartConversation(const FOutpostConversation
 	if (UOutpostQuestUiSubsystem* Q = UOutpostQuestUiSubsystem::Get(GetGameInstance()))
 	{
 		Q->CloseQuestbook();
+	}
+	if (UOutpostDroneBenchSubsystem* Bench = UOutpostDroneBenchSubsystem::Get(GetGameInstance()))
+	{
+		Bench->CloseBench();
 	}
 
 	bool StartConversationResult = true;

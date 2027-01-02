@@ -12,6 +12,7 @@
 #include "Net/UnrealNetwork.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
+#include "OutpostDroneBench.h"
 #include "OutpostDroneData.h"
 #include "OutpostGameMode.h"
 #include "OutpostHud.h"
@@ -3783,6 +3784,31 @@ EOutpostInventoryOpResult UOutpostInventoryComponent::RequestCraftDrone(
 		return Pre;
 	}
 
+	constexpr int32 MaxDroneBuildCodeLen = 256;
+	if (BuildCode.Len() > MaxDroneBuildCodeLen)
+	{
+		return EOutpostInventoryOpResult::InvalidDroneConfiguration;
+	}
+
+	// Authoritative workbench & life check: players may only craft drones while alive/standing near Bodkin's workbench.
+	const APlayerState* OwnerPS = Cast<APlayerState>(GetOwner());
+	const APawn* OwnerPawn = OwnerPS ? OwnerPS->GetPawn() : nullptr;
+	if (!OwnerPawn)
+	{
+		return EOutpostInventoryOpResult::PlayerDead;
+	}
+	if (const AOutpostCharacter* OwnerChar = Cast<AOutpostCharacter>(OwnerPawn))
+	{
+		if (!OwnerChar->IsAlive())
+		{
+			return EOutpostInventoryOpResult::PlayerDead;
+		}
+	}
+	if (!OutpostDroneBenchRules::IsNearDroneWorkbench(GetWorld(), OwnerPawn->GetActorLocation()))
+	{
+		return EOutpostInventoryOpResult::NotAtWorkbench;
+	}
+
 	const UOutpostDroneDatabase* DroneDb = UOutpostDroneDatabase::Find(this);
 	const UOutpostItemDatabase* ItemDb = GetDatabase();
 	if (!DroneDb || !DroneDb->IsLoaded() || !ItemDb || !ItemDb->IsLoaded())
@@ -3853,7 +3879,8 @@ EOutpostInventoryOpResult UOutpostInventoryComponent::RequestCraftDrone(
 	Crafted.AppliedSoulTier = 0;
 	Crafted.StackCount = 1;
 	Crafted.bIsNewLoot = true;
-	Crafted.DroneBuildCode = OutpostDroneRules::EncodeBuildCode(PlanId, Selections);
+	// Strictly store server-canonical build code derived from validated blueprint swap slots (never raw client strings).
+	Crafted.DroneBuildCode = OutpostDroneRules::EncodeBuildCode(Bp->Id, Validation.CanonicalSelections);
 
 	if (!bEquipDirectly)
 	{

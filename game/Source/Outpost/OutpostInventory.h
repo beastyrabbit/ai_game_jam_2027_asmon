@@ -48,6 +48,7 @@ enum class EOutpostInventoryOpResult : uint8
 	InvalidDroneConfiguration,
 	DroneModelMissing,
 	InsufficientMaterials,
+	NotAtWorkbench,
 };
 
 /** One personal loot drop belonging strictly to one player (no other player can claim it). */

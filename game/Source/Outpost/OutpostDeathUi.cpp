@@ -19,6 +19,7 @@
 #include "Misc/Paths.h"
 #include "OutpostAudio.h"
 #include "OutpostDialog.h"
+#include "OutpostDroneBench.h"
 #include "OutpostInventoryUi.h"
 #include "OutpostMenu.h"
 #include "OutpostQuestUi.h"
@@ -1020,6 +1021,10 @@ void UOutpostDeathUiSubsystem::SyncFocusStack(EOutpostDeathUiPhase OldPhase, EOu
 		if (UOutpostQuestUiSubsystem* Q = UOutpostQuestUiSubsystem::Get(GetGameInstance()))
 		{
 			Q->CloseQuestbook();
+		}
+		if (UOutpostDroneBenchSubsystem* Bench = UOutpostDroneBenchSubsystem::Get(GetGameInstance()))
+		{
+			Bench->CloseBench();
 		}
 		if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(GetGameInstance()))
 		{

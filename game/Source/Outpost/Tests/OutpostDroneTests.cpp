@@ -5,6 +5,7 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "ImageUtils.h"
@@ -18,9 +19,12 @@
 #include "Misc/Paths.h"
 #include "OutpostCharacter.h"
 #include "OutpostCompanionDrone.h"
+#include "OutpostConversationUi.h"
 #include "OutpostData.h"
+#include "OutpostDeathUi.h"
 #include "OutpostDroneBench.h"
 #include "OutpostDroneData.h"
+#include "OutpostEndingUi.h"
 #include "OutpostEnemy.h"
 #include "OutpostEnemyRules.h"
 #include "OutpostGameMode.h"
@@ -36,6 +40,7 @@
 #include "OutpostScene.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
 
 namespace
 {
@@ -121,6 +126,22 @@ namespace
 			return ItemDb != nullptr && ItemDb->IsLoaded()
 				&& DroneDb != nullptr && DroneDb->IsLoaded()
 				&& DroneSys != nullptr;
+		}
+
+		AOutpostNpc* SpawnBodkinAt(const FVector& Location)
+		{
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			AOutpostNpc* Bodkin = World->SpawnActor<AOutpostNpc>(Location, FRotator::ZeroRotator, Params);
+			if (Bodkin)
+			{
+				FOutpostNpcDef BodkinDef;
+				BodkinDef.Id = FName(TEXT("bodkin"));
+				BodkinDef.DisplayName = TEXT("Bodkin");
+				Bodkin->InitializeWorker(BodkinDef, nullptr);
+				Bodkin->SetActorLocation(Location);
+			}
+			return Bodkin;
 		}
 
 		AOutpostCharacter* SpawnPlayerWithInventory(
@@ -326,6 +347,7 @@ bool FOutpostDroneDataAndRulesTest::RunTest(const FString&)
 
 		AOutpostPlayerState* PS = nullptr;
 		UOutpostInventoryComponent* Inv = nullptr;
+		Rig.SpawnBodkinAt(FVector(60.f, 0.f, 0.f));
 		Rig.SpawnPlayerWithInventory(FVector::ZeroVector, TEXT("model_lock_player"), PS, Inv);
 		Inv->ServerUnlockDroneBlueprint(FName(TEXT("D14")));
 		Inv->ServerGrantItem(FName(TEXT("eisen")), 1, 0, 20, false);
@@ -359,6 +381,7 @@ bool FOutpostDroneDeviceSlotAndSaveLoadTest::RunTest(const FString&)
 
 	AOutpostPlayerState* PS = nullptr;
 	UOutpostInventoryComponent* Inv = nullptr;
+	Rig.SpawnBodkinAt(FVector(60.f, 0.f, 100.f));
 	AOutpostCharacter* Char = Rig.SpawnPlayerWithInventory(FVector(0.f, 0.f, 100.f), TEXT("drone_builder"), PS, Inv, false);
 	if (!TestNotNull(TEXT("Character spawned"), Char) || !TestNotNull(TEXT("Inventory initialized"), Inv))
 	{
@@ -485,6 +508,7 @@ bool FOutpostDronePeerLightAndDeathTest::RunTest(const FString&)
 
 	AOutpostPlayerState* PS = nullptr;
 	UOutpostInventoryComponent* Inv = nullptr;
+	Rig.SpawnBodkinAt(FVector(60.f, 0.f, 100.f));
 	AOutpostCharacter* Char = Rig.SpawnPlayerWithInventory(FVector(0.f, 0.f, 100.f), TEXT("mote_owner"), PS, Inv, false);
 	if (!TestNotNull(TEXT("Owner spawned"), Char) || !TestNotNull(TEXT("Inventory spawned"), Inv))
 	{
@@ -526,20 +550,26 @@ bool FOutpostDronePeerLightAndDeathTest::RunTest(const FString&)
 			FMath::IsNearlyEqual(PeerProxy->GetRealLightAttenuationRadiusCm(), ServerMote->GetRealLightAttenuationRadiusCm(), 1.f));
 	}
 
-	// Verify shoulder hover stays strictly outside camera/aim sightline (both hipfire and aiming, small & large drones).
+	// Verify shoulder hover stays on LEFT side and strictly outside real OutpostCharacter right-shoulder camera sightline.
 	{
 		const FVector OwnerPos(0.f, 0.f, 100.f);
-		const FVector CamHip = OwnerPos + FVector(-220.f, 0.f, 160.f);
-		const FVector CamAim = OwnerPos + FVector(12.f, 0.f, 154.f);
-		const FVector CamFwd(1.f, 0.f, 0.f);
+		FVector CamHip = FVector::ZeroVector, FwdHip = FVector::ForwardVector;
+		FVector CamAim = FVector::ZeroVector, FwdAim = FVector::ForwardVector;
+		float HipFov = 90.f, AimFov = 62.f;
+		OutpostCompanionDroneRules::ComputeCharacterCameraPose(OwnerPos, 0.f, 0.f, false, false, -1.f, CamHip, FwdHip, HipFov);
+		OutpostCompanionDroneRules::ComputeCharacterCameraPose(OwnerPos, 0.f, 0.f, true, false, -1.f, CamAim, FwdAim, AimFov);
 
 		const FVector MoteHip = OutpostCompanionDroneRules::ComputeShoulderHoverLocation(OwnerPos, 0.f, 0.f, false, false, 24.f);
 		const FVector MoteAim = OutpostCompanionDroneRules::ComputeShoulderHoverLocation(OwnerPos, 0.f, 0.f, true, true, 24.f);
 		const FVector WatchAim = OutpostCompanionDroneRules::ComputeShoulderHoverLocation(OwnerPos, 0.f, 0.f, true, true, 186.f);
 
-		TestTrue(TEXT("Mote hip hover outside camera sightline"), OutpostCompanionDroneRules::IsOutsideAimSightline(CamHip, CamFwd, MoteHip, 14.f));
-		TestTrue(TEXT("Mote aim hover outside aim sightline"), OutpostCompanionDroneRules::IsOutsideAimSightline(CamAim, CamFwd, MoteAim, 14.f));
-		TestTrue(TEXT("Watchbill aim hover outside aim sightline"), OutpostCompanionDroneRules::IsOutsideAimSightline(CamAim, CamFwd, WatchAim, 45.f));
+		TestTrue(TEXT("Mote hip hover is on LEFT side of player (opposite right-shoulder camera)"), MoteHip.Y < OwnerPos.Y - 30.f);
+		TestTrue(TEXT("Mote hip hover outside real OutpostCharacter camera sightline"),
+			OutpostCompanionDroneRules::IsOutsideAimSightline(CamHip, FwdHip, MoteHip, 18.f, 22.f, false));
+		TestTrue(TEXT("Mote aim hover retreats behind real OutpostCharacter camera plane"),
+			OutpostCompanionDroneRules::IsOutsideAimSightline(CamAim, FwdAim, MoteAim, 18.f, 22.f, true));
+		TestTrue(TEXT("Watchbill aim hover retreats fully behind real OutpostCharacter camera plane"),
+			OutpostCompanionDroneRules::IsOutsideAimSightline(CamAim, FwdAim, WatchAim, 98.f, 22.f, true));
 	}
 
 	// Death & Stand-Up: Mote parks while downed (light turns off), Rescue Drone stays completely separate, Mote resumes on stand-up!
@@ -604,6 +634,7 @@ bool FOutpostDroneGleanerOwnershipTest::RunTest(const FString&)
 
 	AOutpostPlayerState* PSA = nullptr;
 	UOutpostInventoryComponent* InvA = nullptr;
+	Rig.SpawnBodkinAt(FVector(60.f, 0.f, 100.f));
 	AOutpostCharacter* CharA = Rig.SpawnPlayerWithInventory(FVector(0.f, 0.f, 100.f), TEXT("player_alpha"), PSA, InvA, false);
 
 	AOutpostPlayerState* PSB = nullptr;
@@ -687,6 +718,7 @@ bool FOutpostDroneWatchbillTargetGuardTest::RunTest(const FString&)
 
 	AOutpostPlayerState* OwnerPS = nullptr;
 	UOutpostInventoryComponent* OwnerInv = nullptr;
+	Rig.SpawnBodkinAt(FVector(60.f, 0.f, 100.f));
 	AOutpostCharacter* OwnerChar = Rig.SpawnPlayerWithInventory(FVector(0.f, 0.f, 100.f), TEXT("wb_owner"), OwnerPS, OwnerInv, false);
 
 	AOutpostPlayerState* OtherPS = nullptr;
@@ -874,6 +906,7 @@ bool FOutpostDroneBenchUiTest::RunTest(const FString&)
 	// Locked D12 with model displays its concrete unlock location (H7 / Great Wave) instead of a generic LOCK code.
 	AOutpostPlayerState* PS = nullptr;
 	UOutpostInventoryComponent* Inv = nullptr;
+	Rig.SpawnBodkinAt(FVector(60.f, 0.f, 0.f));
 	Rig.SpawnPlayerWithInventory(FVector::ZeroVector, TEXT("bench_tester"), PS, Inv, false);
 	Inv->ServerGrantItem(FName(TEXT("eisen")), 1, 0, 20, false);
 	Inv->ServerGrantItem(FName(TEXT("kupfer")), 1, 0, 20, false);
@@ -1105,6 +1138,545 @@ bool FOutpostDroneStoryUnlocksTest::RunTest(const FString&)
 		TestEqual(TEXT("Post-H7 sync is idempotent for Player C"), OutpostDroneRules::SyncStoryBlueprintUnlocks(*InvC, true, true), 0);
 	}
 
+	Rig.Teardown();
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// 9. Real OutpostCharacter camera clearance: LEFT side, behind camera on aim,
+//    first-person, steep pitch up/down, and tight rooms for Mote (24 cm) & Watchbill (186 cm)
+// ---------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostDroneRealCameraClearanceTest,
+	"Outpost.Drones.CameraClearanceRealOutpostCamera",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostDroneRealCameraClearanceTest::RunTest(const FString&)
+{
+	const FVector OwnerPos(1200.f, -400.f, 150.f);
+	const float TestYaws[] = { 0.f, 135.f };
+	const float DroneSizes[] = { 24.f, 186.f };
+
+	for (float Yaw : TestYaws)
+	{
+		const FVector YawRight = FRotationMatrix(FRotator(0.f, Yaw, 0.f)).GetUnitAxis(EAxis::Y);
+		for (float SizeCm : DroneSizes)
+		{
+			const float RadiusCm = FMath::Max(16.f, SizeCm * 0.52f);
+
+			// 1. Third-person hipfire (Pitch = 0): strictly LEFT of player and outside right-shoulder camera sightline.
+			{
+				FVector CamLoc, CamFwd;
+				float Fov = 90.f;
+				OutpostCompanionDroneRules::ComputeCharacterCameraPose(OwnerPos, Yaw, 0.f, false, false, -1.f, CamLoc, CamFwd, Fov);
+				const FVector DronePos = OutpostCompanionDroneRules::ComputeShoulderHoverLocation(OwnerPos, Yaw, 0.f, false, false, SizeCm, false, -1.f);
+				const float SideDot = FVector::DotProduct(DronePos - OwnerPos, YawRight);
+				TestTrue(FString::Printf(TEXT("3P hip LEFT side (Yaw=%.0f Size=%.0f Side=%.1f)"), Yaw, SizeCm, SideDot), SideDot < -30.f);
+				TestTrue(FString::Printf(TEXT("3P hip clear of camera sightline (Yaw=%.0f Size=%.0f)"), Yaw, SizeCm),
+					OutpostCompanionDroneRules::IsOutsideAimSightline(CamLoc, CamFwd, DronePos, RadiusCm, 22.f, false));
+			}
+
+			// 2. Third-person aiming (AimArm = 165, AimFov = 62): full bounding sphere strictly behind camera plane!
+			{
+				FVector CamLoc, CamFwd;
+				float Fov = 62.f;
+				OutpostCompanionDroneRules::ComputeCharacterCameraPose(OwnerPos, Yaw, 0.f, true, false, -1.f, CamLoc, CamFwd, Fov);
+				const FVector DronePos = OutpostCompanionDroneRules::ComputeShoulderHoverLocation(OwnerPos, Yaw, 0.f, true, true, SizeCm, false, -1.f);
+				const float SideDot = FVector::DotProduct(DronePos - OwnerPos, YawRight);
+				TestTrue(FString::Printf(TEXT("3P aim LEFT side (Yaw=%.0f Size=%.0f)"), Yaw, SizeCm), SideDot < -30.f);
+				TestTrue(FString::Printf(TEXT("3P aim strictly behind camera plane (Yaw=%.0f Size=%.0f)"), Yaw, SizeCm),
+					OutpostCompanionDroneRules::IsOutsideAimSightline(CamLoc, CamFwd, DronePos, RadiusCm, 22.f, true));
+			}
+
+			// 3. First-person (hip & aim, Fov = 100): full bounding sphere strictly behind camera plane!
+			for (bool bAim : { false, true })
+			{
+				FVector CamLoc, CamFwd;
+				float Fov = 100.f;
+				OutpostCompanionDroneRules::ComputeCharacterCameraPose(OwnerPos, Yaw, 0.f, bAim, true, 0.f, CamLoc, CamFwd, Fov);
+				const FVector DronePos = OutpostCompanionDroneRules::ComputeShoulderHoverLocation(OwnerPos, Yaw, 0.f, bAim, bAim, SizeCm, true, 0.f);
+				TestTrue(FString::Printf(TEXT("1P strictly behind camera (Yaw=%.0f Size=%.0f Aim=%d)"), Yaw, SizeCm, bAim ? 1 : 0),
+					OutpostCompanionDroneRules::IsOutsideAimSightline(CamLoc, CamFwd, DronePos, RadiusCm, 25.f, true));
+			}
+
+			// 4. Steep pitch up (+70 deg) and steep pitch down (-70 deg), hip & aim: strictly behind camera plane!
+			for (float Pitch : { 70.f, -70.f })
+			{
+				for (bool bAim : { false, true })
+				{
+					FVector CamLoc, CamFwd;
+					float Fov = 90.f;
+					OutpostCompanionDroneRules::ComputeCharacterCameraPose(OwnerPos, Yaw, Pitch, bAim, false, -1.f, CamLoc, CamFwd, Fov);
+					const FVector DronePos = OutpostCompanionDroneRules::ComputeShoulderHoverLocation(OwnerPos, Yaw, Pitch, bAim, bAim, SizeCm, false, -1.f);
+					TestTrue(FString::Printf(TEXT("Steep pitch %.0f clear (Yaw=%.0f Size=%.0f Aim=%d)"), Pitch, Yaw, SizeCm, bAim ? 1 : 0),
+						OutpostCompanionDroneRules::IsOutsideAimSightline(CamLoc, CamFwd, DronePos, RadiusCm, 22.f, true));
+				}
+			}
+
+			// 5. Tight room (spring arm clamped to 75 cm), hip & aim: strictly behind camera plane!
+			for (bool bAim : { false, true })
+			{
+				FVector CamLoc, CamFwd;
+				float Fov = 90.f;
+				OutpostCompanionDroneRules::ComputeCharacterCameraPose(OwnerPos, Yaw, 0.f, bAim, false, 75.f, CamLoc, CamFwd, Fov);
+				const FVector DronePos = OutpostCompanionDroneRules::ComputeShoulderHoverLocation(OwnerPos, Yaw, 0.f, bAim, bAim, SizeCm, false, 75.f);
+				TestTrue(FString::Printf(TEXT("Tight room arm=75cm behind camera (Yaw=%.0f Size=%.0f Aim=%d)"), Yaw, SizeCm, bAim ? 1 : 0),
+					OutpostCompanionDroneRules::IsOutsideAimSightline(CamLoc, CamFwd, DronePos, RadiusCm, 22.f, true));
+			}
+		}
+	}
+
+	// Verify Watchbill (186 cm) retreats further back and higher than Mote (24 cm) when aiming.
+	const FVector MoteAimPos = OutpostCompanionDroneRules::ComputeShoulderHoverLocation(OwnerPos, 0.f, 0.f, true, true, 24.f, false, -1.f);
+	const FVector WatchAimPos = OutpostCompanionDroneRules::ComputeShoulderHoverLocation(OwnerPos, 0.f, 0.f, true, true, 186.f, false, -1.f);
+	TestTrue(TEXT("Watchbill retreats further behind player than Mote when aiming"), WatchAimPos.X < MoteAimPos.X - 40.f);
+	TestTrue(TEXT("Watchbill hovers higher than Mote when aiming"), WatchAimPos.Z > MoteAimPos.Z + 15.f);
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// 10. Watchbill kill awards soul to player's weapon (NOT 0) + 0.15 s scan throttle + pkg cache
+// ---------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostDroneWatchbillSoulAndThrottleTest,
+	"Outpost.Drones.WatchbillWeaponSoulAndScanThrottle",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostDroneWatchbillSoulAndThrottleTest::RunTest(const FString&)
+{
+	FOutpostDroneTestRig Rig;
+	if (!TestTrue(TEXT("Setup rig"), Rig.Setup(TEXT("DroneSoulThrottleWorld"), true)))
+	{
+		return false;
+	}
+
+	Rig.SpawnBodkinAt(FVector(60.f, 0.f, 100.f));
+	AOutpostPlayerState* OwnerPS = nullptr;
+	UOutpostInventoryComponent* OwnerInv = nullptr;
+	AOutpostCharacter* OwnerChar = Rig.SpawnPlayerWithInventory(FVector(0.f, 0.f, 100.f), TEXT("soul_owner"), OwnerPS, OwnerInv, false);
+	if (!TestNotNull(TEXT("OwnerChar"), OwnerChar) || !TestNotNull(TEXT("OwnerInv"), OwnerInv))
+	{
+		Rig.Teardown();
+		return false;
+	}
+
+	// Pick an equipped player weapon (InstanceId > 0) to verify kill-soul attribution.
+	const FOutpostItemInstance* PlayerWeapon = OwnerInv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main);
+	if (!PlayerWeapon)
+	{
+		PlayerWeapon = OwnerInv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Sidearm);
+	}
+	if (!TestNotNull(TEXT("Starter player weapon equipped"), PlayerWeapon))
+	{
+		Rig.Teardown();
+		return false;
+	}
+	const int64 PlayerWeaponId = PlayerWeapon->InstanceId;
+	const int32 SoulBefore = PlayerWeapon->Soul;
+	TestTrue(TEXT("Player weapon has positive InstanceId"), PlayerWeaponId > 0);
+
+	// Craft & equip Watchbill.
+	OwnerInv->ServerUnlockDroneBlueprint(FName(TEXT("D12")));
+	OwnerInv->ServerGrantItem(FName(TEXT("eisen")), 1, 0, 12, false);
+	OwnerInv->ServerGrantItem(FName(TEXT("kupfer")), 1, 0, 12, false);
+	OwnerInv->ServerGrantItem(FName(TEXT("munition")), 1, 0, 4, false);
+	TestEqual(TEXT("Craft Watchbill"),
+		static_cast<uint8>(OwnerInv->RequestCraftDrone(FName(TEXT("D12")), FString(), true, OwnerInv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
+
+	Rig.DroneSys->SyncAndStepAllForTest(0.05f, 1.0);
+	AOutpostCompanionDrone* Watchbill = Rig.DroneSys->FindCompanionForCharacter(OwnerChar);
+	if (!TestNotNull(TEXT("Watchbill spawned"), Watchbill))
+	{
+		Rig.Teardown();
+		return false;
+	}
+
+	// Verify 0.15 s scan throttle: 5 rapid frames within 0.08 s trigger at most 1 scan; stepping +0.20 s triggers next scan.
+	const int32 ScansBefore = Watchbill->GetWatchbillScanCountForTest();
+	Rig.DroneSys->SyncAndStepAllForTest(0.02f, 2.00);
+	Rig.DroneSys->SyncAndStepAllForTest(0.02f, 2.02);
+	Rig.DroneSys->SyncAndStepAllForTest(0.02f, 2.04);
+	Rig.DroneSys->SyncAndStepAllForTest(0.02f, 2.06);
+	Rig.DroneSys->SyncAndStepAllForTest(0.02f, 2.08);
+	TestEqual(TEXT("Watchbill scans at most once inside 0.15 s window"), Watchbill->GetWatchbillScanCountForTest() - ScansBefore, 1);
+	Rig.DroneSys->SyncAndStepAllForTest(0.02f, 2.20);
+	TestEqual(TEXT("Watchbill performs next scan after >= 0.15 s"), Watchbill->GetWatchbillScanCountForTest() - ScansBefore, 2);
+
+	// Verify DoesAssetPackageExistCached populates the cache once per path.
+	Rig.DroneDb->ClearSimulatedModelsForTests();
+	const bool bExistsA = Rig.DroneDb->DoesAssetPackageExistCached(TEXT("/Game/Drones/NonExistentTestAsset.NonExistentTestAsset"));
+	const int32 CacheAfterFirst = Rig.DroneDb->GetPackageExistsCacheSizeForTests();
+	const bool bExistsB = Rig.DroneDb->DoesAssetPackageExistCached(TEXT("/Game/Drones/NonExistentTestAsset.NonExistentTestAsset"));
+	TestEqual(TEXT("Cached package existence result is consistent"), bExistsA, bExistsB);
+	TestEqual(TEXT("Repeated lookup reuses cache entry without growth"), Rig.DroneDb->GetPackageExistsCacheSizeForTests(), CacheAfterFirst);
+	TestTrue(TEXT("Cache holds entry"), CacheAfterFirst >= 1);
+
+	// Spawn enemy: player deals small weapon hit (25 dmg, WeaponId > 0), Watchbill deals MUCH larger damage (WeaponId == 0) and kills!
+	FActorSpawnParameters EnemyParams;
+	EnemyParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostEnemy* Target = Rig.World->SpawnActor<AOutpostEnemy>(FVector(550.f, 0.f, 100.f), FRotator::ZeroRotator, EnemyParams);
+	if (TestNotNull(TEXT("Enemy spawned"), Target))
+	{
+		Target->Activate(0, FVector(550.f, 0.f, 100.f));
+		Target->ApplyStatOverrides(120.f, 1.f, 0.f, 10.f, 150.f);
+		// Player hits once with their actual weapon (25 dmg).
+		Target->ApplyHit(AOutpostEnemy::BodyPart, 25.f, FVector::ForwardVector, 0.f, OwnerChar, PlayerWeaponId);
+		TestTrue(TEXT("Enemy still alive after player hit"), Target->IsAlive());
+
+		// Watchbill deals the remaining 95+ dmg and lands the killing blow with WeaponId == 0!
+		double SimTime = 3.0;
+		for (int32 Step = 0; Step < 20 && Target->IsAlive(); ++Step)
+		{
+			SimTime += 1.0;
+			Rig.DroneSys->SyncAndStepAllForTest(0.1f, SimTime);
+		}
+		TestFalse(TEXT("Watchbill finished off the engaged enemy"), Target->IsAlive());
+
+		// Verify the player's actual weapon received the kill soul (NOT lost to Watchbill's WeaponId == 0)!
+		const FOutpostItemInstance* AfterWeapon = OwnerInv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main);
+		if (!AfterWeapon || AfterWeapon->InstanceId != PlayerWeaponId)
+		{
+			AfterWeapon = OwnerInv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Sidearm);
+		}
+		if (TestNotNull(TEXT("Player weapon still equipped"), AfterWeapon))
+		{
+			TestTrue(FString::Printf(TEXT("Player weapon gained kill soul despite Watchbill dealing more damage (%d -> %d)"), SoulBefore, AfterWeapon->Soul),
+				AfterWeapon->Soul > SoulBefore);
+		}
+	}
+
+	Rig.Teardown();
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// 11. Craft security (far from workbench, downed, oversized/non-canonical build code),
+//     legacy save without drone fields, and reconnect/respawn without duplicate drones
+// ---------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostDroneCraftSecurityLegacySaveAndReconnectTest,
+	"Outpost.Drones.CraftSecurityLegacySaveAndReconnectDedup",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostDroneCraftSecurityLegacySaveAndReconnectTest::RunTest(const FString&)
+{
+	FOutpostDroneTestRig Rig;
+	if (!TestTrue(TEXT("Setup rig"), Rig.Setup(TEXT("DroneSecurityWorld"), true)))
+	{
+		return false;
+	}
+
+	// Place Bodkin at origin; spawn player FAR away (900 cm > 360 cm).
+	Rig.SpawnBodkinAt(FVector(0.f, 0.f, 100.f));
+	AOutpostPlayerState* PS = nullptr;
+	UOutpostInventoryComponent* Inv = nullptr;
+	AOutpostCharacter* Char = Rig.SpawnPlayerWithInventory(FVector(900.f, 0.f, 100.f), TEXT("sec_player"), PS, Inv, false);
+	if (!TestNotNull(TEXT("Char"), Char) || !TestNotNull(TEXT("Inv"), Inv))
+	{
+		Rig.Teardown();
+		return false;
+	}
+	Inv->ServerGrantItem(FName(TEXT("eisen")), 1, 0, 20, false);
+	Inv->ServerGrantItem(FName(TEXT("kupfer")), 1, 0, 20, false);
+
+	// 1. Crafting far from workbench MUST fail with NotAtWorkbench and consume 0 materials.
+	TestEqual(TEXT("Craft far from Bodkin rejected with NotAtWorkbench"),
+		static_cast<uint8>(Inv->RequestCraftDrone(FName(TEXT("D01")), FString(), true, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::NotAtWorkbench));
+	TestEqual(TEXT("Materials untouched after NotAtWorkbench"), Inv->CountBagSupplyByDefId(FName(TEXT("eisen"))), 20);
+
+	// 2. Move right next to Bodkin, then down the player -> MUST fail with PlayerDead!
+	Char->SetActorLocation(FVector(60.f, 0.f, 100.f));
+	FOutpostDamageHitEntry FatalHit;
+	FatalHit.AttackerTypeId = FName(TEXT("runner"));
+	FatalHit.AttackId = FName(TEXT("bite"));
+	FatalHit.Damage = 150.f;
+	Rig.RescueSys->NotifyCharacterDowned(Char, FatalHit, {});
+	TestTrue(TEXT("Player is downed"), Char->IsDowned());
+	TestEqual(TEXT("Craft while downed rejected with PlayerDead"),
+		static_cast<uint8>(Inv->RequestCraftDrone(FName(TEXT("D01")), FString(), true, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::PlayerDead));
+	TestEqual(TEXT("Materials untouched after PlayerDead"), Inv->CountBagSupplyByDefId(FName(TEXT("eisen"))), 20);
+
+	// Revive player at workbench.
+	Rig.RescueSys->CompleteReviveOnServer(Char, FVector(60.f, 0.f, 100.f), true);
+	TestTrue(TEXT("Player standing alive again"), Char->IsAlive());
+
+	// 3. Oversized BuildCode (> 256 chars) MUST be rejected with InvalidDroneConfiguration.
+	const FString HugeCode = TEXT("D01|") + FString::ChrN(300, TEXT('x'));
+	TestEqual(TEXT("Oversized BuildCode rejected"),
+		static_cast<uint8>(Inv->RequestCraftDrone(FName(TEXT("D01")), HugeCode, true, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::InvalidDroneConfiguration));
+
+	// 4. Non-canonical slot order is stored strictly canonically (sorted by slot id from validated blueprint slots).
+	const FString UnsortedCode = TEXT("D01|foot=B04;nose=F03;back=A06");
+	TestEqual(TEXT("Valid craft at workbench succeeds"),
+		static_cast<uint8>(Inv->RequestCraftDrone(FName(TEXT("D01")), UnsortedCode, true, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	const FOutpostItemInstance* CraftedDev = Inv->GetEquippedItem(EOutpostEquipSlot::Device);
+	if (TestNotNull(TEXT("Crafted drone equipped"), CraftedDev))
+	{
+		TestEqual(TEXT("Stored DroneBuildCode is strictly canonical"), CraftedDev->DroneBuildCode, FString(TEXT("D01|back=A06;foot=B04;nose=F03")));
+	}
+
+	// 5. Reconnect / Respawn dedup: spawn a second AOutpostCharacter with the SAME PlayerId while first drone exists ->
+	//    strictly 1 AOutpostCompanionDrone remains in the world (no duplicate drones)!
+	Rig.DroneSys->SyncAndStepAllForTest(0.05f, 1.0);
+	int32 DronesBeforeReconnect = 0;
+	for (TActorIterator<AOutpostCompanionDrone> It(Rig.World); It; ++It)
+	{
+		if (IsValid(*It)) { DronesBeforeReconnect++; }
+	}
+	TestEqual(TEXT("Exactly 1 companion drone before reconnect"), DronesBeforeReconnect, 1);
+
+	AOutpostCharacter* ReconnectChar = Rig.World->SpawnActor<AOutpostCharacter>(FVector(120.f, 0.f, 100.f), FRotator::ZeroRotator);
+	if (TestNotNull(TEXT("Reconnect character spawned"), ReconnectChar))
+	{
+		ReconnectChar->SetPlayerState(PS);
+		Char->Destroy();
+		Rig.DroneSys->SyncAndStepAllForTest(0.05f, 2.0);
+		int32 DronesAfterReconnect = 0;
+		for (TActorIterator<AOutpostCompanionDrone> It(Rig.World); It; ++It)
+		{
+			if (IsValid(*It) && !It->IsActorBeingDestroyed()) { DronesAfterReconnect++; }
+		}
+		TestEqual(TEXT("Strictly 1 companion drone after reconnect (no duplicate)"), DronesAfterReconnect, 1);
+		TestNotNull(TEXT("New character owns the single live companion"), Rig.DroneSys->FindCompanionForCharacter(ReconnectChar));
+	}
+
+	// 6. Legacy save without "drone" or "dronePlans" fields loads cleanly and auto-unlocks D01 Mote.
+	{
+		const FString RawSnap = Inv->ExportSnapshotJson();
+		TSharedPtr<FJsonObject> SnapObj;
+		const TSharedRef<TJsonReader<>> SnapReader = TJsonReaderFactory<>::Create(RawSnap);
+		if (TestTrue(TEXT("Exported snapshot parseable"), FJsonSerializer::Deserialize(SnapReader, SnapObj) && SnapObj.IsValid()))
+		{
+			SnapObj->RemoveField(TEXT("dronePlans"));
+			auto StripDroneField = [](const TArray<TSharedPtr<FJsonValue>>* Arr)
+			{
+				if (!Arr) { return; }
+				for (const TSharedPtr<FJsonValue>& Val : *Arr)
+				{
+					if (TSharedPtr<FJsonObject> Obj = Val.IsValid() ? Val->AsObject() : nullptr)
+					{
+						Obj->RemoveField(TEXT("drone"));
+						const TSharedPtr<FJsonObject>* ItemObjPtr = nullptr;
+						if (Obj->TryGetObjectField(TEXT("item"), ItemObjPtr) && ItemObjPtr && ItemObjPtr->IsValid())
+						{
+							(*ItemObjPtr)->RemoveField(TEXT("drone"));
+						}
+					}
+				}
+			};
+			const TArray<TSharedPtr<FJsonValue>>* BagArr = nullptr;
+			if (SnapObj->TryGetArrayField(TEXT("bag"), BagArr)) { StripDroneField(BagArr); }
+			const TArray<TSharedPtr<FJsonValue>>* EqArr = nullptr;
+			if (SnapObj->TryGetArrayField(TEXT("eq"), EqArr)) { StripDroneField(EqArr); }
+
+			FString LegacyJson;
+			const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&LegacyJson);
+			FJsonSerializer::Serialize(SnapObj.ToSharedRef(), Writer);
+			TestFalse(TEXT("Legacy JSON contains no dronePlans key"), LegacyJson.Contains(TEXT("\"dronePlans\"")));
+			TestFalse(TEXT("Legacy JSON contains no drone key"), LegacyJson.Contains(TEXT("\"drone\"")));
+
+			FOutpostEquipmentSave LegacyEq = Rig.SaveSys->GetEquipment();
+			LegacyEq.InventorySnapshotJson = LegacyJson;
+			TestTrue(TEXT("Legacy equipment snapshot saved"), Rig.SaveSys->SaveEquipment(LegacyEq));
+
+			AOutpostPlayerState* LegacyPS = nullptr;
+			UOutpostInventoryComponent* LegacyInv = nullptr;
+			Rig.SpawnPlayerWithInventory(FVector(60.f, 60.f, 100.f), TEXT("legacy_player"), LegacyPS, LegacyInv, true);
+			if (TestNotNull(TEXT("Legacy inventory loaded"), LegacyInv))
+			{
+				TestFalse(TEXT("Legacy save did not trigger corrupt fallback"), LegacyInv->DidCorruptProfileFallback());
+				TestTrue(TEXT("Legacy save auto-unlocks default D01 Mote"), LegacyInv->HasUnlockedDroneBlueprint(FName(TEXT("D01"))));
+				TestTrue(TEXT("Legacy save preserved bag items"), LegacyInv->GetBagItems().Num() > 0);
+			}
+		}
+	}
+
+	Rig.Teardown();
+	return true;
+}
+
+// ---------------------------------------------------------------------------
+// 12. Only functional drones offered (D02 hidden/blocked), UI auto-close + input rejection,
+//     and swapped part meshes resolved on both workbench preview & peer companion drone
+// ---------------------------------------------------------------------------
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostDronePlayableUiAutoCloseAndSwappedPartsTest,
+	"Outpost.Drones.PlayableFilterUiAutoCloseAndSwappedParts",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostDronePlayableUiAutoCloseAndSwappedPartsTest::RunTest(const FString&)
+{
+	FOutpostDroneTestRig Rig;
+	if (!TestTrue(TEXT("Setup rig"), Rig.Setup(TEXT("DronePlayableUiWorld"), false)))
+	{
+		return false;
+	}
+
+	UOutpostDroneBenchSubsystem* Bench = UOutpostDroneBenchSubsystem::Get(Rig.GI);
+	UOutpostMenuSubsystem* Menu = Rig.GI->GetSubsystem<UOutpostMenuSubsystem>();
+	if (!TestNotNull(TEXT("Bench subsystem"), Bench) || !TestNotNull(TEXT("Menu subsystem"), Menu))
+	{
+		Rig.Teardown();
+		return false;
+	}
+	Bench->SetShowFullDevCatalogForTests(false);
+
+	Rig.SpawnBodkinAt(FVector(60.f, 0.f, 100.f));
+	AOutpostPlayerState* PS = nullptr;
+	UOutpostInventoryComponent* Inv = nullptr;
+	AOutpostCharacter* Char = Rig.SpawnPlayerWithInventory(FVector(0.f, 0.f, 100.f), TEXT("ui_parts_player"), PS, Inv, false);
+	if (!TestNotNull(TEXT("Char"), Char) || !TestNotNull(TEXT("Inv"), Inv))
+	{
+		Rig.Teardown();
+		return false;
+	}
+	Inv->ServerGrantItem(FName(TEXT("eisen")), 1, 0, 20, false);
+	Inv->ServerGrantItem(FName(TEXT("kupfer")), 1, 0, 20, false);
+	Inv->ServerGrantItem(FName(TEXT("munition")), 1, 0, 6, false);
+
+	// 1. Finding 5: D02 Telltale has a 3D model simulated, but bImplementedCompanion == false ->
+	//    MUST stay hidden in live workbench and MUST be rejected on craft!
+	Rig.DroneDb->SetSimulatedInstalledModelPlansForTests({ FName(TEXT("D02")) });
+	Inv->ServerUnlockDroneBlueprint(FName(TEXT("D02")));
+	TestFalse(TEXT("Workbench unavailable when only unimplemented D02 has a model"),
+		OutpostDroneBenchRules::IsWorkbenchAvailableInGame(*Rig.DroneDb, false));
+	TestEqual(TEXT("FilterBlueprints hides unimplemented D02 even with model"),
+		OutpostDroneBenchRules::FilterBlueprints(*Rig.DroneDb, Inv, EOutpostDroneBenchFilter::All, false).Num(), 0);
+	TestEqual(TEXT("Server rejects crafting unimplemented D02 even with model"),
+		static_cast<uint8>(Inv->RequestCraftDrone(FName(TEXT("D02")), FString(), true, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::DroneModelMissing));
+
+	// 2. Finding 6: Auto-close on Death, Dialogue, Ending & strict input rejection when closed/occluded.
+	Rig.DroneDb->SetSimulatedInstalledModelPlansForTests({ FName(TEXT("D01")), FName(TEXT("D12")) });
+	Rig.DroneDb->SetSimulatedInstalledPartModelsForTests(FName(TEXT("D01")), { FName(TEXT("F03")) });
+	Rig.DroneDb->SetSimulatedInstalledPartModelsForTests(FName(TEXT("D12")), { FName(TEXT("W05")) });
+
+	// Closed bench rejects all key and analog inputs.
+	TestFalse(TEXT("Closed bench rejects key input"), Bench->HandleKeyDownForKey(EKeys::Down));
+	TestFalse(TEXT("Closed bench rejects analog input"), Bench->HandleAnalogForKey(EKeys::Gamepad_RightX, 0.9f));
+
+	// Open bench -> accepts input.
+	Bench->OpenBench(FName(TEXT("D01")));
+	TestTrue(TEXT("Bench opens once functional modeled drone exists"), Bench->IsBenchOpen());
+	TestTrue(TEXT("Open bench can receive input"), Bench->CanBenchReceiveInput());
+
+	// Occluded by Pause Menu -> rejects all bench inputs!
+	Menu->PushUiLayer(EOutpostUiLayer::MainOrEscapeMenu);
+	TestFalse(TEXT("Occluded bench rejects key input"), Bench->HandleKeyDownForKey(EKeys::Down));
+	TestFalse(TEXT("Occluded bench rejects analog input"), Bench->HandleAnalogForKey(EKeys::Gamepad_RightX, 0.9f));
+	Menu->PopUiLayer(EOutpostUiLayer::MainOrEscapeMenu);
+
+	// Death screen closes bench immediately!
+	if (UOutpostDeathUiSubsystem* DeathUi = UOutpostDeathUiSubsystem::Get(Rig.GI))
+	{
+		FOutpostDeathUiState DownState;
+		DownState.Phase = EOutpostDeathUiPhase::Downed;
+		DeathUi->SetState(DownState);
+		TestFalse(TEXT("DeathScreen auto-closes workbench"), Bench->IsBenchOpen());
+		TestFalse(TEXT("Bench ignores input after DeathScreen auto-close"), Bench->HandleKeyDownForKey(EKeys::Down));
+		DownState.Phase = EOutpostDeathUiPhase::None;
+		DeathUi->SetState(DownState);
+	}
+
+	// Conversation closes bench immediately!
+	Bench->OpenBench(FName(TEXT("D01")));
+	TestTrue(TEXT("Bench re-opened before dialogue test"), Bench->IsBenchOpen());
+	if (UOutpostConversationSubsystem* ConvUi = UOutpostConversationSubsystem::Get(Rig.GI))
+	{
+		FOutpostConversationScene Scene;
+		Scene.SceneId = FName(TEXT("TestScene"));
+		Scene.bAllowEarlyExit = true;
+		FOutpostConversationLine Line;
+		Line.SpeakerId = TEXT("bodkin");
+		Line.TextEn = TEXT("Test line");
+		Scene.Lines.Add(Line);
+		ConvUi->StartConversation(Scene);
+		TestFalse(TEXT("Conversation auto-closes workbench"), Bench->IsBenchOpen());
+		ConvUi->AbortConversation(TEXT("TestCleanup"));
+	}
+
+	// Ending screen closes bench immediately!
+	Bench->OpenBench(FName(TEXT("D01")));
+	TestTrue(TEXT("Bench re-opened before ending test"), Bench->IsBenchOpen());
+	if (UOutpostEndingSubsystem* EndingUi = UOutpostEndingSubsystem::Get(Rig.GI))
+	{
+		EndingUi->BeginRoofEnding(10.0, 1);
+		TestFalse(TEXT("Ending screen auto-closes workbench"), Bench->IsBenchOpen());
+		Menu->PopUiLayer(EOutpostUiLayer::EndingScreen);
+	}
+
+	// 3. Finding 7: Swapped parts visibly change resolved meshes in BOTH workbench preview AND peer-replicated companion drone!
+	const FString SwappedMoteFace = TEXT("/Game/Drones/Mote/Parts/SK_MT_Face_F03.SK_MT_Face_F03");
+	const FString SwappedWbWeapon = TEXT("/Game/Weapons/Watchbill/SK_WB_W05.SK_WB_W05");
+	Rig.DroneDb->SetSimulatedVariantMeshPathForTests(FName(TEXT("D01")), FName(TEXT("F03")), SwappedMoteFace);
+	Rig.DroneDb->SetSimulatedVariantMeshPathForTests(FName(TEXT("D12")), FName(TEXT("W05")), SwappedWbWeapon);
+
+	Bench->OpenBench(FName(TEXT("D01")));
+	TMap<FName, FString> PreviewParts;
+	FString PreviewWeapon;
+	TestTrue(TEXT("Preview resolves default Mote parts"), Bench->GetResolvedPreviewPartMeshesForTest(PreviewParts, PreviewWeapon));
+	TestEqual(TEXT("Default Mote preview uses default Face mesh"),
+		PreviewParts.FindRef(FName(TEXT("Face"))), FString(TEXT("/Game/Drones/Mote/Parts/SK_MT_Face_LOD0.SK_MT_Face_LOD0")));
+
+	TestTrue(TEXT("Swap Mote nose to F03 on workbench"), Bench->SelectPartForSlot(FName(TEXT("nose")), FName(TEXT("F03"))));
+	TestTrue(TEXT("Preview updates resolved parts after swap"), Bench->GetResolvedPreviewPartMeshesForTest(PreviewParts, PreviewWeapon));
+	TestEqual(TEXT("Swapped Mote preview uses F03 Face mesh"), PreviewParts.FindRef(FName(TEXT("Face"))), SwappedMoteFace);
+
+	// Craft & replicate Mote with F03 -> peer companion drone resolves exact same swapped F03 Face mesh!
+	TestEqual(TEXT("Craft swapped Mote F03"),
+		static_cast<uint8>(Inv->RequestCraftDrone(FName(TEXT("D01")), TEXT("D01|back=A01;foot=B01;nose=F03"), true, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	Rig.DroneSys->SyncAndStepAllForTest(0.05f, 1.0);
+	AOutpostCompanionDrone* LiveMote = Rig.DroneSys->FindCompanionForCharacter(Char);
+	if (TestNotNull(TEXT("Live swapped Mote spawned"), LiveMote))
+	{
+		TestEqual(TEXT("Server Mote resolves swapped F03 Face mesh"), LiveMote->GetResolvedPartMeshPathsForTest().FindRef(FName(TEXT("Face"))), SwappedMoteFace);
+
+		AOutpostCompanionDrone* PeerMote = Rig.World->SpawnActor<AOutpostCompanionDrone>(FVector::ZeroVector, FRotator::ZeroRotator);
+		if (TestNotNull(TEXT("Peer Mote proxy spawned"), PeerMote))
+		{
+			PeerMote->ApplyReplicatedStateForPeerTest(LiveMote->GetRepState());
+			TestEqual(TEXT("Peer Mote resolves identical swapped F03 Face mesh"),
+				PeerMote->GetResolvedPartMeshPathsForTest().FindRef(FName(TEXT("Face"))), SwappedMoteFace);
+		}
+	}
+
+	// Same check for Watchbill belly weapon swap (W01 -> W05) on both preview and peer companion!
+	Inv->ServerUnlockDroneBlueprint(FName(TEXT("D12")));
+	TestTrue(TEXT("Select D12 Watchbill on bench"), Bench->SelectBlueprint(FName(TEXT("D12"))));
+	TestTrue(TEXT("Swap Watchbill belly to W05 on bench"), Bench->SelectPartForSlot(FName(TEXT("belly")), FName(TEXT("W05"))));
+	TestTrue(TEXT("Preview resolves Watchbill swapped weapon"), Bench->GetResolvedPreviewPartMeshesForTest(PreviewParts, PreviewWeapon));
+	TestEqual(TEXT("Swapped Watchbill preview uses W05 weapon mesh"), PreviewWeapon, SwappedWbWeapon);
+
+	int64 WbSwappedId = 0;
+	TestEqual(TEXT("Craft Watchbill with W05"),
+		static_cast<uint8>(Inv->RequestCraftDrone(FName(TEXT("D12")), TEXT("D12|back=A06;belly=W05;drive=R01;nose=F06"), false, Inv->GetTransactionSeq(), &WbSwappedId)),
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	TestEqual(TEXT("Equip Watchbill W05"),
+		static_cast<uint8>(Inv->RequestEquipItem(WbSwappedId, EOutpostEquipSlot::Device, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	Rig.DroneSys->SyncAndStepAllForTest(0.05f, 2.0);
+	AOutpostCompanionDrone* LiveWb = Rig.DroneSys->FindCompanionForCharacter(Char);
+	if (TestNotNull(TEXT("Live Watchbill W05 spawned"), LiveWb))
+	{
+		AOutpostCompanionDrone* PeerWb = Rig.World->SpawnActor<AOutpostCompanionDrone>(FVector::ZeroVector, FRotator::ZeroRotator);
+		if (TestNotNull(TEXT("Peer Watchbill proxy spawned"), PeerWb))
+		{
+			PeerWb->ApplyReplicatedStateForPeerTest(LiveWb->GetRepState());
+			TestEqual(TEXT("Peer Watchbill resolves swapped W05 weapon mesh"), PeerWb->GetResolvedWeaponMeshPathForTest(), SwappedWbWeapon);
+		}
+	}
+
+	Bench->CloseBench();
 	Rig.Teardown();
 	return true;
 }

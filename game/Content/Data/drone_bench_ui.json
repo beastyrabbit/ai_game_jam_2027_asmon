@@ -52,6 +52,7 @@
 		{ "key": "CraftSuccessEquipped", "en": "Drone built and equipped in Device slot.", "de": "Drohne gebaut und am Geräteplatz angelegt." },
 		{ "key": "CraftFailedCombat", "en": "Cannot build while in combat.", "de": "Im Kampf nicht baubar." },
 		{ "key": "CraftFailedSpace", "en": "Not enough bag space.", "de": "Kein Platz in der Tasche." },
-		{ "key": "CraftUnavailable", "en": "Cannot build this configuration.", "de": "Diese Zusammenstellung ist nicht baubar." }
+		{ "key": "CraftUnavailable", "en": "Cannot build this configuration.", "de": "Diese Zusammenstellung ist nicht baubar." },
+		{ "key": "CraftFailedNotAtBench", "en": "Move closer to Bodkin's workbench to build.", "de": "Zum Bauen näher an Bodkins Werkbank treten." }
 	]
 }

@@ -15,6 +15,7 @@ class APlayerController;
 class FOutpostDroneBenchInputProcessor;
 class SOutpostDroneBenchWidget;
 class SWidget;
+struct FStreamableHandle;
 class UPointLightComponent;
 class USceneCaptureComponent2D;
 class USkeletalMeshComponent;
@@ -145,18 +146,25 @@ class AOutpostDronePreviewStageActor : public AActor
 
 public:
 	AOutpostDronePreviewStageActor();
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	void ConfigureRenderTarget(int32 SizePx = 512);
-	bool LoadBlueprintMeshes(const FOutpostDroneBlueprintDef& Blueprint);
+	bool LoadBlueprintMeshes(
+		const UOutpostDroneDatabase& DroneDb,
+		const FOutpostDroneBlueprintDef& Blueprint,
+		const TArray<FOutpostDroneSlotSelection>& Selections);
 	void SetOrbitAndZoom(float YawDegrees, float PitchDegrees, float ZoomFactor);
 	void CaptureNowIfActive();
 	void SetStageActive(bool bActive);
 
 	UTextureRenderTarget2D* GetRenderTarget() const { return RenderTarget; }
 	bool HasActiveMesh() const { return bHasMesh; }
+	const TMap<FName, FString>& GetResolvedPartMeshPathsForTest() const { return ResolvedPartMeshPaths; }
+	const FString& GetResolvedWeaponMeshPathForTest() const { return ResolvedWeaponMeshPath; }
 
 private:
 	void ClearLoadedMeshes();
+	void ApplyLoadedMeshes();
 
 	UPROPERTY() TObjectPtr<USceneComponent> RootPivot;
 	UPROPERTY() TObjectPtr<USceneComponent> DroneOrbitPivot;
@@ -167,6 +175,12 @@ private:
 	UPROPERTY() TObjectPtr<UPointLightComponent> KeyLight;
 	UPROPERTY() TObjectPtr<UPointLightComponent> FillLight;
 	UPROPERTY() TObjectPtr<UTextureRenderTarget2D> RenderTarget;
+
+	FString ResolvedFrameMeshPath;
+	TMap<FName, FString> ResolvedPartMeshPaths;
+	FString ResolvedWeaponMeshPath;
+	FName ResolvedMuzzleSocketBone = NAME_None;
+	TSharedPtr<FStreamableHandle> ActiveLoadHandle;
 
 	bool bStageActive = false;
 	bool bHasMesh = false;
@@ -196,7 +210,9 @@ public:
 	virtual UWorld* GetTickableGameObjectWorld() const override;
 
 	bool IsBenchOpen() const { return bBenchOpen; }
+	bool CanBenchReceiveInput() const;
 	TSharedPtr<SWidget> GetFocusWidget() const;
+	bool GetResolvedPreviewPartMeshesForTest(TMap<FName, FString>& OutPartMeshes, FString& OutWeaponMeshPath) const;
 
 	void OpenBench(FName InitialPlanId = NAME_None);
 	void CloseBench();
@@ -244,6 +260,8 @@ public:
 	// Slate input preprocessor hooks
 	bool HandlePreKeyDown(const FKeyEvent& KeyEvent);
 	bool HandlePreAnalog(const FAnalogInputEvent& AnalogEvent);
+	bool HandleKeyDownForKey(const FKey& Key);
+	bool HandleAnalogForKey(const FKey& Key, float AnalogValue);
 
 private:
 	void LoadResources();
@@ -264,8 +282,10 @@ private:
 	TSharedPtr<FOutpostDroneBenchInputProcessor> InputProcessor;
 
 	bool bBenchOpen = false;
+#if !UE_BUILD_SHIPPING
 	bool bShowFullDevCatalogOverrideForTests = false;
 	bool bHasDevCatalogOverrideForTests = false;
+#endif
 	bool bLastInputWasGamepad = false;
 	bool bInputLockApplied = false;
 	TWeakObjectPtr<APlayerController> LockedPC;
@@ -286,7 +306,7 @@ private:
 	FSlateBrush StageBgBrush;
 	FSlateBrush Preview3DBrush;
 	TWeakObjectPtr<AOutpostDronePreviewStageActor> PreviewStageActor;
-	FName LoadedPreviewPlanId = NAME_None;
+	FString LoadedPreviewBuildCode;
 	bool bPreview3DAvailable = false;
 
 	TWeakObjectPtr<UOutpostInventoryComponent> BoundInventory;

@@ -4,12 +4,13 @@
 #include "Components/PointLightComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/AssetManager.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StreamableManager.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerController.h"
-#include "Misc/PackageName.h"
 #include "Net/UnrealNetwork.h"
 #include "OutpostAudio.h"
 #include "OutpostCharacter.h"
@@ -21,34 +22,6 @@
 
 namespace
 {
-	USkeletalMesh* TryLoadDroneSkeletalMesh(const FString& AssetPath)
-	{
-		if (AssetPath.IsEmpty())
-		{
-			return nullptr;
-		}
-		const FString Pkg = FPackageName::ObjectPathToPackageName(AssetPath);
-		if (Pkg.IsEmpty() || !FPackageName::IsValidLongPackageName(Pkg) || !FPackageName::DoesPackageExist(Pkg))
-		{
-			return nullptr;
-		}
-		return LoadObject<USkeletalMesh>(nullptr, *AssetPath);
-	}
-
-	UAnimSequence* TryLoadDroneAnim(const FString& AssetPath)
-	{
-		if (AssetPath.IsEmpty())
-		{
-			return nullptr;
-		}
-		const FString Pkg = FPackageName::ObjectPathToPackageName(AssetPath);
-		if (Pkg.IsEmpty() || !FPackageName::IsValidLongPackageName(Pkg) || !FPackageName::DoesPackageExist(Pkg))
-		{
-			return nullptr;
-		}
-		return LoadObject<UAnimSequence>(nullptr, *AssetPath);
-	}
-
 	void ConfigureZeroCollisionMesh(USkeletalMeshComponent* MeshComp)
 	{
 		if (!MeshComp)
@@ -65,33 +38,104 @@ namespace
 
 namespace OutpostCompanionDroneRules
 {
+	void ComputeCharacterCameraPose(
+		const FVector& OwnerLocation,
+		float ViewYawDegrees,
+		float ViewPitchDegrees,
+		bool bAiming,
+		bool bFirstPerson,
+		float ClampedArmLengthCm,
+		FVector& OutCameraLocation,
+		FVector& OutCameraForward,
+		float& OutCameraFovDeg)
+	{
+		const FRotator ViewRot(FMath::Clamp(FRotator::NormalizeAxis(ViewPitchDegrees), -89.f, 89.f), ViewYawDegrees, 0.f);
+		const FRotationMatrix ViewMat(ViewRot);
+		OutCameraForward = ViewMat.GetScaledAxis(EAxis::X);
+		const FVector CamRight = ViewMat.GetScaledAxis(EAxis::Y);
+		const FVector CamUp = ViewMat.GetScaledAxis(EAxis::Z);
+
+		// Matches OutpostCharacter.cpp: Arm->SetRelativeLocation(0, 0, EyeHeight - HalfHeight) = (0, 0, 62).
+		const FVector ArmPivot = OwnerLocation + FVector(0.f, 0.f, CharacterStandingEyeHeightCm - CharacterCapsuleHalfHeightCm);
+		if (bFirstPerson)
+		{
+			OutCameraLocation = ArmPivot;
+			OutCameraFovDeg = bAiming ? CharacterAimFovDeg : CharacterFirstPersonFovDeg;
+			return;
+		}
+
+		const float BaseArm = bAiming ? CharacterAimArmCm : CharacterHipArmCm;
+		const float EffectiveArm = (ClampedArmLengthCm >= 0.f) ? FMath::Min(BaseArm, ClampedArmLengthCm) : BaseArm;
+		OutCameraLocation = ArmPivot
+			- OutCameraForward * EffectiveArm
+			+ CamRight * CharacterShoulderOffsetCm.Y
+			+ CamUp * CharacterShoulderOffsetCm.Z;
+		OutCameraFovDeg = bAiming ? CharacterAimFovDeg : CharacterHipFovDeg;
+	}
+
 	FVector ComputeShoulderHoverLocation(
 		const FVector& OwnerLocation,
 		float ViewYawDegrees,
 		float ViewPitchDegrees,
 		bool bAiming,
 		bool bLookingThroughSight,
-		float DroneSizeCm)
+		float DroneSizeCm,
+		bool bFirstPerson,
+		float ClampedArmLengthCm)
 	{
-		(void)ViewPitchDegrees;
+		const float NormPitch = FMath::Clamp(FRotator::NormalizeAxis(ViewPitchDegrees), -89.f, 89.f);
 		const FRotator YawRot(0.f, ViewYawDegrees, 0.f);
-		const FVector Forward = YawRot.Vector();
-		const FVector Right = FRotationMatrix(YawRot).GetScaledAxis(EAxis::Y);
+		const FVector YawForward = YawRot.Vector();
+		const FVector YawRight = FRotationMatrix(YawRot).GetScaledAxis(EAxis::Y);
 
 		const float SizeFactor = FMath::Clamp((DroneSizeCm - 24.f) / 160.f, 0.f, 1.f);
-		// Strictly behind the player's shoulder and out to the right so it never enters aim/camera view.
-		float BackOffsetCm = FMath::Lerp(78.f, 118.f, SizeFactor);
-		float RightOffsetCm = FMath::Lerp(68.f, 98.f, SizeFactor);
-		float UpOffsetCm = FMath::Lerp(142.f, 174.f, SizeFactor);
+		const float DroneRadiusCm = FMath::Max(16.f, DroneSizeCm * 0.55f);
 
-		if (bAiming || bLookingThroughSight)
+		// Drone ALWAYS hovers on the LEFT shoulder side (-YawRight), opposite the RIGHT-shoulder camera (+88 cm).
+		const float BaseBackCm = FMath::Lerp(92.f, 150.f, SizeFactor);
+		const float BaseLeftCm = FMath::Lerp(84.f, 138.f, SizeFactor);
+		const float BaseUpCm = FMath::Lerp(72.f, 118.f, SizeFactor);
+
+		FVector Desired = OwnerLocation - YawForward * BaseBackCm - YawRight * BaseLeftCm + FVector(0.f, 0.f, BaseUpCm);
+
+		FVector CamLoc = FVector::ZeroVector;
+		FVector CamFwd = YawForward;
+		float CamFovDeg = CharacterHipFovDeg;
+		ComputeCharacterCameraPose(OwnerLocation, ViewYawDegrees, NormPitch, bAiming, bFirstPerson, ClampedArmLengthCm, CamLoc, CamFwd, CamFovDeg);
+
+		const float EffectiveArm = (ClampedArmLengthCm >= 0.f) ? ClampedArmLengthCm : (bAiming ? CharacterAimArmCm : CharacterHipArmCm);
+		const bool bTightRoom = !bFirstPerson && EffectiveArm < 210.f;
+		const bool bSteepPitch = FMath::Abs(NormPitch) > 22.f;
+		const bool bMustRetreatBehindCamera = bAiming || bLookingThroughSight || bFirstPerson || bTightRoom || bSteepPitch;
+
+		if (bMustRetreatBehindCamera)
 		{
-			BackOffsetCm += 36.f;
-			RightOffsetCm += 34.f;
-			UpOffsetCm += 14.f;
+			// Large drones like Watchbill retreat further behind the camera and higher so zero geometry can clip the view.
+			const float ExtraBackMarginCm = FMath::Lerp(32.f, 64.f, SizeFactor);
+			const float ExtraLeftCm = FMath::Lerp(24.f, 52.f, SizeFactor);
+			const float ExtraUpCm = FMath::Lerp(12.f, 44.f, SizeFactor);
+			Desired -= YawRight * ExtraLeftCm;
+			Desired.Z += ExtraUpCm;
+
+			const float ForwardDepth = FVector::DotProduct(Desired - CamLoc, CamFwd);
+			const float RequiredDepth = -(DroneRadiusCm + ExtraBackMarginCm);
+			if (ForwardDepth > RequiredDepth)
+			{
+				Desired -= CamFwd * (ForwardDepth - RequiredDepth);
+			}
+		}
+		else
+		{
+			// Hip-fire 3rd-person guard: ensure the entire bounding sphere stays well clear of the right-shoulder aim cone.
+			const float SafeConeDeg = FMath::Max(24.f, CamFovDeg * 0.30f);
+			if (!IsOutsideAimSightline(CamLoc, CamFwd, Desired, DroneRadiusCm, SafeConeDeg, false))
+			{
+				Desired -= YawRight * (45.f + DroneRadiusCm * 0.4f);
+				Desired -= YawForward * (40.f + DroneRadiusCm * 0.3f);
+			}
 		}
 
-		return OwnerLocation - Forward * BackOffsetCm + Right * RightOffsetCm + FVector(0.f, 0.f, UpOffsetCm);
+		return Desired;
 	}
 
 	bool IsOutsideAimSightline(
@@ -99,34 +143,41 @@ namespace OutpostCompanionDroneRules
 		const FVector& CameraForward,
 		const FVector& DroneLocation,
 		float DroneRadiusCm,
-		float MinSightConeDegrees)
+		float MinSightConeDegrees,
+		bool bRequireBehindCameraPlane)
 	{
 		const FVector Fwd = CameraForward.GetSafeNormal();
 		if (Fwd.IsNearlyZero())
 		{
 			return true;
 		}
+		const float SafeRadius = FMath::Max(12.f, DroneRadiusCm);
 		const FVector ToDrone = DroneLocation - CameraLocation;
-		const float Dist = ToDrone.Size();
-		if (Dist <= KINDA_SMALL_NUMBER)
-		{
-			return false;
-		}
 		const float AlongRay = FVector::DotProduct(ToDrone, Fwd);
-		if (AlongRay <= 0.f)
+		if (bRequireBehindCameraPlane)
 		{
-			// Behind the camera plane -> never in sightline.
+			// Entire bounding sphere must sit strictly behind the camera plane.
+			return AlongRay <= -SafeRadius;
+		}
+		if (AlongRay <= -SafeRadius)
+		{
 			return true;
 		}
-		const FVector ClosestOnRay = CameraLocation + Fwd * AlongRay;
-		const float PerpDist = FVector::Dist(DroneLocation, ClosestOnRay);
-		if (PerpDist <= FMath::Max(12.f, DroneRadiusCm))
+		const float Dist = ToDrone.Size();
+		if (Dist <= SafeRadius)
 		{
 			return false;
 		}
-		const float CosAngle = FMath::Clamp(AlongRay / Dist, -1.f, 1.f);
-		const float AngleDeg = FMath::RadiansToDegrees(FMath::Acos(CosAngle));
-		return AngleDeg >= MinSightConeDegrees;
+		const FVector ClosestOnRay = CameraLocation + Fwd * FMath::Max(0.f, AlongRay);
+		const float PerpDist = FVector::Dist(DroneLocation, ClosestOnRay);
+		if (PerpDist <= SafeRadius)
+		{
+			return false;
+		}
+		// Subtract angular radius of the drone sphere so no edge of the drone enters MinSightConeDegrees.
+		const float CenterAngleDeg = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(AlongRay / Dist, -1.f, 1.f)));
+		const float AngularRadiusDeg = FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(SafeRadius / Dist, 0.f, 1.f)));
+		return (CenterAngleDeg - AngularRadiusDeg) >= MinSightConeDegrees;
 	}
 
 	FVector ComputeParkedLocation(const FVector& OwnerLocation, float OwnerYawDegrees, float DroneSizeCm)
@@ -135,7 +186,7 @@ namespace OutpostCompanionDroneRules
 		const FVector Forward = YawRot.Vector();
 		const FVector Right = FRotationMatrix(YawRot).GetScaledAxis(EAxis::Y);
 		const float ClearOffset = FMath::Clamp(DroneSizeCm * 0.45f, 36.f, 110.f);
-		return OwnerLocation - Forward * 35.f + Right * (55.f + ClearOffset) + FVector(0.f, 0.f, 24.f);
+		return OwnerLocation - Forward * 35.f - Right * (55.f + ClearOffset) + FVector(0.f, 0.f, 24.f);
 	}
 
 	bool CanGleanerClaimDrop(
@@ -226,7 +277,7 @@ AOutpostCompanionDrone::AOutpostCompanionDrone()
 	SetReplicateMovement(true);
 	SetNetUpdateFrequency(20.f);
 	SetMinNetUpdateFrequency(4.f);
-	NetCullDistanceSquared = FMath::Square(15000.f);
+	SetNetCullDistanceSquared(FMath::Square(15000.f));
 	SetActorEnableCollision(false);
 
 	// Always ignored by enemies/bosses and never blocks shots.
@@ -249,6 +300,12 @@ void AOutpostCompanionDrone::BeginPlay()
 	SetActorEnableCollision(false);
 	RebuildVisualsFromData();
 	UpdateVisualLightAndAnimation();
+}
+
+void AOutpostCompanionDrone::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	ClearVisuals();
+	Super::EndPlay(EndPlayReason);
 }
 
 void AOutpostCompanionDrone::Tick(float DeltaSeconds)
@@ -449,6 +506,11 @@ float AOutpostCompanionDrone::GetRealLightAttenuationRadiusCm() const
 
 void AOutpostCompanionDrone::ClearVisuals()
 {
+	if (ActiveVisualLoadHandle.IsValid())
+	{
+		ActiveVisualLoadHandle->CancelHandle();
+		ActiveVisualLoadHandle.Reset();
+	}
 	if (SingleRealLight)
 	{
 		SingleRealLight->DestroyComponent();
@@ -477,6 +539,13 @@ void AOutpostCompanionDrone::ClearVisuals()
 	CurrentClip = nullptr;
 	BuiltVisualPlanId = NAME_None;
 	BuiltVisualBuildCode.Reset();
+	ResolvedFrameMeshPath.Reset();
+	ResolvedPartMeshPaths.Reset();
+	ResolvedWeaponMeshPath.Reset();
+	ResolvedHoverAnimPath.Reset();
+	ResolvedLandAnimPath.Reset();
+	ResolvedLightSocketBone = NAME_None;
+	ResolvedMuzzleSocketBone = NAME_None;
 }
 
 void AOutpostCompanionDrone::RebuildVisualsFromData()
@@ -502,80 +571,39 @@ void AOutpostCompanionDrone::RebuildVisualsFromData()
 		return;
 	}
 
-	// Recompute client-side light tuning from BuildCode so peers see exact swap-part beam differences.
+	// Recompute client-side light tuning AND concrete swapped part mesh paths from replicated BuildCode.
 	TArray<FOutpostDroneSlotSelection> Selections;
 	FName DecodedPlan = NAME_None;
 	if (!RepState.BuildCode.IsEmpty() && OutpostDroneRules::DecodeBuildCode(RepState.BuildCode, DecodedPlan, Selections) && DecodedPlan == RepState.PlanId)
 	{
 		CachedValidation = OutpostDroneRules::ValidateConfiguration(*Db, RepState.PlanId, Selections, false, true);
 	}
-	else
+	if (!CachedValidation.bValid || Selections.IsEmpty())
 	{
-		CachedValidation = OutpostDroneRules::ValidateConfiguration(*Db, RepState.PlanId, OutpostDroneRules::BuildDefaultSelections(*Bp), false, true);
+		Selections = OutpostDroneRules::BuildDefaultSelections(*Bp);
+		CachedValidation = OutpostDroneRules::ValidateConfiguration(*Db, RepState.PlanId, Selections, false, true);
 	}
 	OutpostCompanionDroneRules::ResolveMoteLightParams(CachedValidation, CachedMoteIntensity, CachedMoteRadiusCm);
 
-	// Data-driven leader/follower SkeletalMeshes — NEVER spawns primitive placeholder meshes!
-	if (USkeletalMesh* FrameSkel = TryLoadDroneSkeletalMesh(Bp->Model.FrameMeshPath))
+	ResolvedFrameMeshPath = Bp->Model.FrameMeshPath;
+	ResolvedLightSocketBone = Bp->Model.LightSocketBone;
+	ResolvedMuzzleSocketBone = Bp->Model.MuzzleSocketBone;
+	OutpostDroneRules::ResolvePartMeshPathsForConfiguration(*Db, *Bp, Selections, ResolvedPartMeshPaths, ResolvedWeaponMeshPath);
+	if (const FString* HoverPath = Bp->Model.ClipPaths.Find(FName(TEXT("Hover"))))
 	{
-		LeaderFrameMesh = NewObject<USkeletalMeshComponent>(this, TEXT("DroneFrameMesh"));
-		LeaderFrameMesh->SetupAttachment(DroneRoot);
-		LeaderFrameMesh->SetSkeletalMesh(FrameSkel);
-		ConfigureZeroCollisionMesh(LeaderFrameMesh);
-		LeaderFrameMesh->SetAnimationMode(EAnimationMode::AnimationSingleNode);
-		LeaderFrameMesh->RegisterComponent();
-
-		for (const TPair<FName, FString>& PartPair : Bp->Model.PartMeshPaths)
-		{
-			if (USkeletalMesh* PartSkel = TryLoadDroneSkeletalMesh(PartPair.Value))
-			{
-				USkeletalMeshComponent* Follower = NewObject<USkeletalMeshComponent>(this, *FString::Printf(TEXT("DronePart_%s"), *PartPair.Key.ToString()));
-				Follower->SetupAttachment(LeaderFrameMesh);
-				Follower->SetSkeletalMesh(PartSkel);
-				ConfigureZeroCollisionMesh(Follower);
-				Follower->SetLeaderPoseComponent(LeaderFrameMesh);
-				Follower->RegisterComponent();
-				FollowerPartMeshes.Add(Follower);
-			}
-		}
-
-		// Watchbill carries real weapon mesh on payload shoe without duplicating weapon assets.
-		if (!Bp->Model.WeaponMeshPath.IsEmpty())
-		{
-			if (USkeletalMesh* WepSkel = TryLoadDroneSkeletalMesh(Bp->Model.WeaponMeshPath))
-			{
-				MountedWeaponMesh = NewObject<USkeletalMeshComponent>(this, TEXT("DroneMountedWeapon"));
-				const FName AttachSocket = !Bp->Model.MuzzleSocketBone.IsNone() ? Bp->Model.MuzzleSocketBone : NAME_None;
-				MountedWeaponMesh->SetupAttachment(LeaderFrameMesh, AttachSocket);
-				MountedWeaponMesh->SetSkeletalMesh(WepSkel);
-				ConfigureZeroCollisionMesh(MountedWeaponMesh);
-				MountedWeaponMesh->RegisterComponent();
-			}
-		}
-
-		if (const FString* HoverPath = Bp->Model.ClipPaths.Find(FName(TEXT("Hover"))))
-		{
-			AnimHover = TryLoadDroneAnim(*HoverPath);
-		}
-		if (const FString* LandPath = Bp->Model.ClipPaths.Find(FName(TEXT("Land"))))
-		{
-			AnimLand = TryLoadDroneAnim(*LandPath);
-		}
+		ResolvedHoverAnimPath = *HoverPath;
+	}
+	if (const FString* LandPath = Bp->Model.ClipPaths.Find(FName(TEXT("Land"))))
+	{
+		ResolvedLandAnimPath = *LandPath;
 	}
 
 	// Enforce hard limit: at most 1 real light per drone (only for blueprints with bHasRealLight, e.g. D01 Mote).
 	if (Bp->bHasRealLight && Bp->MaxRealLights > 0 && Db->MaxRealLightsPerDrone() >= 1)
 	{
 		SingleRealLight = NewObject<UPointLightComponent>(this, TEXT("DroneSingleLight"));
-		if (LeaderFrameMesh && !Bp->Model.LightSocketBone.IsNone() && LeaderFrameMesh->DoesSocketExist(Bp->Model.LightSocketBone))
-		{
-			SingleRealLight->SetupAttachment(LeaderFrameMesh, Bp->Model.LightSocketBone);
-		}
-		else
-		{
-			SingleRealLight->SetupAttachment(DroneRoot);
-			SingleRealLight->SetRelativeLocation(FVector(14.f, 0.f, -4.f));
-		}
+		SingleRealLight->SetupAttachment(DroneRoot);
+		SingleRealLight->SetRelativeLocation(FVector(14.f, 0.f, -4.f));
 		SingleRealLight->SetLightColor(OutpostCompanionDroneRules::MoteLightColor);
 		SingleRealLight->SetIntensity(CachedMoteIntensity);
 		SingleRealLight->SetAttenuationRadius(CachedMoteRadiusCm);
@@ -585,6 +613,120 @@ void AOutpostCompanionDrone::RebuildVisualsFromData()
 
 	BuiltVisualPlanId = RepState.PlanId;
 	BuiltVisualBuildCode = RepState.BuildCode;
+
+	// Async asset streaming (NEVER synchronous LoadObject during gameplay!).
+	TArray<FSoftObjectPath> AssetsToStream;
+	auto QueueIfCachedExists = [&Db, &AssetsToStream](const FString& Path)
+	{
+		if (!Path.IsEmpty() && Db->DoesAssetPackageExistCached(Path))
+		{
+			if (FindObject<UObject>(nullptr, *Path) == nullptr)
+			{
+				AssetsToStream.AddUnique(FSoftObjectPath(Path));
+			}
+		}
+	};
+
+	if (Db->DoesAssetPackageExistCached(ResolvedFrameMeshPath))
+	{
+		QueueIfCachedExists(ResolvedFrameMeshPath);
+		for (const TPair<FName, FString>& Pair : ResolvedPartMeshPaths)
+		{
+			QueueIfCachedExists(Pair.Value);
+		}
+		QueueIfCachedExists(ResolvedWeaponMeshPath);
+		QueueIfCachedExists(ResolvedHoverAnimPath);
+		QueueIfCachedExists(ResolvedLandAnimPath);
+
+		if (AssetsToStream.IsEmpty())
+		{
+			ApplyLoadedVisualAssets();
+		}
+		else if (UAssetManager::IsInitialized())
+		{
+			ActiveVisualLoadHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
+				AssetsToStream,
+				FStreamableDelegate::CreateUObject(this, &AOutpostCompanionDrone::ApplyLoadedVisualAssets));
+		}
+	}
+}
+
+void AOutpostCompanionDrone::ApplyLoadedVisualAssets()
+{
+	ActiveVisualLoadHandle.Reset();
+	if (GetNetMode() == NM_DedicatedServer || !IsValid(this) || ResolvedFrameMeshPath.IsEmpty())
+	{
+		return;
+	}
+	USkeletalMesh* FrameSkel = FindObject<USkeletalMesh>(nullptr, *ResolvedFrameMeshPath);
+	if (!FrameSkel)
+	{
+		return;
+	}
+
+	if (MountedWeaponMesh)
+	{
+		MountedWeaponMesh->DestroyComponent();
+		MountedWeaponMesh = nullptr;
+	}
+	for (USkeletalMeshComponent* PartComp : FollowerPartMeshes)
+	{
+		if (PartComp)
+		{
+			PartComp->DestroyComponent();
+		}
+	}
+	FollowerPartMeshes.Reset();
+	if (LeaderFrameMesh)
+	{
+		LeaderFrameMesh->DestroyComponent();
+		LeaderFrameMesh = nullptr;
+	}
+
+	// Data-driven leader/follower SkeletalMeshes — NEVER spawns primitive placeholder meshes!
+	LeaderFrameMesh = NewObject<USkeletalMeshComponent>(this, TEXT("DroneFrameMesh"));
+	LeaderFrameMesh->SetupAttachment(DroneRoot);
+	LeaderFrameMesh->SetSkeletalMesh(FrameSkel);
+	ConfigureZeroCollisionMesh(LeaderFrameMesh);
+	LeaderFrameMesh->SetAnimationMode(EAnimationMode::AnimationSingleNode);
+	LeaderFrameMesh->RegisterComponent();
+
+	for (const TPair<FName, FString>& PartPair : ResolvedPartMeshPaths)
+	{
+		if (USkeletalMesh* PartSkel = FindObject<USkeletalMesh>(nullptr, *PartPair.Value))
+		{
+			USkeletalMeshComponent* Follower = NewObject<USkeletalMeshComponent>(this, *FString::Printf(TEXT("DronePart_%s"), *PartPair.Key.ToString()));
+			Follower->SetupAttachment(LeaderFrameMesh);
+			Follower->SetSkeletalMesh(PartSkel);
+			ConfigureZeroCollisionMesh(Follower);
+			Follower->SetLeaderPoseComponent(LeaderFrameMesh);
+			Follower->RegisterComponent();
+			FollowerPartMeshes.Add(Follower);
+		}
+	}
+
+	if (!ResolvedWeaponMeshPath.IsEmpty())
+	{
+		if (USkeletalMesh* WepSkel = FindObject<USkeletalMesh>(nullptr, *ResolvedWeaponMeshPath))
+		{
+			MountedWeaponMesh = NewObject<USkeletalMeshComponent>(this, TEXT("DroneMountedWeapon"));
+			const FName AttachSocket = !ResolvedMuzzleSocketBone.IsNone() ? ResolvedMuzzleSocketBone : NAME_None;
+			MountedWeaponMesh->SetupAttachment(LeaderFrameMesh, AttachSocket);
+			MountedWeaponMesh->SetSkeletalMesh(WepSkel);
+			ConfigureZeroCollisionMesh(MountedWeaponMesh);
+			MountedWeaponMesh->RegisterComponent();
+		}
+	}
+
+	if (SingleRealLight && !ResolvedLightSocketBone.IsNone() && LeaderFrameMesh->DoesSocketExist(ResolvedLightSocketBone))
+	{
+		SingleRealLight->AttachToComponent(LeaderFrameMesh, FAttachmentTransformRules::SnapToTargetNotIncludingScale, ResolvedLightSocketBone);
+	}
+
+	AnimHover = !ResolvedHoverAnimPath.IsEmpty() ? FindObject<UAnimSequence>(nullptr, *ResolvedHoverAnimPath) : nullptr;
+	AnimLand = !ResolvedLandAnimPath.IsEmpty() ? FindObject<UAnimSequence>(nullptr, *ResolvedLandAnimPath) : nullptr;
+	CurrentClip = nullptr;
+	UpdateVisualLightAndAnimation();
 }
 
 void AOutpostCompanionDrone::UpdateVisualLightAndAnimation()
@@ -611,6 +753,29 @@ void AOutpostCompanionDrone::UpdateVisualLightAndAnimation()
 			LeaderFrameMesh->PlayAnimation(Desired, bLoop);
 		}
 	}
+}
+
+float AOutpostCompanionDrone::ProbeClampedCameraArmLengthCm(const AOutpostCharacter* OwnerChar, float DesiredArmCm, float ViewYawDeg, float ViewPitchDeg) const
+{
+	const UWorld* World = GetWorld();
+	if (!World || !OwnerChar)
+	{
+		return DesiredArmCm;
+	}
+	const FRotator ViewRot(FMath::Clamp(FRotator::NormalizeAxis(ViewPitchDeg), -89.f, 89.f), ViewYawDeg, 0.f);
+	const FVector CamFwd = ViewRot.Vector();
+	const FVector Pivot = OwnerChar->GetActorLocation() + FVector(0.f, 0.f,
+		OutpostCompanionDroneRules::CharacterStandingEyeHeightCm - OutpostCompanionDroneRules::CharacterCapsuleHalfHeightCm);
+	const FVector End = Pivot - CamFwd * DesiredArmCm;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(OutpostDroneCamArm), false, this);
+	Params.AddIgnoredActor(this);
+	Params.AddIgnoredActor(OwnerChar);
+	FHitResult Hit;
+	if (World->LineTraceSingleByChannel(Hit, Pivot, End, ECC_Camera, Params))
+	{
+		return FMath::Max(0.f, Hit.Distance - 12.f);
+	}
+	return DesiredArmCm;
 }
 
 void AOutpostCompanionDrone::StepCompanionOnServer(float DeltaSeconds, double ServerNow)
@@ -653,23 +818,30 @@ void AOutpostCompanionDrone::StepCompanionOnServer(float DeltaSeconds, double Se
 		RepState.State = EOutpostCompanionDroneState::Hovering;
 	}
 
+	const bool bOwnerAiming = OwnerChar->IsAiming();
+	const bool bOwnerSight = OwnerChar->IsLookingThroughSight();
+	const float BaseArm = bOwnerAiming ? OutpostCompanionDroneRules::CharacterAimArmCm : OutpostCompanionDroneRules::CharacterHipArmCm;
+	const float ClampedArm = ProbeClampedCameraArmLengthCm(OwnerChar, BaseArm, OwnerYaw, OwnerPitch);
+
 	FVector DesiredLoc = OutpostCompanionDroneRules::ComputeShoulderHoverLocation(
 		OwnerChar->GetActorLocation(),
 		OwnerYaw,
 		OwnerPitch,
-		OwnerChar->IsAiming(),
-		OwnerChar->IsLookingThroughSight(),
-		CachedDroneSizeCm);
+		bOwnerAiming,
+		bOwnerSight,
+		CachedDroneSizeCm,
+		false,
+		ClampedArm);
 
 	// Gentle bobbing while hovering (never enters sightline).
 	const float BobZ = FMath::Sin(static_cast<float>(ServerNow * 2.3)) * 3.5f;
 	DesiredLoc.Z += BobZ;
 
-	// Mote subtly leans outward into dark corners along view yaw while staying behind/outside aim cone.
-	if (RepState.Behavior == EOutpostDroneBehavior::Mote && RepState.bFeatureActive && !OwnerChar->IsAiming() && !OwnerChar->IsLookingThroughSight())
+	// Mote subtly leans outward to the LEFT while searching in hipfire (never right into camera).
+	if (RepState.Behavior == EOutpostDroneBehavior::Mote && RepState.bFeatureActive && !bOwnerAiming && !bOwnerSight)
 	{
 		const FVector RightDir = FRotationMatrix(FRotator(0.f, OwnerYaw, 0.f)).GetScaledAxis(EAxis::Y);
-		DesiredLoc += RightDir * 14.f;
+		DesiredLoc -= RightDir * 14.f;
 	}
 
 	const FVector NewLoc = (DeltaSeconds > 0.f)
@@ -788,10 +960,14 @@ FVector AOutpostCompanionDrone::ResolveMuzzleWorldLocation() const
 
 void AOutpostCompanionDrone::TickWatchbillOnServer(AOutpostCharacter* OwnerChar, double ServerNow)
 {
-	if (!OwnerChar || ServerNow < NextWatchbillShotTime)
+	if (!OwnerChar || ServerNow < NextWatchbillShotTime || ServerNow < NextWatchbillScanTime)
 	{
 		return;
 	}
+	// Rate-limit enemy scans to at most once every 0.15 s even when no target is engaged.
+	NextWatchbillScanTime = ServerNow + OutpostCompanionDroneRules::WatchbillScanIntervalSeconds;
+	WatchbillScanCount++;
+
 	UWorld* World = GetWorld();
 	if (!World)
 	{
@@ -799,6 +975,7 @@ void AOutpostCompanionDrone::TickWatchbillOnServer(AOutpostCharacter* OwnerChar,
 	}
 
 	const FVector MuzzleLoc = ResolveMuzzleWorldLocation();
+	const float MaxRangeSq = FMath::Square(CachedWatchbillRangeCm);
 	AOutpostEnemy* BestTarget = nullptr;
 	float BestDistSq = TNumericLimits<float>::Max();
 
@@ -809,8 +986,13 @@ void AOutpostCompanionDrone::TickWatchbillOnServer(AOutpostCharacter* OwnerChar,
 		{
 			continue;
 		}
+		// Cheap filter FIRST: never run line-of-sight traces for enemies the owner is not even fighting!
+		if (!Enemy->IsAlive() || Enemy->IsInvulnerable() || !Enemy->IsAwake() || !Enemy->HasDamageContributionFrom(OwnerChar))
+		{
+			continue;
+		}
 		const float DistSq = FVector::DistSquared(MuzzleLoc, Enemy->GetActorLocation());
-		if (DistSq > FMath::Square(CachedWatchbillRangeCm) || DistSq >= BestDistSq)
+		if (DistSq > MaxRangeSq || DistSq >= BestDistSq)
 		{
 			continue;
 		}
@@ -866,7 +1048,7 @@ void UOutpostCompanionDroneSubsystem::Initialize(FSubsystemCollectionBase& Colle
 
 void UOutpostCompanionDroneSubsystem::Deinitialize()
 {
-	ActiveDronesByCharacter.Reset();
+	ActiveDrones.Reset();
 	CooldownEndByPlayerKey.Reset();
 	Super::Deinitialize();
 }
@@ -912,6 +1094,51 @@ FString UOutpostCompanionDroneSubsystem::ResolvePlayerKeyForCharacter(const AOut
 	return Character->GetName();
 }
 
+void UOutpostCompanionDroneSubsystem::CleanupOrphanedAndDuplicateDronesOnServer()
+{
+	UWorld* World = GetWorld();
+	if (!World || World->GetNetMode() == NM_Client)
+	{
+		return;
+	}
+
+	// Ensure every live world companion drone is tracked and destroy orphaned or duplicate drones per player/character.
+	TSet<const AOutpostCharacter*> SeenOwners;
+	TSet<FString> SeenPlayerKeys;
+	for (TActorIterator<AOutpostCompanionDrone> It(World); It; ++It)
+	{
+		AOutpostCompanionDrone* Drone = *It;
+		if (!IsValid(Drone) || !Drone->HasAuthority())
+		{
+			continue;
+		}
+		const AOutpostCharacter* OwnerChar = Drone->GetOwnerCharacter();
+		const FString Key = Drone->GetOwnerPlayerKey();
+		const bool bOrphaned = !IsValid(OwnerChar);
+		const bool bDupChar = !bOrphaned && SeenOwners.Contains(OwnerChar);
+		const bool bDupKey = !Key.IsEmpty() && SeenPlayerKeys.Contains(Key);
+		if (bOrphaned || bDupChar || bDupKey)
+		{
+			Drone->Destroy();
+			continue;
+		}
+		SeenOwners.Add(OwnerChar);
+		if (!Key.IsEmpty())
+		{
+			SeenPlayerKeys.Add(Key);
+		}
+		ActiveDrones.AddUnique(Drone);
+	}
+
+	for (int32 i = ActiveDrones.Num() - 1; i >= 0; --i)
+	{
+		if (!::IsValid(ActiveDrones[i].Get()))
+		{
+			ActiveDrones.RemoveAtSwap(i);
+		}
+	}
+}
+
 void UOutpostCompanionDroneSubsystem::Tick(float DeltaTime)
 {
 	(void)DeltaTime;
@@ -921,19 +1148,7 @@ void UOutpostCompanionDroneSubsystem::Tick(float DeltaTime)
 		return;
 	}
 	const double ServerNow = ResolveServerTimeSeconds();
-
-	// Clean up drones whose owners vanished.
-	for (auto It = ActiveDronesByCharacter.CreateIterator(); It; ++It)
-	{
-		if (!It.Key().IsValid() || !::IsValid(It.Value().Get()))
-		{
-			if (::IsValid(It.Value().Get()))
-			{
-				It.Value()->Destroy();
-			}
-			It.RemoveCurrent();
-		}
-	}
+	CleanupOrphanedAndDuplicateDronesOnServer();
 
 	// Synchronize every player character's Device slot -> strictly 0 or 1 active companion drone.
 	for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
@@ -954,6 +1169,7 @@ void UOutpostCompanionDroneSubsystem::SyncAndStepAllForTest(float DeltaSeconds, 
 		return;
 	}
 	const double Now = (ExplicitServerNow >= 0.0) ? ExplicitServerNow : ResolveServerTimeSeconds();
+	CleanupOrphanedAndDuplicateDronesOnServer();
 	for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
 	{
 		AOutpostCharacter* Char = *It;
@@ -962,11 +1178,11 @@ void UOutpostCompanionDroneSubsystem::SyncAndStepAllForTest(float DeltaSeconds, 
 			SyncCompanionForCharacterOnServer(Char, Now);
 		}
 	}
-	for (TPair<TWeakObjectPtr<AOutpostCharacter>, TObjectPtr<AOutpostCompanionDrone>>& Pair : ActiveDronesByCharacter)
+	for (TObjectPtr<AOutpostCompanionDrone>& DronePtr : ActiveDrones)
 	{
-		if (::IsValid(Pair.Value.Get()))
+		if (AOutpostCompanionDrone* Drone = DronePtr.Get(); ::IsValid(Drone))
 		{
-			Pair.Value->StepCompanionOnServer(DeltaSeconds, Now);
+			Drone->StepCompanionOnServer(DeltaSeconds, Now);
 		}
 	}
 }
@@ -977,11 +1193,11 @@ AOutpostCompanionDrone* UOutpostCompanionDroneSubsystem::FindCompanionForCharact
 	{
 		return nullptr;
 	}
-	if (const TObjectPtr<AOutpostCompanionDrone>* Found = ActiveDronesByCharacter.Find(const_cast<AOutpostCharacter*>(Character)))
+	for (const TObjectPtr<AOutpostCompanionDrone>& DronePtr : ActiveDrones)
 	{
-		if (::IsValid(Found->Get()))
+		if (AOutpostCompanionDrone* Drone = DronePtr.Get(); ::IsValid(Drone) && Drone->GetOwnerCharacter() == Character)
 		{
-			return Found->Get();
+			return Drone;
 		}
 	}
 	// Client fallback: scan replicated AOutpostCompanionDrone actors.
@@ -1055,12 +1271,16 @@ void UOutpostCompanionDroneSubsystem::DestroyCompanionForCharacter(const AOutpos
 	{
 		return;
 	}
-	TObjectPtr<AOutpostCompanionDrone> Existing;
-	if (ActiveDronesByCharacter.RemoveAndCopyValue(const_cast<AOutpostCharacter*>(Character), Existing))
+	for (int32 i = ActiveDrones.Num() - 1; i >= 0; --i)
 	{
-		if (::IsValid(Existing.Get()))
+		AOutpostCompanionDrone* Drone = ActiveDrones[i].Get();
+		if (!::IsValid(Drone) || Drone->GetOwnerCharacter() == Character)
 		{
-			Existing->Destroy();
+			if (::IsValid(Drone))
+			{
+				Drone->Destroy();
+			}
+			ActiveDrones.RemoveAtSwap(i);
 		}
 	}
 }
@@ -1084,14 +1304,7 @@ void UOutpostCompanionDroneSubsystem::SyncCompanionForCharacterOnServer(AOutpost
 	}
 
 	const FOutpostDroneBlueprintDef* Bp = DroneDb->FindBlueprintByItemDefId(EquippedDevice->DefId);
-	if (!Bp || !Bp->bImplementedCompanion)
-	{
-		DestroyCompanionForCharacter(Character);
-		return;
-	}
-
-	// Never spawn a live placeholder drone if the 3D model package is missing in gameplay.
-	if (!OutpostDroneRules::IsBlueprintModelInstalled(*DroneDb, *Bp))
+	if (!Bp || !OutpostDroneRules::IsBlueprintPlayableInGame(*DroneDb, *Bp))
 	{
 		DestroyCompanionForCharacter(Character);
 		return;
@@ -1103,9 +1316,26 @@ void UOutpostCompanionDroneSubsystem::SyncCompanionForCharacterOnServer(AOutpost
 		? EquippedDevice->DroneBuildCode
 		: OutpostDroneRules::EncodeBuildCode(Bp->Id, OutpostDroneRules::BuildDefaultSelections(*Bp));
 
+	// Reconnect/respawn guard: remove any stale drone belonging to this same PlayerKey on a previous Character.
+	for (int32 i = ActiveDrones.Num() - 1; i >= 0; --i)
+	{
+		AOutpostCompanionDrone* Drone = ActiveDrones[i].Get();
+		if (!::IsValid(Drone))
+		{
+			ActiveDrones.RemoveAtSwap(i);
+			continue;
+		}
+		if (Drone->GetOwnerCharacter() != Character && !PlayerKey.IsEmpty() && Drone->GetOwnerPlayerKey() == PlayerKey)
+		{
+			Drone->Destroy();
+			ActiveDrones.RemoveAtSwap(i);
+		}
+	}
+
 	AOutpostCompanionDrone* Existing = FindCompanionForCharacter(Character);
 	if (Existing)
 	{
+		Existing->SetOwnerPlayerKeyOnServer(PlayerKey);
 		if (Existing->GetPlanId() != Bp->Id || Existing->GetBuildCode() != DesiredBuildCode)
 		{
 			Existing->ConfigureOnServer(Character, Bp->Id, DesiredBuildCode, PersistentCooldownEnd);
@@ -1132,7 +1362,8 @@ void UOutpostCompanionDroneSubsystem::SyncCompanionForCharacterOnServer(AOutpost
 		SpawnParams);
 	if (NewDrone)
 	{
+		NewDrone->SetOwnerPlayerKeyOnServer(PlayerKey);
 		NewDrone->ConfigureOnServer(Character, Bp->Id, DesiredBuildCode, PersistentCooldownEnd);
-		ActiveDronesByCharacter.Add(Character, NewDrone);
+		ActiveDrones.Add(NewDrone);
 	}
 }

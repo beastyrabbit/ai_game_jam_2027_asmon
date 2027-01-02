@@ -5,10 +5,12 @@
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/AssetManager.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StreamableManager.h"
 #include "Engine/Texture2D.h"
 #include "Engine/TextureRenderTarget2D.h"
 #include "Engine/World.h"
@@ -28,7 +30,6 @@
 #include "Internationalization/TextLocalizationManager.h"
 #include "JsonObjectConverter.h"
 #include "Misc/FileHelper.h"
-#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "OutpostAudio.h"
 #include "OutpostCharacter.h"
@@ -51,20 +52,6 @@ namespace
 	{
 		const FString Culture = FInternationalization::Get().GetCurrentLanguage()->GetName();
 		return Culture.StartsWith(TEXT("de"), ESearchCase::IgnoreCase);
-	}
-
-	USkeletalMesh* TryLoadBenchSkeletalMesh(const FString& AssetPath)
-	{
-		if (AssetPath.IsEmpty())
-		{
-			return nullptr;
-		}
-		const FString Pkg = FPackageName::ObjectPathToPackageName(AssetPath);
-		if (Pkg.IsEmpty() || !FPackageName::IsValidLongPackageName(Pkg) || !FPackageName::DoesPackageExist(Pkg))
-		{
-			return nullptr;
-		}
-		return LoadObject<USkeletalMesh>(nullptr, *AssetPath);
 	}
 
 	struct FBenchRect
@@ -145,7 +132,7 @@ namespace OutpostDroneBenchRules
 		}
 		for (const FOutpostDroneBlueprintDef& Bp : DroneDb.Blueprints())
 		{
-			if (OutpostDroneRules::IsBlueprintModelInstalled(DroneDb, Bp))
+			if (OutpostDroneRules::IsBlueprintPlayableInGame(DroneDb, Bp))
 			{
 				return true;
 			}
@@ -235,7 +222,7 @@ namespace OutpostDroneBenchRules
 		R.Validation = OutpostDroneRules::ValidateConfiguration(
 			DroneDb, PlanId, Selections, false, DroneDb.AllowUnimportedModelsForTests());
 		R.bConfigurationValid = R.Validation.bValid;
-		R.bModelAvailable = OutpostDroneRules::IsBlueprintModelInstalled(DroneDb, *Bp);
+		R.bModelAvailable = OutpostDroneRules::IsBlueprintPlayableInGame(DroneDb, *Bp);
 		if (R.bModelAvailable)
 		{
 			for (const FOutpostDroneSlotSelection& Sel : Selections)
@@ -303,8 +290,9 @@ namespace OutpostDroneBenchRules
 		TArray<FName> Out;
 		for (const FOutpostDroneBlueprintDef& Bp : DroneDb.Blueprints())
 		{
-			// In the finished game, only blueprints whose 3D model exists appear in the workbench.
-			if (!bIncludeMissingModels && !OutpostDroneRules::IsBlueprintModelInstalled(DroneDb, Bp))
+			// In the finished game, only blueprints that BOTH have an installed 3D model
+			// AND implemented companion behavior appear in the workbench.
+			if (!bIncludeMissingModels && !OutpostDroneRules::IsBlueprintPlayableInGame(DroneDb, Bp))
 			{
 				continue;
 			}
@@ -402,6 +390,12 @@ AOutpostDronePreviewStageActor::AOutpostDronePreviewStageActor()
 	FillLight->SetCastShadows(false);
 }
 
+void AOutpostDronePreviewStageActor::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	ClearLoadedMeshes();
+	Super::EndPlay(EndPlayReason);
+}
+
 void AOutpostDronePreviewStageActor::ConfigureRenderTarget(int32 SizePx)
 {
 	if (RenderTarget)
@@ -419,6 +413,11 @@ void AOutpostDronePreviewStageActor::ConfigureRenderTarget(int32 SizePx)
 
 void AOutpostDronePreviewStageActor::ClearLoadedMeshes()
 {
+	if (ActiveLoadHandle.IsValid())
+	{
+		ActiveLoadHandle->CancelHandle();
+		ActiveLoadHandle.Reset();
+	}
 	if (MountedWeaponMesh)
 	{
 		MountedWeaponMesh->DestroyComponent();
@@ -437,16 +436,95 @@ void AOutpostDronePreviewStageActor::ClearLoadedMeshes()
 		LeaderFrameMesh->DestroyComponent();
 		LeaderFrameMesh = nullptr;
 	}
+	ResolvedFrameMeshPath.Reset();
+	ResolvedPartMeshPaths.Reset();
+	ResolvedWeaponMeshPath.Reset();
+	ResolvedMuzzleSocketBone = NAME_None;
 	bHasMesh = false;
 }
 
-bool AOutpostDronePreviewStageActor::LoadBlueprintMeshes(const FOutpostDroneBlueprintDef& Blueprint)
+bool AOutpostDronePreviewStageActor::LoadBlueprintMeshes(
+	const UOutpostDroneDatabase& DroneDb,
+	const FOutpostDroneBlueprintDef& Blueprint,
+	const TArray<FOutpostDroneSlotSelection>& Selections)
 {
 	ClearLoadedMeshes();
-	USkeletalMesh* FrameSkel = TryLoadBenchSkeletalMesh(Blueprint.Model.FrameMeshPath);
-	if (!FrameSkel)
+	ResolvedFrameMeshPath = Blueprint.Model.FrameMeshPath;
+	ResolvedMuzzleSocketBone = Blueprint.Model.MuzzleSocketBone;
+	OutpostDroneRules::ResolvePartMeshPathsForConfiguration(
+		DroneDb, Blueprint, Selections, ResolvedPartMeshPaths, ResolvedWeaponMeshPath);
+
+	if (ResolvedFrameMeshPath.IsEmpty() || !DroneDb.DoesAssetPackageExistCached(ResolvedFrameMeshPath))
 	{
 		return false;
+	}
+
+	// Async asset streaming (never synchronous LoadObject on the game thread).
+	TArray<FSoftObjectPath> AssetsToStream;
+	auto QueueIfNeeded = [&DroneDb, &AssetsToStream](const FString& AssetPath)
+	{
+		if (!AssetPath.IsEmpty() && DroneDb.DoesAssetPackageExistCached(AssetPath))
+		{
+			if (FindObject<UObject>(nullptr, *AssetPath) == nullptr)
+			{
+				AssetsToStream.AddUnique(FSoftObjectPath(AssetPath));
+			}
+		}
+	};
+
+	QueueIfNeeded(ResolvedFrameMeshPath);
+	for (const TPair<FName, FString>& Pair : ResolvedPartMeshPaths)
+	{
+		QueueIfNeeded(Pair.Value);
+	}
+	QueueIfNeeded(ResolvedWeaponMeshPath);
+
+	if (AssetsToStream.IsEmpty())
+	{
+		ApplyLoadedMeshes();
+		return bHasMesh;
+	}
+
+	if (UAssetManager::IsInitialized())
+	{
+		ActiveLoadHandle = UAssetManager::GetStreamableManager().RequestAsyncLoad(
+			AssetsToStream,
+			FStreamableDelegate::CreateUObject(this, &AOutpostDronePreviewStageActor::ApplyLoadedMeshes));
+		return ActiveLoadHandle.IsValid();
+	}
+	return false;
+}
+
+void AOutpostDronePreviewStageActor::ApplyLoadedMeshes()
+{
+	ActiveLoadHandle.Reset();
+	if (!IsValid(this) || ResolvedFrameMeshPath.IsEmpty())
+	{
+		return;
+	}
+	USkeletalMesh* FrameSkel = FindObject<USkeletalMesh>(nullptr, *ResolvedFrameMeshPath);
+	if (!FrameSkel)
+	{
+		return;
+	}
+
+	if (MountedWeaponMesh)
+	{
+		MountedWeaponMesh->DestroyComponent();
+		MountedWeaponMesh = nullptr;
+	}
+	for (USkeletalMeshComponent* Comp : FollowerMeshes)
+	{
+		if (Comp)
+		{
+			Comp->DestroyComponent();
+		}
+	}
+	FollowerMeshes.Reset();
+	if (LeaderFrameMesh)
+	{
+		LeaderFrameMesh->DestroyComponent();
+		LeaderFrameMesh = nullptr;
 	}
 
 	LeaderFrameMesh = NewObject<USkeletalMeshComponent>(this, TEXT("PreviewLeaderFrame"));
@@ -456,9 +534,9 @@ bool AOutpostDronePreviewStageActor::LoadBlueprintMeshes(const FOutpostDroneBlue
 	LeaderFrameMesh->SetCastShadow(false);
 	LeaderFrameMesh->RegisterComponent();
 
-	for (const TPair<FName, FString>& Pair : Blueprint.Model.PartMeshPaths)
+	for (const TPair<FName, FString>& Pair : ResolvedPartMeshPaths)
 	{
-		if (USkeletalMesh* PartSkel = TryLoadBenchSkeletalMesh(Pair.Value))
+		if (USkeletalMesh* PartSkel = FindObject<USkeletalMesh>(nullptr, *Pair.Value))
 		{
 			USkeletalMeshComponent* Comp = NewObject<USkeletalMeshComponent>(this, *FString::Printf(TEXT("PreviewPart_%s"), *Pair.Key.ToString()));
 			Comp->SetupAttachment(LeaderFrameMesh);
@@ -471,12 +549,12 @@ bool AOutpostDronePreviewStageActor::LoadBlueprintMeshes(const FOutpostDroneBlue
 		}
 	}
 
-	if (!Blueprint.Model.WeaponMeshPath.IsEmpty())
+	if (!ResolvedWeaponMeshPath.IsEmpty())
 	{
-		if (USkeletalMesh* WepSkel = TryLoadBenchSkeletalMesh(Blueprint.Model.WeaponMeshPath))
+		if (USkeletalMesh* WepSkel = FindObject<USkeletalMesh>(nullptr, *ResolvedWeaponMeshPath))
 		{
 			MountedWeaponMesh = NewObject<USkeletalMeshComponent>(this, TEXT("PreviewWeapon"));
-			const FName AttachSocket = !Blueprint.Model.MuzzleSocketBone.IsNone() ? Blueprint.Model.MuzzleSocketBone : NAME_None;
+			const FName AttachSocket = !ResolvedMuzzleSocketBone.IsNone() ? ResolvedMuzzleSocketBone : NAME_None;
 			MountedWeaponMesh->SetupAttachment(LeaderFrameMesh, AttachSocket);
 			MountedWeaponMesh->SetSkeletalMesh(WepSkel);
 			MountedWeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -491,7 +569,7 @@ bool AOutpostDronePreviewStageActor::LoadBlueprintMeshes(const FOutpostDroneBlue
 	LeaderFrameMesh->SetRelativeLocation(-Bounds.Origin);
 	bHasMesh = true;
 	SceneCapture->ShowOnlyActorComponents(this);
-	return true;
+	CaptureNowIfActive();
 }
 
 void AOutpostDronePreviewStageActor::SetOrbitAndZoom(float YawDegrees, float PitchDegrees, float ZoomFactor)
@@ -1000,7 +1078,7 @@ public:
 	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
 	{
 		UOutpostDroneBenchSubsystem* Sub = OwnerPtr.Get();
-		if (!Sub || !Sub->IsBenchOpen())
+		if (!Sub || !Sub->CanBenchReceiveInput())
 		{
 			return FReply::Unhandled();
 		}
@@ -1058,13 +1136,16 @@ public:
 		(void)MyGeometry;
 		if (bDraggingOrbit)
 		{
-			if (UOutpostDroneBenchSubsystem* Sub = OwnerPtr.Get())
+			UOutpostDroneBenchSubsystem* Sub = OwnerPtr.Get();
+			if (!Sub || !Sub->CanBenchReceiveInput())
 			{
-				const FVector2D Cur = MouseEvent.GetScreenSpacePosition();
-				const FVector2D Delta = Cur - LastDragScreenPos;
-				LastDragScreenPos = Cur;
-				Sub->AdjustOrbit(static_cast<float>(Delta.X) * 0.55f, static_cast<float>(-Delta.Y) * 0.40f, 0.f);
+				bDraggingOrbit = false;
+				return FReply::Unhandled();
 			}
+			const FVector2D Cur = MouseEvent.GetScreenSpacePosition();
+			const FVector2D Delta = Cur - LastDragScreenPos;
+			LastDragScreenPos = Cur;
+			Sub->AdjustOrbit(static_cast<float>(Delta.X) * 0.55f, static_cast<float>(-Delta.Y) * 0.40f, 0.f);
 			return FReply::Handled();
 		}
 		return FReply::Unhandled();
@@ -1085,7 +1166,7 @@ public:
 	virtual FReply OnMouseWheel(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override
 	{
 		UOutpostDroneBenchSubsystem* Sub = OwnerPtr.Get();
-		if (!Sub || !Sub->IsBenchOpen())
+		if (!Sub || !Sub->CanBenchReceiveInput())
 		{
 			return FReply::Unhandled();
 		}
@@ -1249,9 +1330,43 @@ UOutpostInventoryComponent* UOutpostDroneBenchSubsystem::GetInventory() const
 	return PC ? AOutpostPlayerState::FindInventory(PC) : nullptr;
 }
 
+bool UOutpostDroneBenchSubsystem::CanBenchReceiveInput() const
+{
+	if (!bBenchOpen)
+	{
+		return false;
+	}
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (const UOutpostMenuSubsystem* Menu = GI->GetSubsystem<UOutpostMenuSubsystem>())
+		{
+			return Menu->CanUiLayerReceiveInput(EOutpostUiLayer::DroneBench);
+		}
+	}
+	return true;
+}
+
 TSharedPtr<SWidget> UOutpostDroneBenchSubsystem::GetFocusWidget() const
 {
 	return BenchWidget;
+}
+
+bool UOutpostDroneBenchSubsystem::GetResolvedPreviewPartMeshesForTest(TMap<FName, FString>& OutPartMeshes, FString& OutWeaponMeshPath) const
+{
+	if (const AOutpostDronePreviewStageActor* Stage = PreviewStageActor.Get())
+	{
+		OutPartMeshes = Stage->GetResolvedPartMeshPathsForTest();
+		OutWeaponMeshPath = Stage->GetResolvedWeaponMeshPathForTest();
+		return !OutPartMeshes.IsEmpty() || !OutWeaponMeshPath.IsEmpty();
+	}
+	const UOutpostDroneDatabase* Db = GetDroneDatabase();
+	const FOutpostDroneBlueprintDef* Bp = Db ? Db->FindBlueprint(SelectedPlanId) : nullptr;
+	if (!Db || !Bp)
+	{
+		return false;
+	}
+	OutpostDroneRules::ResolvePartMeshPathsForConfiguration(*Db, *Bp, SelectedParts, OutPartMeshes, OutWeaponMeshPath);
+	return !OutPartMeshes.IsEmpty() || !OutWeaponMeshPath.IsEmpty();
 }
 
 bool UOutpostDroneBenchSubsystem::IsTickable() const
@@ -1276,6 +1391,32 @@ void UOutpostDroneBenchSubsystem::Tick(float DeltaTime)
 	if (!bBenchOpen)
 	{
 		return;
+	}
+	// Safety auto-close if a higher-priority UI layer (Death, Dialogue, Ending, Pause Menu) took over.
+	if (UGameInstance* GI = GetGameInstance())
+	{
+		if (const UOutpostMenuSubsystem* Menu = GI->GetSubsystem<UOutpostMenuSubsystem>())
+		{
+			const EOutpostUiLayer Top = Menu->GetTopUiLayer();
+			if (Top == EOutpostUiLayer::DeathScreen || Top == EOutpostUiLayer::Dialogue || Top == EOutpostUiLayer::EndingScreen)
+			{
+				CloseBench();
+				return;
+			}
+		}
+	}
+	// If async preview meshes finished streaming in, bind the render target and capture now.
+	if (!bPreview3DAvailable)
+	{
+		if (AOutpostDronePreviewStageActor* Stage = PreviewStageActor.Get(); Stage && Stage->HasActiveMesh() && Stage->GetRenderTarget())
+		{
+			Stage->SetStageActive(true);
+			Stage->SetOrbitAndZoom(PreviewYawDeg, PreviewPitchDeg, PreviewZoom);
+			Stage->CaptureNowIfActive();
+			Preview3DBrush.SetResourceObject(Stage->GetRenderTarget());
+			Preview3DBrush.ImageSize = FVector2D(512.0, 512.0);
+			bPreview3DAvailable = true;
+		}
 	}
 	BindInventoryEventsIfNeeded();
 	if (!StatusNoticeText.IsEmpty() && StatusNoticeExpireTime > 0.0 && FPlatformTime::Seconds() > StatusNoticeExpireTime)
@@ -1561,6 +1702,16 @@ void UOutpostDroneBenchSubsystem::HandleInventoryOpCompleted(uint32 ClientReques
 		StatusNoticeExpireTime = FPlatformTime::Seconds() + 3.5;
 		UOutpostAudio::PlayUi(this, FName(TEXT("ui_bag_reject")));
 	}
+	else if (Result == EOutpostInventoryOpResult::NotAtWorkbench)
+	{
+		StatusNoticeText = OutpostDroneBenchRules::GetLocalizedText(TEXT("CraftFailedNotAtBench"), TEXT("Move closer to Bodkin's workbench to build.")).ToString();
+		StatusNoticeExpireTime = FPlatformTime::Seconds() + 3.5;
+		UOutpostAudio::PlayUi(this, FName(TEXT("ui_bag_reject")));
+	}
+	else if (Result == EOutpostInventoryOpResult::PlayerDead)
+	{
+		CloseBench();
+	}
 }
 
 void UOutpostDroneBenchSubsystem::BindInventoryEventsIfNeeded()
@@ -1636,7 +1787,7 @@ void UOutpostDroneBenchSubsystem::SyncPreviewStage()
 		DeactivatePreviewStage();
 		return;
 	}
-	if (!OutpostDroneRules::IsModelPackageAvailable(Bp->Model, false))
+	if (!OutpostDroneRules::IsBlueprintModelInstalled(*Db, *Bp))
 	{
 		DeactivatePreviewStage();
 		return;
@@ -1653,20 +1804,15 @@ void UOutpostDroneBenchSubsystem::SyncPreviewStage()
 		}
 		Stage->ConfigureRenderTarget(512);
 		PreviewStageActor = Stage;
-		LoadedPreviewPlanId = NAME_None;
+		LoadedPreviewBuildCode.Reset();
 	}
 
 	AOutpostDronePreviewStageActor* Stage = PreviewStageActor.Get();
-	if (LoadedPreviewPlanId != Bp->Id)
+	const FString DesiredBuildCode = OutpostDroneRules::EncodeBuildCode(Bp->Id, SelectedParts);
+	if (LoadedPreviewBuildCode != DesiredBuildCode)
 	{
-		if (Stage->LoadBlueprintMeshes(*Bp))
-		{
-			LoadedPreviewPlanId = Bp->Id;
-		}
-		else
-		{
-			LoadedPreviewPlanId = NAME_None;
-		}
+		Stage->LoadBlueprintMeshes(*Db, *Bp, SelectedParts);
+		LoadedPreviewBuildCode = DesiredBuildCode;
 	}
 
 	if (Stage->HasActiveMesh() && Stage->GetRenderTarget())
@@ -1736,11 +1882,15 @@ void UOutpostDroneBenchSubsystem::ReleaseInputLock()
 
 bool UOutpostDroneBenchSubsystem::HandlePreKeyDown(const FKeyEvent& KeyEvent)
 {
-	if (!bBenchOpen)
+	return HandleKeyDownForKey(KeyEvent.GetKey());
+}
+
+bool UOutpostDroneBenchSubsystem::HandleKeyDownForKey(const FKey& Key)
+{
+	if (!CanBenchReceiveInput())
 	{
 		return false;
 	}
-	const FKey Key = KeyEvent.GetKey();
 	if (Key == EKeys::Escape || Key == EKeys::Gamepad_FaceButton_Right)
 	{
 		CloseBench();
@@ -1783,12 +1933,15 @@ bool UOutpostDroneBenchSubsystem::HandlePreKeyDown(const FKeyEvent& KeyEvent)
 
 bool UOutpostDroneBenchSubsystem::HandlePreAnalog(const FAnalogInputEvent& AnalogEvent)
 {
-	if (!bBenchOpen)
+	return HandleAnalogForKey(AnalogEvent.GetKey(), AnalogEvent.GetAnalogValue());
+}
+
+bool UOutpostDroneBenchSubsystem::HandleAnalogForKey(const FKey& Key, float Val)
+{
+	if (!CanBenchReceiveInput())
 	{
 		return false;
 	}
-	const FKey Key = AnalogEvent.GetKey();
-	const float Val = AnalogEvent.GetAnalogValue();
 	if (FMath::Abs(Val) < 0.20f)
 	{
 		return false;
@@ -1834,6 +1987,6 @@ void UOutpostDroneBenchSubsystem::OnWorldBeginTearDown(UWorld* World)
 	{
 		CloseBench();
 		PreviewStageActor.Reset();
-		LoadedPreviewPlanId = NAME_None;
+		LoadedPreviewBuildCode.Reset();
 	}
 }

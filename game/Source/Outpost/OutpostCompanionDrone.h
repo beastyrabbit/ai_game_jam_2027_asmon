@@ -13,6 +13,7 @@ class UPointLightComponent;
 class USceneComponent;
 class USkeletalMeshComponent;
 struct FOutpostPersonalLootDrop;
+struct FStreamableHandle;
 
 /** Live state of a player's active companion drone (replicated to all peers). */
 UENUM()
@@ -50,11 +51,38 @@ namespace OutpostCompanionDroneRules
 	inline const FLinearColor MoteLightColor(1.0f, 0.78f, 0.42f, 1.f);
 	/** Hard cap from Auftrag D1: at most 1 real light per drone. */
 	inline constexpr int32 MaxRealLightsPerDrone = 1;
+	/** Minimum interval between Watchbill enemy scans on the server (prevents per-frame world iteration). */
+	inline constexpr double WatchbillScanIntervalSeconds = 0.15;
+
+	// Exact accepted camera constants from OutpostCharacter.cpp (7f5a804) for sightline/frustum math.
+	inline constexpr float CharacterCapsuleHalfHeightCm = 92.f;
+	inline constexpr float CharacterStandingEyeHeightCm = 154.f;
+	inline constexpr float CharacterHipArmCm = 310.f;
+	inline constexpr float CharacterAimArmCm = 165.f;
+	inline constexpr float CharacterHipFovDeg = 90.f;
+	inline constexpr float CharacterAimFovDeg = 62.f;
+	inline constexpr float CharacterFirstPersonFovDeg = 100.f;
+	inline const FVector CharacterShoulderOffsetCm(0.f, 88.f, 14.f);
 
 	/**
-	 * Computes the shoulder hover target behind and lateral to the owner, dynamically shifted
-	 * further back and outward while aiming or looking through a sight so the drone never enters
-	 * the crosshair, sight, or camera frustum.
+	 * Computes the exact OutpostCharacter camera location, forward unit vector and horizontal FOV
+	 * (supports third-person right-shoulder hip/aim, first-person, steep pitch, and tight-room clamped spring arm).
+	 */
+	void ComputeCharacterCameraPose(
+		const FVector& OwnerLocation,
+		float ViewYawDegrees,
+		float ViewPitchDegrees,
+		bool bAiming,
+		bool bFirstPerson,
+		float ClampedArmLengthCm,
+		FVector& OutCameraLocation,
+		FVector& OutCameraForward,
+		float& OutCameraFovDeg);
+
+	/**
+	 * Computes the LEFT-shoulder hover target (camera sits over the RIGHT shoulder at Y=+88).
+	 * While aiming, in first-person, looking steeply up/down, or in tight rooms with a shortened spring arm,
+	 * pulls the entire drone bounding sphere behind the camera plane (large drones like Watchbill further back and higher).
 	 */
 	FVector ComputeShoulderHoverLocation(
 		const FVector& OwnerLocation,
@@ -62,18 +90,21 @@ namespace OutpostCompanionDroneRules
 		float ViewPitchDegrees,
 		bool bAiming,
 		bool bLookingThroughSight,
-		float DroneSizeCm);
+		float DroneSizeCm,
+		bool bFirstPerson = false,
+		float ClampedArmLengthCm = -1.f);
 
 	/**
-	 * Verifies that DroneLocation lies safely outside the camera's forward aim cone
-	 * (either behind the camera plane or outside MinSightConeDegrees + DroneRadiusCm clearance).
+	 * Verifies that the drone's full bounding sphere lies safely outside the camera's sightline
+	 * (strictly behind the camera plane when bRequireBehindCameraPlane is true, or outside the central aim cone).
 	 */
 	bool IsOutsideAimSightline(
 		const FVector& CameraLocation,
 		const FVector& CameraForward,
 		const FVector& DroneLocation,
 		float DroneRadiusCm,
-		float MinSightConeDegrees = 20.f);
+		float MinSightConeDegrees = 20.f,
+		bool bRequireBehindCameraPlane = false);
 
 	/** Computes the safe parked hover/rest position beside a downed player until they stand up again. */
 	FVector ComputeParkedLocation(const FVector& OwnerLocation, float OwnerYawDegrees, float DroneSizeCm);
@@ -134,6 +165,7 @@ public:
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 	virtual void Tick(float DeltaSeconds) override;
 
 	/** Server: initializes or reconfigures this companion for OwnerChar with PlanId & BuildCode. */
@@ -175,8 +207,13 @@ public:
 	bool HasLoadedRealModel() const { return LeaderFrameMesh != nullptr && LeaderFrameMesh->GetSkeletalMeshAsset() != nullptr; }
 	int32 GetPlaceholderPrimitiveCount() const { return 0; }
 	int32 GetWatchbillShotsFiredForTest() const { return WatchbillShotsFiredCount; }
+	int32 GetWatchbillScanCountForTest() const { return WatchbillScanCount; }
 	int32 GetGleanerPickupsForTest() const { return GleanerPickupCount; }
 	AOutpostEnemy* GetLastWatchbillTargetForTest() const { return LastWatchbillTarget.Get(); }
+	const TMap<FName, FString>& GetResolvedPartMeshPathsForTest() const { return ResolvedPartMeshPaths; }
+	const FString& GetResolvedWeaponMeshPathForTest() const { return ResolvedWeaponMeshPath; }
+	const FString& GetOwnerPlayerKey() const { return OwnerPlayerKey; }
+	void SetOwnerPlayerKeyOnServer(const FString& InKey) { OwnerPlayerKey = InKey; }
 
 	/** Test helper: applies a server state snapshot to simulate what another player's client sees. */
 	void ApplyReplicatedStateForPeerTest(const FOutpostCompanionDroneRepState& ServerSnapshot);
@@ -186,10 +223,12 @@ private:
 	void OnRep_DroneState();
 
 	void RebuildVisualsFromData();
+	void ApplyLoadedVisualAssets();
 	void ClearVisuals();
 	void UpdateVisualLightAndAnimation();
 	void TickGleanerOnServer(AOutpostCharacter* OwnerChar, double ServerNow);
 	void TickWatchbillOnServer(AOutpostCharacter* OwnerChar, double ServerNow);
+	float ProbeClampedCameraArmLengthCm(const AOutpostCharacter* OwnerChar, float DesiredArmCm, float ViewYawDeg, float ViewPitchDeg) const;
 	bool HasClearLineOfSightToEnemy(const FVector& FromLocation, const AOutpostEnemy* Enemy) const;
 	FVector ResolveMuzzleWorldLocation() const;
 
@@ -222,6 +261,15 @@ private:
 
 	FName BuiltVisualPlanId = NAME_None;
 	FString BuiltVisualBuildCode;
+	FString OwnerPlayerKey;
+	FString ResolvedFrameMeshPath;
+	TMap<FName, FString> ResolvedPartMeshPaths;
+	FString ResolvedWeaponMeshPath;
+	FString ResolvedHoverAnimPath;
+	FString ResolvedLandAnimPath;
+	FName ResolvedLightSocketBone = NAME_None;
+	FName ResolvedMuzzleSocketBone = NAME_None;
+	TSharedPtr<FStreamableHandle> ActiveVisualLoadHandle;
 	FOutpostDroneValidationResult CachedValidation;
 	float CachedDroneSizeCm = 60.f;
 	float CachedMoteIntensity = 3600.f;
@@ -233,9 +281,11 @@ private:
 	float CachedWatchbillRangeCm = 2200.f;
 
 	double NextGleanerScanTime = 0.0;
-	double NextWatchbillShotTime = 0.0;
+	double NextWatchbillScanTime = -100.0;
+	double NextWatchbillShotTime = -100.0;
 	double WorkStateClearTime = -100.0;
 	int32 WatchbillShotsFiredCount = 0;
+	int32 WatchbillScanCount = 0;
 	int32 GleanerPickupCount = 0;
 	TWeakObjectPtr<AOutpostEnemy> LastWatchbillTarget;
 };
@@ -281,9 +331,11 @@ private:
 	FString ResolvePlayerKeyForCharacter(const AOutpostCharacter* Character) const;
 	void SyncCompanionForCharacterOnServer(AOutpostCharacter* Character, double ServerNow);
 	void DestroyCompanionForCharacter(const AOutpostCharacter* Character);
+	void CleanupOrphanedAndDuplicateDronesOnServer();
 
+	/** UHT-safe tracking array of active server-spawned companion drones (strictly <= 1 per player). */
 	UPROPERTY()
-	TMap<TWeakObjectPtr<AOutpostCharacter>, TObjectPtr<AOutpostCompanionDrone>> ActiveDronesByCharacter;
+	TArray<TObjectPtr<AOutpostCompanionDrone>> ActiveDrones;
 
 	TMap<FString, double> CooldownEndByPlayerKey;
 };

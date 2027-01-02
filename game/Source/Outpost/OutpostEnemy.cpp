@@ -1152,12 +1152,23 @@ void AOutpostEnemy::CompleteDeferredBossDeath()
 				if (AOutpostPlayerState* PS = PlayerEntry.Key.Get())
 				{
 					int64 BestWeaponId = 0;
-					float BestDamage = -1.f;
+					float BestWeaponDamage = -1.f;
+					float BestFallbackDamage = -1.f;
 					for (const TPair<int64, float>& WeapEntry : PlayerEntry.Value)
 					{
-						if (WeapEntry.Value > BestDamage)
+						// Player weapon damage (Key > 0) always takes priority over companion/unarmed damage (Key == 0)
+						// so Watchbill finishing off an enemy still awards kill soul to the player's weapon.
+						if (WeapEntry.Key > 0)
 						{
-							BestDamage = WeapEntry.Value;
+							if (WeapEntry.Value > BestWeaponDamage)
+							{
+								BestWeaponDamage = WeapEntry.Value;
+								BestWeaponId = WeapEntry.Key;
+							}
+						}
+						else if (BestWeaponId == 0 && WeapEntry.Value > BestFallbackDamage)
+						{
+							BestFallbackDamage = WeapEntry.Value;
 							BestWeaponId = WeapEntry.Key;
 						}
 					}
@@ -2237,12 +2248,23 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 					if (AOutpostPlayerState* PS = PlayerEntry.Key.Get())
 					{
 						int64 BestWeaponId = 0;
-						float BestDamage = -1.f;
+						float BestWeaponDamage = -1.f;
+						float BestFallbackDamage = -1.f;
 						for (const TPair<int64, float>& WeapEntry : PlayerEntry.Value)
 						{
-							if (WeapEntry.Value > BestDamage)
+							// Player weapon damage (Key > 0) always takes priority over companion/unarmed damage (Key == 0)
+							// so Watchbill finishing off an enemy still awards kill soul to the player's weapon.
+							if (WeapEntry.Key > 0)
 							{
-								BestDamage = WeapEntry.Value;
+								if (WeapEntry.Value > BestWeaponDamage)
+								{
+									BestWeaponDamage = WeapEntry.Value;
+									BestWeaponId = WeapEntry.Key;
+								}
+							}
+							else if (BestWeaponId == 0 && WeapEntry.Value > BestFallbackDamage)
+							{
+								BestFallbackDamage = WeapEntry.Value;
 								BestWeaponId = WeapEntry.Key;
 							}
 						}

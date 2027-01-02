@@ -593,6 +593,7 @@ void UOutpostInputRouter::Initialize(FSubsystemCollectionBase& Collection)
 	Collection.InitializeDependency<UOutpostMenuSubsystem>();
 	Collection.InitializeDependency<UOutpostInventoryUiSubsystem>();
 	Collection.InitializeDependency<UOutpostQuestUiSubsystem>();
+	Collection.InitializeDependency<UOutpostDroneBenchSubsystem>();
 
 	SyncBindingsFromSettings();
 

@@ -186,6 +186,8 @@ struct FOutpostDroneValidationResult
 	float MassLiftRatio = 0.f;
 	FVector2D CenterOfMassCm = FVector2D::ZeroVector;
 	TMap<FName, float> EffectiveModifiers;
+	/** Authoritative canonical selections ordered strictly by Blueprint.SwapSlots (never raw client input). */
+	TArray<FOutpostDroneSlotSelection> CanonicalSelections;
 
 	float GetModifier(FName Key, float DefaultValue = 0.f) const
 	{
@@ -212,8 +214,22 @@ namespace OutpostDroneRules
 	/** Returns true when a blueprint has a real imported 3D model package on disk (no placeholders in live game). */
 	bool IsModelPackageAvailable(const FOutpostDroneModelDef& Model, bool bAllowUnimportedModelsForTests = false);
 
-	/** Database-aware check for whether Blueprint's 3D model is installed (honors test simulation hooks cleanly). */
+	/** Database-aware check for whether Blueprint's 3D model is installed (cached, honors test simulation hooks). */
 	bool IsBlueprintModelInstalled(const UOutpostDroneDatabase& Db, const FOutpostDroneBlueprintDef& Blueprint);
+
+	/** True iff Blueprint BOTH has an installed 3D model AND an implemented in-game companion behavior. */
+	bool IsBlueprintPlayableInGame(const UOutpostDroneDatabase& Db, const FOutpostDroneBlueprintDef& Blueprint);
+
+	/**
+	 * Resolves the concrete SkeletalMesh paths for every modular visual slot + optional mounted weapon
+	 * using the chosen swap parts in Selections (shared by workbench preview and replicated companion actors).
+	 */
+	void ResolvePartMeshPathsForConfiguration(
+		const UOutpostDroneDatabase& Db,
+		const FOutpostDroneBlueprintDef& Blueprint,
+		const TArray<FOutpostDroneSlotSelection>& Selections,
+		TMap<FName, FString>& OutPartMeshes,
+		FString& OutWeaponMeshPath);
 
 	/**
 	 * Returns true iff PartId has an installed 3D model for Blueprint/SlotId.
@@ -295,6 +311,10 @@ public:
 	float MaxMassLiftRatio() const { return MaxMassLiftRatioValue; }
 	int32 MaxRealLightsPerDrone() const { return MaxRealLightsValue; }
 
+	/** Cached package existence probe so DoesPackageExist is queried at most once per asset path. */
+	bool DoesAssetPackageExistCached(const FString& ObjectOrPackagePath) const;
+	int32 GetPackageExistsCacheSizeForTests() const { return PackageExistsCache.Num(); }
+
 	/**
 	 * Strictly false in gameplay & Shipping so drones without real imported UE packages cannot be crafted.
 	 * Automation tests without cooked .uasset files may toggle these explicitly to test companion & filtering rules.
@@ -311,10 +331,21 @@ public:
 		const TSet<FName>* Found = SimulatedInstalledPartsByPlanForTests.Find(PlanId);
 		return Found != nullptr && Found->Contains(PartId);
 	}
+	void SetSimulatedVariantMeshPathForTests(FName PlanId, FName PartId, const FString& MeshPath)
+	{
+		SimulatedVariantMeshPathsForTests.Add(FString::Printf(TEXT("%s|%s"), *PlanId.ToString(), *PartId.ToString()), MeshPath);
+	}
+	FString GetSimulatedVariantMeshPathForTests(FName PlanId, FName PartId) const
+	{
+		const FString* Found = SimulatedVariantMeshPathsForTests.Find(FString::Printf(TEXT("%s|%s"), *PlanId.ToString(), *PartId.ToString()));
+		return Found ? *Found : FString();
+	}
 	void ClearSimulatedModelsForTests()
 	{
 		SimulatedInstalledModelPlansForTests.Reset();
 		SimulatedInstalledPartsByPlanForTests.Reset();
+		SimulatedVariantMeshPathsForTests.Reset();
+		PackageExistsCache.Reset();
 	}
 
 private:
@@ -323,6 +354,8 @@ private:
 	bool bAllowUnmodeledSwapPartsForTests = false;
 	TSet<FName> SimulatedInstalledModelPlansForTests;
 	TMap<FName, TSet<FName>> SimulatedInstalledPartsByPlanForTests;
+	TMap<FString, FString> SimulatedVariantMeshPathsForTests;
+	mutable TMap<FString, bool> PackageExistsCache;
 	float MaxMassLiftRatioValue = 0.80f;
 	int32 MaxRealLightsValue = 1;
 

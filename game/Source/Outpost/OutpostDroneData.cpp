@@ -162,7 +162,70 @@ namespace OutpostDroneRules
 		{
 			return true;
 		}
-		return IsModelPackageAvailable(Blueprint.Model, false);
+		if (!Blueprint.Model.bModelExported || Blueprint.Model.FrameMeshPath.IsEmpty())
+		{
+			return false;
+		}
+		return Db.DoesAssetPackageExistCached(Blueprint.Model.FrameMeshPath);
+	}
+
+	bool IsBlueprintPlayableInGame(const UOutpostDroneDatabase& Db, const FOutpostDroneBlueprintDef& Blueprint)
+	{
+		return Blueprint.bImplementedCompanion && IsBlueprintModelInstalled(Db, Blueprint);
+	}
+
+	void ResolvePartMeshPathsForConfiguration(
+		const UOutpostDroneDatabase& Db,
+		const FOutpostDroneBlueprintDef& Blueprint,
+		const TArray<FOutpostDroneSlotSelection>& Selections,
+		TMap<FName, FString>& OutPartMeshes,
+		FString& OutWeaponMeshPath)
+	{
+		OutPartMeshes = Blueprint.Model.PartMeshPaths;
+		OutWeaponMeshPath = Blueprint.Model.WeaponMeshPath;
+
+		auto ResolveVisualSlotKey = [](FName SlotId, bool bIsWeaponPart) -> FName
+		{
+			if (SlotId == FName(TEXT("nose"))) { return FName(TEXT("Face")); }
+			if (SlotId == FName(TEXT("back"))) { return FName(TEXT("Antenna")); }
+			if (SlotId == FName(TEXT("drive"))) { return FName(TEXT("Drive")); }
+			if (SlotId == FName(TEXT("wing"))) { return FName(TEXT("Wing")); }
+			if (SlotId == FName(TEXT("tail"))) { return FName(TEXT("Tail")); }
+			if (SlotId == FName(TEXT("side"))) { return FName(TEXT("Cargo")); }
+			if (SlotId == FName(TEXT("foot"))) { return FName(TEXT("Foot")); }
+			if (SlotId == FName(TEXT("belly"))) { return bIsWeaponPart ? FName(TEXT("Weapon")) : FName(TEXT("Tool")); }
+			return SlotId;
+		};
+
+		for (const FOutpostDroneSlotSelection& Sel : Selections)
+		{
+			const FOutpostDronePartDef* PartDef = Db.FindPart(Sel.PartId);
+			FString MeshPath = Db.GetSimulatedVariantMeshPathForTests(Blueprint.Id, Sel.PartId);
+			if (MeshPath.IsEmpty())
+			{
+				if (const FString* BpVarPath = Blueprint.Model.VariantMeshPaths.Find(Sel.PartId); BpVarPath && !BpVarPath->IsEmpty())
+				{
+					MeshPath = *BpVarPath;
+				}
+				else if (PartDef && !PartDef->MeshAssetPath.IsEmpty())
+				{
+					MeshPath = PartDef->MeshAssetPath;
+				}
+			}
+			if (MeshPath.IsEmpty())
+			{
+				continue;
+			}
+			const bool bIsWeapon = PartDef && PartDef->bIsWeapon;
+			if (Sel.SlotId == FName(TEXT("belly")) && bIsWeapon)
+			{
+				OutWeaponMeshPath = MeshPath;
+			}
+			else
+			{
+				OutPartMeshes.Add(ResolveVisualSlotKey(Sel.SlotId, bIsWeapon), MeshPath);
+			}
+		}
 	}
 
 	bool IsSwapPartModelAvailable(
@@ -197,7 +260,7 @@ namespace OutpostDroneRules
 			{
 				return true;
 			}
-			return DoesUnrealAssetPackageExist(VariantPath);
+			return Db.DoesAssetPackageExistCached(VariantPath);
 		}
 
 		// Default part without a separate variant mesh belongs to the blueprint's base Frame model.
@@ -505,6 +568,13 @@ namespace OutpostDroneRules
 
 		if (bRequireModelInstalled)
 		{
+			if (!Bp->bImplementedCompanion)
+			{
+				Res.Error = EOutpostDroneValidationError::ModelNotAvailable;
+				Res.ReasonEn = TEXT("Blueprint is not yet active in the field.");
+				Res.ReasonDe = TEXT("Bauplan ist im Einsatz noch nicht verfügbar.");
+				return Res;
+			}
 			const bool bBlueprintOk = bAllowUnimportedModelsForTests || IsBlueprintModelInstalled(Db, *Bp);
 			if (!bBlueprintOk)
 			{
@@ -526,6 +596,16 @@ namespace OutpostDroneRules
 					return Res;
 				}
 			}
+		}
+
+		// Build canonical selections strictly from validated blueprint swap slots (never raw client strings).
+		Res.CanonicalSelections.Reset(Bp->SwapSlots.Num());
+		for (const FOutpostDroneSwapSlotDef& SlotDef : Bp->SwapSlots)
+		{
+			FOutpostDroneSlotSelection Canonical;
+			Canonical.SlotId = SlotDef.SlotId;
+			Canonical.PartId = ChosenBySlot[SlotDef.SlotId];
+			Res.CanonicalSelections.Add(Canonical);
 		}
 
 		Res.bValid = true;
@@ -608,6 +688,21 @@ const FOutpostDroneBlueprintDef* UOutpostDroneDatabase::FindBlueprintByItemDefId
 	return (Idx && BlueprintList.IsValidIndex(*Idx)) ? &BlueprintList[*Idx] : nullptr;
 }
 
+bool UOutpostDroneDatabase::DoesAssetPackageExistCached(const FString& ObjectOrPackagePath) const
+{
+	if (ObjectOrPackagePath.IsEmpty())
+	{
+		return false;
+	}
+	if (const bool* Cached = PackageExistsCache.Find(ObjectOrPackagePath))
+	{
+		return *Cached;
+	}
+	const bool bExists = DoesUnrealAssetPackageExist(ObjectOrPackagePath);
+	PackageExistsCache.Add(ObjectOrPackagePath, bExists);
+	return bExists;
+}
+
 bool UOutpostDroneDatabase::LoadFromFile(const FString& FilePath, FString* OutError)
 {
 	bLoaded = false;
@@ -616,6 +711,7 @@ bool UOutpostDroneDatabase::LoadFromFile(const FString& FilePath, FString* OutEr
 	BlueprintIndexByItemDefId.Reset();
 	PartsById.Reset();
 	DefaultUnlockedList.Reset();
+	PackageExistsCache.Reset();
 
 	FString JsonText;
 	if (!FFileHelper::LoadFileToString(JsonText, *FilePath))
