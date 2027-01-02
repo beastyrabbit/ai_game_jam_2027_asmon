@@ -55,10 +55,14 @@
   - `Outpost.Quest.EndingNormalPathRequiresConfirmedH914` (normaler Weg: langsames Durchlaufen H9-03..H9-14 > 110 s bricht nie vorzeitig ab, Ende erst bei bestätigtem H9-14).
   - `Outpost.Quest.EndingFallbackOnlyAfterTwoFailedRecoveries` (Rettungsweg mit `FOutputDevice`-Protokollprüfung: sowohl für 2× hängende Wiederaufnahme als auch für 2× fehlgeschlagenes `RestartDialogFromLineForPlayer` greift der Fallback erst nach dem 2. gescheiterten Versuch samt `Warning`-Eintrag).
 
+### 6. `jam/quests` `68cb4ff` übernommen (strengere Tests mit echtem Tod, Drohnen-Aufstehen, Welle & Laden)
+- **Änderung:**
+  - `game/Source/Outpost/Tests/OutpostQuestTests.cpp`: Änderungen aus `jam/quests` `68cb4ff` vollständig und konfliktfrei übernommen (inkl. `#include "OutpostRescue.h"`, `StandUpViaRealRescue`, `CompleteH7HoldGateGenuinely`, echter Tod + I6b-Aufstehen + Speichern/Neuladen für jede Quest H1..H9, fester Brutmutter-Eingang `(-4650, 1800, -2504)` statt `Z > -600`, echte H7-Welle Stufe 0+1 statt `CompleteCurrentObjectiveForPlayer`-Abkürzung, korrigierte IDs `h2_lower_level`/`Enemy.Miniboss.Porter`/`h8_down_into_nest` in `Review28441c8ImportAndReset`). Alle End-Testklassen (`FOutpostPatienceAndH2bRepairBonusTest`, `FOutpostQuestK1PropsA2EggsAndOverflightTest`, `FOutpostQuestReview28441c8ImportAndResetTest`, `FOutpostQuestEndingNormalPathTest`, `FOutpostQuestEndingTwoRecoveryFallbackTest`) blieben vollständig erhalten.
+  - `_bmad-output/technik/uebergabe-quests.md`: Abschnitt 21 aus `68cb4ff` übernommen.
+
 ---
 
 ## Offene Punkte (in Arbeit)
-- Punkt 6: `jam/quests` `68cb4ff` übernehmen
 - Punkt 7: `CollisionShape.h`-Includes in `OutpostQuest.cpp` und `Tests/OutpostNavigationTests.cpp`
 
 ## Offene Annahmen / Erst im echten Bau prüfbar
