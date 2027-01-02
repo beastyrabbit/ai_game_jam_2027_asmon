@@ -926,15 +926,17 @@ bool FOutpostCoopLogEscapeHorizonAndH9SubtitlesTest::RunTest(const FString&)
 	Conv->HandleToggleLog();
 	TestTrue(TEXT("Log is open locally"), Conv->IsLogOpen());
 	FOutpostDialogConversationSnapshot SnapOpen;
+	Dialog->GetConversationSnapshotForPlayer(SoloKey, SnapOpen);
 	TestTrue(TEXT("Server snapshot sees bLogOpenPaused=true"),
-		Dialog->GetConversationSnapshotForPlayer(SoloKey, SnapOpen) && SnapOpen.bLogOpenPaused);
+		SnapOpen.bInConversation && SnapOpen.bLogOpenPaused);
 
 	// Press Escape / Controller B (HandleBackOrLeave): MUST close log on server too so next Tick does NOT reopen it!
 	Conv->HandleBackOrLeave();
 	TestFalse(TEXT("Log closed locally after HandleBackOrLeave"), Conv->IsLogOpen());
 	FOutpostDialogConversationSnapshot SnapClosed;
+	Dialog->GetConversationSnapshotForPlayer(SoloKey, SnapClosed);
 	TestTrue(TEXT("Server snapshot sees bLogOpenPaused=false after Escape"),
-		Dialog->GetConversationSnapshotForPlayer(SoloKey, SnapClosed) && !SnapClosed.bLogOpenPaused);
+		SnapClosed.bInConversation && !SnapClosed.bLogOpenPaused);
 	Conv->Tick(0.1f);
 	TestFalse(TEXT("Log remains closed after next Tick sync"), Conv->IsLogOpen());
 	Conv->AbortConversation(TEXT("CleanupLogEscapeTest"));
