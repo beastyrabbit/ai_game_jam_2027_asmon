@@ -730,27 +730,29 @@ void UOutpostDialogSubsystem::AppendLogEntry(FPlayerDialogChannel& Channel, cons
 	}
 }
 
-void UOutpostDialogSubsystem::ExecuteSwitchCueNow(const FOutpostDialogSwitchCueDef& Cue, int32 StepIndex)
+void UOutpostDialogSubsystem::ExecuteSwitchCueNow(const FString& PlayerKey, const FOutpostDialogSwitchCueDef& Cue, int32 StepIndex)
 {
 	if (Cue.SwitchName.IsNone())
 	{
 		return;
 	}
 	UWorld* World = GetWorld();
-	if (World && World->GetNetMode() != NM_Client)
+	// KO1-N3: Only flip the global scene switch in solo play; on multiplayer servers each player sees horizon lights
+	// after their OWN H9-11 via their per-player EndingHorizon state (never prematurely for latecomers).
+	if (World && World->GetNetMode() == NM_Standalone)
 	{
 		AOutpostScene::SetSceneSwitchOnServer(World, Cue.SwitchName, true);
 	}
 	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
 	{
-		QuestSys->NotifyHorizonBeaconTriggered(Cue.SwitchName, StepIndex, Cue.RingOffsetsSeconds);
+		QuestSys->NotifyHorizonBeaconTriggeredForPlayer(PlayerKey, Cue.SwitchName, StepIndex, Cue.RingOffsetsSeconds);
 	}
 	HorizonBeaconSwitchEvent.Broadcast(Cue.SwitchName, StepIndex, Cue.RingOffsetsSeconds);
 	UE_LOG(LogTemp, Display, TEXT("OUTPOST_HORIZON_SWITCH name=%s step=%d rings=%d"),
 		*Cue.SwitchName.ToString(), StepIndex, Cue.RingOffsetsSeconds.Num());
 }
 
-void UOutpostDialogSubsystem::DispatchLineFinishSwitches(const FString& /*PlayerKey*/, FPlayerDialogChannel& Channel, const FOutpostDialogLineDef& Line, bool bImmediate)
+void UOutpostDialogSubsystem::DispatchLineFinishSwitches(const FString& PlayerKey, FPlayerDialogChannel& Channel, const FOutpostDialogLineDef& Line, bool bImmediate)
 {
 	if (Line.OnFinishSwitches.IsEmpty())
 	{
@@ -761,7 +763,7 @@ void UOutpostDialogSubsystem::DispatchLineFinishSwitches(const FString& /*Player
 		const FOutpostDialogSwitchCueDef& Cue = Line.OnFinishSwitches[i];
 		if (bImmediate || Cue.DelaySeconds <= 0.f)
 		{
-			ExecuteSwitchCueNow(Cue, i);
+			ExecuteSwitchCueNow(PlayerKey, Cue, i);
 		}
 		else
 		{
@@ -946,7 +948,7 @@ void UOutpostDialogSubsystem::SkipCurrentLineForPlayer(const FString& PlayerKey,
 			Channel->PendingSwitches.Reset();
 			for (const FPendingSwitchCue& P : Due)
 			{
-				ExecuteSwitchCueNow(P.Cue, P.StepIndex);
+				ExecuteSwitchCueNow(PlayerKey, P.Cue, P.StepIndex);
 			}
 		}
 		Channel->PostFinishHoldRemainingSeconds = 0.f;
@@ -971,7 +973,7 @@ void UOutpostDialogSubsystem::SkipCurrentLineForPlayer(const FString& PlayerKey,
 		Channel->PendingSwitches.Reset();
 		for (const FPendingSwitchCue& P : Due)
 		{
-			ExecuteSwitchCueNow(P.Cue, P.StepIndex);
+			ExecuteSwitchCueNow(PlayerKey, P.Cue, P.StepIndex);
 		}
 	}
 	CompleteActiveLineForPlayer(PlayerKey, *Channel, true, true);
@@ -1000,7 +1002,7 @@ bool UOutpostDialogSubsystem::AdvanceLineForPlayer(const FString& PlayerKey, FNa
 		Channel->PendingSwitches.Reset();
 		for (const FPendingSwitchCue& P : Remaining)
 		{
-			ExecuteSwitchCueNow(P.Cue, P.StepIndex);
+			ExecuteSwitchCueNow(PlayerKey, P.Cue, P.StepIndex);
 		}
 		Channel->PostFinishHoldRemainingSeconds = 0.f;
 		Channel->PostFinishHoldLineId = NAME_None;
@@ -1060,7 +1062,7 @@ bool UOutpostDialogSubsystem::SkipToNextChoiceOrEndForPlayer(const FString& Play
 		Channel->PendingSwitches.Reset();
 		for (const FPendingSwitchCue& P : Due)
 		{
-			ExecuteSwitchCueNow(P.Cue, P.StepIndex);
+			ExecuteSwitchCueNow(PlayerKey, P.Cue, P.StepIndex);
 		}
 	}
 	if (Channel->PostFinishHoldRemainingSeconds > 0.f)
@@ -1204,7 +1206,7 @@ void UOutpostDialogSubsystem::EndConversationCleanlyForPlayer(const FString& Pla
 		Channel->PendingSwitches.Reset();
 		for (const FPendingSwitchCue& P : Due)
 		{
-			ExecuteSwitchCueNow(P.Cue, P.StepIndex);
+			ExecuteSwitchCueNow(PlayerKey, P.Cue, P.StepIndex);
 		}
 	}
 	if (Channel->PostFinishHoldRemainingSeconds > 0.f)
@@ -1307,7 +1309,7 @@ bool UOutpostDialogSubsystem::RestartDialogFromLineForPlayer(
 		Channel.PendingSwitches.Reset();
 		for (const FPendingSwitchCue& P : Due)
 		{
-			ExecuteSwitchCueNow(P.Cue, P.StepIndex);
+			ExecuteSwitchCueNow(PlayerKey, P.Cue, P.StepIndex);
 		}
 	}
 
@@ -1790,7 +1792,7 @@ void UOutpostDialogSubsystem::TickInternal(float DeltaTime)
 			}
 			for (const FPendingSwitchCue& Ready : ReadyCues)
 			{
-				ExecuteSwitchCueNow(Ready.Cue, Ready.StepIndex);
+				ExecuteSwitchCueNow(Key, Ready.Cue, Ready.StepIndex);
 			}
 			Channel = PlayerChannels.Find(Key);
 			if (!Channel)

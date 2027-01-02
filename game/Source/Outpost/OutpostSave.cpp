@@ -1319,19 +1319,33 @@ bool UOutpostSaveSubsystem::QuarantineCorruptFile(const FString& FilePath, FStri
 		return false;
 	}
 	IFileManager& FM = IFileManager::Get();
-	if (!FM.FileExists(*FilePath))
-	{
-		return false;
-	}
 	const FString Stamp = FDateTime::UtcNow().ToString(TEXT("%Y%m%d_%H%M%S"));
-	const FString QuarantinePath = FString::Printf(TEXT("%s.corrupt.%s"), *FilePath, *Stamp);
-	if (!FM.Move(*QuarantinePath, *FilePath, true, true, false, false))
+	bool bMovedAny = false;
+	if (FM.FileExists(*FilePath))
 	{
-		return false;
+		const FString QuarantinePath = FString::Printf(TEXT("%s.corrupt.%s"), *FilePath, *Stamp);
+		if (FM.Move(*QuarantinePath, *FilePath, true, true, false, false))
+		{
+			bMovedAny = true;
+			if (OutQuarantinePath)
+			{
+				*OutQuarantinePath = QuarantinePath;
+			}
+		}
 	}
-	if (OutQuarantinePath)
+	// KO1-N10: Quarantine any accompanying corrupt .bak file as well so stale corrupt backups never linger on disk.
+	const FString BackupPath = FilePath + TEXT(".bak");
+	if (FM.FileExists(*BackupPath))
 	{
-		*OutQuarantinePath = QuarantinePath;
+		const FString BackupQuarantinePath = FString::Printf(TEXT("%s.corrupt.%s"), *BackupPath, *Stamp);
+		if (FM.Move(*BackupQuarantinePath, *BackupPath, true, true, false, false))
+		{
+			bMovedAny = true;
+			if (OutQuarantinePath && OutQuarantinePath->IsEmpty())
+			{
+				*OutQuarantinePath = BackupQuarantinePath;
+			}
+		}
 	}
-	return true;
+	return bMovedAny;
 }

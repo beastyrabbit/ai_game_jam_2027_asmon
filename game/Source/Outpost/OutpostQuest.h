@@ -569,6 +569,7 @@ struct FOutpostReplicatedQuestSummary
 	UPROPERTY() TArray<FOutpostTrackedQuestRef> TrackedQuests;
 	UPROPERTY() TArray<FOutpostReplicatedInteractTarget> ActionableInteractTargets;
 	UPROPERTY() FOutpostReplicatedDialogState ActiveDialog;
+	UPROPERTY() FOutpostEndingHorizonState EndingHorizon;
 	UPROPERTY() bool bInSafeConversation = false;
 	UPROPERTY() bool bCampaignEnded = false;
 	UPROPERTY() bool bEndingSeen = false;
@@ -985,6 +986,7 @@ public:
 
 	/** Called by UOutpostDialogSubsystem when a line's timed horizon switch triggers (e.g. H9-11 -> h9_forbearance/deep_kindness/safe_arrival). */
 	void NotifyHorizonBeaconTriggered(FName SwitchName, int32 StepIndex, const TArray<float>& RingOffsets);
+	void NotifyHorizonBeaconTriggeredForPlayer(const FString& PlayerKey, FName SwitchName, int32 StepIndex, const TArray<float>& RingOffsets);
 	const FOutpostEndingHorizonState& GetEndingHorizonState() const { return ReplicatedHorizon; }
 
 	/** Resolves a safe respawn transform for the player's current quest section (hand-off for OutpostCharacter::Respawn). */
@@ -1099,6 +1101,7 @@ private:
 		TSet<FName> GrantedItemKeys;
 		TArray<FPendingQuestItemGrant> PendingItemGrants;
 		FOutpostReplicatedDialogState ActiveDialog;
+		FOutpostEndingHorizonState EndingHorizon;
 		float PlaytimeSeconds = 0.f;
 		float PendingEndingElapsedSeconds = 0.f;
 		FName PendingEndingLastActiveLineId = NAME_None;

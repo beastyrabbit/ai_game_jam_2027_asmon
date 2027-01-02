@@ -35,6 +35,7 @@
 #include "OutpostInventory.h"
 #include "OutpostLift.h"
 #include "OutpostMenu.h"
+#include "OutpostRescue.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
 #include "Serialization/JsonReader.h"
@@ -3134,7 +3135,11 @@ void UOutpostQuestSubsystem::BuildOutpostQuestProgressSave(const FPlayerProgress
 
 	OutSave.CompletedQuests = Progress.CompletedQuests.Array();
 	OutSave.CompletedQuests.Sort([](FName A, FName B) { return A.ToString() < B.ToString(); });
-	OutSave.CourtyardState = static_cast<uint8>(AOutpostScene::GetCourtyardState(GetWorld()));
+	// KO1-N2: Per-player server saves contain ONLY this player's own progress (never global CourtyardState/WorldTags/WorldEvents);
+	// on load the server derives courtyard, gates, events & world tags strictly from this player's own progress.
+	OutSave.CourtyardState = bIncludeSoloForeignFlags
+		? static_cast<uint8>(AOutpostScene::GetCourtyardState(GetWorld()))
+		: 0;
 
 	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
 	if (!Progress.ActiveQuests.IsEmpty())
@@ -3183,26 +3188,32 @@ void UOutpostQuestSubsystem::BuildOutpostQuestProgressSave(const FPlayerProgress
 		}
 	}
 
-	for (const FGameplayTag& Tag : WorldTags)
+	if (bIncludeSoloForeignFlags)
 	{
-		OutSave.Flags.AddUnique(FName(*FString::Printf(TEXT("WorldTag:%s"), *Tag.GetTagName().ToString())));
+		for (const FGameplayTag& Tag : WorldTags)
+		{
+			OutSave.Flags.AddUnique(FName(*FString::Printf(TEXT("WorldTag:%s"), *Tag.GetTagName().ToString())));
+		}
 	}
 	for (const FGameplayTag& Tag : Progress.PlayerTags)
 	{
 		OutSave.Flags.AddUnique(FName(*FString::Printf(TEXT("PlayerTag:%s"), *Tag.GetTagName().ToString())));
 	}
-	for (const FOutpostTriggeredWorldEvent& Ev : TriggeredWorldEvents)
+	if (bIncludeSoloForeignFlags)
 	{
-		if (OutpostQuestRules::IsOneTimeWorldEvent(Ev.EventName))
+		for (const FOutpostTriggeredWorldEvent& Ev : TriggeredWorldEvents)
 		{
-			OutSave.Flags.AddUnique(OutpostQuestRules::MakeWorldEventFlagName(Ev.EventName));
+			if (OutpostQuestRules::IsOneTimeWorldEvent(Ev.EventName))
+			{
+				OutSave.Flags.AddUnique(OutpostQuestRules::MakeWorldEventFlagName(Ev.EventName));
+			}
 		}
-	}
-	for (FName CoreEv : AppliedCoreWorldEvents)
-	{
-		if (!CoreEv.IsNone())
+		for (FName CoreEv : AppliedCoreWorldEvents)
 		{
-			OutSave.Flags.AddUnique(FName(*FString::Printf(TEXT("CoreEvent:%s"), *CoreEv.ToString())));
+			if (!CoreEv.IsNone())
+			{
+				OutSave.Flags.AddUnique(FName(*FString::Printf(TEXT("CoreEvent:%s"), *CoreEv.ToString())));
+			}
 		}
 	}
 	for (FName ClaimedCrate : Progress.ClaimedSupplyCrates)
@@ -3322,24 +3333,35 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 
 	TSet<FName> EventsToRestore;
 	TArray<FName> CoreEventsToRestore;
+	const bool bPerPlayerServer = UsePerPlayerServerStorage();
 	auto ReplayPersistentEffects = [this, World, bResetWorldFirst, &Progress, &EventsToRestore, &CoreEventsToRestore](const TArray<FOutpostQuestEffectDef>& Effects, FName QuestId)
 	{
 		for (const FOutpostQuestEffectDef& E : Effects)
 		{
 			if (!bResetWorldFirst)
 			{
-				// Additive multiplayer load: never close already-open gates or regress courtyard state for other connected players.
+				// Additive multiplayer load: never close already-open gates, regress courtyard state, or flip active night back to day!
 				if (E.Type == EOutpostEffectType::SetGate && !E.bBoolValue)
 				{
 					continue;
 				}
 				if (E.Type == EOutpostEffectType::SetCourtyardState)
 				{
-					const EOutpostCourtyardState Current = AOutpostScene::GetCourtyardState(World);
+					// KO1-N7: Courtyard state lives in E.Target (fallback to StringValue only if empty).
+					const FString StateToken = !E.Target.IsEmpty() ? E.Target : E.StringValue;
 					EOutpostCourtyardState Target = EOutpostCourtyardState::Ruine;
-					if (E.StringValue.Equals(TEXT("vorposten"), ESearchCase::IgnoreCase)) { Target = EOutpostCourtyardState::Vorposten; }
-					else if (E.StringValue.Equals(TEXT("fertig"), ESearchCase::IgnoreCase)) { Target = EOutpostCourtyardState::Fertig; }
-					if (static_cast<uint8>(Target) <= static_cast<uint8>(Current))
+					const EOutpostCourtyardState Current = AOutpostScene::GetCourtyardState(World);
+					if (!OutpostSceneRules::ParseCourtyardState(StateToken, Target)
+						|| static_cast<uint8>(Target) <= static_cast<uint8>(Current))
+					{
+						continue;
+					}
+				}
+				if (E.Type == EOutpostEffectType::TriggerLight)
+				{
+					const bool bCurrentlyNight = ActiveWave.bActive
+						|| ReplicatedLight.PresetName.ToString().Equals(TEXT("night"), ESearchCase::IgnoreCase);
+					if (bCurrentlyNight && !E.Target.Equals(TEXT("night"), ESearchCase::IgnoreCase))
 					{
 						continue;
 					}
@@ -3423,8 +3445,8 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 		}
 	}
 
-	// 3. Honor saved CourtyardState if it is at least as far along as replayed quests.
-	if (SavedCourtyardState <= static_cast<uint8>(EOutpostCourtyardState::Fertig))
+	// 3. Honor saved CourtyardState only in solo saves (on servers it is derived strictly from this player's own quest progress).
+	if (!bPerPlayerServer && SavedCourtyardState <= static_cast<uint8>(EOutpostCourtyardState::Fertig))
 	{
 		const EOutpostCourtyardState Current = AOutpostScene::GetCourtyardState(World);
 		const EOutpostCourtyardState SavedState = static_cast<EOutpostCourtyardState>(SavedCourtyardState);
@@ -3434,24 +3456,28 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 		}
 	}
 
-	// 4. Restore one-time animated world events & generic K1 core world events from quest replay and SavedFlags (bInstant=true, no replay animation).
-	for (FName Flag : SavedFlags)
+	// 4. Restore one-time animated world events & generic K1 core world events.
+	// KO1-N2: On servers, derive strictly from this player's replayed quests/parts above (ignore any legacy Event:/CoreEvent: flags).
+	if (!bPerPlayerServer)
 	{
-		const FString FlagStr = Flag.ToString();
-		if (FlagStr.StartsWith(TEXT("Event:"), ESearchCase::IgnoreCase))
+		for (FName Flag : SavedFlags)
 		{
-			const FName EvName(*FlagStr.RightChop(6));
-			if (OutpostQuestRules::IsOneTimeWorldEvent(EvName))
+			const FString FlagStr = Flag.ToString();
+			if (FlagStr.StartsWith(TEXT("Event:"), ESearchCase::IgnoreCase))
 			{
-				EventsToRestore.Add(EvName);
+				const FName EvName(*FlagStr.RightChop(6));
+				if (OutpostQuestRules::IsOneTimeWorldEvent(EvName))
+				{
+					EventsToRestore.Add(EvName);
+				}
 			}
-		}
-		else if (FlagStr.StartsWith(TEXT("CoreEvent:"), ESearchCase::IgnoreCase))
-		{
-			const FName CoreName(*FlagStr.RightChop(10));
-			if (!CoreName.IsNone())
+			else if (FlagStr.StartsWith(TEXT("CoreEvent:"), ESearchCase::IgnoreCase))
 			{
-				CoreEventsToRestore.AddUnique(CoreName);
+				const FName CoreName(*FlagStr.RightChop(10));
+				if (!CoreName.IsNone())
+				{
+					CoreEventsToRestore.AddUnique(CoreName);
+				}
 			}
 		}
 	}
@@ -3465,28 +3491,43 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 	}
 
 	// Restore I6c horizon beacon state if already lit in saved progress / core events (bInstant, without re-animating).
-	if (AppliedCoreWorldEvents.Contains(FName(TEXT("h9_forbearance"))))
+	// KO1-N3: Only apply global scene switches in solo play; on multiplayer servers each player owns their own EndingHorizon.
+	if (!bPerPlayerServer)
 	{
-		AOutpostScene::SetSceneSwitchOnServer(World, FName(TEXT("h9_forbearance")), true);
-		ReplicatedHorizon.bForbearanceLit = true;
+		if (AppliedCoreWorldEvents.Contains(FName(TEXT("h9_forbearance"))))
+		{
+			AOutpostScene::SetSceneSwitchOnServer(World, FName(TEXT("h9_forbearance")), true);
+			ReplicatedHorizon.bForbearanceLit = true;
+		}
+		if (AppliedCoreWorldEvents.Contains(FName(TEXT("h9_deep_kindness"))))
+		{
+			AOutpostScene::SetSceneSwitchOnServer(World, FName(TEXT("h9_deep_kindness")), true);
+			ReplicatedHorizon.bDeepKindnessLit = true;
+		}
+		if (AppliedCoreWorldEvents.Contains(FName(TEXT("h9_safe_arrival"))))
+		{
+			AOutpostScene::SetSceneSwitchOnServer(World, FName(TEXT("h9_safe_arrival")), true);
+			ReplicatedHorizon.bSafeArrivalLit = true;
+			ReplicatedHorizon.RingOffsetsSeconds = { 0.f, 0.38f, 0.76f };
+		}
+		ReplicatedHorizon.LitCount = (ReplicatedHorizon.bForbearanceLit ? 1 : 0)
+			+ (ReplicatedHorizon.bDeepKindnessLit ? 1 : 0)
+			+ (ReplicatedHorizon.bSafeArrivalLit ? 1 : 0);
+		if (AOutpostQuestState* State = QuestStateActor.Get())
+		{
+			State->SetEndingHorizonState(ReplicatedHorizon);
+		}
 	}
-	if (AppliedCoreWorldEvents.Contains(FName(TEXT("h9_deep_kindness"))))
+	else if (FPlayerProgress* MutableHorizonProg = PlayersByKey.Find(Progress.PlayerKey))
 	{
-		AOutpostScene::SetSceneSwitchOnServer(World, FName(TEXT("h9_deep_kindness")), true);
-		ReplicatedHorizon.bDeepKindnessLit = true;
-	}
-	if (AppliedCoreWorldEvents.Contains(FName(TEXT("h9_safe_arrival"))))
-	{
-		AOutpostScene::SetSceneSwitchOnServer(World, FName(TEXT("h9_safe_arrival")), true);
-		ReplicatedHorizon.bSafeArrivalLit = true;
-		ReplicatedHorizon.RingOffsetsSeconds = { 0.f, 0.38f, 0.76f };
-	}
-	ReplicatedHorizon.LitCount = (ReplicatedHorizon.bForbearanceLit ? 1 : 0)
-		+ (ReplicatedHorizon.bDeepKindnessLit ? 1 : 0)
-		+ (ReplicatedHorizon.bSafeArrivalLit ? 1 : 0);
-	if (AOutpostQuestState* State = QuestStateActor.Get())
-	{
-		State->SetEndingHorizonState(ReplicatedHorizon);
+		if (MutableHorizonProg->bCampaignEnded || MutableHorizonProg->bEndingSeen)
+		{
+			MutableHorizonProg->EndingHorizon.bForbearanceLit = true;
+			MutableHorizonProg->EndingHorizon.bDeepKindnessLit = true;
+			MutableHorizonProg->EndingHorizon.bSafeArrivalLit = true;
+			MutableHorizonProg->EndingHorizon.LitCount = 3;
+			MutableHorizonProg->EndingHorizon.RingOffsetsSeconds = { 0.f, 0.38f, 0.76f };
+		}
 	}
 
 	// 5. Restore reached or pending campaign ending cleanly (respect per-player bEndingSeen & saved PendingEndingElapsedSeconds).
@@ -3706,6 +3747,42 @@ bool UOutpostQuestSubsystem::SavePlayerProgressToSaveSubsystem(const FString& Pl
 		if (bSaved)
 		{
 			DiskSaveCount++;
+			// KO1-N10: Persist this player's safe world place alongside their server quest progress so hard crashes never desync place & quest.
+			if (const AOutpostCharacter* Char = FindCharacterForPlayerKey(GetWorld(), PlayerKey))
+			{
+				if (Char->IsDowned())
+				{
+					FOutpostSafePointInfo SafePt;
+					if (UOutpostRescueSubsystem::ResolveSafeSaveLocationForDownedPlayer(Char, SafePt))
+					{
+						Save->SaveServerPlayerWorldPlace(PlayerKey, SafePt.Location, SafePt.Yaw, SafePt.ZoneId);
+					}
+				}
+				else if (Char->IsAlive())
+				{
+					FVector SaveLoc = Char->GetActorLocation();
+					float SaveYaw = Char->GetActorRotation().Yaw;
+					FName SaveZone = DetectZoneUnderCharacter(Char);
+					const AOutpostLift* Lift = AOutpostLift::FindLift(GetWorld(), 0);
+					const TArray<FVector> DefaultPath = {
+						FVector(800.f, 1800.f, -2600.f),
+						FVector(800.f, 3500.f, -600.f),
+						FVector(-4600.f, 3500.f, -600.f),
+						FVector(-4600.f, 2000.f, 0.f),
+					};
+					const TArray<FVector>& LiftPath = (Lift && !Lift->GetPath().IsEmpty()) ? Lift->GetPath() : DefaultPath;
+					if (OutpostLiftRules::IsPointInLiftShaftOrNest(LiftPath, SaveLoc) && !OutpostLiftRules::IsPointInLowerNest(SaveLoc))
+					{
+						const FTransform TopExit = Lift
+							? Lift->GetSafeTopExitTransform()
+							: FTransform(FRotator(0.f, -90.f, 0.f), OutpostLiftRules::ResolveSafeTopExitPosition(LiftPath.Last()));
+						SaveLoc = TopExit.GetLocation();
+						SaveYaw = TopExit.GetRotation().Rotator().Yaw;
+						SaveZone = FName(TEXT("raum5_porter"));
+					}
+					Save->SaveServerPlayerWorldPlace(PlayerKey, SaveLoc, SaveYaw, SaveZone);
+				}
+			}
 		}
 		else
 		{
@@ -3809,11 +3886,12 @@ bool UOutpostQuestSubsystem::ApplySavedQuestProgressStruct(
 		}
 	}
 
-	// Restore world & player gameplay tags from Flags.
+	// Restore world & player gameplay tags from Flags (KO1-N2: ignore global WorldTag:* on per-player server loads).
+	const bool bLoadGlobalWorldFlags = !UsePerPlayerServerStorage();
 	for (FName Flag : Saved.Flags)
 	{
 		const FString FlagStr = Flag.ToString();
-		if (FlagStr.StartsWith(TEXT("WorldTag:"), ESearchCase::IgnoreCase))
+		if (bLoadGlobalWorldFlags && FlagStr.StartsWith(TEXT("WorldTag:"), ESearchCase::IgnoreCase))
 		{
 			const FGameplayTag Tag = ResolveRegisteredGameplayTag(FlagStr.RightChop(9));
 			if (Tag.IsValid())
@@ -4705,6 +4783,15 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 	}
 	case EOutpostEffectType::TriggerLight:
 	{
+		// KO1-N7: On a multiplayer server, a newly joining player's day/neutral light effect must never override an active night (e.g. H7 wave).
+		const bool bCurrentlyNight = ActiveWave.bActive
+			|| ReplicatedLight.PresetName.ToString().Equals(TEXT("night"), ESearchCase::IgnoreCase);
+		const bool bIsDayOrNeutral = !Effect.Target.Equals(TEXT("night"), ESearchCase::IgnoreCase);
+		const bool bIsWaveEndRestore = (ContextQuestId == FName(TEXT("h7_great_wave"))) && !ActiveWave.bActive;
+		if (UsePerPlayerServerStorage() && bCurrentlyNight && bIsDayOrNeutral && !bIsWaveEndRestore)
+		{
+			break;
+		}
 		ReplicatedLight.PresetName = FName(*Effect.Target);
 		ReplicatedLight.bHasLocation = Effect.bHasLocation;
 		ReplicatedLight.Location = Effect.Location;
@@ -5700,52 +5787,87 @@ void UOutpostQuestSubsystem::BroadcastDialogLineForPlayer(const FString& PlayerK
 	bStateDirty = true;
 }
 
-void UOutpostQuestSubsystem::NotifyHorizonBeaconTriggered(FName SwitchName, int32 /*StepIndex*/, const TArray<float>& RingOffsets)
+void UOutpostQuestSubsystem::NotifyHorizonBeaconTriggeredForPlayer(
+	const FString& PlayerKey,
+	FName SwitchName,
+	int32 StepIndex,
+	const TArray<float>& RingOffsets)
 {
 	if (!IsServerWorld() || SwitchName.IsNone())
 	{
 		return;
 	}
 	const FString SwStr = SwitchName.ToString();
-	bool bUpdated = false;
-	if (SwStr.Equals(TEXT("h9_forbearance"), ESearchCase::IgnoreCase))
+	auto ApplyToHorizonState = [&](FOutpostEndingHorizonState& Horizon) -> bool
 	{
-		ReplicatedHorizon.bForbearanceLit = true;
-		bUpdated = true;
-	}
-	else if (SwStr.Equals(TEXT("h9_deep_kindness"), ESearchCase::IgnoreCase))
-	{
-		ReplicatedHorizon.bDeepKindnessLit = true;
-		bUpdated = true;
-	}
-	else if (SwStr.Equals(TEXT("h9_safe_arrival"), ESearchCase::IgnoreCase))
-	{
-		if (!ReplicatedHorizon.bSafeArrivalLit)
+		bool bChanged = false;
+		if (SwStr.Equals(TEXT("h9_forbearance"), ESearchCase::IgnoreCase))
 		{
-			const AGameStateBase* GS = GetWorld() ? GetWorld()->GetGameState() : nullptr;
-			ReplicatedHorizon.SafeArrivalStartServerTime = GS ? GS->GetServerWorldTimeSeconds() : (GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0);
+			Horizon.bForbearanceLit = true;
+			bChanged = true;
 		}
-		ReplicatedHorizon.bSafeArrivalLit = true;
-		if (!RingOffsets.IsEmpty())
+		else if (SwStr.Equals(TEXT("h9_deep_kindness"), ESearchCase::IgnoreCase))
 		{
-			ReplicatedHorizon.RingOffsetsSeconds = RingOffsets;
+			Horizon.bDeepKindnessLit = true;
+			bChanged = true;
 		}
-		bUpdated = true;
-	}
-	if (bUpdated)
-	{
-		ReplicatedHorizon.LitCount = (ReplicatedHorizon.bForbearanceLit ? 1 : 0)
-			+ (ReplicatedHorizon.bDeepKindnessLit ? 1 : 0)
-			+ (ReplicatedHorizon.bSafeArrivalLit ? 1 : 0);
-		// Persist & replicate generically through K1 AppliedCoreWorldEvents as well so late joiners and reloads match immediately.
-		TriggerCoreWorldEvent(SwitchName, false);
-		EnsureQuestStateActor();
-		if (AOutpostQuestState* State = QuestStateActor.Get())
+		else if (SwStr.Equals(TEXT("h9_safe_arrival"), ESearchCase::IgnoreCase))
 		{
-			State->SetEndingHorizonState(ReplicatedHorizon);
+			if (!Horizon.bSafeArrivalLit)
+			{
+				const AGameStateBase* GS = GetWorld() ? GetWorld()->GetGameState() : nullptr;
+				Horizon.SafeArrivalStartServerTime = GS ? GS->GetServerWorldTimeSeconds() : (GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0);
+			}
+			Horizon.bSafeArrivalLit = true;
+			if (!RingOffsets.IsEmpty())
+			{
+				Horizon.RingOffsetsSeconds = RingOffsets;
+			}
+			bChanged = true;
+		}
+		if (bChanged)
+		{
+			Horizon.LitCount = (Horizon.bForbearanceLit ? 1 : 0)
+				+ (Horizon.bDeepKindnessLit ? 1 : 0)
+				+ (Horizon.bSafeArrivalLit ? 1 : 0);
+		}
+		return bChanged;
+	};
+
+	bool bAnyUpdated = false;
+	if (!PlayerKey.IsEmpty())
+	{
+		if (FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey))
+		{
+			bAnyUpdated |= ApplyToHorizonState(Progress->EndingHorizon);
+		}
+	}
+	// KO1-N3: Only update global ReplicatedHorizon & global K1 core events in solo play (or explicit global call),
+	// never leaking one player's horizon beacons to multiplayer latecomers before their own H9-11.
+	const bool bUpdateGlobalHorizon = !UsePerPlayerServerStorage() || PlayerKey.IsEmpty();
+	if (bUpdateGlobalHorizon)
+	{
+		bAnyUpdated |= ApplyToHorizonState(ReplicatedHorizon);
+	}
+	if (bAnyUpdated)
+	{
+		if (bUpdateGlobalHorizon)
+		{
+			TriggerCoreWorldEvent(SwitchName, false);
+			EnsureQuestStateActor();
+			if (AOutpostQuestState* State = QuestStateActor.Get())
+			{
+				State->SetEndingHorizonState(ReplicatedHorizon);
+			}
 		}
 		bStateDirty = true;
 	}
+	(void)StepIndex;
+}
+
+void UOutpostQuestSubsystem::NotifyHorizonBeaconTriggered(FName SwitchName, int32 StepIndex, const TArray<float>& RingOffsets)
+{
+	NotifyHorizonBeaconTriggeredForPlayer(FString(), SwitchName, StepIndex, RingOffsets);
 }
 
 bool UOutpostQuestSubsystem::GetPlayerEndingInfo(const FString& PlayerKey, FOutpostPlayerEndingInfo& OutInfo) const
@@ -8176,6 +8298,7 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 	Out.EndingId = Progress.PendingEndingId;
 	Out.EndingTitleEn = Progress.EndingTitleEn;
 	Out.EndingTitleDe = Progress.EndingTitleDe;
+	Out.EndingHorizon = Progress.EndingHorizon;
 	BuildTrackedQuestRefs(Progress, Out.TrackedQuests);
 
 	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);

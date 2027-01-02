@@ -1743,27 +1743,39 @@ void UOutpostEndingSubsystem::SyncLiveDialogAndQuest(UWorld* World, const FStrin
 		}
 	}
 
-	// 2. Mirror the server's authoritative horizon beacon state identically in solo and co-op (single H9-11 pause, no double pause).
+	// 2. Mirror THIS player's authoritative horizon beacon state (KO1-N3: per-player so latecomers never see beacons before their own H9-11).
 	const FName TriggerLine = Config.AfterLine.IsEmpty() ? FName(TEXT("H9-11")) : FName(*Config.AfterLine);
-	if (QuestState && Sequencer.Phase == EOutpostEndingPhase::RoofScene)
-	{
-		const FOutpostEndingHorizonState& ServerHorizon = QuestState->GetEndingHorizonState();
-		if (ServerHorizon.LitCount > 0 && !Sequencer.bH911Passed)
-		{
-			NotifyH911Completed();
-		}
-		TArray<FName> NewSw;
-		TArray<int32> NewRings;
-		Sequencer.SyncHorizonFromServer(ServerHorizon, ServerNow, Config, NewSw, NewRings);
-		ProcessTriggeredEvents(NewSw, NewRings);
-	}
-	if (Sequencer.Phase == EOutpostEndingPhase::RoofScene && !Sequencer.bH911Passed)
+	if (Sequencer.Phase == EOutpostEndingPhase::RoofScene)
 	{
 		const bool bH911FinishedInDialog = Dialog && Dialog->HasLineFinishedForPlayer(PlayerKey, TriggerLine);
 		const bool bTransitionedPastH911 = (LastObservedDialogLineId == TriggerLine && ActiveLineId != TriggerLine) || bIsPostH911Line;
-		if (bH911FinishedInDialog || bTransitionedPastH911)
+		if (!Sequencer.bH911Passed && (bH911FinishedInDialog || bTransitionedPastH911))
 		{
 			NotifyH911Completed();
+		}
+
+		// Prefer THIS player's replicated EndingHorizon (falls back to global QuestState only when no per-player summary exists, e.g. minimal unit test).
+		const FOutpostEndingHorizonState* PlayerHorizon = LocalSummary
+			? &LocalSummary->EndingHorizon
+			: (QuestState ? &QuestState->GetEndingHorizonState() : nullptr);
+		if (PlayerHorizon)
+		{
+			if (PlayerHorizon->LitCount > 0 && !Sequencer.bH911Passed && !bIsRoofIntroLine)
+			{
+				NotifyH911Completed();
+			}
+			if (Sequencer.bH911Passed || (LocalSummary && PlayerHorizon->LitCount > 0))
+			{
+				TArray<FName> NewSw;
+				TArray<int32> NewRings;
+				Sequencer.SyncHorizonFromServer(*PlayerHorizon, ServerNow, Config, NewSw, NewRings);
+				ProcessTriggeredEvents(NewSw, NewRings);
+			}
+			else if (QuestState)
+			{
+				// Still mark server authority active so the local fallback SwitchTimes clock stays off before H9-11.
+				Sequencer.bUseServerHorizonAuthority = true;
+			}
 		}
 	}
 

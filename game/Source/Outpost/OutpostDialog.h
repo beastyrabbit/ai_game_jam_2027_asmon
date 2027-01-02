@@ -406,7 +406,7 @@ private:
 	void StartLineForPlayer(const FString& PlayerKey, FPlayerDialogChannel& Channel, const FOutpostDialogLineDef& Line, bool bRadioOverride);
 	void CompleteActiveLineForPlayer(const FString& PlayerKey, FPlayerDialogChannel& Channel, bool bWasSkipped, bool bImmediateSwitches);
 	void DispatchLineFinishSwitches(const FString& PlayerKey, FPlayerDialogChannel& Channel, const FOutpostDialogLineDef& Line, bool bImmediate);
-	void ExecuteSwitchCueNow(const FOutpostDialogSwitchCueDef& Cue, int32 StepIndex);
+	void ExecuteSwitchCueNow(const FString& PlayerKey, const FOutpostDialogSwitchCueDef& Cue, int32 StepIndex);
 	void AdvanceQueueForPlayer(const FString& PlayerKey, FPlayerDialogChannel& Channel);
 	void AppendLogEntry(FPlayerDialogChannel& Channel, const FOutpostDialogLineDef& Line, bool bWasSkipped);
 	void PlayLineAudioAndComputeDuration(const FOutpostDialogLineDef& Line, float& OutDurationSeconds, bool& bOutHasAudio) const;
