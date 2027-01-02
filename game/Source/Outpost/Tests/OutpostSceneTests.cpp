@@ -1883,4 +1883,116 @@ bool FOutpostSceneH8BroodReleaseCrossSystemSyncTest::RunTest(const FString&)
 	return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSceneResetAllSwitchesStopsMovingEffectsTest,
+	"Outpost.Scene.ResetAllSwitchesStopsMovingSwitchEffects",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostSceneResetAllSwitchesStopsMovingEffectsTest::RunTest(const FString&)
+{
+	const FString TempDir = FPaths::ProjectIntermediateDir() / TEXT("ResetMovingSwitchTest");
+	IFileManager::Get().MakeDirectory(*TempDir, true);
+
+	const FString CorePath = TempDir / TEXT("core.json");
+	const FString CoreJson = TEXT(R"JSON({
+		"props": {
+			"events": {
+				"overflight": { "show": ["streaks"], "hide": [] }
+			},
+			"effects": {
+				"streaks": { "speedCmS": 22000, "durationSec": 2 }
+			}
+		}
+	})JSON");
+	TestTrue(TEXT("Write core.json for moving switch reset test"), FFileHelper::SaveStringToFile(CoreJson, *CorePath));
+
+	FOutpostCoreConfig Cfg;
+	FString Err;
+	TestTrue(TEXT("ParseCoreFile parses moving switch effect"), OutpostSceneRules::ParseCoreFile(CorePath, Cfg, &Err));
+
+	UGameInstance* GI = NewObject<UGameInstance>(GEngine);
+	GI->AddToRoot();
+	GI->Init();
+	FWorldContext& WorldCtx = GEngine->CreateNewWorldContext(EWorldType::Game);
+	UWorld* TestWorld = UWorld::CreateWorld(EWorldType::Game, false, TEXT("OutpostResetMovingSwitchWorld"));
+	WorldCtx.SetCurrentWorld(TestWorld);
+	WorldCtx.OwningGameInstance = GI;
+	TestWorld->SetGameInstance(GI);
+	TestWorld->InitializeActorsForPlay(FURL());
+
+	AOutpostScene* Scene = TestWorld->SpawnActor<AOutpostScene>();
+	if (TestNotNull(TEXT("Scene spawned"), Scene))
+	{
+		FOutpostSceneFile SceneFile;
+		FOutpostSceneInstance StreakInst;
+		StreakInst.SwitchName = TEXT("streaks");
+		StreakInst.bHasHiddenField = true;
+		StreakInst.bHidden = true;
+		StreakInst.bUseUCX = false;
+		StreakInst.PosCm = FVector(0.f, 0.f, 1000.f);
+		StreakInst.Rotation = FRotator::ZeroRotator;
+		const int32 IdxStreak = SceneFile.Instances.Add(StreakInst);
+
+		FOutpostSceneLightDef StreakLight;
+		StreakLight.Kind = TEXT("point");
+		StreakLight.SwitchName = TEXT("streaks");
+		StreakLight.bHasHiddenField = true;
+		StreakLight.bHidden = true;
+		StreakLight.PosCm = FVector(10.f, 0.f, 1000.f);
+		StreakLight.IntensityCd = 48.f;
+		StreakLight.RangeCm = 239.f;
+		StreakLight.MaxDrawCm = 1434.f;
+		StreakLight.OwnerIndex = IdxStreak;
+		SceneFile.Lights.Add(StreakLight);
+
+		UStaticMeshComponent* StreakComp = NewObject<UStaticMeshComponent>(Scene);
+		StreakComp->SetMobility(EComponentMobility::Movable);
+		StreakComp->SetWorldLocationAndRotation(StreakInst.PosCm, StreakInst.Rotation);
+		StreakComp->SetupAttachment(Scene->GetRootComponent());
+		StreakComp->RegisterComponent();
+
+		TMap<int32, UStaticMeshComponent*> Comps;
+		Comps.Add(IdxStreak, StreakComp);
+		Scene->RegisterCoreSetupForTests(Cfg, SceneFile, Comps);
+		Scene->SpawnSectionLightsForTests(SceneFile, FTransform::Identity, Comps);
+
+		// Start moving switch effect and advance mid-flight (t=0.5s -> +11000 cm).
+		TestTrue(TEXT("Start overflight moving switch"), Scene->ApplyCoreEvent(TEXT("overflight"), false));
+		TestTrue(TEXT("streaks active before reset"), Scene->IsMovingSwitchEffectActiveForTest(TEXT("streaks")));
+		Scene->StepMovingSwitchEffectsForTest(0.5f);
+		TestTrue(TEXT("streak mesh displaced to +11000 cm before reset"),
+			FMath::IsNearlyEqual(StreakComp->GetComponentLocation().X, 11000.f, 5.f));
+		TestTrue(TEXT("streak light displaced to +11010 cm before reset"),
+			FMath::IsNearlyEqual(Scene->GetBaseLightsForTests()[0]->GetComponentLocation().X, 11010.f, 5.f));
+
+		// ResetAllSwitchesToInitial MUST stop the moving switch effect and rewind mesh + light to BaseLocation!
+		Scene->ResetAllSwitchesToInitial();
+		TestFalse(TEXT("streaks inactive immediately after ResetAllSwitchesToInitial"),
+			Scene->IsMovingSwitchEffectActiveForTest(TEXT("streaks")));
+		TestTrue(TEXT("streak mesh rewound to X=0 after reset"),
+			FMath::IsNearlyEqual(StreakComp->GetComponentLocation().X, 0.f, 1.f));
+		TestTrue(TEXT("streak light rewound to X=10 after reset"),
+			FMath::IsNearlyEqual(Scene->GetBaseLightsForTests()[0]->GetComponentLocation().X, 10.f, 1.f));
+		TestFalse(TEXT("streak mesh hidden after reset"), StreakComp->IsVisible());
+		TestFalse(TEXT("streak light hidden after reset"), Scene->GetBaseLightsForTests()[0]->IsVisible());
+
+		// Subsequent ticks MUST NOT keep moving the reset switch!
+		Scene->StepMovingSwitchEffectsForTest(0.5f);
+		Scene->StepMovingSwitchEffectsForTest(2.0f);
+		TestFalse(TEXT("streaks stays inactive on subsequent ticks"),
+			Scene->IsMovingSwitchEffectActiveForTest(TEXT("streaks")));
+		TestTrue(TEXT("streak mesh stays at X=0 on subsequent ticks"),
+			FMath::IsNearlyEqual(StreakComp->GetComponentLocation().X, 0.f, 1.f));
+		TestTrue(TEXT("streak light stays at X=10 on subsequent ticks"),
+			FMath::IsNearlyEqual(Scene->GetBaseLightsForTests()[0]->GetComponentLocation().X, 10.f, 1.f));
+	}
+
+	GEngine->DestroyWorldContext(TestWorld);
+	TestWorld->DestroyWorld(false);
+	GI->Shutdown();
+	GI->RemoveFromRoot();
+	IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+	return !HasAnyErrors();
+}
+
 #endif

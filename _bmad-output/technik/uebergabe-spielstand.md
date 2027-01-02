@@ -35,10 +35,15 @@
   - `game/Source/Outpost/OutpostSession.cpp`: `StartLocalOfflineSession()` merkt sich vor `SetActiveProfile(Offline)` `bHadLoadedProfileBefore`; im lokalen Standalone-Start (`!bWasNetworkActive && !bHadLoadedProfileBefore`) ruft es einmalig `GM->TeleportPlayerToSafeSpawn(PC, 0)` auf, wodurch sämtliche bestehenden Aufzug-, Nach-Boss- und Hindernis-Sicherheitsprüfungen aus `GrayboxSpawnTransform` / `FindSafeSpawnTransform` greifen.
 - **Neuer Test (vorher rot):** `Outpost.Session.SoloFirstStartRestoresSavedPositionAndLiftSafety` in `game/Source/Outpost/Tests/OutpostSaveSessionTests.cpp` — prüft sowohl die Wiederherstellung einer regulär gespeicherten Position + Blickrichtung (`Yaw`) als auch die Aufzugs-Sicherheitsumleitung (`MidShaftLiftSafety` bei `Z = -600` -> oberer Ausgang `raum5_porter`) beim ersten `PlayOffline()` nach verzögertem Hauptmenü-Start.
 
+### 4. Bewegte Schalter überleben den Neustart nicht mehr
+- **Ursache:** `AOutpostScene::ResetAllSwitchesToInitial()` setzte `SwitchVisibilityState`, `AppliedCoreEvents` und `TimedTrackStates` zurück, ließ aber `MovingSwitchStates` unverändert aktiv, sodass bewegte Schalter (wie `streaks` bei `overflight`) nach einem Reset auf verschobener Position blieben und im nächsten `UpdateMovingSwitchEffects()`-Tick weiterflogen.
+- **Änderung:**
+  - `game/Source/Outpost/OutpostScene.cpp`: Am Anfang von `ResetAllSwitchesToInitial()` vor dem Wiederherstellen der Komponenten/Lichter alle Schlüssel aus `MovingSwitchStates` gesammelt und mit `ResetMovingSwitchEffect(Key, false)` zurückgesetzt (`bActive = false`, `ElapsedSec = 0`, Meshes & Lichter auf `BaseLocation`).
+- **Neuer Test (vorher rot):** `Outpost.Scene.ResetAllSwitchesStopsMovingSwitchEffects` in `game/Source/Outpost/Tests/OutpostSceneTests.cpp` — startet `overflight` (`streaks`), schiebt 0,5 s vorwärts (`+11000 cm`), ruft `ResetAllSwitchesToInitial()` auf und prüft sofortige Deaktivierung, Rückstellung von Mesh und Licht an den Ursprung sowie Stillstand bei Folgeticks.
+
 ---
 
 ## Offene Punkte (in Arbeit)
-- Punkt 4: Bewegte Schalter vor Wiederherstellen zurücksetzen
 - Punkt 5: Ende ohne bestätigtes H9-14 erst nach zwei gescheiterten Dialog-Wiederaufnahmen
 - Punkt 6: `jam/quests` `68cb4ff` übernehmen
 - Punkt 7: `CollisionShape.h`-Includes in `OutpostQuest.cpp` und `Tests/OutpostNavigationTests.cpp`
