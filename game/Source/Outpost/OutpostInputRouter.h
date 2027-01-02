@@ -208,6 +208,7 @@ private:
 	FDelegateHandle MenuResetHandle;
 	FDelegateHandle InvResetHandle;
 	FDelegateHandle QuestUiResetHandle;
+	FDelegateHandle DroneBenchResetHandle;
 	FDelegateHandle AppActivationHandle;
 	FDelegateHandle WorldTearDownHandle;
 };

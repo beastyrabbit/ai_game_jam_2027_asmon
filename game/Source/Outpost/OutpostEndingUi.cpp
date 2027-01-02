@@ -33,6 +33,7 @@
 #include "OutpostCharacter.h"
 #include "OutpostConversationUi.h"
 #include "OutpostDialog.h"
+#include "OutpostDroneBench.h"
 #include "OutpostHud.h"
 #include "OutpostInventoryUi.h"
 #include "OutpostMenu.h"
@@ -1598,6 +1599,7 @@ void UOutpostEndingSubsystem::BeginRoofEnding(double PlaytimeSeconds, int32 Comp
 
 	if (UOutpostInventoryUiSubsystem* Inv = UOutpostInventoryUiSubsystem::Get(GetGameInstance())) { Inv->CloseAllWindows(); }
 	if (UOutpostQuestUiSubsystem* Q = UOutpostQuestUiSubsystem::Get(GetGameInstance())) { Q->CloseQuestbook(); }
+	if (UOutpostDroneBenchSubsystem* Bench = UOutpostDroneBenchSubsystem::Get(GetGameInstance())) { Bench->CloseBench(); }
 	if (UOutpostConversationSubsystem* Conv = UOutpostConversationSubsystem::Get(GetGameInstance()); Conv && Conv->IsConversationActive())
 	{
 		Conv->AbortConversation(TEXT("RoofEndingStarted"));
@@ -1628,6 +1630,7 @@ void UOutpostEndingSubsystem::BeginEndingFromCampaignComplete(double PlaytimeSec
 
 	if (UOutpostInventoryUiSubsystem* Inv = UOutpostInventoryUiSubsystem::Get(GetGameInstance())) { Inv->CloseAllWindows(); }
 	if (UOutpostQuestUiSubsystem* Q = UOutpostQuestUiSubsystem::Get(GetGameInstance())) { Q->CloseQuestbook(); }
+	if (UOutpostDroneBenchSubsystem* Bench = UOutpostDroneBenchSubsystem::Get(GetGameInstance())) { Bench->CloseBench(); }
 	if (UOutpostConversationSubsystem* Conv = UOutpostConversationSubsystem::Get(GetGameInstance()); Conv && Conv->IsConversationActive())
 	{
 		Conv->AbortConversation(TEXT("CampaignEndingUnlocked"));

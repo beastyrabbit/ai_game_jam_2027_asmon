@@ -33,6 +33,7 @@
 #include "OutpostConversationUi.h"
 #include "OutpostDeathUi.h"
 #include "OutpostDialog.h"
+#include "OutpostDroneBench.h"
 #include "OutpostEndingUi.h"
 #include "OutpostGameMode.h"
 #include "OutpostHud.h"
@@ -4757,6 +4758,13 @@ void UOutpostMenuSubsystem::SyncTopmostUiFocus()
 			TargetWidget = InvUi->GetFocusWidget();
 		}
 	}
+	else if (Top == EOutpostUiLayer::DroneBench)
+	{
+		if (UOutpostDroneBenchSubsystem* BenchUi = UOutpostDroneBenchSubsystem::Get(World))
+		{
+			TargetWidget = BenchUi->GetFocusWidget();
+		}
+	}
 	else if (Top == EOutpostUiLayer::WorldMap)
 	{
 		if (AOutpostHUD* Hud = Cast<AOutpostHUD>(PC->GetHUD()))
@@ -5381,6 +5389,10 @@ bool UOutpostMenuSubsystem::HandlePreProcessKeyDown(const FKeyEvent& KeyEvent)
 				return false;
 			}
 			if (const UOutpostQuestUiSubsystem* QuestUi = UOutpostQuestUiSubsystem::Get(World); QuestUi && QuestUi->IsQuestbookOpen())
+			{
+				return false;
+			}
+			if (const UOutpostDroneBenchSubsystem* BenchUi = UOutpostDroneBenchSubsystem::Get(World); BenchUi && BenchUi->IsBenchOpen())
 			{
 				return false;
 			}

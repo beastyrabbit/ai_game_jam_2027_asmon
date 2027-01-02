@@ -12,6 +12,8 @@
 #include "Net/UnrealNetwork.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
+#include "OutpostDroneBench.h"
+#include "OutpostDroneData.h"
 #include "OutpostGameMode.h"
 #include "OutpostHud.h"
 #include "OutpostQuest.h"
@@ -80,6 +82,10 @@ namespace
 			}
 			Obj->SetArrayField(TEXT("mods"), ModArr);
 		}
+		if (!Item.DroneBuildCode.IsEmpty())
+		{
+			Obj->SetStringField(TEXT("drone"), Item.DroneBuildCode);
+		}
 		return Obj;
 	}
 
@@ -124,6 +130,7 @@ namespace
 		Obj.TryGetBoolField(TEXT("rot"), Out.bRotated);
 		Obj.TryGetBoolField(TEXT("auto"), Out.bAutoCollect);
 		Obj.TryGetBoolField(TEXT("new"), Out.bIsNewLoot);
+		Obj.TryGetStringField(TEXT("drone"), Out.DroneBuildCode);
 		int32 MagInt = -2, ResInt = -2;
 		if (Obj.TryGetNumberField(TEXT("mag"), MagInt) && MagInt >= 0) { Out.SavedMagazine = MagInt; }
 		if (Obj.TryGetNumberField(TEXT("res"), ResInt) && ResInt >= -1) { Out.SavedReserve = ResInt; }
@@ -329,6 +336,7 @@ void UOutpostInventoryComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProp
 	DOREPLIFETIME_CONDITION(UOutpostInventoryComponent, bInCombat, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(UOutpostInventoryComponent, TransactionSeq, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(UOutpostInventoryComponent, OwnerPlayerId, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(UOutpostInventoryComponent, UnlockedDroneBlueprints, COND_OwnerOnly);
 }
 
 void UOutpostInventoryComponent::BeginPlay()
@@ -698,6 +706,7 @@ void UOutpostInventoryComponent::SyncClientMirrorFromServerForTests(const UOutpo
 	bInCombat = ServerSource.bInCombat;
 	TransactionSeq = ServerSource.TransactionSeq;
 	OwnerPlayerId = ServerSource.OwnerPlayerId;
+	UnlockedDroneBlueprints = ServerSource.UnlockedDroneBlueprints;
 	ReplicatedBag.Items = ServerSource.ReplicatedBag.Items;
 	ReplicatedEquip.Items = ServerSource.ReplicatedEquip.Items;
 	ReplicatedLoot.Items = ServerSource.ReplicatedLoot.Items;
@@ -1480,6 +1489,19 @@ FString UOutpostInventoryComponent::ExportSnapshotJson() const
 	}
 	Root->SetArrayField(TEXT("loot"), LootArr);
 
+	if (!UnlockedDroneBlueprints.IsEmpty())
+	{
+		TArray<TSharedPtr<FJsonValue>> PlanArr;
+		for (FName PlanId : UnlockedDroneBlueprints)
+		{
+			if (!PlanId.IsNone())
+			{
+				PlanArr.Add(MakeShared<FJsonValueString>(PlanId.ToString()));
+			}
+		}
+		Root->SetArrayField(TEXT("dronePlans"), PlanArr);
+	}
+
 	FString Output;
 	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Output);
 	FJsonSerializer::Serialize(Root, Writer);
@@ -1892,6 +1914,29 @@ bool UOutpostInventoryComponent::ImportSnapshotJson(const FString& JsonText)
 	}
 	ActiveWeaponSet = ValidatedSet;
 
+	UnlockedDroneBlueprints.Reset();
+	if (Root->HasField(TEXT("dronePlans")))
+	{
+		TArray<FString> PlanStrs;
+		if (Root->TryGetStringArrayField(TEXT("dronePlans"), PlanStrs))
+		{
+			for (const FString& P : PlanStrs)
+			{
+				if (!P.IsEmpty())
+				{
+					UnlockedDroneBlueprints.AddUnique(FName(*P));
+				}
+			}
+		}
+	}
+	if (const UOutpostDroneDatabase* DroneDb = UOutpostDroneDatabase::Find(this); DroneDb && DroneDb->IsLoaded())
+	{
+		for (FName DefPlan : DroneDb->DefaultUnlockedBlueprints())
+		{
+			UnlockedDroneBlueprints.AddUnique(DefPlan);
+		}
+	}
+
 	RebuildVisibleEquipment();
 	SyncFastArraysFromState();
 	return true;
@@ -2069,6 +2114,14 @@ void UOutpostInventoryComponent::InitializeLoadout(const FString& InOwnerPlayerI
 	BagItems.Reset();
 	EquippedItems.Reset();
 	PersonalLootDrops.Reset();
+	UnlockedDroneBlueprints.Reset();
+	if (const UOutpostDroneDatabase* DroneDb = UOutpostDroneDatabase::Find(this); DroneDb && DroneDb->IsLoaded())
+	{
+		for (FName DefPlan : DroneDb->DefaultUnlockedBlueprints())
+		{
+			UnlockedDroneBlueprints.AddUnique(DefPlan);
+		}
+	}
 	NextInstanceId = 1;
 	NextLootId = 1;
 	ActiveWeaponSet = 0;
@@ -2655,6 +2708,7 @@ void UOutpostInventoryComponent::DispatchClientOp(const FPendingClientOp& Op)
 		case EClientOpKind::ChooseSoulBonus: ServerRes = Server->RequestChooseSoulBonus(Op.IdA, Op.IntA, Seq); break;
 		case EClientOpKind::ShredItem: ServerRes = Server->RequestShredItem(Op.IdA, Seq); break;
 		case EClientOpKind::ClaimPersonalLoot: ServerRes = Server->RequestClaimPersonalLoot(Op.IdA, Server->OwnerPlayerId, Seq); break;
+		case EClientOpKind::CraftDrone: ServerRes = Server->RequestCraftDrone(Op.PlanId, Op.BuildCode, Op.bFlag, Seq); break;
 		}
 		SyncClientMirrorFromServerForTests(*Server);
 		ClientInventoryOpResult_Implementation(Op.ClientRequestId, ServerRes, Server->GetTransactionSeq());
@@ -2676,6 +2730,7 @@ void UOutpostInventoryComponent::DispatchClientOp(const FPendingClientOp& Op)
 	case EClientOpKind::ChooseSoulBonus: ServerChooseSoulBonus(Op.ClientRequestId, Op.IdA, Op.IntA, Seq); break;
 	case EClientOpKind::ShredItem: ServerShredItem(Op.ClientRequestId, Op.IdA, Seq); break;
 	case EClientOpKind::ClaimPersonalLoot: ServerClaimPersonalLoot(Op.ClientRequestId, Op.IdA, Seq); break;
+	case EClientOpKind::CraftDrone: ServerCraftDrone(Op.ClientRequestId, Op.PlanId, Op.BuildCode, Op.bFlag, Seq); break;
 	}
 }
 
@@ -3737,6 +3792,318 @@ void UOutpostInventoryComponent::ServerClaimPersonalLoot_Implementation(uint32 C
 {
 	// Never trust a client-supplied player ID: enforce this PlayerState's server-side OwnerPlayerId!
 	CompleteServerRpc(ClientRequestId, RequestClaimPersonalLoot(LootId, OwnerPlayerId, ExpectedSeq));
+}
+
+void UOutpostInventoryComponent::ServerCraftDrone_Implementation(uint32 ClientRequestId, FName PlanId, const FString& BuildCode, bool bAutoEquipIfSlotEmpty, uint32 ExpectedSeq)
+{
+	CompleteServerRpc(ClientRequestId, RequestCraftDrone(PlanId, BuildCode, bAutoEquipIfSlotEmpty, ExpectedSeq));
+}
+
+bool UOutpostInventoryComponent::ServerUnlockDroneBlueprint(FName PlanId)
+{
+	if (!HasServerAuthority() || PlanId.IsNone())
+	{
+		return false;
+	}
+	const UOutpostDroneDatabase* DroneDb = UOutpostDroneDatabase::Find(this);
+	if (!DroneDb || !DroneDb->IsLoaded() || !DroneDb->FindBlueprint(PlanId))
+	{
+		return false;
+	}
+	if (UnlockedDroneBlueprints.Contains(PlanId))
+	{
+		return true;
+	}
+	UnlockedDroneBlueprints.Add(PlanId);
+	CommitMutation(false);
+	return true;
+}
+
+int32 UOutpostInventoryComponent::CountBagSupplyByDefId(FName DefId) const
+{
+	if (DefId.IsNone())
+	{
+		return 0;
+	}
+	int32 Total = 0;
+	for (const FOutpostItemInstance& Item : BagItems)
+	{
+		if (Item.DefId == DefId)
+		{
+			Total += FMath::Max(1, Item.StackCount);
+		}
+	}
+	return Total;
+}
+
+EOutpostInventoryOpResult UOutpostInventoryComponent::RequestCraftDrone(
+	FName PlanId,
+	const FString& BuildCode,
+	bool bAutoEquipIfSlotEmpty,
+	uint32 ExpectedSeq,
+	int64* OutCraftedInstanceId)
+{
+	if (OutCraftedInstanceId)
+	{
+		*OutCraftedInstanceId = 0;
+	}
+	if (!HasServerAuthority())
+	{
+		FPendingClientOp Op;
+		Op.Kind = EClientOpKind::CraftDrone;
+		Op.PlanId = PlanId;
+		Op.BuildCode = BuildCode;
+		Op.bFlag = bAutoEquipIfSlotEmpty;
+		return EnqueueOrDispatchClientOp(Op);
+	}
+
+	const EOutpostInventoryOpResult Pre = ValidateTransactionPreconditions(ExpectedSeq, true);
+	if (Pre != EOutpostInventoryOpResult::Success)
+	{
+		return Pre;
+	}
+
+	constexpr int32 MaxDroneBuildCodeLen = 256;
+	if (BuildCode.Len() > MaxDroneBuildCodeLen)
+	{
+		return EOutpostInventoryOpResult::InvalidDroneConfiguration;
+	}
+
+	// Authoritative workbench & life check: players may only craft drones while alive/standing near Bodkin's workbench.
+	const APlayerState* OwnerPS = Cast<APlayerState>(GetOwner());
+	const APawn* OwnerPawn = OwnerPS ? OwnerPS->GetPawn() : nullptr;
+	if (!OwnerPawn)
+	{
+		return EOutpostInventoryOpResult::PlayerDead;
+	}
+	if (const AOutpostCharacter* OwnerChar = Cast<AOutpostCharacter>(OwnerPawn))
+	{
+		if (!OwnerChar->IsAlive())
+		{
+			return EOutpostInventoryOpResult::PlayerDead;
+		}
+	}
+	if (!OutpostDroneBenchRules::IsNearDroneWorkbench(GetWorld(), OwnerPawn->GetActorLocation()))
+	{
+		return EOutpostInventoryOpResult::NotAtWorkbench;
+	}
+
+	const UOutpostDroneDatabase* DroneDb = UOutpostDroneDatabase::Find(this);
+	const UOutpostItemDatabase* ItemDb = GetDatabase();
+	if (!DroneDb || !DroneDb->IsLoaded() || !ItemDb || !ItemDb->IsLoaded())
+	{
+		return EOutpostInventoryOpResult::DatabaseUnavailable;
+	}
+
+	const FOutpostDroneBlueprintDef* Bp = DroneDb->FindBlueprint(PlanId);
+	if (!Bp)
+	{
+		return EOutpostInventoryOpResult::InvalidDroneConfiguration;
+	}
+	if (!HasUnlockedDroneBlueprint(PlanId))
+	{
+		return EOutpostInventoryOpResult::BlueprintLocked;
+	}
+
+	TArray<FOutpostDroneSlotSelection> Selections;
+	if (!BuildCode.IsEmpty())
+	{
+		FName DecodedPlan = NAME_None;
+		if (!OutpostDroneRules::DecodeBuildCode(BuildCode, DecodedPlan, Selections) || DecodedPlan != PlanId)
+		{
+			return EOutpostInventoryOpResult::InvalidDroneConfiguration;
+		}
+	}
+	else
+	{
+		Selections = OutpostDroneRules::BuildDefaultSelections(*Bp);
+	}
+
+	const FOutpostDroneValidationResult Validation = OutpostDroneRules::ValidateConfiguration(
+		*DroneDb, PlanId, Selections, true, DroneDb->AllowUnimportedModelsForTests());
+	if (!Validation.bValid)
+	{
+		if (Validation.Error == EOutpostDroneValidationError::ModelNotAvailable)
+		{
+			return EOutpostInventoryOpResult::DroneModelMissing;
+		}
+		return EOutpostInventoryOpResult::InvalidDroneConfiguration;
+	}
+
+	const FOutpostItemDef* DroneItemDef = ItemDb->FindItem(Bp->ItemDefId);
+	if (!DroneItemDef || DroneItemDef->Category != EOutpostItemCategory::Device)
+	{
+		return EOutpostInventoryOpResult::DatabaseUnavailable;
+	}
+
+	// Verify all provisional crafting materials exist before mutating anything.
+	for (const FOutpostDroneProvisionalCostDef& Cost : Bp->ProvisionalCost)
+	{
+		if (CountBagSupplyByDefId(Cost.ItemDefId) < Cost.Count)
+		{
+			return EOutpostInventoryOpResult::InsufficientMaterials;
+		}
+	}
+
+	TGuardValue<bool> Lock(bTransactionLocked, true);
+
+	// Check destination space (either empty Device slot or bag/auto-box) BEFORE consuming materials.
+	const bool bEquipDirectly = bAutoEquipIfSlotEmpty && GetEquippedItem(EOutpostEquipSlot::Device) == nullptr;
+	FOutpostItemInstance Crafted;
+	Crafted.InstanceId = AllocateInstanceId();
+	Crafted.DefId = DroneItemDef->Id;
+	Crafted.CustomName = Bp->Name;
+	Crafted.Level = FMath::Max(1, DroneItemDef->DefaultLevel);
+	Crafted.Soul = 0;
+	Crafted.AppliedSoulTier = 0;
+	Crafted.StackCount = 1;
+	Crafted.bIsNewLoot = true;
+	// Strictly store server-canonical build code derived from validated blueprint swap slots (never raw client strings).
+	Crafted.DroneBuildCode = OutpostDroneRules::EncodeBuildCode(Bp->Id, Validation.CanonicalSelections);
+
+	if (!bEquipDirectly)
+	{
+		TArray<FOutpostItemInstance> BagCopy = BagItems;
+		auto GetBaseSize = [ItemDb](FName DefId) -> FIntPoint
+		{
+			const FOutpostItemDef* D = ItemDb->FindItem(DefId);
+			return D ? FIntPoint(D->GridWidth, D->GridHeight) : FIntPoint(1, 1);
+		};
+		int32 FreeX = 0, FreeY = 0;
+		bool bFreeRot = false;
+		const bool bHasBagSpace = OutpostGridRules::FindFirstFreeSpot(
+			BagCopy, GetBaseSize, BagContainerName, ItemDb->GridConfig().BagColumns, ItemDb->GridConfig().MaxRows,
+			0, DroneItemDef->GridWidth, DroneItemDef->GridHeight, true, FreeX, FreeY, bFreeRot);
+		if (!bHasBagSpace)
+		{
+			return EOutpostInventoryOpResult::NoSpace;
+		}
+	}
+
+	// Atomically consume provisional materials from bag/boxes.
+	for (const FOutpostDroneProvisionalCostDef& Cost : Bp->ProvisionalCost)
+	{
+		int32 Remaining = Cost.Count;
+		for (int32 i = BagItems.Num() - 1; i >= 0 && Remaining > 0; --i)
+		{
+			if (BagItems[i].DefId != Cost.ItemDefId)
+			{
+				continue;
+			}
+			const int32 Take = FMath::Min(Remaining, FMath::Max(1, BagItems[i].StackCount));
+			BagItems[i].StackCount -= Take;
+			Remaining -= Take;
+			if (BagItems[i].StackCount <= 0)
+			{
+				BagItems.RemoveAt(i);
+			}
+		}
+	}
+
+	const int64 CraftedId = Crafted.InstanceId;
+	if (bEquipDirectly)
+	{
+		Crafted.ContainerId = NAME_None;
+		FOutpostEquippedSlotEntry Entry;
+		Entry.Slot = EOutpostEquipSlot::Device;
+		Entry.Item = MoveTemp(Crafted);
+		EquippedItems.Add(MoveTemp(Entry));
+	}
+	else if (!PlaceItemIntoBagOrAutoBox(Crafted, *ItemDb, BagContainerName))
+	{
+		ForcePlaceOverflowInBag(Crafted, *ItemDb);
+	}
+
+	CommitMutation(true);
+	if (OutCraftedInstanceId)
+	{
+		*OutCraftedInstanceId = CraftedId;
+	}
+	return EOutpostInventoryOpResult::Success;
+}
+
+EOutpostInventoryOpResult UOutpostInventoryComponent::ServerClaimPersonalLootByDrone(
+	int64 LootId,
+	const FString& RequestingPlayerId,
+	float MaxDroneRangeCm)
+{
+	if (!HasServerAuthority())
+	{
+		return EOutpostInventoryOpResult::NotAuthority;
+	}
+	if (bTransactionLocked)
+	{
+		return EOutpostInventoryOpResult::TransactionInProgress;
+	}
+	const UOutpostItemDatabase* Db = GetDatabase();
+	if (!Db || !Db->IsLoaded())
+	{
+		return EOutpostInventoryOpResult::DatabaseUnavailable;
+	}
+
+	TGuardValue<bool> Lock(bTransactionLocked, true);
+
+	int32 DropIdx = INDEX_NONE;
+	for (int32 i = 0; i < PersonalLootDrops.Num(); ++i)
+	{
+		if (PersonalLootDrops[i].LootId == LootId)
+		{
+			DropIdx = i;
+			break;
+		}
+	}
+	if (DropIdx == INDEX_NONE || PersonalLootDrops[DropIdx].bClaimed)
+	{
+		return EOutpostInventoryOpResult::LootNotFound;
+	}
+
+	// Strictly enforce owner identity: Gleaner NEVER claims another player's loot!
+	const FString& EffectiveClaimer = !OwnerPlayerId.IsEmpty() ? OwnerPlayerId : RequestingPlayerId;
+	if (EffectiveClaimer.IsEmpty()
+		|| PersonalLootDrops[DropIdx].OwnerPlayerId != EffectiveClaimer
+		|| (!RequestingPlayerId.IsEmpty() && RequestingPlayerId != EffectiveClaimer))
+	{
+		return EOutpostInventoryOpResult::LootNotOwnedByPlayer;
+	}
+
+	// Verify owner is alive (not downed) and loot lies within drone gather radius.
+	if (const APlayerState* PS = Cast<APlayerState>(GetOwner()))
+	{
+		const APawn* Pawn = PS->GetPawn();
+		if (!Pawn)
+		{
+			if (PS->GetPlayerController() != nullptr)
+			{
+				return EOutpostInventoryOpResult::PlayerDead;
+			}
+		}
+		else
+		{
+			if (const AOutpostCharacter* Char = Cast<AOutpostCharacter>(Pawn))
+			{
+				if (!Char->IsAlive())
+				{
+					return EOutpostInventoryOpResult::PlayerDead;
+				}
+			}
+			const float LimitCm = FMath::Max(MaxLootPickupDistanceCm, MaxDroneRangeCm);
+			if (FVector::Dist(Pawn->GetActorLocation(), PersonalLootDrops[DropIdx].WorldPosCm) > LimitCm)
+			{
+				return EOutpostInventoryOpResult::LootOutOfRange;
+			}
+		}
+	}
+
+	FOutpostItemInstance ClaimedItem = PersonalLootDrops[DropIdx].Item;
+	ClaimedItem.bIsNewLoot = true;
+	if (!PlaceItemIntoBagOrAutoBox(ClaimedItem, *Db))
+	{
+		return EOutpostInventoryOpResult::NoSpace;
+	}
+	PersonalLootDrops[DropIdx].bClaimed = true;
+	PersonalLootDrops.RemoveAt(DropIdx);
+	CommitMutation(false);
+	return EOutpostInventoryOpResult::Success;
 }
 
 // --- AOutpostPlayerState ---

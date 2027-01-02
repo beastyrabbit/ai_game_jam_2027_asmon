@@ -5,6 +5,7 @@
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
 #include "OutpostConversationUi.h"
+#include "OutpostDroneBench.h"
 #include "OutpostHud.h"
 #include "OutpostInventoryUi.h"
 #include "OutpostMenu.h"
@@ -593,6 +594,7 @@ void UOutpostInputRouter::Initialize(FSubsystemCollectionBase& Collection)
 	Collection.InitializeDependency<UOutpostMenuSubsystem>();
 	Collection.InitializeDependency<UOutpostInventoryUiSubsystem>();
 	Collection.InitializeDependency<UOutpostQuestUiSubsystem>();
+	Collection.InitializeDependency<UOutpostDroneBenchSubsystem>();
 
 	SyncBindingsFromSettings();
 
@@ -613,6 +615,10 @@ void UOutpostInputRouter::Initialize(FSubsystemCollectionBase& Collection)
 		if (UOutpostQuestUiSubsystem* QuestUi = GI->GetSubsystem<UOutpostQuestUiSubsystem>())
 		{
 			QuestUiResetHandle = QuestUi->OnResetGameplayInput.AddUObject(this, &UOutpostInputRouter::ResetAllGameplayInputs);
+		}
+		if (UOutpostDroneBenchSubsystem* BenchUi = GI->GetSubsystem<UOutpostDroneBenchSubsystem>())
+		{
+			DroneBenchResetHandle = BenchUi->OnResetGameplayInput.AddUObject(this, &UOutpostInputRouter::ResetAllGameplayInputs);
 		}
 	}
 
@@ -664,6 +670,14 @@ void UOutpostInputRouter::Deinitialize()
 				QuestUi->OnResetGameplayInput.Remove(QuestUiResetHandle);
 			}
 			QuestUiResetHandle.Reset();
+		}
+		if (DroneBenchResetHandle.IsValid())
+		{
+			if (UOutpostDroneBenchSubsystem* BenchUi = GI->GetSubsystem<UOutpostDroneBenchSubsystem>())
+			{
+				BenchUi->OnResetGameplayInput.Remove(DroneBenchResetHandle);
+			}
+			DroneBenchResetHandle.Reset();
 		}
 	}
 	if (WorldTearDownHandle.IsValid())
@@ -718,6 +732,10 @@ bool UOutpostInputRouter::IsGameplayInputBlocked() const
 		return true;
 	}
 	if (const UOutpostConversationSubsystem* ConvUi = UOutpostConversationSubsystem::Get(World); ConvUi && ConvUi->IsConversationActive())
+	{
+		return true;
+	}
+	if (const UOutpostDroneBenchSubsystem* BenchUi = GI->GetSubsystem<UOutpostDroneBenchSubsystem>(); BenchUi && BenchUi->IsBenchOpen())
 	{
 		return true;
 	}

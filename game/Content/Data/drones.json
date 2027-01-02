@@ -1,0 +1,6513 @@
+{
+  "schemaVersion": 1,
+  "maxMassLiftRatio": 0.8,
+  "maxRealLightsPerDrone": 1,
+  "defaultUnlockedBlueprints": [
+    "D01"
+  ],
+  "parts": [
+    {
+      "id": "F01",
+      "series": "F",
+      "key": "twin_lamp",
+      "nameEn": "Twin Searchlamp",
+      "nameDe": "Doppellampe",
+      "sizeClasses": [
+        "S",
+        "M"
+      ],
+      "massKg": 0.9,
+      "liftKg": 0.0,
+      "localComCm": [
+        8,
+        0,
+        2
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+20% beam range",
+      "proDe": "+20 % Lichtreichweite",
+      "conEn": "-15% cone width",
+      "conDe": "-15 % Lichtbreite",
+      "statModifiers": {
+        "lightRangePct": 20.0,
+        "lightConePct": -15.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "F02",
+      "series": "F",
+      "key": "outer_optic",
+      "nameEn": "Outer Optics",
+      "nameDe": "Außenoptik",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 1.1,
+      "liftKg": 0.0,
+      "localComCm": [
+        10,
+        0,
+        2
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+15% scan range",
+      "proDe": "+15 % Suchreichweite",
+      "conEn": "-10% scan arc",
+      "conDe": "-10 % Blickfeld",
+      "statModifiers": {
+        "detectRangePct": 15.0,
+        "detectArcPct": -10.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "F03",
+      "series": "F",
+      "key": "light_slit",
+      "nameEn": "Light Slit",
+      "nameDe": "Lichtschlitz",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 0.8,
+      "liftKg": 0.0,
+      "localComCm": [
+        7,
+        0,
+        1
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+25% cone width",
+      "proDe": "+25 % Lichtbreite",
+      "conEn": "-15% beam range",
+      "conDe": "-15 % Lichtreichweite",
+      "statModifiers": {
+        "lightRangePct": -15.0,
+        "lightConePct": 25.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "F04",
+      "series": "F",
+      "key": "facet_array",
+      "nameEn": "Facet Array",
+      "nameDe": "Facettenfeld",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 1.3,
+      "liftKg": 0.0,
+      "localComCm": [
+        9,
+        0,
+        2
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+20% wide angle",
+      "proDe": "+20 % Rundumsicht",
+      "conEn": "-10% focus depth",
+      "conDe": "-10 % Tiefenschärfe",
+      "statModifiers": {
+        "detectArcPct": 20.0,
+        "detectRangePct": -10.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "F05",
+      "series": "F",
+      "key": "camera_turret",
+      "nameEn": "Camera Turret",
+      "nameDe": "Kameraturm",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 1.5,
+      "liftKg": 0.0,
+      "localComCm": [
+        10,
+        0,
+        4
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+18% target tracking",
+      "proDe": "+18 % Zielverfolgung",
+      "conEn": "+0.6 kg nose weight",
+      "conDe": "+0,6 kg Bugmasse",
+      "statModifiers": {
+        "detectRangePct": 18.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "F06",
+      "series": "F",
+      "key": "armor_visor",
+      "nameEn": "Armored Visor",
+      "nameDe": "Panzerblende",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 2.4,
+      "liftKg": 0.0,
+      "localComCm": [
+        11,
+        0,
+        2
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+15% fire steadiness",
+      "proDe": "+15 % Feuerruhe",
+      "conEn": "-12% target range",
+      "conDe": "-12 % Zielreichweite",
+      "statModifiers": {
+        "accuracyPct": 15.0,
+        "weaponRangePct": -12.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "F07",
+      "series": "F",
+      "key": "five_lens_bar",
+      "nameEn": "Five-Lens Lightbar",
+      "nameDe": "Lichtleiste (5 Linsen)",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 1.8,
+      "liftKg": 0.0,
+      "localComCm": [
+        12,
+        0,
+        2
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+18% target range",
+      "proDe": "+18 % Zielreichweite",
+      "conEn": "-10% close tracking",
+      "conDe": "-10 % Nahverfolgung",
+      "statModifiers": {
+        "weaponRangePct": 18.0,
+        "accuracyPct": -10.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "F08",
+      "series": "F",
+      "key": "wide_lens",
+      "nameEn": "Large Round Lens",
+      "nameDe": "Große Rundlinse",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 1.6,
+      "liftKg": 0.0,
+      "localComCm": [
+        10,
+        0,
+        1
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+22% clarity in gloom",
+      "proDe": "+22 % Klarheit im Dunkel",
+      "conEn": "-12% lateral arc",
+      "conDe": "-12 % Seitenwinkel",
+      "statModifiers": {
+        "detectRangePct": 22.0,
+        "detectArcPct": -12.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "F09",
+      "series": "F",
+      "key": "caged_lamp",
+      "nameEn": "Caged Lamp",
+      "nameDe": "Gitterlampe",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 1.2,
+      "liftKg": 0.0,
+      "localComCm": [
+        8,
+        0,
+        1
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+15% hover steadiness",
+      "proDe": "+15 % Schweberuhe",
+      "conEn": "-8% light reach",
+      "conDe": "-8 % Reichweite",
+      "statModifiers": {
+        "stabilityPct": 15.0,
+        "lightRangePct": -8.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "F10",
+      "series": "F",
+      "key": "mech_feelers",
+      "nameEn": "Mechanical Feelers",
+      "nameDe": "Mechanische Taster",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 1.0,
+      "liftKg": 0.0,
+      "localComCm": [
+        14,
+        0,
+        -1
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+25% close contact sense",
+      "proDe": "+25 % Nahabtastung",
+      "conEn": "-20% distant sight",
+      "conDe": "-20 % Fernsicht",
+      "statModifiers": {
+        "pickupRangePct": 12.0,
+        "detectRangePct": -20.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "A01",
+      "series": "A",
+      "key": "glow_feeler",
+      "nameEn": "Glow Feeler",
+      "nameDe": "Leuchtfühler",
+      "sizeClasses": [
+        "S",
+        "M"
+      ],
+      "massKg": 0.3,
+      "liftKg": 0.0,
+      "localComCm": [
+        -6,
+        0,
+        5
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+12% all-round link",
+      "proDe": "+12 % Rundumempfang",
+      "conEn": "-8% forward lock",
+      "conDe": "-8 % Vorwärtsfokus",
+      "statModifiers": {
+        "detectArcPct": 12.0,
+        "detectRangePct": -8.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "A02",
+      "series": "A",
+      "key": "tuning_fork",
+      "nameEn": "Tuning Fork",
+      "nameDe": "Stimmgabel",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 0.5,
+      "liftKg": 0.0,
+      "localComCm": [
+        -8,
+        0,
+        5
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+14% directional ping",
+      "proDe": "+14 % Richtsignal",
+      "conEn": "-10% rear coverage",
+      "conDe": "-10 % Rückempfang",
+      "statModifiers": {
+        "detectRangePct": 14.0,
+        "detectArcPct": -10.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "A03",
+      "series": "A",
+      "key": "loop_frame",
+      "nameEn": "Loop Frame",
+      "nameDe": "Rahmenantenne",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 0.6,
+      "liftKg": 0.0,
+      "localComCm": [
+        -7,
+        0,
+        6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+15% pickup scan radius",
+      "proDe": "+15 % Sammelradius",
+      "conEn": "-8% flight speed",
+      "conDe": "-8 % Flugtempo",
+      "statModifiers": {
+        "pickupRangePct": 15.0,
+        "speedPct": -8.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "A04",
+      "series": "A",
+      "key": "dish",
+      "nameEn": "Dish Antenna",
+      "nameDe": "Schüssel",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 1.1,
+      "liftKg": 0.0,
+      "localComCm": [
+        -10,
+        0,
+        7
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+20% forward precision",
+      "proDe": "+20 % Vorwärtsgenauigkeit",
+      "conEn": "-15% rear reception",
+      "conDe": "-15 % Rückempfang",
+      "statModifiers": {
+        "detectRangePct": 20.0,
+        "detectArcPct": -15.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "A05",
+      "series": "A",
+      "key": "dir_comb",
+      "nameEn": "Directional Comb",
+      "nameDe": "Richtkamm",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 0.7,
+      "liftKg": 0.0,
+      "localComCm": [
+        -9,
+        0,
+        6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+16% narrow lock",
+      "proDe": "+16 % Richtgenauigkeit",
+      "conEn": "-12% wide link",
+      "conDe": "-12 % Rundumempfang",
+      "statModifiers": {
+        "accuracyPct": 12.0,
+        "detectArcPct": -12.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "A06",
+      "series": "A",
+      "key": "paired_fin",
+      "nameEn": "Tail Fin",
+      "nameDe": "Heckfinne",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 0.8,
+      "liftKg": 0.0,
+      "localComCm": [
+        -11,
+        0,
+        7
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+12% steady tracking",
+      "proDe": "+12 % ruhige Fluglage",
+      "conEn": "-8% turn rate",
+      "conDe": "-8 % Wendigkeit",
+      "statModifiers": {
+        "stabilityPct": 12.0,
+        "speedPct": -8.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "A07",
+      "series": "A",
+      "key": "dome_hood",
+      "nameEn": "Receiver Hood",
+      "nameDe": "Empfangshaube",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 0.9,
+      "liftKg": 0.0,
+      "localComCm": [
+        -8,
+        0,
+        6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+14% fast reaction",
+      "proDe": "+14 % schnelle Reaktion",
+      "conEn": "-8% max range",
+      "conDe": "-8 % Reichweite",
+      "statModifiers": {
+        "speedPct": 14.0,
+        "detectRangePct": -8.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "A08",
+      "series": "A",
+      "key": "spiral",
+      "nameEn": "Spiral Coil",
+      "nameDe": "Spirale",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 0.5,
+      "liftKg": 0.0,
+      "localComCm": [
+        -7,
+        0,
+        7
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+18% all-round relay",
+      "proDe": "+18 % Rundumempfang",
+      "conEn": "-12% forward reach",
+      "conDe": "-12 % Vorwärtsreichweite",
+      "statModifiers": {
+        "detectArcPct": 18.0,
+        "detectRangePct": -12.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "A09",
+      "series": "A",
+      "key": "crossbar",
+      "nameEn": "Crossbar",
+      "nameDe": "Querbalken",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 0.7,
+      "liftKg": 0.0,
+      "localComCm": [
+        -9,
+        0,
+        6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+14% lateral balance",
+      "proDe": "+14 % Seitenstabilität",
+      "conEn": "-8% narrow lock",
+      "conDe": "-8 % Richtfokus",
+      "statModifiers": {
+        "stabilityPct": 14.0,
+        "accuracyPct": -8.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "A10",
+      "series": "A",
+      "key": "wing_pair",
+      "nameEn": "Antenna Wings",
+      "nameDe": "Flügelpaar",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 1.0,
+      "liftKg": 0.0,
+      "localComCm": [
+        -12,
+        0,
+        7
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+16% high-speed link",
+      "proDe": "+16 % Flugempfang",
+      "conEn": "-10% hover precision",
+      "conDe": "-10 % Schwebegenauigkeit",
+      "statModifiers": {
+        "speedPct": 16.0,
+        "stabilityPct": -10.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "R01",
+      "series": "R",
+      "key": "vector",
+      "nameEn": "Vector Thruster",
+      "nameDe": "Vektordüse",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 1.4,
+      "liftKg": 8.5,
+      "localComCm": [
+        0,
+        0,
+        2
+      ],
+      "wingOnly": false,
+      "rotorDrive": true,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+14% quick braking",
+      "proDe": "+14 % rasches Bremsen",
+      "conEn": "-8% carry reserve",
+      "conDe": "-8 % Tragreserve",
+      "statModifiers": {
+        "speedPct": 14.0,
+        "liftPct": -8.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "R02",
+      "series": "R",
+      "key": "votive",
+      "nameEn": "Votive Drum",
+      "nameDe": "Gebetstrommel",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 1.5,
+      "liftKg": 9.2,
+      "localComCm": [
+        0,
+        0,
+        2
+      ],
+      "wingOnly": false,
+      "rotorDrive": true,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+12% silent hover",
+      "proDe": "+12 % ruhiges Schweben",
+      "conEn": "-6% top speed",
+      "conDe": "-6 % Spitzentempo",
+      "statModifiers": {
+        "stabilityPct": 12.0,
+        "speedPct": -6.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "R03",
+      "series": "R",
+      "key": "sail",
+      "nameEn": "Field Sail",
+      "nameDe": "Feldsegel",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 3.8,
+      "liftKg": 28.0,
+      "localComCm": [
+        0,
+        0,
+        4
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+18% glide endurance",
+      "proDe": "+18 % Gleitausdauer",
+      "conEn": "+60 cm wingspan clearance",
+      "conDe": "+60 cm Durchflugbreite",
+      "statModifiers": {
+        "speedPct": 18.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "R04",
+      "series": "R",
+      "key": "piston",
+      "nameEn": "Lift Chamber",
+      "nameDe": "Hubkammer",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 2.4,
+      "liftKg": 15.0,
+      "localComCm": [
+        0,
+        0,
+        3
+      ],
+      "wingOnly": false,
+      "rotorDrive": true,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+24% heavy lift",
+      "proDe": "+24 % hohe Tragkraft",
+      "conEn": "-14% agility",
+      "conDe": "-14 % Wendigkeit",
+      "statModifiers": {
+        "liftPct": 24.0,
+        "speedPct": -14.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "R05",
+      "series": "R",
+      "key": "coil",
+      "nameEn": "Hover Coils",
+      "nameDe": "Schwebespulen",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 0.8,
+      "liftKg": 6.8,
+      "localComCm": [
+        0,
+        0,
+        2
+      ],
+      "wingOnly": false,
+      "rotorDrive": true,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+15% nimble hover",
+      "proDe": "+15 % wendiges Schweben",
+      "conEn": "-10% heavy payload",
+      "conDe": "-10 % Nutzlast",
+      "statModifiers": {
+        "speedPct": 15.0,
+        "liftPct": -10.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "R06",
+      "series": "R",
+      "key": "relic",
+      "nameEn": "Floating Shards",
+      "nameDe": "Schwebesplitter",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 1.2,
+      "liftKg": 8.0,
+      "localComCm": [
+        0,
+        0,
+        3
+      ],
+      "wingOnly": false,
+      "rotorDrive": true,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+16% tight turn",
+      "proDe": "+16 % enger Wendekreis",
+      "conEn": "-10% lift margin",
+      "conDe": "-10 % Hubreserve",
+      "statModifiers": {
+        "speedPct": 16.0,
+        "stabilityPct": -6.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "R07",
+      "series": "R",
+      "key": "bellows",
+      "nameEn": "Luminous Bellows",
+      "nameDe": "Faltenbalg-Antrieb",
+      "sizeClasses": [
+        "S",
+        "M"
+      ],
+      "massKg": 1.3,
+      "liftKg": 8.4,
+      "localComCm": [
+        0,
+        0,
+        2
+      ],
+      "wingOnly": false,
+      "rotorDrive": true,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+16% lift burst",
+      "proDe": "+16 % Hubschub",
+      "conEn": "-8% top cruise",
+      "conDe": "-8 % Reisetempo",
+      "statModifiers": {
+        "liftPct": 16.0,
+        "speedPct": -8.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "R08",
+      "series": "R",
+      "key": "rails",
+      "nameEn": "Magnet Rails",
+      "nameDe": "Magnetschienen",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 1.8,
+      "liftKg": 12.5,
+      "localComCm": [
+        0,
+        0,
+        2
+      ],
+      "wingOnly": false,
+      "rotorDrive": true,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+18% straight-line lift",
+      "proDe": "+18 % Tragkraft geradeaus",
+      "conEn": "-12% turn agility",
+      "conDe": "-12 % Kurvenwendigkeit",
+      "statModifiers": {
+        "liftPct": 18.0,
+        "speedPct": -12.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "R09",
+      "series": "R",
+      "key": "bell",
+      "nameEn": "Hover Bell",
+      "nameDe": "Schwebeglocke",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 1.9,
+      "liftKg": 13.8,
+      "localComCm": [
+        0,
+        0,
+        3
+      ],
+      "wingOnly": false,
+      "rotorDrive": true,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+20% stable cargo lift",
+      "proDe": "+20 % stabile Last",
+      "conEn": "-12% acceleration",
+      "conDe": "-12 % Beschleunigung",
+      "statModifiers": {
+        "liftPct": 20.0,
+        "speedPct": -12.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "R10",
+      "series": "R",
+      "key": "prism",
+      "nameEn": "Split Prism Drive",
+      "nameDe": "Prismen-Antrieb",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 1.1,
+      "liftKg": 7.6,
+      "localComCm": [
+        0,
+        0,
+        2
+      ],
+      "wingOnly": false,
+      "rotorDrive": true,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+14% crisp response",
+      "proDe": "+14 % direkte Reaktion",
+      "conEn": "-8% max load",
+      "conDe": "-8 % Höchstlast",
+      "statModifiers": {
+        "speedPct": 14.0,
+        "liftPct": -8.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "K01",
+      "series": "K",
+      "key": "capsule",
+      "nameEn": "Button Capsule",
+      "nameDe": "Kapselrumpf",
+      "sizeClasses": [
+        "S"
+      ],
+      "massKg": 2.2,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        0
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "Fixed blueprint frame",
+      "proDe": "Fester Bauplan-Rumpf",
+      "conEn": "Not swappable",
+      "conDe": "Nicht tauschbar",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "K02",
+      "series": "K",
+      "key": "wedge",
+      "nameEn": "Armored Wedge",
+      "nameDe": "Keilrumpf",
+      "sizeClasses": [
+        "S",
+        "M"
+      ],
+      "massKg": 7.5,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        0
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "Fixed blueprint frame",
+      "proDe": "Fester Bauplan-Rumpf",
+      "conEn": "Not swappable",
+      "conDe": "Nicht tauschbar",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "K03",
+      "series": "K",
+      "key": "toolbox",
+      "nameEn": "Tool Case",
+      "nameDe": "Werkzeugkoffer",
+      "sizeClasses": [
+        "S",
+        "M"
+      ],
+      "massKg": 4.8,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        0
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "Fixed blueprint frame",
+      "proDe": "Fester Bauplan-Rumpf",
+      "conEn": "Not swappable",
+      "conDe": "Nicht tauschbar",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "K04",
+      "series": "K",
+      "key": "saucer",
+      "nameEn": "Ring Dish",
+      "nameDe": "Tellerrumpf",
+      "sizeClasses": [
+        "S",
+        "M"
+      ],
+      "massKg": 5.4,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        0
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "Fixed blueprint frame",
+      "proDe": "Fester Bauplan-Rumpf",
+      "conEn": "Not swappable",
+      "conDe": "Nicht tauschbar",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "K05",
+      "series": "K",
+      "key": "twin_rail",
+      "nameEn": "Twin Rail",
+      "nameDe": "Doppelschiene",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 9.5,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        0
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "Fixed blueprint frame",
+      "proDe": "Fester Bauplan-Rumpf",
+      "conEn": "Not swappable",
+      "conDe": "Nicht tauschbar",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "K06",
+      "series": "K",
+      "key": "armor_prow",
+      "nameEn": "Armored Prow",
+      "nameDe": "Panzerbug",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 14.0,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        0
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "Fixed blueprint frame",
+      "proDe": "Fester Bauplan-Rumpf",
+      "conEn": "Not swappable",
+      "conDe": "Nicht tauschbar",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "K07",
+      "series": "K",
+      "key": "triple_block",
+      "nameEn": "Triple Block",
+      "nameDe": "Dreifachblock",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 18.0,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        0
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "Fixed blueprint frame",
+      "proDe": "Fester Bauplan-Rumpf",
+      "conEn": "Not swappable",
+      "conDe": "Nicht tauschbar",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "K08",
+      "series": "K",
+      "key": "open_frame",
+      "nameEn": "Open Frame",
+      "nameDe": "Offener Rahmen",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 11.5,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        0
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "Fixed blueprint frame",
+      "proDe": "Fester Bauplan-Rumpf",
+      "conEn": "Not swappable",
+      "conDe": "Nicht tauschbar",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "K09",
+      "series": "K",
+      "key": "bridge",
+      "nameEn": "Portal Bridge",
+      "nameDe": "Brückenrumpf",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 16.5,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        0
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "Fixed blueprint frame",
+      "proDe": "Fester Bauplan-Rumpf",
+      "conEn": "Not swappable",
+      "conDe": "Nicht tauschbar",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "K10",
+      "series": "K",
+      "key": "wing_body",
+      "nameEn": "Wing Fuselage",
+      "nameDe": "Flügelrumpf",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 15.0,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        0
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "Fixed blueprint frame",
+      "proDe": "Fester Bauplan-Rumpf",
+      "conEn": "Not swappable",
+      "conDe": "Nicht tauschbar",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "B01",
+      "series": "B",
+      "key": "skids",
+      "nameEn": "Light Skids",
+      "nameDe": "Kufen",
+      "sizeClasses": [
+        "S",
+        "M"
+      ],
+      "massKg": 0.6,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+8% nimble flight",
+      "proDe": "+8 % leichtes Flugverhalten",
+      "conEn": "-10% slope parking",
+      "conDe": "-10 % Stand am Hang",
+      "statModifiers": {
+        "speedPct": 8.0,
+        "stabilityPct": -6.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "B02",
+      "series": "B",
+      "key": "pad_feet",
+      "nameEn": "Dish Feet",
+      "nameDe": "Tellerfüße",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 1.0,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -7
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+12% soft-ground park",
+      "proDe": "+12 % sicherer Stand",
+      "conEn": "+0.4 kg gear mass",
+      "conDe": "+0,4 kg Fahrwerk",
+      "statModifiers": {
+        "stabilityPct": 12.0,
+        "speedPct": -4.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "B03",
+      "series": "B",
+      "key": "wheels",
+      "nameEn": "Rolling Wheels",
+      "nameDe": "Räder",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 1.4,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -8
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+10% smooth takeoff",
+      "proDe": "+10 % ruhiger Start",
+      "conEn": "+0.8 kg gear mass",
+      "conDe": "+0,8 kg Fahrwerk",
+      "statModifiers": {
+        "speedPct": 6.0,
+        "stabilityPct": 4.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "B04",
+      "series": "B",
+      "key": "stand_ring",
+      "nameEn": "Stand Ring",
+      "nameDe": "Standring",
+      "sizeClasses": [
+        "S",
+        "M"
+      ],
+      "massKg": 1.1,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+16% all-side stability",
+      "proDe": "+16 % Rundumstand",
+      "conEn": "-6% hover agility",
+      "conDe": "-6 % Schwebe-Tempo",
+      "statModifiers": {
+        "stabilityPct": 16.0,
+        "speedPct": -6.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "B05",
+      "series": "B",
+      "key": "floats",
+      "nameEn": "Swamp Floats",
+      "nameDe": "Schwimmer",
+      "sizeClasses": [
+        "S",
+        "M"
+      ],
+      "massKg": 1.2,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -7
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+14% wet-ground park",
+      "proDe": "+14 % Sumpf-Stand",
+      "conEn": "-8% top speed",
+      "conDe": "-8 % Tempo",
+      "statModifiers": {
+        "stabilityPct": 14.0,
+        "speedPct": -8.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "B06",
+      "series": "B",
+      "key": "fold_struts",
+      "nameEn": "Articulated Legs",
+      "nameDe": "Gelenkbeine",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 1.8,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -10
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+18% rough-ground clearance",
+      "proDe": "+18 % Bodenfreiheit",
+      "conEn": "-6% carry reserve",
+      "conDe": "-6 % Reserve",
+      "statModifiers": {
+        "stabilityPct": 18.0,
+        "speedPct": -4.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "B07",
+      "series": "B",
+      "key": "casters",
+      "nameEn": "Heavy Rollers",
+      "nameDe": "Rollen",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 1.6,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -8
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+14% heavy landing",
+      "proDe": "+14 % schwere Landung",
+      "conEn": "-8% agility",
+      "conDe": "-8 % Wendigkeit",
+      "statModifiers": {
+        "stabilityPct": 14.0,
+        "speedPct": -8.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "B08",
+      "series": "B",
+      "key": "spring_bows",
+      "nameEn": "Spring Bows",
+      "nameDe": "Federbügel",
+      "sizeClasses": [
+        "S",
+        "M"
+      ],
+      "massKg": 0.9,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+12% quick touchdown",
+      "proDe": "+12 % weiches Aufsetzen",
+      "conEn": "-6% carry capacity",
+      "conDe": "-6 % Tragkraft",
+      "statModifiers": {
+        "stabilityPct": 12.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "B09",
+      "series": "B",
+      "key": "portal_legs",
+      "nameEn": "Portal Struts",
+      "nameDe": "Portalstützen",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 2.8,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -12
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+22% cargo clearance",
+      "proDe": "+22 % Lastfreiheit",
+      "conEn": "-10% flight speed",
+      "conDe": "-10 % Tempo",
+      "statModifiers": {
+        "stabilityPct": 22.0,
+        "speedPct": -10.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "B10",
+      "series": "B",
+      "key": "mag_feet",
+      "nameEn": "Magnetic Feet",
+      "nameDe": "Magnetfüße",
+      "sizeClasses": [
+        "S",
+        "M"
+      ],
+      "massKg": 1.1,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+16% deck lock",
+      "proDe": "+16 % Halt auf Metall",
+      "conEn": "-6% flight speed",
+      "conDe": "-6 % Tempo",
+      "statModifiers": {
+        "stabilityPct": 16.0,
+        "speedPct": -6.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "W01",
+      "series": "W",
+      "key": "drum_mg",
+      "nameEn": "Drum MG",
+      "nameDe": "Trommel-MG",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 4.2,
+      "liftKg": 0.0,
+      "localComCm": [
+        6,
+        0,
+        -10
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": true,
+      "proEn": "+15% steady fire cadence",
+      "proDe": "+15 % gleichmäßige Feuerfolge",
+      "conEn": "-10% burst spike",
+      "conDe": "-10 % Salvenspitze",
+      "statModifiers": {
+        "fireRatePct": 15.0,
+        "damagePct": -8.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "W02",
+      "series": "W",
+      "key": "twin_barrel",
+      "nameEn": "Twin Barrel",
+      "nameDe": "Doppellauf",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 6.8,
+      "liftKg": 0.0,
+      "localComCm": [
+        10,
+        0,
+        -12
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": true,
+      "proEn": "+25% armor punch",
+      "proDe": "+25 % Panzerdurchschlag",
+      "conEn": "-20% fire cadence",
+      "conDe": "-20 % Feuerrate",
+      "statModifiers": {
+        "damagePct": 25.0,
+        "fireRatePct": -20.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "W03",
+      "series": "W",
+      "key": "quad_stub",
+      "nameEn": "Short Quad Array",
+      "nameDe": "Kurze Vierergruppe",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 5.2,
+      "liftKg": 0.0,
+      "localComCm": [
+        5,
+        0,
+        -10
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": true,
+      "proEn": "+20% close burst",
+      "proDe": "+20 % kurze Salve",
+      "conEn": "-15% long-range accuracy",
+      "conDe": "-15 % Fernpräzision",
+      "statModifiers": {
+        "fireRatePct": 20.0,
+        "weaponRangePct": -15.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "W04",
+      "series": "W",
+      "key": "pulse_tube",
+      "nameEn": "Shock Tube",
+      "nameDe": "Stoßrohr",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 4.5,
+      "liftKg": 0.0,
+      "localComCm": [
+        8,
+        0,
+        -10
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": true,
+      "proEn": "+18% stagger impulse",
+      "proDe": "+18 % Rückstoßimpuls",
+      "conEn": "-15% cadence",
+      "conDe": "-15 % Feuerfolge",
+      "statModifiers": {
+        "damagePct": 12.0,
+        "fireRatePct": -15.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "W05",
+      "series": "W",
+      "key": "twin_light_mg",
+      "nameEn": "Twin Light MG",
+      "nameDe": "Zwei leichte MG",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 4.6,
+      "liftKg": 0.0,
+      "localComCm": [
+        6,
+        0,
+        -10
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": true,
+      "proEn": "+22% burst damage",
+      "proDe": "+22 % Salvenschaden",
+      "conEn": "-15% cooldown between bursts",
+      "conDe": "-15 % Pause nach Salve",
+      "statModifiers": {
+        "damagePct": 22.0,
+        "fireRatePct": -12.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "W06",
+      "series": "W",
+      "key": "stun_jaws",
+      "nameEn": "Stun Jaws",
+      "nameDe": "Betäubungsbacken",
+      "sizeClasses": [
+        "S",
+        "M"
+      ],
+      "massKg": 2.8,
+      "liftKg": 0.0,
+      "localComCm": [
+        8,
+        0,
+        -6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": true,
+      "proEn": "+20% interrupt window",
+      "proDe": "+20 % Unterbrechung",
+      "conEn": "-15% range",
+      "conDe": "-15 % Reichweite",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "W07",
+      "series": "W",
+      "key": "sound_horn",
+      "nameEn": "Sound Horn",
+      "nameDe": "Schalltrichter",
+      "sizeClasses": [
+        "S",
+        "M"
+      ],
+      "massKg": 2.0,
+      "liftKg": 0.0,
+      "localComCm": [
+        7,
+        0,
+        -4
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": true,
+      "proEn": "+20% lure radius",
+      "proDe": "+20 % Lockradius",
+      "conEn": "-10% duration",
+      "conDe": "-10 % Dauer",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "W08",
+      "series": "W",
+      "key": "cassettes",
+      "nameEn": "Ammo Cassettes",
+      "nameDe": "Kassetten",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 3.5,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -8
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": true,
+      "proEn": "+20% volley count",
+      "proDe": "+20 % Salvenvorrat",
+      "conEn": "-8% reload speed",
+      "conDe": "-8 % Nachladetempo",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "W09",
+      "series": "W",
+      "key": "mine_chute",
+      "nameEn": "Mine Dropper",
+      "nameDe": "Minenabwurf",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 5.0,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -10
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": true,
+      "proEn": "+15% line spread",
+      "proDe": "+15 % Linienabdeckung",
+      "conEn": "-10% speed",
+      "conDe": "-10 % Tempo",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "W10",
+      "series": "W",
+      "key": "pulse_finger",
+      "nameEn": "Pulse Fingers",
+      "nameDe": "Impulsfinger",
+      "sizeClasses": [
+        "S",
+        "M"
+      ],
+      "massKg": 2.4,
+      "liftKg": 0.0,
+      "localComCm": [
+        6,
+        0,
+        -6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": true,
+      "proEn": "+15% crisp trigger",
+      "proDe": "+15 % schnelle Auslösung",
+      "conEn": "-10% reach",
+      "conDe": "-10 % Reichweite",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "G01",
+      "series": "G",
+      "key": "search_lamps",
+      "nameEn": "Search Lamps",
+      "nameDe": "Suchlampen",
+      "sizeClasses": [
+        "S",
+        "M"
+      ],
+      "massKg": 0.9,
+      "liftKg": 0.0,
+      "localComCm": [
+        4,
+        0,
+        -4
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+18% light range",
+      "proDe": "+18 % Lichtreichweite",
+      "conEn": "-12% ground spread",
+      "conDe": "-12 % Bodenbreite",
+      "statModifiers": {
+        "lightRangePct": 18.0,
+        "lightConePct": -12.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "G02",
+      "series": "G",
+      "key": "knocker",
+      "nameEn": "Ore Knocker",
+      "nameDe": "Klopfer",
+      "sizeClasses": [
+        "S",
+        "M"
+      ],
+      "massKg": 1.4,
+      "liftKg": 0.0,
+      "localComCm": [
+        8,
+        0,
+        -4
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+15% vein echo",
+      "proDe": "+15 % Ader-Echo",
+      "conEn": "-8% speed",
+      "conDe": "-8 % Tempo",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "G03",
+      "series": "G",
+      "key": "claw",
+      "nameEn": "Grabber Claw",
+      "nameDe": "Greifzange",
+      "sizeClasses": [
+        "S",
+        "M"
+      ],
+      "massKg": 1.8,
+      "liftKg": 0.0,
+      "localComCm": [
+        6,
+        0,
+        -7
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+15% pickup speed",
+      "proDe": "+15 % Sammeltempo",
+      "conEn": "-5% carry basket",
+      "conDe": "-5 % Korbvolumen",
+      "statModifiers": {
+        "pickupSpeedPct": 15.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "G04",
+      "series": "G",
+      "key": "measure_ring",
+      "nameEn": "Measure Ring",
+      "nameDe": "Messring",
+      "sizeClasses": [
+        "M"
+      ],
+      "massKg": 2.2,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -5
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+18% survey detail",
+      "proDe": "+18 % Scan-Tiefe",
+      "conEn": "-8% flight speed",
+      "conDe": "-8 % Tempo",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "G05",
+      "series": "G",
+      "key": "spray_bar",
+      "nameEn": "Spray Bar",
+      "nameDe": "Sprühleiste",
+      "sizeClasses": [
+        "M"
+      ],
+      "massKg": 2.6,
+      "liftKg": 0.0,
+      "localComCm": [
+        4,
+        0,
+        -6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+15% trail width",
+      "proDe": "+15 % Spurbreite",
+      "conEn": "-10% trail length",
+      "conDe": "-10 % Spurlänge",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "G06",
+      "series": "G",
+      "key": "drill",
+      "nameEn": "Core Drill",
+      "nameDe": "Bohrer",
+      "sizeClasses": [
+        "M"
+      ],
+      "massKg": 3.0,
+      "liftKg": 0.0,
+      "localComCm": [
+        6,
+        0,
+        -6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+15% bore speed",
+      "proDe": "+15 % Bohrtempo",
+      "conEn": "-10% noise damp",
+      "conDe": "-10 % Dämpfung",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "G07",
+      "series": "G",
+      "key": "winch",
+      "nameEn": "Cargo Winch",
+      "nameDe": "Winde",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 4.0,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -10
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": true,
+      "isWeapon": false,
+      "proEn": "+25% suspended haul",
+      "proDe": "+25 % Hängelast",
+      "conEn": "Blocks belly weapons",
+      "conDe": "Sperrt Bauchwaffen",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "G08",
+      "series": "G",
+      "key": "net_rollers",
+      "nameEn": "Net Rollers",
+      "nameDe": "Netzrollen",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 3.6,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+18% net span",
+      "proDe": "+18 % Netzbreite",
+      "conEn": "-10% flight speed",
+      "conDe": "-10 % Tempo",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "G09",
+      "series": "G",
+      "key": "load_forks",
+      "nameEn": "Load Forks",
+      "nameDe": "Lastgabeln",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 4.2,
+      "liftKg": 0.0,
+      "localComCm": [
+        8,
+        0,
+        -8
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+20% bench lift",
+      "proDe": "+20 % Tragkraft",
+      "conEn": "-12% turn rate",
+      "conDe": "-12 % Wendigkeit",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "G10",
+      "series": "G",
+      "key": "ground_light",
+      "nameEn": "Ground Light",
+      "nameDe": "Bodenlicht",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 1.0,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -5
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+22% wide ground pool",
+      "proDe": "+22 % breiter Bodenkegel",
+      "conEn": "-16% forward beam",
+      "conDe": "-16 % Vorwärtsreichweite",
+      "statModifiers": {
+        "lightConePct": 22.0,
+        "lightRangePct": -16.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "L01",
+      "series": "L",
+      "key": "light_pack",
+      "nameEn": "Light Parcel",
+      "nameDe": "Leichtes Paket",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 1.2,
+      "liftKg": 0.0,
+      "localComCm": [
+        -4,
+        0,
+        -5
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+15% quick pickup swoop",
+      "proDe": "+15 % flinker Sammelflug",
+      "conEn": "-10% cargo protection",
+      "conDe": "-10 % Lastschutz",
+      "statModifiers": {
+        "pickupSpeedPct": 15.0,
+        "speedPct": 10.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "L02",
+      "series": "L",
+      "key": "tubes",
+      "nameEn": "Canister Tubes",
+      "nameDe": "Röhren",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 1.8,
+      "liftKg": 0.0,
+      "localComCm": [
+        -4,
+        0,
+        -6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+12% tidy stacking",
+      "proDe": "+12 % geordnete Last",
+      "conEn": "-6% speed",
+      "conDe": "-6 % Tempo",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "L03",
+      "series": "L",
+      "key": "pipe_bundle",
+      "nameEn": "Pipe Bundle",
+      "nameDe": "Rohrbündel",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 2.8,
+      "liftKg": 0.0,
+      "localComCm": [
+        -5,
+        0,
+        -8
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+15% structural load",
+      "proDe": "+15 % Bündellast",
+      "conEn": "-10% agility",
+      "conDe": "-10 % Wendigkeit",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "L04",
+      "series": "L",
+      "key": "flasks",
+      "nameEn": "Sealed Flasks",
+      "nameDe": "Flaschen",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 2.2,
+      "liftKg": 0.0,
+      "localComCm": [
+        -4,
+        0,
+        -6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+15% chemical yield",
+      "proDe": "+15 % Tankvorrat",
+      "conEn": "-8% flight speed",
+      "conDe": "-8 % Tempo",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "L05",
+      "series": "L",
+      "key": "ore_skip",
+      "nameEn": "Ore Skip",
+      "nameDe": "Erzmulde",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 5.5,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -12
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+20% ore stack",
+      "proDe": "+20 % Erzladung",
+      "conEn": "-12% climb rate",
+      "conDe": "-12 % Steigrate",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "L06",
+      "series": "L",
+      "key": "plates",
+      "nameEn": "Armored Plates",
+      "nameDe": "Platten",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 3.4,
+      "liftKg": 0.0,
+      "localComCm": [
+        -3,
+        0,
+        -6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+18% hull guard",
+      "proDe": "+18 % Schutz",
+      "conEn": "-10% speed",
+      "conDe": "-10 % Tempo",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "L07",
+      "series": "L",
+      "key": "spools",
+      "nameEn": "Spare Spools",
+      "nameDe": "Spulen",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 2.6,
+      "liftKg": 0.0,
+      "localComCm": [
+        -4,
+        0,
+        -6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+15% energy buffer",
+      "proDe": "+15 % Energiereserve",
+      "conEn": "-8% agility",
+      "conDe": "-8 % Wendigkeit",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "L08",
+      "series": "L",
+      "key": "cool_box",
+      "nameEn": "Shielded Cooler",
+      "nameDe": "Kühlbox",
+      "sizeClasses": [
+        "S",
+        "M",
+        "L"
+      ],
+      "massKg": 2.0,
+      "liftKg": 0.0,
+      "localComCm": [
+        -5,
+        0,
+        -6
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+20% extended pickup range",
+      "proDe": "+20 % Sammelreichweite",
+      "conEn": "-10% swoop speed",
+      "conDe": "-10 % Anflugtempo",
+      "statModifiers": {
+        "pickupRangePct": 20.0,
+        "pickupSpeedPct": -10.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "L09",
+      "series": "L",
+      "key": "ore_crate",
+      "nameEn": "Reinforced Ore Crate",
+      "nameDe": "Erzkiste",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 6.2,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        -12
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+25% protected haul",
+      "proDe": "+25 % geschützte Fracht",
+      "conEn": "-14% speed",
+      "conDe": "-14 % Tempo",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "L10",
+      "series": "L",
+      "key": "drum_barrel",
+      "nameEn": "Heavy Tank Drum",
+      "nameDe": "Fass",
+      "sizeClasses": [
+        "M",
+        "L"
+      ],
+      "massKg": 3.0,
+      "liftKg": 0.0,
+      "localComCm": [
+        -4,
+        0,
+        -7
+      ],
+      "wingOnly": false,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+22% tank volume",
+      "proDe": "+22 % Fassvolumen",
+      "conEn": "-12% flight speed",
+      "conDe": "-12 % Tempo",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "H01",
+      "series": "H",
+      "key": "twin_fin",
+      "nameEn": "Twin Fin",
+      "nameDe": "Doppelflosse",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 1.4,
+      "liftKg": 0.0,
+      "localComCm": [
+        -42,
+        0,
+        8
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+14% steady glide",
+      "proDe": "+14 % ruhiger Geradeausflug",
+      "conEn": "-10% turn radius",
+      "conDe": "-10 % Kurvenradius",
+      "statModifiers": {
+        "stabilityPct": 14.0,
+        "speedPct": -6.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "H02",
+      "series": "H",
+      "key": "v_tail",
+      "nameEn": "V-Tail",
+      "nameDe": "V-Leitwerk",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 1.2,
+      "liftKg": 0.0,
+      "localComCm": [
+        -40,
+        0,
+        9
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+15% agile bank",
+      "proDe": "+15 % enge Kurve",
+      "conEn": "-8% crosswind hold",
+      "conDe": "-8 % Seitenwindruhe",
+      "statModifiers": {
+        "speedPct": 12.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "H03",
+      "series": "H",
+      "key": "center_fin",
+      "nameEn": "Center Fin",
+      "nameDe": "Mittelflosse",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 1.1,
+      "liftKg": 0.0,
+      "localComCm": [
+        -41,
+        0,
+        10
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+12% straight track",
+      "proDe": "+12 % spurtreuer Flug",
+      "conEn": "-8% roll rate",
+      "conDe": "-8 % Rollrate",
+      "statModifiers": {
+        "stabilityPct": 12.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "H04",
+      "series": "H",
+      "key": "trident",
+      "nameEn": "Trident Tail",
+      "nameDe": "Dreizack",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 1.6,
+      "liftKg": 0.0,
+      "localComCm": [
+        -42,
+        0,
+        8
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+16% gust hold",
+      "proDe": "+16 % Böenfestigkeit",
+      "conEn": "-10% cruise speed",
+      "conDe": "-10 % Reisetempo",
+      "statModifiers": {
+        "stabilityPct": 16.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "H05",
+      "series": "H",
+      "key": "deep_ends",
+      "nameEn": "Deep Endplates",
+      "nameDe": "Tiefe Enden",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 1.5,
+      "liftKg": 0.0,
+      "localComCm": [
+        -43,
+        0,
+        6
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+18% low-pass stability",
+      "proDe": "+18 % Tiefflugruhe",
+      "conEn": "-12% turn speed",
+      "conDe": "-12 % Kurventempo",
+      "statModifiers": {
+        "stabilityPct": 18.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "H06",
+      "series": "H",
+      "key": "fork_tail",
+      "nameEn": "Fork Tail",
+      "nameDe": "Gabelleitwerk",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 1.3,
+      "liftKg": 0.0,
+      "localComCm": [
+        -41,
+        0,
+        8
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+16% tight turn",
+      "proDe": "+16 % enger Kurvenradius",
+      "conEn": "-10% steady line",
+      "conDe": "-10 % Geradeausruhe",
+      "statModifiers": {
+        "speedPct": 14.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "H07",
+      "series": "H",
+      "key": "ring_tail",
+      "nameEn": "Ring Tail",
+      "nameDe": "Ringleitwerk",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 1.5,
+      "liftKg": 0.0,
+      "localComCm": [
+        -42,
+        0,
+        8
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+15% quiet wake",
+      "proDe": "+15 % ruhiger Abstrom",
+      "conEn": "-8% top speed",
+      "conDe": "-8 % Spitzentempo",
+      "statModifiers": {
+        "stabilityPct": 15.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "H08",
+      "series": "H",
+      "key": "t_tail",
+      "nameEn": "T-Tail",
+      "nameDe": "T-Leitwerk",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 1.4,
+      "liftKg": 0.0,
+      "localComCm": [
+        -42,
+        0,
+        12
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+14% clean pitch",
+      "proDe": "+14 % sauberer Nickflug",
+      "conEn": "-8% low-speed bank",
+      "conDe": "-8 % Langsamkurve",
+      "statModifiers": {
+        "stabilityPct": 14.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "H09",
+      "series": "H",
+      "key": "cross_tail",
+      "nameEn": "Cross Tail",
+      "nameDe": "Kreuzleitwerk",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 1.5,
+      "liftKg": 0.0,
+      "localComCm": [
+        -42,
+        0,
+        8
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+12% all-axis trim",
+      "proDe": "+12 % Allachsen-Trimm",
+      "conEn": "-6% drag",
+      "conDe": "-6 % Luftwiderstand",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "H10",
+      "series": "H",
+      "key": "crescent_tail",
+      "nameEn": "Crescent Tail",
+      "nameDe": "Sichelleitwerk",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 1.3,
+      "liftKg": 0.0,
+      "localComCm": [
+        -42,
+        0,
+        9
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+16% high-speed curve",
+      "proDe": "+16 % schnelle Kurve",
+      "conEn": "-10% slow glide",
+      "conDe": "-10 % Langsamflug",
+      "statModifiers": {
+        "speedPct": 16.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "T01",
+      "series": "T",
+      "key": "straight_wing",
+      "nameEn": "Straight Wing",
+      "nameDe": "Gerade Tragfläche",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 4.5,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        2
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+18% short approach",
+      "proDe": "+18 % kurze Anflugstrecke",
+      "conEn": "-12% cruise speed",
+      "conDe": "-12 % Reisegeschwindigkeit",
+      "statModifiers": {
+        "speedPct": -12.0,
+        "stabilityPct": 18.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "T02",
+      "series": "T",
+      "key": "swept_wing",
+      "nameEn": "Swept Wing",
+      "nameDe": "Pfeilflügel",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 4.8,
+      "liftKg": 0.0,
+      "localComCm": [
+        -4,
+        0,
+        2
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+18% cruise speed",
+      "proDe": "+18 % Reisegeschwindigkeit",
+      "conEn": "-12% short approach",
+      "conDe": "-12 % Anflugstrecke",
+      "statModifiers": {
+        "speedPct": 18.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "T03",
+      "series": "T",
+      "key": "forward_swept",
+      "nameEn": "Forward-Swept Wing",
+      "nameDe": "Vorwärts gepfeilt",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 4.7,
+      "liftKg": 0.0,
+      "localComCm": [
+        4,
+        0,
+        2
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+20% snap turn",
+      "proDe": "+20 % enger Kurvenflug",
+      "conEn": "-14% straight stability",
+      "conDe": "-14 % Geradeausruhe",
+      "statModifiers": {
+        "speedPct": 12.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "T04",
+      "series": "T",
+      "key": "delta_wing",
+      "nameEn": "Delta Wing",
+      "nameDe": "Deltaflügel",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 5.2,
+      "liftKg": 0.0,
+      "localComCm": [
+        -6,
+        0,
+        2
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+16% heavy pass load",
+      "proDe": "+16 % hohe Überfluglast",
+      "conEn": "-10% slow pass",
+      "conDe": "-10 % Langsamflug",
+      "statModifiers": {
+        "liftPct": 16.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "T05",
+      "series": "T",
+      "key": "cranked_wing",
+      "nameEn": "Cranked Wing",
+      "nameDe": "Knickflügel",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 5.0,
+      "liftKg": 0.0,
+      "localComCm": [
+        -2,
+        0,
+        3
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+14% balanced glide",
+      "proDe": "+14 % ausgewogener Gleitflug",
+      "conEn": "-8% top speed",
+      "conDe": "-8 % Spitzentempo",
+      "statModifiers": {
+        "stabilityPct": 14.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "T06",
+      "series": "T",
+      "key": "inverted_gull",
+      "nameEn": "Inverted Gull",
+      "nameDe": "Umgekehrter Knick",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 5.1,
+      "liftKg": 0.0,
+      "localComCm": [
+        -2,
+        0,
+        1
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+15% belly clearance",
+      "proDe": "+15 % Bauchfreiheit",
+      "conEn": "-8% speed",
+      "conDe": "-8 % Tempo",
+      "statModifiers": {},
+      "meshAssetPath": ""
+    },
+    {
+      "id": "T07",
+      "series": "T",
+      "key": "high_tips",
+      "nameEn": "High Wingtips",
+      "nameDe": "Hohe Enden",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 4.9,
+      "liftKg": 0.0,
+      "localComCm": [
+        -2,
+        0,
+        5
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+16% self-leveling",
+      "proDe": "+16 % Eigenstabilität",
+      "conEn": "-10% roll speed",
+      "conDe": "-10 % Rolltempo",
+      "statModifiers": {
+        "stabilityPct": 16.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "T08",
+      "series": "T",
+      "key": "crescent_wing",
+      "nameEn": "Crescent Wing",
+      "nameDe": "Sichelflügel",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 5.0,
+      "liftKg": 0.0,
+      "localComCm": [
+        -4,
+        0,
+        2
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+18% quiet night glide",
+      "proDe": "+18 % leiser Gleitflug",
+      "conEn": "-10% payload margin",
+      "conDe": "-10 % Lastreserve",
+      "statModifiers": {
+        "speedPct": 15.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "T09",
+      "series": "T",
+      "key": "nacelle_wing",
+      "nameEn": "Nacelle Wing",
+      "nameDe": "Motorgondeln",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 5.8,
+      "liftKg": 0.0,
+      "localComCm": [
+        0,
+        0,
+        2
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+22% drop-chute payload",
+      "proDe": "+22 % Abwurflast",
+      "conEn": "-14% agility",
+      "conDe": "-14 % Wendigkeit",
+      "statModifiers": {
+        "liftPct": 22.0,
+        "speedPct": -14.0
+      },
+      "meshAssetPath": ""
+    },
+    {
+      "id": "T10",
+      "series": "T",
+      "key": "double_arrow",
+      "nameEn": "Double Arrow",
+      "nameDe": "Doppelpfeil",
+      "sizeClasses": [
+        "L"
+      ],
+      "massKg": 5.4,
+      "liftKg": 0.0,
+      "localComCm": [
+        -5,
+        0,
+        2
+      ],
+      "wingOnly": true,
+      "rotorDrive": false,
+      "isWinch": false,
+      "isWeapon": false,
+      "proEn": "+22% fast flyby",
+      "proDe": "+22 % schneller Überflug",
+      "conEn": "-15% short approach",
+      "conDe": "-15 % kurze Anflugstrecke",
+      "statModifiers": {
+        "speedPct": 22.0
+      },
+      "meshAssetPath": ""
+    }
+  ],
+  "blueprints": [
+    {
+      "id": "D01",
+      "itemDefId": "drone_d01_mote",
+      "name": "Mote",
+      "level": 10,
+      "sizeCm": 24,
+      "sizeClass": "S",
+      "driveLayout": "X4",
+      "driveCount": 4,
+      "fixedWing": false,
+      "fixedHullId": "K01",
+      "defaultDriveId": "R05",
+      "fixedBellyId": "G01",
+      "driveAnchorsCm": [
+        [
+          12.0,
+          12.0
+        ],
+        [
+          12.0,
+          -12.0
+        ],
+        [
+          -12.0,
+          12.0
+        ],
+        [
+          -12.0,
+          -12.0
+        ]
+      ],
+      "signatureEn": "Four-point button frame with searchlight",
+      "signatureDe": "Viererrumpf mit Suchlicht",
+      "roleEn": "Lights up dark corners while searching.",
+      "roleDe": "Leuchtet beim Durchsuchen in dunkle Ecken.",
+      "behavior": "mote",
+      "implementedCompanion": true,
+      "hasRealLight": true,
+      "maxRealLights": 1,
+      "cooldownSeconds": 18.0,
+      "unlockSource": "bodkin_starter",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F01",
+          "allowedPartIds": [
+            "F01",
+            "F03",
+            "F09"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A01",
+          "allowedPartIds": [
+            "A01",
+            "A03",
+            "A06"
+          ]
+        },
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B01",
+          "allowedPartIds": [
+            "B01",
+            "B04"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "spule",
+          "count": 1
+        },
+        {
+          "id": "federn",
+          "count": 1
+        },
+        {
+          "id": "leuchtpilz",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 2
+        },
+        {
+          "defId": "kupfer",
+          "count": 2
+        }
+      ],
+      "model": {
+        "modelExported": true,
+        "frameMeshPath": "/Game/Drones/Mote/SK_MT_Frame_LOD0.SK_MT_Frame_LOD0",
+        "partMeshPaths": {
+          "Face": "/Game/Drones/Mote/Parts/SK_MT_Face_LOD0.SK_MT_Face_LOD0",
+          "Antenna": "/Game/Drones/Mote/Parts/SK_MT_Antenna_LOD0.SK_MT_Antenna_LOD0",
+          "Drive": "/Game/Drones/Mote/Parts/SK_MT_Drive_LOD0.SK_MT_Drive_LOD0",
+          "Tool": "/Game/Drones/Mote/Parts/SK_MT_Tool_LOD0.SK_MT_Tool_LOD0"
+        },
+        "clipPaths": {
+          "Hover": "/Game/Drones/Mote/AS_MT_Hover.AS_MT_Hover",
+          "Bank": "/Game/Drones/Mote/AS_MT_Bank.AS_MT_Bank",
+          "Brake": "/Game/Drones/Mote/AS_MT_Brake.AS_MT_Brake",
+          "Takeoff": "/Game/Drones/Mote/AS_MT_Takeoff.AS_MT_Takeoff",
+          "Land": "/Game/Drones/Mote/AS_MT_Land.AS_MT_Land"
+        },
+        "skyMeshPath": "/Game/Drones/Mote/SM_MT_Sky.SM_MT_Sky",
+        "lightSocketBone": "tool",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {
+          "F01": "/Game/Drones/Mote/Parts/SK_MT_Face_LOD0.SK_MT_Face_LOD0",
+          "A01": "/Game/Drones/Mote/Parts/SK_MT_Antenna_LOD0.SK_MT_Antenna_LOD0",
+          "R05": "/Game/Drones/Mote/Parts/SK_MT_Drive_LOD0.SK_MT_Drive_LOD0",
+          "G01": "/Game/Drones/Mote/Parts/SK_MT_Tool_LOD0.SK_MT_Tool_LOD0"
+        }
+      },
+      "unlockHintEn": "Available at Bodkin's bench",
+      "unlockHintDe": "Ab Beginn an Bodkins Werkbank"
+    },
+    {
+      "id": "D02",
+      "itemDefId": "drone_d02_telltale",
+      "name": "Telltale",
+      "level": 15,
+      "sizeCm": 76,
+      "sizeClass": "S",
+      "driveLayout": "Y3",
+      "driveCount": 3,
+      "fixedWing": false,
+      "fixedHullId": "K02",
+      "defaultDriveId": "R08",
+      "fixedBellyId": "G02",
+      "driveAnchorsCm": [
+        [
+          26.599999999999998,
+          0.0
+        ],
+        [
+          -15.959999999999997,
+          21.28
+        ],
+        [
+          -15.959999999999997,
+          -21.28
+        ]
+      ],
+      "signatureEn": "Three arms and ore knockers",
+      "signatureDe": "Drei Armen und Klopfern",
+      "roleEn": "Knocks on ore veins and marks the nearest reachable vein.",
+      "roleDe": "Klopft an Erzadern und zeigt die nächste erreichbare Ader an.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "bodkin",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F02",
+          "allowedPartIds": [
+            "F02",
+            "F05",
+            "F10"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A02",
+          "allowedPartIds": [
+            "A02",
+            "A05"
+          ]
+        },
+        {
+          "slotId": "drive",
+          "series": "R",
+          "defaultPartId": "R02",
+          "allowedPartIds": [
+            "R02",
+            "R05"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "gehaeuse",
+          "count": 1
+        },
+        {
+          "id": "spule",
+          "count": 1
+        },
+        {
+          "id": "eisen",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 3
+        },
+        {
+          "defId": "kupfer",
+          "count": 2
+        }
+      ],
+      "model": {
+        "modelExported": true,
+        "frameMeshPath": "/Game/Drones/Telltale/SK_TT_Frame_LOD0.SK_TT_Frame_LOD0",
+        "partMeshPaths": {
+          "Face": "/Game/Drones/Telltale/Parts/SK_TT_Face_LOD0.SK_TT_Face_LOD0",
+          "Antenna": "/Game/Drones/Telltale/Parts/SK_TT_Antenna_LOD0.SK_TT_Antenna_LOD0",
+          "Drive": "/Game/Drones/Telltale/Parts/SK_TT_Drive_LOD0.SK_TT_Drive_LOD0",
+          "Tool": "/Game/Drones/Telltale/Parts/SK_TT_Tool_LOD0.SK_TT_Tool_LOD0"
+        },
+        "clipPaths": {},
+        "skyMeshPath": "/Game/Drones/Telltale/SM_TT_Sky.SM_TT_Sky",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {
+          "F02": "/Game/Drones/Telltale/Parts/SK_TT_Face_LOD0.SK_TT_Face_LOD0",
+          "A02": "/Game/Drones/Telltale/Parts/SK_TT_Antenna_LOD0.SK_TT_Antenna_LOD0",
+          "R08": "/Game/Drones/Telltale/Parts/SK_TT_Drive_LOD0.SK_TT_Drive_LOD0",
+          "G02": "/Game/Drones/Telltale/Parts/SK_TT_Tool_LOD0.SK_TT_Tool_LOD0"
+        }
+      },
+      "unlockHintEn": "Available from Bodkin",
+      "unlockHintDe": "Bei Bodkin erhältlich"
+    },
+    {
+      "id": "D03",
+      "itemDefId": "drone_d03_lamplighter",
+      "name": "Lamplighter",
+      "level": 15,
+      "sizeCm": 56,
+      "sizeClass": "S",
+      "driveLayout": "Y3",
+      "driveCount": 3,
+      "fixedWing": false,
+      "fixedHullId": "K01",
+      "defaultDriveId": "R09",
+      "fixedBellyId": "G01",
+      "driveAnchorsCm": [
+        [
+          19.599999999999998,
+          0.0
+        ],
+        [
+          -11.759999999999998,
+          15.68
+        ],
+        [
+          -11.759999999999998,
+          -15.68
+        ]
+      ],
+      "signatureEn": "Hanging bell lantern",
+      "signatureDe": "Hängeglocke",
+      "roleEn": "Hovers as a waylight at a marked return point.",
+      "roleDe": "Bleibt als Weglicht an einem gesetzten Rückkehrpunkt.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": true,
+      "maxRealLights": 1,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "bodkin",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F01",
+          "allowedPartIds": [
+            "F01",
+            "F09"
+          ]
+        },
+        {
+          "slotId": "belly",
+          "series": "G",
+          "defaultPartId": "G01",
+          "allowedPartIds": [
+            "G01",
+            "G10"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A01",
+          "allowedPartIds": [
+            "A01",
+            "A08"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "laterne",
+          "count": 1
+        },
+        {
+          "id": "spule",
+          "count": 1
+        },
+        {
+          "id": "harz",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 2
+        },
+        {
+          "defId": "kupfer",
+          "count": 3
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Available from Bodkin",
+      "unlockHintDe": "Bei Bodkin erhältlich"
+    },
+    {
+      "id": "D04",
+      "itemDefId": "drone_d04_penny_post",
+      "name": "Penny Post",
+      "level": 20,
+      "sizeCm": 70,
+      "sizeClass": "S",
+      "driveLayout": "X4",
+      "driveCount": 4,
+      "fixedWing": false,
+      "fixedHullId": "K03",
+      "defaultDriveId": "R05",
+      "fixedBellyId": "",
+      "driveAnchorsCm": [
+        [
+          24.5,
+          24.5
+        ],
+        [
+          24.5,
+          -24.5
+        ],
+        [
+          -24.5,
+          24.5
+        ],
+        [
+          -24.5,
+          -24.5
+        ]
+      ],
+      "signatureEn": "Side parcel flap on upright box",
+      "signatureDe": "Paketfach",
+      "roleEn": "Delivers one of your ammunition packs to a squadmate.",
+      "roleDe": "Bringt einem Gruppenmitglied ein eigenes Munitionspaket.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "belly",
+          "series": "L",
+          "defaultPartId": "L01",
+          "allowedPartIds": [
+            "L01",
+            "L08"
+          ]
+        },
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B02",
+          "allowedPartIds": [
+            "B02",
+            "B10"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A03",
+          "allowedPartIds": [
+            "A03",
+            "A09"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "gehaeuse",
+          "count": 1
+        },
+        {
+          "id": "satz",
+          "count": 1
+        },
+        {
+          "id": "stoff",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 3
+        },
+        {
+          "defId": "kupfer",
+          "count": 2
+        },
+        {
+          "defId": "munition",
+          "count": 1
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D05",
+      "itemDefId": "drone_d05_seamstress",
+      "name": "Seamstress",
+      "level": 20,
+      "sizeCm": 82,
+      "sizeClass": "S",
+      "driveLayout": "X4",
+      "driveCount": 4,
+      "fixedWing": false,
+      "fixedHullId": "K03",
+      "defaultDriveId": "R05",
+      "fixedBellyId": "G03",
+      "driveAnchorsCm": [
+        [
+          28.7,
+          28.7
+        ],
+        [
+          28.7,
+          -28.7
+        ],
+        [
+          -28.7,
+          28.7
+        ],
+        [
+          -28.7,
+          -28.7
+        ]
+      ],
+      "signatureEn": "Bandage spindle between twin bows",
+      "signatureDe": "Verbandspindel",
+      "roleEn": "Applies a bandage to a standing ally.",
+      "roleDe": "Legt einem stehenden Verbündeten einen Verband an.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F03",
+          "allowedPartIds": [
+            "F03",
+            "F05"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A01",
+          "allowedPartIds": [
+            "A01",
+            "A07"
+          ]
+        },
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B01",
+          "allowedPartIds": [
+            "B01",
+            "B08"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "verband",
+          "count": 1
+        },
+        {
+          "id": "spule",
+          "count": 1
+        },
+        {
+          "id": "satz",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 2
+        },
+        {
+          "defId": "kupfer",
+          "count": 3
+        },
+        {
+          "defId": "verband",
+          "count": 1
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D06",
+      "itemDefId": "drone_d06_rattle",
+      "name": "Rattle",
+      "level": 25,
+      "sizeCm": 84,
+      "sizeClass": "S",
+      "driveLayout": "Y3",
+      "driveCount": 3,
+      "fixedWing": false,
+      "fixedHullId": "K04",
+      "defaultDriveId": "R01",
+      "fixedBellyId": "W07",
+      "driveAnchorsCm": [
+        [
+          29.4,
+          0.0
+        ],
+        [
+          -17.639999999999997,
+          23.52
+        ],
+        [
+          -17.639999999999997,
+          -23.52
+        ]
+      ],
+      "signatureEn": "Open acoustic horn",
+      "signatureDe": "Schalltrichter",
+      "roleEn": "Lures small enemies once toward a placed dummy.",
+      "roleDe": "Lenkt kleine Gegner einmal mit einem Ruf zur gesetzten Puppe.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "quest",
+      "swapSlots": [
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A02",
+          "allowedPartIds": [
+            "A02",
+            "A09"
+          ]
+        },
+        {
+          "slotId": "drive",
+          "series": "R",
+          "defaultPartId": "R01",
+          "allowedPartIds": [
+            "R01",
+            "R06"
+          ]
+        },
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B02",
+          "allowedPartIds": [
+            "B02",
+            "B08"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "rekrutenpuppe",
+          "count": 1
+        },
+        {
+          "id": "federn",
+          "count": 1
+        },
+        {
+          "id": "spule",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 3
+        },
+        {
+          "defId": "kupfer",
+          "count": 3
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D07",
+      "itemDefId": "drone_d07_sextant",
+      "name": "Sextant",
+      "level": 25,
+      "sizeCm": 129,
+      "sizeClass": "M",
+      "driveLayout": "Kranz6",
+      "driveCount": 6,
+      "fixedWing": false,
+      "fixedHullId": "K04",
+      "defaultDriveId": "R02",
+      "fixedBellyId": "G04",
+      "driveAnchorsCm": [
+        [
+          45.15,
+          27.09
+        ],
+        [
+          45.15,
+          -27.09
+        ],
+        [
+          0.0,
+          45.15
+        ],
+        [
+          0.0,
+          -45.15
+        ],
+        [
+          -45.15,
+          27.09
+        ],
+        [
+          -45.15,
+          -27.09
+        ]
+      ],
+      "signatureEn": "Six votive drums and survey ring",
+      "signatureDe": "Sechs Armen und Messring",
+      "roleEn": "Highlights nearby unfinished species for your survey probe.",
+      "roleDe": "Zeigt in der Nähe noch unvollständige Arten für die eigene Sonde an.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "quest",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F04",
+          "allowedPartIds": [
+            "F04",
+            "F08"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A04",
+          "allowedPartIds": [
+            "A04",
+            "A05",
+            "A07"
+          ]
+        },
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B04",
+          "allowedPartIds": [
+            "B04",
+            "B05"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "bessere_sonde",
+          "count": 1
+        },
+        {
+          "id": "satz",
+          "count": 1
+        },
+        {
+          "id": "kupfer",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 4
+        },
+        {
+          "defId": "kupfer",
+          "count": 4
+        }
+      ],
+      "model": {
+        "modelExported": true,
+        "frameMeshPath": "/Game/Drones/Sextant/SK_SX_Frame_LOD0.SK_SX_Frame_LOD0",
+        "partMeshPaths": {
+          "Face": "/Game/Drones/Sextant/Parts/SK_SX_Face_LOD0.SK_SX_Face_LOD0",
+          "Antenna": "/Game/Drones/Sextant/Parts/SK_SX_Antenna_LOD0.SK_SX_Antenna_LOD0",
+          "Drive": "/Game/Drones/Sextant/Parts/SK_SX_Drive_LOD0.SK_SX_Drive_LOD0"
+        },
+        "clipPaths": {
+          "Hover": "/Game/Drones/Sextant/AS_SX_Hover.AS_SX_Hover",
+          "Bank": "/Game/Drones/Sextant/AS_SX_Bank.AS_SX_Bank",
+          "Brake": "/Game/Drones/Sextant/AS_SX_Brake.AS_SX_Brake",
+          "Takeoff": "/Game/Drones/Sextant/AS_SX_Takeoff.AS_SX_Takeoff",
+          "Land": "/Game/Drones/Sextant/AS_SX_Land.AS_SX_Land"
+        },
+        "skyMeshPath": "/Game/Drones/Sextant/SM_SX_Sky.SM_SX_Sky",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {
+          "F04": "/Game/Drones/Sextant/Parts/SK_SX_Face_LOD0.SK_SX_Face_LOD0",
+          "A04": "/Game/Drones/Sextant/Parts/SK_SX_Antenna_LOD0.SK_SX_Antenna_LOD0",
+          "R02": "/Game/Drones/Sextant/Parts/SK_SX_Drive_LOD0.SK_SX_Drive_LOD0"
+        }
+      },
+      "unlockHintEn": "Survey quest reward",
+      "unlockHintDe": "Belohnung einer Analyse-Aufgabe"
+    },
+    {
+      "id": "D08",
+      "itemDefId": "drone_d08_sifter",
+      "name": "Sifter",
+      "level": 30,
+      "sizeCm": 96,
+      "sizeClass": "S",
+      "driveLayout": "X4",
+      "driveCount": 4,
+      "fixedWing": false,
+      "fixedHullId": "K03",
+      "defaultDriveId": "R05",
+      "fixedBellyId": "G06",
+      "driveAnchorsCm": [
+        [
+          33.599999999999994,
+          33.599999999999994
+        ],
+        [
+          33.599999999999994,
+          -33.599999999999994
+        ],
+        [
+          -33.599999999999994,
+          33.599999999999994
+        ],
+        [
+          -33.599999999999994,
+          -33.599999999999994
+        ]
+      ],
+      "signatureEn": "Flat sieve frame",
+      "signatureDe": "Siebrahmen",
+      "roleEn": "Damps the noise of your next excavation layer.",
+      "roleDe": "Dämpft das Geräusch der nächsten Grabungsschicht.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B04",
+          "allowedPartIds": [
+            "B04",
+            "B08"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A02",
+          "allowedPartIds": [
+            "A02",
+            "A08"
+          ]
+        },
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F05",
+          "allowedPartIds": [
+            "F05",
+            "F10"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "besserer_spaten",
+          "count": 1
+        },
+        {
+          "id": "spule",
+          "count": 1
+        },
+        {
+          "id": "stoff",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 4
+        },
+        {
+          "defId": "kupfer",
+          "count": 3
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D09",
+      "itemDefId": "drone_d09_longhand",
+      "name": "Longhand",
+      "level": 35,
+      "sizeCm": 240,
+      "sizeClass": "L",
+      "driveLayout": "X4",
+      "driveCount": 4,
+      "fixedWing": false,
+      "fixedHullId": "K05",
+      "defaultDriveId": "R08",
+      "fixedBellyId": "G10",
+      "driveAnchorsCm": [
+        [
+          84.0,
+          84.0
+        ],
+        [
+          84.0,
+          -84.0
+        ],
+        [
+          -84.0,
+          84.0
+        ],
+        [
+          -84.0,
+          -84.0
+        ]
+      ],
+      "signatureEn": "Slender rail and ground light",
+      "signatureDe": "Schiene und Bodenlicht",
+      "roleEn": "Traces walkable ledges along a straight path.",
+      "roleDe": "Zeichnet auf einer geraden Strecke begehbare Vorsprünge nach.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": true,
+      "maxRealLights": 1,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F05",
+          "allowedPartIds": [
+            "F05",
+            "F10"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A05",
+          "allowedPartIds": [
+            "A05",
+            "A06"
+          ]
+        },
+        {
+          "slotId": "drive",
+          "series": "R",
+          "defaultPartId": "R02",
+          "allowedPartIds": [
+            "R02",
+            "R05"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "spule",
+          "count": 2
+        },
+        {
+          "id": "altes_glas",
+          "count": 1
+        },
+        {
+          "id": "eisen",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 5
+        },
+        {
+          "defId": "kupfer",
+          "count": 4
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D10",
+      "itemDefId": "drone_d10_skim",
+      "name": "Skim",
+      "level": 40,
+      "sizeCm": 382,
+      "sizeClass": "L",
+      "driveLayout": "Fluegel",
+      "driveCount": 2,
+      "fixedWing": true,
+      "fixedHullId": "K10",
+      "defaultDriveId": "R03",
+      "fixedBellyId": "",
+      "driveAnchorsCm": [
+        [
+          60.165,
+          120.33
+        ],
+        [
+          60.165,
+          -120.33
+        ],
+        [
+          -60.165,
+          120.33
+        ],
+        [
+          -60.165,
+          -120.33
+        ]
+      ],
+      "signatureEn": "Arrow wing with two field sails",
+      "signatureDe": "Flügelrumpf mit zwei Feldsegeln",
+      "roleEn": "Reports the heading of a visible enemy group on a flyby.",
+      "roleDe": "Meldet bei einem Vorbeiflug die Bewegungsrichtung einer sichtbaren Gegnergruppe.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "quest",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F03",
+          "allowedPartIds": [
+            "F03",
+            "F10"
+          ]
+        },
+        {
+          "slotId": "tail",
+          "series": "H",
+          "defaultPartId": "H01",
+          "allowedPartIds": [
+            "H01",
+            "H02",
+            "H06"
+          ]
+        },
+        {
+          "slotId": "wing",
+          "series": "T",
+          "defaultPartId": "T02",
+          "allowedPartIds": [
+            "T02",
+            "T10"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "gehaeuse",
+          "count": 2
+        },
+        {
+          "id": "zieloptik",
+          "count": 1
+        },
+        {
+          "id": "satz",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 6
+        },
+        {
+          "defId": "kupfer",
+          "count": 5
+        }
+      ],
+      "model": {
+        "modelExported": true,
+        "frameMeshPath": "/Game/Drones/Skim/SK_SKM_Frame_LOD0.SK_SKM_Frame_LOD0",
+        "partMeshPaths": {
+          "Face": "/Game/Drones/Skim/Parts/SK_SKM_Face_LOD0.SK_SKM_Face_LOD0",
+          "Antenna": "/Game/Drones/Skim/Parts/SK_SKM_Antenna_LOD0.SK_SKM_Antenna_LOD0",
+          "Drive": "/Game/Drones/Skim/Parts/SK_SKM_Drive_LOD0.SK_SKM_Drive_LOD0",
+          "Wing": "/Game/Drones/Skim/Parts/SK_SKM_Wing_LOD0.SK_SKM_Wing_LOD0"
+        },
+        "clipPaths": {
+          "Hover": "/Game/Drones/Skim/AS_SKM_Hover.AS_SKM_Hover",
+          "Bank": "/Game/Drones/Skim/AS_SKM_Bank.AS_SKM_Bank",
+          "Brake": "/Game/Drones/Skim/AS_SKM_Brake.AS_SKM_Brake",
+          "Takeoff": "/Game/Drones/Skim/AS_SKM_Takeoff.AS_SKM_Takeoff",
+          "Land": "/Game/Drones/Skim/AS_SKM_Land.AS_SKM_Land"
+        },
+        "skyMeshPath": "/Game/Drones/Skim/SM_SKM_Sky.SM_SKM_Sky",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {
+          "F03": "/Game/Drones/Skim/Parts/SK_SKM_Face_LOD0.SK_SKM_Face_LOD0",
+          "T02": "/Game/Drones/Skim/Parts/SK_SKM_Wing_LOD0.SK_SKM_Wing_LOD0",
+          "R03": "/Game/Drones/Skim/Parts/SK_SKM_Drive_LOD0.SK_SKM_Drive_LOD0"
+        }
+      },
+      "unlockHintEn": "Outpost quest reward",
+      "unlockHintDe": "Belohnung einer Außenposten-Aufgabe"
+    },
+    {
+      "id": "D11",
+      "itemDefId": "drone_d11_drizzle",
+      "name": "Drizzle",
+      "level": 45,
+      "sizeCm": 142,
+      "sizeClass": "M",
+      "driveLayout": "Kranz6",
+      "driveCount": 6,
+      "fixedWing": false,
+      "fixedHullId": "K04",
+      "defaultDriveId": "R02",
+      "fixedBellyId": "G05",
+      "driveAnchorsCm": [
+        [
+          49.699999999999996,
+          29.819999999999997
+        ],
+        [
+          49.699999999999996,
+          -29.819999999999997
+        ],
+        [
+          0.0,
+          49.699999999999996
+        ],
+        [
+          0.0,
+          -49.699999999999996
+        ],
+        [
+          -49.699999999999996,
+          29.819999999999997
+        ],
+        [
+          -49.699999999999996,
+          -29.819999999999997
+        ]
+      ],
+      "signatureEn": "Flat fan with oil spray bar",
+      "signatureDe": "Sprühleiste",
+      "roleEn": "Lays a short oil trail for the next incendiary blast.",
+      "roleDe": "Ölt eine kurze Spur für die nächste Brandgranate.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "side",
+          "series": "L",
+          "defaultPartId": "L04",
+          "allowedPartIds": [
+            "L04",
+            "L10"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A03",
+          "allowedPartIds": [
+            "A03",
+            "A09"
+          ]
+        },
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B02",
+          "allowedPartIds": [
+            "B02",
+            "B05"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "oelkanister",
+          "count": 1
+        },
+        {
+          "id": "spule",
+          "count": 1
+        },
+        {
+          "id": "satz",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 5
+        },
+        {
+          "defId": "kupfer",
+          "count": 5
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D12",
+      "itemDefId": "drone_d12_watchbill",
+      "name": "Watchbill",
+      "level": 50,
+      "sizeCm": 186,
+      "sizeClass": "M",
+      "driveLayout": "Rahmen8",
+      "driveCount": 8,
+      "fixedWing": false,
+      "fixedHullId": "K06",
+      "defaultDriveId": "R01",
+      "fixedBellyId": "",
+      "driveAnchorsCm": [
+        [
+          65.1,
+          52.08
+        ],
+        [
+          65.1,
+          -52.08
+        ],
+        [
+          22.784999999999997,
+          65.1
+        ],
+        [
+          22.784999999999997,
+          -65.1
+        ],
+        [
+          -22.784999999999997,
+          65.1
+        ],
+        [
+          -22.784999999999997,
+          -65.1
+        ],
+        [
+          -65.1,
+          52.08
+        ],
+        [
+          -65.1,
+          -52.08
+        ]
+      ],
+      "signatureEn": "Eight vector thrusters and belly gun",
+      "signatureDe": "Acht Vektordüsen und Bauch-MG",
+      "roleEn": "Flies alongside and shoots the target you are already fighting.",
+      "roleDe": "Fliegt mit und schießt auf das bereits bekämpfte Ziel.",
+      "behavior": "watchbill",
+      "implementedCompanion": true,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "quest_h7_great_wave",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F06",
+          "allowedPartIds": [
+            "F06",
+            "F07"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A06",
+          "allowedPartIds": [
+            "A06",
+            "A07"
+          ]
+        },
+        {
+          "slotId": "drive",
+          "series": "R",
+          "defaultPartId": "R01",
+          "allowedPartIds": [
+            "R01",
+            "R06"
+          ]
+        },
+        {
+          "slotId": "belly",
+          "series": "W",
+          "defaultPartId": "W01",
+          "allowedPartIds": [
+            "W01",
+            "W05"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "spule",
+          "count": 1
+        },
+        {
+          "id": "zahnradsatz",
+          "count": 1
+        },
+        {
+          "id": "altes_glas",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 6
+        },
+        {
+          "defId": "kupfer",
+          "count": 5
+        },
+        {
+          "defId": "munition",
+          "count": 2
+        }
+      ],
+      "model": {
+        "modelExported": true,
+        "frameMeshPath": "/Game/Drones/Watchbill/SK_WB_Frame_LOD0.SK_WB_Frame_LOD0",
+        "partMeshPaths": {
+          "Face": "/Game/Drones/Watchbill/Parts/SK_WB_Face_LOD0.SK_WB_Face_LOD0",
+          "Antenna": "/Game/Drones/Watchbill/Parts/SK_WB_Antenna_LOD0.SK_WB_Antenna_LOD0",
+          "Drive": "/Game/Drones/Watchbill/Parts/SK_WB_Drive_LOD0.SK_WB_Drive_LOD0",
+          "Mount": "/Game/Drones/Watchbill/Parts/SK_WB_Mount_LOD0.SK_WB_Mount_LOD0"
+        },
+        "clipPaths": {
+          "Hover": "/Game/Drones/Watchbill/AS_WB_Hover.AS_WB_Hover",
+          "Bank": "/Game/Drones/Watchbill/AS_WB_Bank.AS_WB_Bank",
+          "Brake": "/Game/Drones/Watchbill/AS_WB_Brake.AS_WB_Brake",
+          "Takeoff": "/Game/Drones/Watchbill/AS_WB_Takeoff.AS_WB_Takeoff",
+          "Land": "/Game/Drones/Watchbill/AS_WB_Land.AS_WB_Land"
+        },
+        "skyMeshPath": "/Game/Drones/Watchbill/SM_WB_Sky.SM_WB_Sky",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "payload",
+        "weaponMeshPath": "/Game/Weapons/Patience/SK_Patience.SK_Patience",
+        "variantMeshPaths": {
+          "F06": "/Game/Drones/Watchbill/Parts/SK_WB_Face_LOD0.SK_WB_Face_LOD0",
+          "A06": "/Game/Drones/Watchbill/Parts/SK_WB_Antenna_LOD0.SK_WB_Antenna_LOD0",
+          "R01": "/Game/Drones/Watchbill/Parts/SK_WB_Drive_LOD0.SK_WB_Drive_LOD0",
+          "W01": "/Game/Weapons/Patience/SK_Patience.SK_Patience"
+        }
+      },
+      "unlockHintEn": "Unlocked after the Great Wave (H7)",
+      "unlockHintDe": "Nach der Großen Welle (H7)"
+    },
+    {
+      "id": "D13",
+      "itemDefId": "drone_d13_clapper",
+      "name": "Clapper",
+      "level": 50,
+      "sizeCm": 98,
+      "sizeClass": "S",
+      "driveLayout": "Y3",
+      "driveCount": 3,
+      "fixedWing": false,
+      "fixedHullId": "K02",
+      "defaultDriveId": "R10",
+      "fixedBellyId": "W06",
+      "driveAnchorsCm": [
+        [
+          34.3,
+          0.0
+        ],
+        [
+          -20.58,
+          27.439999999999998
+        ],
+        [
+          -20.58,
+          -27.439999999999998
+        ]
+      ],
+      "signatureEn": "Twin hanging stun jaws",
+      "signatureDe": "Betäubungsbacken",
+      "roleEn": "Interrupts a close attacker with a brief stun arc.",
+      "roleDe": "Unterbricht mit einem kurzen Betäubungsblitz zwischen den Backen einen nahen Angreifer.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F06",
+          "allowedPartIds": [
+            "F06",
+            "F08"
+          ]
+        },
+        {
+          "slotId": "drive",
+          "series": "R",
+          "defaultPartId": "R02",
+          "allowedPartIds": [
+            "R02",
+            "R06"
+          ]
+        },
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B02",
+          "allowedPartIds": [
+            "B02",
+            "B06"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "betaeubungsladung",
+          "count": 1
+        },
+        {
+          "id": "spule",
+          "count": 1
+        },
+        {
+          "id": "eisen",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 5
+        },
+        {
+          "defId": "kupfer",
+          "count": 5
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D14",
+      "itemDefId": "drone_d14_gleaner",
+      "name": "Gleaner",
+      "level": 55,
+      "sizeCm": 108,
+      "sizeClass": "M",
+      "driveLayout": "X4",
+      "driveCount": 4,
+      "fixedWing": false,
+      "fixedHullId": "K03",
+      "defaultDriveId": "R07",
+      "fixedBellyId": "G03",
+      "driveAnchorsCm": [
+        [
+          37.8,
+          37.8
+        ],
+        [
+          37.8,
+          -37.8
+        ],
+        [
+          -37.8,
+          37.8
+        ],
+        [
+          -37.8,
+          -37.8
+        ]
+      ],
+      "signatureEn": "Wide basket and grabber claw",
+      "signatureDe": "Greifzange",
+      "roleEn": "Collects your own nearby personal loot.",
+      "roleDe": "Sammelt eigene Beute in der Nähe ein.",
+      "behavior": "gleaner",
+      "implementedCompanion": true,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 20.0,
+      "unlockSource": "boss_porter",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F03",
+          "allowedPartIds": [
+            "F03",
+            "F09"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A03",
+          "allowedPartIds": [
+            "A03",
+            "A07"
+          ]
+        },
+        {
+          "slotId": "side",
+          "series": "L",
+          "defaultPartId": "L01",
+          "allowedPartIds": [
+            "L01",
+            "L08"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "spule",
+          "count": 1
+        },
+        {
+          "id": "zahnradsatz",
+          "count": 1
+        },
+        {
+          "id": "harz",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 4
+        },
+        {
+          "defId": "kupfer",
+          "count": 4
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Dropped by The Porter",
+      "unlockHintDe": "Garantierte Beute von The Porter"
+    },
+    {
+      "id": "D15",
+      "itemDefId": "drone_d15_towline",
+      "name": "Towline",
+      "level": 55,
+      "sizeCm": 343,
+      "sizeClass": "L",
+      "driveLayout": "Portal6",
+      "driveCount": 6,
+      "fixedWing": false,
+      "fixedHullId": "K09",
+      "defaultDriveId": "R04",
+      "fixedBellyId": "G07",
+      "driveAnchorsCm": [
+        [
+          120.05,
+          72.03
+        ],
+        [
+          120.05,
+          -72.03
+        ],
+        [
+          0.0,
+          120.05
+        ],
+        [
+          0.0,
+          -120.05
+        ],
+        [
+          -120.05,
+          72.03
+        ],
+        [
+          -120.05,
+          -72.03
+        ]
+      ],
+      "signatureEn": "Cargo portal and winch",
+      "signatureDe": "Lastportal und Winde",
+      "roleEn": "Hauls one of your ore stacks to the outpost furnace.",
+      "roleDe": "Trägt einen eigenen Erzstapel zum Ofen am freigeschalteten Posten.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "quest",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F02",
+          "allowedPartIds": [
+            "F02",
+            "F09"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A02",
+          "allowedPartIds": [
+            "A02",
+            "A09"
+          ]
+        },
+        {
+          "slotId": "side",
+          "series": "L",
+          "defaultPartId": "L05",
+          "allowedPartIds": [
+            "L05",
+            "L09"
+          ]
+        },
+        {
+          "slotId": "drive",
+          "series": "R",
+          "defaultPartId": "R02",
+          "allowedPartIds": [
+            "R02",
+            "R09"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "satz",
+          "count": 2
+        },
+        {
+          "id": "gehaeuse",
+          "count": 2
+        },
+        {
+          "id": "kupfer",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 8
+        },
+        {
+          "defId": "kupfer",
+          "count": 6
+        }
+      ],
+      "model": {
+        "modelExported": true,
+        "frameMeshPath": "/Game/Drones/Towline/SK_TW_Frame_LOD0.SK_TW_Frame_LOD0",
+        "partMeshPaths": {
+          "Face": "/Game/Drones/Towline/Parts/SK_TW_Face_LOD0.SK_TW_Face_LOD0",
+          "Antenna": "/Game/Drones/Towline/Parts/SK_TW_Antenna_LOD0.SK_TW_Antenna_LOD0",
+          "Drive": "/Game/Drones/Towline/Parts/SK_TW_Drive_LOD0.SK_TW_Drive_LOD0",
+          "Rigging": "/Game/Drones/Towline/Parts/SK_TW_Rigging_LOD0.SK_TW_Rigging_LOD0",
+          "Cargo": "/Game/Drones/Towline/Parts/SK_TW_Cargo_LOD0.SK_TW_Cargo_LOD0"
+        },
+        "clipPaths": {
+          "Hover": "/Game/Drones/Towline/AS_TW_Hover.AS_TW_Hover",
+          "Bank": "/Game/Drones/Towline/AS_TW_Bank.AS_TW_Bank",
+          "Brake": "/Game/Drones/Towline/AS_TW_Brake.AS_TW_Brake",
+          "Takeoff": "/Game/Drones/Towline/AS_TW_Takeoff.AS_TW_Takeoff",
+          "Land": "/Game/Drones/Towline/AS_TW_Land.AS_TW_Land"
+        },
+        "skyMeshPath": "/Game/Drones/Towline/SM_TW_Sky.SM_TW_Sky",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {
+          "F02": "/Game/Drones/Towline/Parts/SK_TW_Face_LOD0.SK_TW_Face_LOD0",
+          "A02": "/Game/Drones/Towline/Parts/SK_TW_Antenna_LOD0.SK_TW_Antenna_LOD0",
+          "R04": "/Game/Drones/Towline/Parts/SK_TW_Drive_LOD0.SK_TW_Drive_LOD0",
+          "L05": "/Game/Drones/Towline/Parts/SK_TW_Cargo_LOD0.SK_TW_Cargo_LOD0"
+        }
+      },
+      "unlockHintEn": "Outpost transport reward",
+      "unlockHintDe": "Belohnung einer Vorposten-Aufgabe"
+    },
+    {
+      "id": "D16",
+      "itemDefId": "drone_d16_thimble",
+      "name": "Thimble",
+      "level": 60,
+      "sizeCm": 92,
+      "sizeClass": "S",
+      "driveLayout": "X4",
+      "driveCount": 4,
+      "fixedWing": false,
+      "fixedHullId": "K03",
+      "defaultDriveId": "R05",
+      "fixedBellyId": "G03",
+      "driveAnchorsCm": [
+        [
+          32.199999999999996,
+          32.199999999999996
+        ],
+        [
+          32.199999999999996,
+          -32.199999999999996
+        ],
+        [
+          -32.199999999999996,
+          32.199999999999996
+        ],
+        [
+          -32.199999999999996,
+          -32.199999999999996
+        ]
+      ],
+      "signatureEn": "Domed shell over tool fingers",
+      "signatureDe": "Werkzeugfingern",
+      "roleEn": "Dismantles selected gray gear of yours in the field.",
+      "roleDe": "Zerlegt ausgewählte eigene graue Ausrüstung unterwegs.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F04",
+          "allowedPartIds": [
+            "F04",
+            "F05"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A03",
+          "allowedPartIds": [
+            "A03",
+            "A08"
+          ]
+        },
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B01",
+          "allowedPartIds": [
+            "B01",
+            "B10"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "feldwerkbank",
+          "count": 1
+        },
+        {
+          "id": "spule",
+          "count": 1
+        },
+        {
+          "id": "fett",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 6
+        },
+        {
+          "defId": "kupfer",
+          "count": 5
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D17",
+      "itemDefId": "drone_d17_cold_front",
+      "name": "Cold Front",
+      "level": 60,
+      "sizeCm": 158,
+      "sizeClass": "M",
+      "driveLayout": "Kranz6",
+      "driveCount": 6,
+      "fixedWing": false,
+      "fixedHullId": "K04",
+      "defaultDriveId": "R04",
+      "fixedBellyId": "G06",
+      "driveAnchorsCm": [
+        [
+          55.3,
+          33.18
+        ],
+        [
+          55.3,
+          -33.18
+        ],
+        [
+          0.0,
+          55.3
+        ],
+        [
+          0.0,
+          -55.3
+        ],
+        [
+          -55.3,
+          33.18
+        ],
+        [
+          -55.3,
+          -33.18
+        ]
+      ],
+      "signatureEn": "Transverse cooling fins",
+      "signatureDe": "Querrippen",
+      "roleEn": "Cools your heavy weapon during reload to shorten that swap.",
+      "roleDe": "Kühlt beim Nachladen die eigene schwere Waffe und verkürzt diesen Wechsel.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F03",
+          "allowedPartIds": [
+            "F03",
+            "F07"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A06",
+          "allowedPartIds": [
+            "A06",
+            "A09"
+          ]
+        },
+        {
+          "slotId": "drive",
+          "series": "R",
+          "defaultPartId": "R04",
+          "allowedPartIds": [
+            "R04",
+            "R08"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "kuehlmantel",
+          "count": 1
+        },
+        {
+          "id": "satz",
+          "count": 1
+        },
+        {
+          "id": "spule",
+          "count": 2
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 6
+        },
+        {
+          "defId": "kupfer",
+          "count": 6
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D18",
+      "itemDefId": "drone_d18_parasol",
+      "name": "Parasol",
+      "level": 65,
+      "sizeCm": 216,
+      "sizeClass": "M",
+      "driveLayout": "Rahmen8",
+      "driveCount": 8,
+      "fixedWing": false,
+      "fixedHullId": "K08",
+      "defaultDriveId": "R05",
+      "fixedBellyId": "G04",
+      "driveAnchorsCm": [
+        [
+          75.6,
+          60.48
+        ],
+        [
+          75.6,
+          -60.48
+        ],
+        [
+          26.459999999999997,
+          75.6
+        ],
+        [
+          26.459999999999997,
+          -75.6
+        ],
+        [
+          -26.459999999999997,
+          75.6
+        ],
+        [
+          -26.459999999999997,
+          -75.6
+        ],
+        [
+          -75.6,
+          60.48
+        ],
+        [
+          -75.6,
+          -60.48
+        ]
+      ],
+      "signatureEn": "Overhead canopy shield",
+      "signatureDe": "Schirm",
+      "roleEn": "Briefly deflects incoming fire from above.",
+      "roleDe": "Hält kurz Geschosse von oben ab.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F04",
+          "allowedPartIds": [
+            "F04",
+            "F08"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A03",
+          "allowedPartIds": [
+            "A03",
+            "A07"
+          ]
+        },
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B04",
+          "allowedPartIds": [
+            "B04",
+            "B06"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "schildgenerator",
+          "count": 1
+        },
+        {
+          "id": "satz",
+          "count": 1
+        },
+        {
+          "id": "kupfer",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 7
+        },
+        {
+          "defId": "kupfer",
+          "count": 6
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D19",
+      "itemDefId": "drone_d19_saltbox",
+      "name": "Saltbox",
+      "level": 65,
+      "sizeCm": 160,
+      "sizeClass": "M",
+      "driveLayout": "Kranz6",
+      "driveCount": 6,
+      "fixedWing": false,
+      "fixedHullId": "K03",
+      "defaultDriveId": "R04",
+      "fixedBellyId": "G05",
+      "driveAnchorsCm": [
+        [
+          56.0,
+          33.6
+        ],
+        [
+          56.0,
+          -33.6
+        ],
+        [
+          0.0,
+          56.0
+        ],
+        [
+          0.0,
+          -56.0
+        ],
+        [
+          -56.0,
+          33.6
+        ],
+        [
+          -56.0,
+          -33.6
+        ]
+      ],
+      "signatureEn": "Twin deep side tanks",
+      "signatureDe": "Seitentanks",
+      "roleEn": "Clears an acid pool from the ground at the chosen spot.",
+      "roleDe": "Entfernt einen Säurebelag vom Boden am gewählten Standplatz.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "side",
+          "series": "L",
+          "defaultPartId": "L04",
+          "allowedPartIds": [
+            "L04",
+            "L10"
+          ]
+        },
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B02",
+          "allowedPartIds": [
+            "B02",
+            "B05"
+          ]
+        },
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F02",
+          "allowedPartIds": [
+            "F02",
+            "F09"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "gehaeuse",
+          "count": 2
+        },
+        {
+          "id": "harz",
+          "count": 1
+        },
+        {
+          "id": "heilmoos",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 7
+        },
+        {
+          "defId": "kupfer",
+          "count": 6
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D20",
+      "itemDefId": "drone_d20_shuttle",
+      "name": "Shuttle",
+      "level": 70,
+      "sizeCm": 410,
+      "sizeClass": "L",
+      "driveLayout": "Fluegel",
+      "driveCount": 2,
+      "fixedWing": true,
+      "fixedHullId": "K10",
+      "defaultDriveId": "R03",
+      "fixedBellyId": "",
+      "driveAnchorsCm": [
+        [
+          64.575,
+          129.15
+        ],
+        [
+          64.575,
+          -129.15
+        ],
+        [
+          -64.575,
+          129.15
+        ],
+        [
+          -64.575,
+          -129.15
+        ]
+      ],
+      "signatureEn": "Broad wing with open rear drop chute",
+      "signatureDe": "Abwurfschacht",
+      "roleEn": "Drops two ammunition packs along a clear flight line.",
+      "roleDe": "Wirft die beiden Pakete nacheinander entlang einer freien Bahn ab.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "tail",
+          "series": "H",
+          "defaultPartId": "H02",
+          "allowedPartIds": [
+            "H02",
+            "H08"
+          ]
+        },
+        {
+          "slotId": "wing",
+          "series": "T",
+          "defaultPartId": "T01",
+          "allowedPartIds": [
+            "T01",
+            "T09"
+          ]
+        },
+        {
+          "slotId": "belly",
+          "series": "L",
+          "defaultPartId": "L01",
+          "allowedPartIds": [
+            "L01",
+            "L08"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "munitionspaket",
+          "count": 2
+        },
+        {
+          "id": "satz",
+          "count": 1
+        },
+        {
+          "id": "klarstahl",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 8
+        },
+        {
+          "defId": "kupfer",
+          "count": 6
+        },
+        {
+          "defId": "munition",
+          "count": 2
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D21",
+      "itemDefId": "drone_d21_bellows",
+      "name": "Bellows",
+      "level": 70,
+      "sizeCm": 228,
+      "sizeClass": "L",
+      "driveLayout": "Rahmen8",
+      "driveCount": 8,
+      "fixedWing": false,
+      "fixedHullId": "K08",
+      "defaultDriveId": "R01",
+      "fixedBellyId": "W07",
+      "driveAnchorsCm": [
+        [
+          79.8,
+          63.84
+        ],
+        [
+          79.8,
+          -63.84
+        ],
+        [
+          27.929999999999996,
+          79.8
+        ],
+        [
+          27.929999999999996,
+          -79.8
+        ],
+        [
+          -27.929999999999996,
+          79.8
+        ],
+        [
+          -27.929999999999996,
+          -79.8
+        ],
+        [
+          -79.8,
+          63.84
+        ],
+        [
+          -79.8,
+          -63.84
+        ]
+      ],
+      "signatureEn": "Short blower funnel between twin arches",
+      "signatureDe": "Trichter",
+      "roleEn": "Clears a lane through a spore cloud.",
+      "roleDe": "Bläst eine Schneise durch eine Sporenwolke.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "drive",
+          "series": "R",
+          "defaultPartId": "R01",
+          "allowedPartIds": [
+            "R01",
+            "R04"
+          ]
+        },
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B06",
+          "allowedPartIds": [
+            "B06",
+            "B07"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A06",
+          "allowedPartIds": [
+            "A06",
+            "A09"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "kuehlmantel",
+          "count": 2
+        },
+        {
+          "id": "spule",
+          "count": 1
+        },
+        {
+          "id": "klarstahl",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 8
+        },
+        {
+          "defId": "kupfer",
+          "count": 7
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D22",
+      "itemDefId": "drone_d22_crossfeed",
+      "name": "Crossfeed",
+      "level": 75,
+      "sizeCm": 290,
+      "sizeClass": "L",
+      "driveLayout": "Dreifachjoch12",
+      "driveCount": 12,
+      "fixedWing": false,
+      "fixedHullId": "K07",
+      "defaultDriveId": "R05",
+      "fixedBellyId": "W05",
+      "driveAnchorsCm": [
+        [
+          101.5,
+          86.27499999999999
+        ],
+        [
+          101.5,
+          -86.27499999999999
+        ],
+        [
+          0.0,
+          86.27499999999999
+        ],
+        [
+          0.0,
+          -86.27499999999999
+        ],
+        [
+          -101.5,
+          86.27499999999999
+        ],
+        [
+          -101.5,
+          -86.27499999999999
+        ]
+      ],
+      "signatureEn": "Six twin hubs and paired light MGs",
+      "signatureDe": "Sechs Doppelnaben und MG-Paar",
+      "roleEn": "Briefly covers a flank during retreat with alternating light MGs.",
+      "roleDe": "Deckt beim Rückzug kurz mit zwei abwechselnd feuernden leichten MG die Flanke.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F06",
+          "allowedPartIds": [
+            "F06",
+            "F07"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A03",
+          "allowedPartIds": [
+            "A03",
+            "A06"
+          ]
+        },
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B03",
+          "allowedPartIds": [
+            "B03",
+            "B06"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "kleines_geschuetz",
+          "count": 1
+        },
+        {
+          "id": "grosses_magazin",
+          "count": 1
+        },
+        {
+          "id": "satz",
+          "count": 2
+        },
+        {
+          "id": "klarstahl",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 9
+        },
+        {
+          "defId": "kupfer",
+          "count": 8
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D23",
+      "itemDefId": "drone_d23_loom",
+      "name": "Loom",
+      "level": 75,
+      "sizeCm": 308,
+      "sizeClass": "L",
+      "driveLayout": "Doppelleiste12",
+      "driveCount": 12,
+      "fixedWing": false,
+      "fixedHullId": "K08",
+      "defaultDriveId": "R05",
+      "fixedBellyId": "G08",
+      "driveAnchorsCm": [
+        [
+          107.8,
+          91.63
+        ],
+        [
+          107.8,
+          -91.63
+        ],
+        [
+          0.0,
+          91.63
+        ],
+        [
+          0.0,
+          -91.63
+        ],
+        [
+          -107.8,
+          91.63
+        ],
+        [
+          -107.8,
+          -91.63
+        ]
+      ],
+      "signatureEn": "Open frame with twelve small coils and net rollers",
+      "signatureDe": "Rahmen mit Netzrollen",
+      "roleEn": "Briefly spans a catch net against small leaping enemies.",
+      "roleDe": "Spannt kurz ein Fangnetz gegen kleine springende Gegner.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F03",
+          "allowedPartIds": [
+            "F03",
+            "F08"
+          ]
+        },
+        {
+          "slotId": "drive",
+          "series": "R",
+          "defaultPartId": "R01",
+          "allowedPartIds": [
+            "R01",
+            "R08"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A04",
+          "allowedPartIds": [
+            "A04",
+            "A08"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "spule",
+          "count": 3
+        },
+        {
+          "id": "satz",
+          "count": 2
+        },
+        {
+          "id": "stoff",
+          "count": 1
+        },
+        {
+          "id": "klarstahl",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 9
+        },
+        {
+          "defId": "kupfer",
+          "count": 8
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D24",
+      "itemDefId": "drone_d24_warden",
+      "name": "Warden",
+      "level": 80,
+      "sizeCm": 254,
+      "sizeClass": "L",
+      "driveLayout": "Rahmen8",
+      "driveCount": 8,
+      "fixedWing": false,
+      "fixedHullId": "K06",
+      "defaultDriveId": "R04",
+      "fixedBellyId": "L06",
+      "driveAnchorsCm": [
+        [
+          88.89999999999999,
+          71.11999999999999
+        ],
+        [
+          88.89999999999999,
+          -71.11999999999999
+        ],
+        [
+          31.114999999999995,
+          88.89999999999999
+        ],
+        [
+          31.114999999999995,
+          -88.89999999999999
+        ],
+        [
+          -31.114999999999995,
+          88.89999999999999
+        ],
+        [
+          -31.114999999999995,
+          -88.89999999999999
+        ],
+        [
+          -88.89999999999999,
+          71.11999999999999
+        ],
+        [
+          -88.89999999999999,
+          -71.11999999999999
+        ]
+      ],
+      "signatureEn": "Tall brow shield with narrow slit",
+      "signatureDe": "Stirnschild",
+      "roleEn": "Shields an ally from the front while helping them up.",
+      "roleDe": "Schirmt einen Verbündeten beim Aufhelfen von vorn ab.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F03",
+          "allowedPartIds": [
+            "F03",
+            "F06"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A06",
+          "allowedPartIds": [
+            "A06",
+            "A07"
+          ]
+        },
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B06",
+          "allowedPartIds": [
+            "B06",
+            "B07"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "plattenweste",
+          "count": 1
+        },
+        {
+          "id": "schildgenerator",
+          "count": 1
+        },
+        {
+          "id": "satz",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 10
+        },
+        {
+          "defId": "kupfer",
+          "count": 8
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D25",
+      "itemDefId": "drone_d25_broadside",
+      "name": "Broadside",
+      "level": 80,
+      "sizeCm": 430,
+      "sizeClass": "L",
+      "driveLayout": "Rahmen8",
+      "driveCount": 8,
+      "fixedWing": false,
+      "fixedHullId": "K06",
+      "defaultDriveId": "R08",
+      "fixedBellyId": "W02",
+      "driveAnchorsCm": [
+        [
+          150.5,
+          120.4
+        ],
+        [
+          150.5,
+          -120.4
+        ],
+        [
+          52.675,
+          150.5
+        ],
+        [
+          52.675,
+          -150.5
+        ],
+        [
+          -52.675,
+          150.5
+        ],
+        [
+          -52.675,
+          -150.5
+        ],
+        [
+          -150.5,
+          120.4
+        ],
+        [
+          -150.5,
+          -120.4
+        ]
+      ],
+      "signatureEn": "Heavy armored block with underslung twin barrel",
+      "signatureDe": "Doppellauf",
+      "roleEn": "Fires a slow twin volley during a flyby at a marked armored enemy.",
+      "roleDe": "Feuert im Vorbeiflug eine langsame Doppelsalve auf einen markierten gepanzerten Gegner.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F06",
+          "allowedPartIds": [
+            "F06",
+            "F07"
+          ]
+        },
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B03",
+          "allowedPartIds": [
+            "B03",
+            "B07"
+          ]
+        },
+        {
+          "slotId": "drive",
+          "series": "R",
+          "defaultPartId": "R08",
+          "allowedPartIds": [
+            "R08",
+            "R09"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "schweres_geschuetz",
+          "count": 1
+        },
+        {
+          "id": "kuehlmantel",
+          "count": 1
+        },
+        {
+          "id": "satz",
+          "count": 2
+        },
+        {
+          "id": "klarstahl",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 11
+        },
+        {
+          "defId": "kupfer",
+          "count": 9
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D26",
+      "itemDefId": "drone_d26_furrow",
+      "name": "Furrow",
+      "level": 85,
+      "sizeCm": 480,
+      "sizeClass": "L",
+      "driveLayout": "Fluegel",
+      "driveCount": 2,
+      "fixedWing": true,
+      "fixedHullId": "K10",
+      "defaultDriveId": "R03",
+      "fixedBellyId": "W09",
+      "driveAnchorsCm": [
+        [
+          75.60000000000001,
+          151.20000000000002
+        ],
+        [
+          75.60000000000001,
+          -151.20000000000002
+        ],
+        [
+          -75.60000000000001,
+          151.20000000000002
+        ],
+        [
+          -75.60000000000001,
+          -151.20000000000002
+        ]
+      ],
+      "signatureEn": "Narrow wing with deep twin keel mine chute",
+      "signatureDe": "Minenschacht",
+      "roleEn": "Lays two acid mines along the chosen flyby line.",
+      "roleDe": "Legt die beiden Minen beim Überflug auf der gewählten Linie aus.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "tail",
+          "series": "H",
+          "defaultPartId": "H03",
+          "allowedPartIds": [
+            "H03",
+            "H05"
+          ]
+        },
+        {
+          "slotId": "wing",
+          "series": "T",
+          "defaultPartId": "T04",
+          "allowedPartIds": [
+            "T04",
+            "T10"
+          ]
+        },
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F03",
+          "allowedPartIds": [
+            "F03",
+            "F07"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "saeuremine",
+          "count": 2
+        },
+        {
+          "id": "satz",
+          "count": 2
+        },
+        {
+          "id": "klarstahl",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 11
+        },
+        {
+          "defId": "kupfer",
+          "count": 9
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D27",
+      "itemDefId": "drone_d27_latch",
+      "name": "Latch",
+      "level": 85,
+      "sizeCm": 330,
+      "sizeClass": "L",
+      "driveLayout": "Doppelleiste12",
+      "driveCount": 12,
+      "fixedWing": false,
+      "fixedHullId": "K09",
+      "defaultDriveId": "R04",
+      "fixedBellyId": "G09",
+      "driveAnchorsCm": [
+        [
+          115.49999999999999,
+          98.17499999999998
+        ],
+        [
+          115.49999999999999,
+          -98.17499999999998
+        ],
+        [
+          0.0,
+          98.17499999999998
+        ],
+        [
+          0.0,
+          -98.17499999999998
+        ],
+        [
+          -115.49999999999999,
+          98.17499999999998
+        ],
+        [
+          -115.49999999999999,
+          -98.17499999999998
+        ]
+      ],
+      "signatureEn": "U-frame with open load forks",
+      "signatureDe": "Lastgabeln",
+      "roleEn": "Relocates your unused field workbench to a clear spot.",
+      "roleDe": "Versetzt die eigene unbenutzte Feldwerkbank zu einem freien Platz.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F02",
+          "allowedPartIds": [
+            "F02",
+            "F09"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A02",
+          "allowedPartIds": [
+            "A02",
+            "A09"
+          ]
+        },
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B06",
+          "allowedPartIds": [
+            "B06",
+            "B09"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "feldwerkbank",
+          "count": 1
+        },
+        {
+          "id": "spule",
+          "count": 2
+        },
+        {
+          "id": "klarstahl",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 11
+        },
+        {
+          "defId": "kupfer",
+          "count": 10
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D28",
+      "itemDefId": "drone_d28_witness",
+      "name": "Witness",
+      "level": 90,
+      "sizeCm": 198,
+      "sizeClass": "M",
+      "driveLayout": "Kranz6",
+      "driveCount": 6,
+      "fixedWing": false,
+      "fixedHullId": "K04",
+      "defaultDriveId": "R06",
+      "fixedBellyId": "G04",
+      "driveAnchorsCm": [
+        [
+          69.3,
+          41.58
+        ],
+        [
+          69.3,
+          -41.58
+        ],
+        [
+          0.0,
+          69.3
+        ],
+        [
+          0.0,
+          -69.3
+        ],
+        [
+          -69.3,
+          41.58
+        ],
+        [
+          -69.3,
+          -41.58
+        ]
+      ],
+      "signatureEn": "Tall stacked optics column",
+      "signatureDe": "Linsenstapel",
+      "roleEn": "Briefly highlights an already-analyzed weakspot for the squad.",
+      "roleDe": "Macht eine bereits analysierte Schwachstelle kurz für die Gruppe sichtbar.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A04",
+          "allowedPartIds": [
+            "A04",
+            "A05"
+          ]
+        },
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B02",
+          "allowedPartIds": [
+            "B02",
+            "B04"
+          ]
+        },
+        {
+          "slotId": "drive",
+          "series": "R",
+          "defaultPartId": "R04",
+          "allowedPartIds": [
+            "R04",
+            "R08"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "orisune_linse",
+          "count": 1
+        },
+        {
+          "id": "satz",
+          "count": 1
+        },
+        {
+          "id": "alte_spule",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 12
+        },
+        {
+          "defId": "kupfer",
+          "count": 10
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D29",
+      "itemDefId": "drone_d29_breakwater",
+      "name": "Breakwater",
+      "level": 95,
+      "sizeCm": 370,
+      "sizeClass": "L",
+      "driveLayout": "Dreifachjoch12",
+      "driveCount": 12,
+      "fixedWing": false,
+      "fixedHullId": "K07",
+      "defaultDriveId": "R08",
+      "fixedBellyId": "L06",
+      "driveAnchorsCm": [
+        [
+          129.5,
+          110.075
+        ],
+        [
+          129.5,
+          -110.075
+        ],
+        [
+          0.0,
+          110.075
+        ],
+        [
+          0.0,
+          -110.075
+        ],
+        [
+          -129.5,
+          110.075
+        ],
+        [
+          -129.5,
+          -110.075
+        ]
+      ],
+      "signatureEn": "Three staggered cross-yokes and forward shield",
+      "signatureDe": "Drei Jochen und Schild",
+      "roleEn": "Protects retreat with a slow advancing transverse shield.",
+      "roleDe": "Schützt den Rückzug mit einem langsam nachrückenden Querschild.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": false,
+      "maxRealLights": 0,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F06",
+          "allowedPartIds": [
+            "F06",
+            "F09"
+          ]
+        },
+        {
+          "slotId": "drive",
+          "series": "R",
+          "defaultPartId": "R08",
+          "allowedPartIds": [
+            "R08",
+            "R09"
+          ]
+        },
+        {
+          "slotId": "foot",
+          "series": "B",
+          "defaultPartId": "B06",
+          "allowedPartIds": [
+            "B06",
+            "B07"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "schildgenerator",
+          "count": 1
+        },
+        {
+          "id": "alte_spule",
+          "count": 2
+        },
+        {
+          "id": "panzerplatten",
+          "count": 1
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 13
+        },
+        {
+          "defId": "kupfer",
+          "count": 11
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    },
+    {
+      "id": "D30",
+      "itemDefId": "drone_d30_night_ferry",
+      "name": "Night Ferry",
+      "level": 100,
+      "sizeCm": 540,
+      "sizeClass": "L",
+      "driveLayout": "Fluegel",
+      "driveCount": 2,
+      "fixedWing": true,
+      "fixedHullId": "K10",
+      "defaultDriveId": "R03",
+      "fixedBellyId": "G10",
+      "driveAnchorsCm": [
+        [
+          85.05,
+          170.1
+        ],
+        [
+          85.05,
+          -170.1
+        ],
+        [
+          -85.05,
+          170.1
+        ],
+        [
+          -85.05,
+          -170.1
+        ]
+      ],
+      "signatureEn": "Crescent wing with three belly light chutes",
+      "signatureDe": "Sichel und drei Bodenlichtern",
+      "roleEn": "Drops three waylight markers along the known return path to the outpost.",
+      "roleDe": "Setzt drei Lichtmarken auf dem bekannten Rückweg zum Posten.",
+      "behavior": "none",
+      "implementedCompanion": false,
+      "hasRealLight": true,
+      "maxRealLights": 1,
+      "cooldownSeconds": 25.0,
+      "unlockSource": "loot",
+      "swapSlots": [
+        {
+          "slotId": "tail",
+          "series": "H",
+          "defaultPartId": "H02",
+          "allowedPartIds": [
+            "H02",
+            "H07"
+          ]
+        },
+        {
+          "slotId": "back",
+          "series": "A",
+          "defaultPartId": "A07",
+          "allowedPartIds": [
+            "A07",
+            "A10"
+          ]
+        },
+        {
+          "slotId": "nose",
+          "series": "F",
+          "defaultPartId": "F03",
+          "allowedPartIds": [
+            "F03",
+            "F04"
+          ]
+        }
+      ],
+      "originalIngredients": [
+        {
+          "id": "laterne",
+          "count": 3
+        },
+        {
+          "id": "orisune_linse",
+          "count": 1
+        },
+        {
+          "id": "satz",
+          "count": 2
+        }
+      ],
+      "provisionalCost": [
+        {
+          "defId": "eisen",
+          "count": 14
+        },
+        {
+          "defId": "kupfer",
+          "count": 12
+        }
+      ],
+      "model": {
+        "modelExported": false,
+        "frameMeshPath": "",
+        "partMeshPaths": {},
+        "clipPaths": {},
+        "skyMeshPath": "",
+        "lightSocketBone": "",
+        "muzzleSocketBone": "",
+        "weaponMeshPath": "",
+        "variantMeshPaths": {}
+      },
+      "unlockHintEn": "Found in field loot and quests",
+      "unlockHintDe": "In Beute und Aufträgen zu finden"
+    }
+  ]
+}

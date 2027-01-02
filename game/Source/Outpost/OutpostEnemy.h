@@ -109,6 +109,8 @@ public:
 	void SetWaveGoal(const FVector& InWaveGoal) { WaveGoal = InWaveGoal; bHasWaveGoal = true; }
 	void ApplyStatOverrides(float InHealth, float InScale, float InSpeed, float InAttackDamage, float InAttackRange);
 	void RecordDamageContributor(AOutpostCharacter* Contributor);
+	/** True when Player has already dealt accepted damage to this enemy (used by D12 Watchbill target guard). */
+	bool HasDamageContributionFrom(const AOutpostCharacter* Player) const;
 	/** Acknowledges a wave stuck rescue (resets stuck counter and tracks rescue attempts). */
 	void AcknowledgeStuckRescue();
 	/** Clears stuck counters and path after quest relocation without incrementing WaveRescueAttempts. */

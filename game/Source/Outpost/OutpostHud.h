@@ -492,10 +492,15 @@ namespace OutpostHudLayout
 	 */
 	inline bool ShouldShowGadgetInHud(FName DefId)
 	{
+		if (DefId.IsNone())
+		{
+			return false;
+		}
 		return DefId == FName(TEXT("nachtsicht"))
 			|| DefId == FName(TEXT("laterne"))
 			|| DefId == FName(TEXT("puppe"))
-			|| DefId == FName(TEXT("funk"));
+			|| DefId == FName(TEXT("funk"))
+			|| DefId.ToString().StartsWith(TEXT("drone_"));
 	}
 
 	/** Maps an equipped gadget DefId to its HUD vector icon name. */
@@ -505,6 +510,7 @@ namespace OutpostHudLayout
 		if (DefId == FName(TEXT("laterne"))) { return FName(TEXT("gadget_lantern")); }
 		if (DefId == FName(TEXT("puppe"))) { return FName(TEXT("gadget_doll")); }
 		if (DefId == FName(TEXT("funk"))) { return FName(TEXT("gadget_radio")); }
+		if (!DefId.IsNone() && DefId.ToString().StartsWith(TEXT("drone_"))) { return FName(TEXT("gadget_drone")); }
 		return NAME_None;
 	}
 

@@ -21,7 +21,9 @@
 #include "Net/UnrealNetwork.h"
 #include "OutpostAttack.h"
 #include "OutpostAudio.h"
+#include "OutpostBoss.h"
 #include "OutpostCharacter.h"
+#include "OutpostDroneData.h"
 #include "OutpostEnemyAnim.h"
 #include "OutpostGraybox.h"
 #include "OutpostInventory.h"
@@ -1169,12 +1171,23 @@ void AOutpostEnemy::CompleteDeferredBossDeath()
 				if (AOutpostPlayerState* PS = PlayerEntry.Key.Get())
 				{
 					int64 BestWeaponId = 0;
-					float BestDamage = -1.f;
+					float BestWeaponDamage = -1.f;
+					float BestFallbackDamage = -1.f;
 					for (const TPair<int64, float>& WeapEntry : PlayerEntry.Value)
 					{
-						if (WeapEntry.Value > BestDamage)
+						// Player weapon damage (Key > 0) always takes priority over companion/unarmed damage (Key == 0)
+						// so Watchbill finishing off an enemy still awards kill soul to the player's weapon.
+						if (WeapEntry.Key > 0)
 						{
-							BestDamage = WeapEntry.Value;
+							if (WeapEntry.Value > BestWeaponDamage)
+							{
+								BestWeaponDamage = WeapEntry.Value;
+								BestWeaponId = WeapEntry.Key;
+							}
+						}
+						else if (BestWeaponId == 0 && WeapEntry.Value > BestFallbackDamage)
+						{
+							BestFallbackDamage = WeapEntry.Value;
 							BestWeaponId = WeapEntry.Key;
 						}
 					}
@@ -2058,6 +2071,38 @@ void AOutpostEnemy::RecordDamageContributor(AOutpostCharacter* Contributor)
 	}
 }
 
+bool AOutpostEnemy::HasDamageContributionFrom(const AOutpostCharacter* Player) const
+{
+	if (!Player || State.bDead || State.bInvulnerable)
+	{
+		return false;
+	}
+	for (const TWeakObjectPtr<AOutpostCharacter>& WeakContrib : QuestDamageContributors)
+	{
+		if (WeakContrib.Get() == Player)
+		{
+			return true;
+		}
+	}
+	if (const AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(Player))
+	{
+		for (const TPair<TWeakObjectPtr<AOutpostPlayerState>, TMap<int64, float>>& Entry : DamageByPlayerAndWeapon)
+		{
+			if (Entry.Key.Get() == PS)
+			{
+				for (const TPair<int64, float>& WeaponDmg : Entry.Value)
+				{
+					if (WeaponDmg.Value > 0.f)
+					{
+						return true;
+					}
+				}
+			}
+		}
+	}
+	return false;
+}
+
 void AOutpostEnemy::AcknowledgeStuckRescue()
 {
 	StuckResetCount = 0;
@@ -2478,16 +2523,37 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 					if (AOutpostPlayerState* PS = PlayerEntry.Key.Get())
 					{
 						int64 BestWeaponId = 0;
-						float BestDamage = -1.f;
+						float BestWeaponDamage = -1.f;
+						float BestFallbackDamage = -1.f;
 						for (const TPair<int64, float>& WeapEntry : PlayerEntry.Value)
 						{
-							if (WeapEntry.Value > BestDamage)
+							// Player weapon damage (Key > 0) always takes priority over companion/unarmed damage (Key == 0)
+							// so Watchbill finishing off an enemy still awards kill soul to the player's weapon.
+							if (WeapEntry.Key > 0)
 							{
-								BestDamage = WeapEntry.Value;
+								if (WeapEntry.Value > BestWeaponDamage)
+								{
+									BestWeaponDamage = WeapEntry.Value;
+									BestWeaponId = WeapEntry.Key;
+								}
+							}
+							else if (BestWeaponId == 0 && WeapEntry.Value > BestFallbackDamage)
+							{
+								BestFallbackDamage = WeapEntry.Value;
 								BestWeaponId = WeapEntry.Key;
 							}
 						}
 						PS->NotifyEnemyKilledWithWeapon(BestWeaponId, EnemyLevel, RarityBonus, DropPos, SoulGrant);
+						// Auftrag D1: D14 Gleaner blueprint drops guaranteed from The Porter (once per player).
+						const bool bIsPorter = QuestEnemyTag == FName(TEXT("Enemy.Miniboss.Porter"))
+							|| (Boss && Boss->GetBossKind() == EOutpostBossKind::Porter);
+						if (bIsPorter)
+						{
+							if (UOutpostInventoryComponent* Inv = PS->GetInventory())
+							{
+								Inv->ServerUnlockDroneBlueprint(FName(TEXT("D14")));
+							}
+						}
 					}
 				}
 			}
