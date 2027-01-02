@@ -242,12 +242,14 @@ bool FOutpostCoopPartyLifecycleTest::RunTest(const FString&)
 	for (const FString& K : { KeyB, KeyC, KeySolo })
 	{
 		H2Template.PlayerKey = K;
+		H2Template.PartyId = (K == KeySolo) ? 0 : PartyId;
 		TestTrue(TEXT("Import H2 state for player"), QuestSys->ImportPlayerQuestSave(H2Template, false));
 	}
 	for (const FString& K : { KeyA, KeyB, KeyC })
 	{
 		QuestSys->SetPlayerParty(K, PartyId);
 	}
+	QuestSys->SetPlayerParty(KeySolo, 0);
 	FActorSpawnParameters EnemyParams;
 	EnemyParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	AOutpostEnemy* Runner = World->SpawnActor<AOutpostEnemy>(AOutpostEnemy::StaticClass(), FVector(-1900.f, -3500.f, 100.f), FRotator::ZeroRotator, EnemyParams);
