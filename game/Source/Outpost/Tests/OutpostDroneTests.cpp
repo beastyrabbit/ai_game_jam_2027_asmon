@@ -382,7 +382,7 @@ bool FOutpostDroneDeviceSlotAndSaveLoadTest::RunTest(const FString&)
 	AOutpostPlayerState* PS = nullptr;
 	UOutpostInventoryComponent* Inv = nullptr;
 	Rig.SpawnBodkinAt(FVector(60.f, 0.f, 100.f));
-	AOutpostCharacter* Char = Rig.SpawnPlayerWithInventory(FVector(0.f, 0.f, 100.f), TEXT("drone_builder"), PS, Inv, false);
+	AOutpostCharacter* Char = Rig.SpawnPlayerWithInventory(FVector(0.f, 0.f, 100.f), TEXT("drone_builder"), PS, Inv, true);
 	if (!TestNotNull(TEXT("Character spawned"), Char) || !TestNotNull(TEXT("Inventory initialized"), Inv))
 	{
 		Rig.Teardown();
