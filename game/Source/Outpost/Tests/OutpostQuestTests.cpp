@@ -1726,63 +1726,91 @@ bool FOutpostQuestReviewRound3Test::RunTest(const FString&)
 	}
 	TestTrue(TEXT("H2 lower level defines around 40 normal enemies + Porter (>= 40)"), H2LowerTotal >= 40);
 
-	// 5. Review b69f198 Findings 2-6: strict 90s safety net (no 5s shortcut, stalled line, elapsed persistence),
-	//    per-player bEndingSeen across menu & load, ImportPlayerQuestSave isolation, and single/deferred item grant.
+	// 5. Review 28441c8 Finding 1 + b69f198 Findings 2-6:
+	//    - Title card bound strictly to confirmed H9-14 completion (normal slow playback > 90s never cuts off early).
+	//    - Wait time is NEVER saved/restored (loading after 89s resets timer and restarts dialog cleanly).
+	//    - At 90s genuine stall, recover dialog from the stalled line FIRST; only activate fallback if recovery also fails/stalls.
+	//    - Per-player bEndingSeen across menu & load, ImportPlayerQuestSave isolation, and single/deferred item grant.
 	QuestSys->ResetAllProgress();
 	DialogSys->ResetDialogState();
 
-	// 5a (Finding 3a): Empty dialog channel MUST NOT trigger ending at 5s or 89s — ONLY at >= 90s!
-	const FString SafetyKey = TEXT("EndingSafetyNetTester");
-	TestTrue(TEXT("Jump to h9_report for 90s safety-net test"), QuestSys->JumpToQuest(TEXT("h9_report"), SafetyKey, false));
-	TestTrue(TEXT("Complete h9_walk_outpost"), QuestSys->CompleteCurrentObjectiveForPlayer(SafetyKey));
-	TestTrue(TEXT("Complete h9_report_foreman"), QuestSys->CompleteCurrentObjectiveForPlayer(SafetyKey));
-	TestTrue(TEXT("Ending is pending after H9 report"), QuestSys->HasPlayerPendingEnding(SafetyKey));
-	DialogSys->ResetDialogState();
-	for (int32 i = 0; i < 40; ++i) { QuestSys->Tick(0.25f); } // 10s
-	TestFalse(TEXT("Ending does NOT activate prematurely after 10s with empty dialog"), QuestSys->HasPlayerReachedEnding(SafetyKey));
-	for (int32 i = 0; i < 316; ++i) { QuestSys->Tick(0.25f); } // +79s = 89.0s total
-	TestFalse(TEXT("Ending does NOT activate just before 90s (89.0s)"), QuestSys->HasPlayerReachedEnding(SafetyKey));
-	for (int32 i = 0; i < 6; ++i) { QuestSys->Tick(0.25f); } // +1.5s = 90.5s total
-	TestTrue(TEXT("90s safety net activates ending just after 90s (90.5s)"), QuestSys->HasPlayerReachedEnding(SafetyKey));
+	// 5a: Normal line progression resets the stall timer -> even > 95s of closing dialog NEVER cuts off before H9-14!
+	const FString SlowKey = TEXT("SlowReaderEndingTester");
+	TestTrue(TEXT("Jump to h9_report for slow-reader test"), QuestSys->JumpToQuest(TEXT("h9_report"), SlowKey, false));
+	TestTrue(TEXT("Complete h9_walk_outpost (slow reader)"), QuestSys->CompleteCurrentObjectiveForPlayer(SlowKey));
+	TestTrue(TEXT("Complete h9_report_foreman (slow reader)"), QuestSys->CompleteCurrentObjectiveForPlayer(SlowKey));
+	TestTrue(TEXT("Ending is pending after H9 report"), QuestSys->HasPlayerPendingEnding(SlowKey));
+	// Pause auto-advance so we simulate a very slow listener spending 30s per line across 4 lines (= 120s total > 90s).
+	DialogSys->SetAutoAdvanceForPlayer(SlowKey, false);
+	for (int32 LineStep = 0; LineStep < 4; ++LineStep)
+	{
+		for (int32 i = 0; i < 120; ++i) { QuestSys->Tick(0.25f); } // 30s on this line
+		TestFalse(TEXT("Active slow closing dialog does NOT trigger title prematurely (> 90s cumulative)"), QuestSys->HasPlayerReachedEnding(SlowKey));
+		DialogSys->AdvanceLineForPlayer(SlowKey);
+	}
+	TestFalse(TEXT("Still waiting for confirmed H9-14 after 120s of progressing dialog"), QuestSys->HasPlayerReachedEnding(SlowKey));
+	// Now finish through H9-14 normally via Skip (fires H9-14 completion identically to listening).
+	DialogSys->SkipToNextChoiceOrEndForPlayer(SlowKey);
+	TestTrue(TEXT("Confirmed H9-14 completion activates ending cleanly"), QuestSys->HasPlayerReachedEnding(SlowKey));
 
-	// 5b (Finding 3b): Truly stalled active dialog line (H9-03 active, never advancing) -> still waits full 90s then activates!
+	// 5b: Truly stalled line (paused on H9-05 for 90s) -> Stage 1 recovers dialog FROM H9-05 (ending still NOT shown!),
+	//     then recovered dialog plays to H9-14 and activates ending cleanly; if recovery ALSO stalls 90s, Stage 2 fallback activates!
 	QuestSys->ResetAllProgress();
 	DialogSys->ResetDialogState();
 	const FString StalledKey = TEXT("StalledLineTester");
-	TestTrue(TEXT("Jump to h9_report for stalled-line test"), QuestSys->JumpToQuest(TEXT("h9_report"), StalledKey, false));
+	TestTrue(TEXT("Jump to h9_report for stalled-line recovery test"), QuestSys->JumpToQuest(TEXT("h9_report"), StalledKey, false));
 	TestTrue(TEXT("Complete h9_walk_outpost (stalled test)"), QuestSys->CompleteCurrentObjectiveForPlayer(StalledKey));
 	TestTrue(TEXT("Complete h9_report_foreman (stalled test)"), QuestSys->CompleteCurrentObjectiveForPlayer(StalledKey));
+	// Advance twice so we are at H9-05, then stall it via Log-open pause.
+	DialogSys->AdvanceLineForPlayer(StalledKey); // finishes H9-03 -> H9-04
+	DialogSys->AdvanceLineForPlayer(StalledKey); // finishes H9-04 -> H9-05
 	FOutpostDialogActiveSubtitle StalledSub;
-	TestTrue(TEXT("Closing dialog line is actively playing and stalled"), DialogSys->GetCurrentSubtitleForPlayer(StalledKey, StalledSub));
-	// Tick ONLY QuestSys (DialogSys is intentionally not ticked so the active line hangs indefinitely).
-	for (int32 i = 0; i < 356; ++i) { QuestSys->Tick(0.25f); } // 89.0s
-	TestFalse(TEXT("Stalled dialog line does NOT finish ending before 90s"), QuestSys->HasPlayerReachedEnding(StalledKey));
-	for (int32 i = 0; i < 6; ++i) { QuestSys->Tick(0.25f); } // 90.5s
-	TestTrue(TEXT("90s safety net activates ending even when a dialog line hangs"), QuestSys->HasPlayerReachedEnding(StalledKey));
+	TestTrue(TEXT("Closing dialog line H9-05 is active"), DialogSys->GetCurrentSubtitleForPlayer(StalledKey, StalledSub));
+	const FName StalledLineId = StalledSub.LineId;
+	TestEqual(TEXT("Active line before stall is H9-05"), StalledLineId, FName(TEXT("H9-05")));
+	DialogSys->SetConversationLogOpenForPlayer(StalledKey, true);
+	for (int32 i = 0; i < 356; ++i) { QuestSys->Tick(0.25f); DialogSys->Tick(0.25f); } // 89.0s stalled on H9-05
+	TestFalse(TEXT("Stalled line does NOT trigger recovery/ending before 90s"), QuestSys->HasPlayerReachedEnding(StalledKey));
+	for (int32 i = 0; i < 6; ++i) { QuestSys->Tick(0.25f); } // +1.5s = 90.5s -> Stage 1 recovers from H9-05!
+	TestFalse(TEXT("At 90s stall, Stage 1 recovers dialog instead of showing title immediately"), QuestSys->HasPlayerReachedEnding(StalledKey));
+	FOutpostDialogConversationSnapshot RecoveredSnap;
+	DialogSys->GetConversationSnapshotForPlayer(StalledKey, RecoveredSnap);
+	TestEqual(TEXT("Stage 1 recovery resumed from stalled line H9-05 (not H9-03)"), RecoveredSnap.ActiveLine.LineId, FName(TEXT("H9-05")));
+	TestFalse(TEXT("Stage 1 recovery cleared paused/log-open stall"), RecoveredSnap.bLogOpenPaused);
+	TestTrue(TEXT("Stage 1 recovery enabled auto-advance"), RecoveredSnap.bAutoAdvance);
+	// Now verify Stage 2 fallback: if the recovered dialog STILL stalls without ticking DialogSys for another 90s, ending activates so nobody hangs!
+	for (int32 i = 0; i < 356; ++i) { QuestSys->Tick(0.25f); } // 89.0s post-recovery stall
+	TestFalse(TEXT("Stage 2 fallback waits full 90s after recovery"), QuestSys->HasPlayerReachedEnding(StalledKey));
+	for (int32 i = 0; i < 6; ++i) { QuestSys->Tick(0.25f); } // 90.5s post-recovery stall
+	TestTrue(TEXT("Stage 2 fallback activates ending when recovery also stalls (no permanent hang)"), QuestSys->HasPlayerReachedEnding(StalledKey));
 
-	// 5c (Finding 5): PendingEndingElapsedSeconds survives Save + Load so timer continues instead of resetting to 0!
+	// 5c: Review 28441c8 Finding 1 — Save at 89s and reload MUST NOT trigger ending immediately (wait time NOT saved)!
 	if (SaveSys)
 	{
 		QuestSys->ResetAllProgress();
 		DialogSys->ResetDialogState();
 		SaveSys->DeleteProfile(EOutpostProfileMode::Offline);
 		const FString TimerKey = TEXT("local");
-		TestTrue(TEXT("Jump to h9_report for elapsed-timer save test"), QuestSys->JumpToQuest(TEXT("h9_report"), TimerKey, false));
-		TestTrue(TEXT("Complete h9_walk_outpost (timer save)"), QuestSys->CompleteCurrentObjectiveForPlayer(TimerKey));
-		TestTrue(TEXT("Complete h9_report_foreman (timer save)"), QuestSys->CompleteCurrentObjectiveForPlayer(TimerKey));
-		for (int32 i = 0; i < 180; ++i) { QuestSys->Tick(0.25f); } // 45.0s elapsed
-		TestFalse(TEXT("Not ended at 45s before save"), QuestSys->HasPlayerReachedEnding(TimerKey));
-		TestTrue(TEXT("Save while ending is pending at 45s"), QuestSys->SavePlayerProgressToSaveSubsystem(TimerKey));
+		TestTrue(TEXT("Jump to h9_report for 89s reload test"), QuestSys->JumpToQuest(TEXT("h9_report"), TimerKey, false));
+		TestTrue(TEXT("Complete h9_walk_outpost (89s reload)"), QuestSys->CompleteCurrentObjectiveForPlayer(TimerKey));
+		TestTrue(TEXT("Complete h9_report_foreman (89s reload)"), QuestSys->CompleteCurrentObjectiveForPlayer(TimerKey));
+		for (int32 i = 0; i < 356; ++i) { QuestSys->Tick(0.25f); } // 89.0s elapsed without DialogSys tick
+		TestFalse(TEXT("Not ended at 89s before save"), QuestSys->HasPlayerReachedEnding(TimerKey));
+		TestTrue(TEXT("Save while ending is pending at 89s"), QuestSys->SavePlayerProgressToSaveSubsystem(TimerKey));
 
 		QuestSys->ResetAllProgress();
 		DialogSys->ResetDialogState();
 		TestTrue(TEXT("Reload pending ending save"), SaveSys->LoadProfile(EOutpostProfileMode::Offline));
 		TestTrue(TEXT("LoadPlayerProgressFromSaveSubsystem restores pending ending"), QuestSys->LoadPlayerProgressFromSaveSubsystem(TimerKey, false));
 		TestTrue(TEXT("Ending still pending after reload"), QuestSys->HasPlayerPendingEnding(TimerKey));
-		for (int32 i = 0; i < 176; ++i) { QuestSys->Tick(0.25f); } // +44.0s -> 89.0s total
-		TestFalse(TEXT("Loaded timer has NOT fired yet at 89.0s total"), QuestSys->HasPlayerReachedEnding(TimerKey));
-		for (int32 i = 0; i < 6; ++i) { QuestSys->Tick(0.25f); } // +1.5s -> 90.5s total
-		TestTrue(TEXT("Loaded timer fires at 90.5s total (preserved 45s across reload)"), QuestSys->HasPlayerReachedEnding(TimerKey));
+		// Even after 10s (would be 99s if wait time had been saved!), ending MUST NOT trigger prematurely.
+		for (int32 i = 0; i < 40; ++i) { QuestSys->Tick(0.25f); }
+		TestFalse(TEXT("Reloading at 89s does NOT fire ending immediately (wait time is not saved)"), QuestSys->HasPlayerReachedEnding(TimerKey));
+		FOutpostDialogActiveSubtitle RestartedSub;
+		TestTrue(TEXT("Closing dialog restarted cleanly after reload"), DialogSys->GetCurrentSubtitleForPlayer(TimerKey, RestartedSub));
+		// Finishing the restarted closing dialog cleanly activates the ending via H9-14!
+		DialogSys->SkipToNextChoiceOrEndForPlayer(TimerKey);
+		TestTrue(TEXT("Restarted closing dialog reaches H9-14 and activates ending"), QuestSys->HasPlayerReachedEnding(TimerKey));
 
 		// 5d (Finding 4): Per-player bEndingSeen persists across Main Menu toggle AND Save/Reload (ending never re-opens!).
 		QuestSys->MarkEndingSeenForPlayer(TimerKey);
@@ -1820,8 +1848,8 @@ bool FOutpostQuestReviewRound3Test::RunTest(const FString&)
 	QuestSys->SetPlayerParty(TEXT("CoopMate"), 1);
 	TestTrue(TEXT("Complete H9 objectives for CoopHost"), QuestSys->CompleteCurrentObjectiveForPlayer(TEXT("CoopHost")));
 	TestTrue(TEXT("Complete H9 talk for CoopHost"), QuestSys->CompleteCurrentObjectiveForPlayer(TEXT("CoopHost")));
-	for (int32 i = 0; i < 362; ++i) { QuestSys->Tick(0.25f); }
-	TestTrue(TEXT("CoopHost reached ending"), QuestSys->HasPlayerReachedEnding(TEXT("CoopHost")));
+	DialogSys->SkipToNextChoiceOrEndForPlayer(TEXT("CoopHost"));
+	TestTrue(TEXT("CoopHost reached ending via H9-14"), QuestSys->HasPlayerReachedEnding(TEXT("CoopHost")));
 	TestFalse(TEXT("CoopMate did NOT reach ending"), QuestSys->HasPlayerReachedEnding(TEXT("CoopMate")));
 	FOutpostPlayerQuestSaveData HostSave;
 	TestTrue(TEXT("Export CoopHost save"), QuestSys->ExportPlayerQuestSave(TEXT("CoopHost"), HostSave));

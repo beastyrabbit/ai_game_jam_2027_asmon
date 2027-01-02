@@ -272,6 +272,17 @@ public:
 	/** Cleanly terminates any active conversation on disconnect, speaker death, walking away, reload, or cancel (never loses quest consequences). */
 	void EndConversationCleanlyForPlayer(const FString& PlayerKey, FName Reason = NAME_None);
 
+	/**
+	 * Recovers a stalled or reloaded dialog sequence for PlayerKey from ResumeFromLineId (or the line immediately
+	 * after it when bStartAfterLine is true), clearing any hung pause/log state and re-enabling Auto-advance so the
+	 * sequence can finish naturally (e.g. H9 roof ending reaching H9-14).
+	 */
+	bool RestartDialogFromLineForPlayer(
+		const FString& PlayerKey,
+		const FString& TriggerOrLineId,
+		FName ResumeFromLineId = NAME_None,
+		bool bStartAfterLine = false);
+
 	/** True when PlayerKey is currently in a safe-place camera conversation (untargetable/invulnerable while active). */
 	bool IsPlayerInSafeConversation(const FString& PlayerKey) const;
 

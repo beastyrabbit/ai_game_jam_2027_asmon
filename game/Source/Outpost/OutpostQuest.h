@@ -1039,6 +1039,9 @@ private:
 		FOutpostReplicatedDialogState ActiveDialog;
 		float PlaytimeSeconds = 0.f;
 		float PendingEndingElapsedSeconds = 0.f;
+		FName PendingEndingLastActiveLineId = NAME_None;
+		FName PendingEndingLastFinishedLineId = NAME_None;
+		bool bPendingEndingRecoveryAttempted = false;
 		bool bCampaignEnded = false;
 		bool bEndingSeen = false;
 		bool bPendingEnding = false;
@@ -1117,6 +1120,7 @@ private:
 	void HandlePlayerDialogLineFinished(const FString& PlayerKey, FName LineId, bool bWasSkipped);
 	void HandleBeforeSave(UOutpostSaveSubsystem* SaveSubsystem);
 	void ActivateEndingForPlayer(FPlayerProgress& Progress, FName EndingId, const FString& TitleEn, const FString& TitleDe);
+	FString FindClosingDialogTriggerForPlayer(const FPlayerProgress& Progress) const;
 	void SyncCharacterQuestBuffs();
 	FName CanonicalizeEntryId(FName RawEntryId) const;
 
