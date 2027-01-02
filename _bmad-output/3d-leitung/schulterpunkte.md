@@ -1,4 +1,4 @@
-# Schulterpunkte für A01 Mittel · vorläufig
+# Schulterpunkte für A01 Mittel
 
 Gemessen vom Thread Sturmgewehr an den Exportdateien, statische Zielhaltung, Modellraum von Unreal in cm. Der Vorschlag setzt den Schaft auf erste Berührung entlang der unveränderten Visierachse. Keine Exportdaten geändert, kein Test im Spiel. Negativ heißt, der Schaft steckt in der Platte.
 
@@ -12,6 +12,16 @@ Gemessen vom Thread Sturmgewehr an den Exportdateien, statische Zielhaltung, Mod
 | F194 | 15,88681 | 26,16165 | 169,59036 | 1,97 |
 | M205 | 16,53930 | 27,86980 | 179,46386 | −5,43 |
 
-Mit dem Vorschlag erreichen laut Thread alle 2.182 Fälle aus Fit01 die erste Berührung am Schaft. An den Handschuhen bleiben rechts 0,18 mm und links 2,45 mm Luft. Die Leitung hat nur den Bezugskörper selbst nachgemessen, mit 2,6191 mm.
+Laut Thread berührt der Schaft mit dem jeweiligen Vorschlag in allen 2.183 geprüften Fällen die Platte ohne Schnitt. Die Höhe folgt `Z = 166 + 149 × (h − 190) / 166`. Der Punkt hängt nur von Geschlecht, Größe, Körperform und Schulterregler ab.
 
-**Offen:** Augenpunkt je Größe. A01 hat keinen, der Vergleich mit der Kopfstudie ist nur eine Näherung und zeigt einen deutlichen seitlichen Versatz zur Visierlinie. Der Spalt an der linken Hand braucht eine Sichtprüfung.
+**Gegenprüfung der Leitung:** Der Bezugskörper wurde selbst nachgemessen, 2,6191 mm. Bei allen sieben Größen ergeben Schulterpunkt, Augenpunkt und Visierversatz denselben festen Abstand zwischen Schaft und Visier, Streuung unter 0,1 mm. Die Tabelle ist in sich stimmig. Die übrigen Fälle hat nur der Thread gerechnet.
+
+## Hände
+
+Keine Überschneidung. Kleinster Abstand rechts am Griff 0,176 mm, links am Vordergriff 2,447 mm. Der Zeigefinger liegt 21,7 mm neben dem Abzug. Zum Schießen fehlt eine eigene Fingerhaltung. Der linke Arm hat bei den meisten der sieben Größen nur rund 0,5 bis 0,6 cm Reserve und ist damit fast gestreckt. Das am Bild prüfen.
+
+## Augenpunkt
+
+Vorschlag am Knochen `head`, Grundhaltung, in cm: `(8,239 / 3,135 / h − 13,11)`. A01 selbst hat keine Augen. Der Wert kommt aus der Kopfstudie und liegt im Sichtfenster des Helms.
+
+**Die Zielhaltung besteht die Prüfung nicht.** In der Höhe passt das Auge auf 2,8 cm genau. Seitlich liegt es je nach Größe 22,8 bis 25,9 cm neben der Visierlinie. In der Prüfhaltung dreht nur der Kopf, Oberkörper und Hals bleiben gerade. Von außen zielt die Figur am Visier vorbei. Der Schulterpunkt behebt das nicht, dafür braucht es eine Zielhaltung mit gedrehtem Oberkörper und geneigtem Hals. Danach Schaft, Hände und Helm erneut prüfen.
