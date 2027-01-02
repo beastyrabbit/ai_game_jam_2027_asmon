@@ -986,7 +986,10 @@ namespace OutpostHudLayout
 		const UOutpostQuestSubsystem* OptionalAuthorityQuestSys,
 		const FVector& PlayerLocation,
 		bool bGerman,
-		FString& OutActionLabel)
+		FString& OutActionLabel,
+		const FString& OptionalPlayerKey,
+		const FOutpostReplicatedQuestSummary* OptionalLocalSummary,
+		const AOutpostQuestState* OptionalQuestState)
 	{
 		OutActionLabel.Empty();
 		if (!QuestData || !QuestData->IsLoaded())
@@ -997,10 +1000,32 @@ namespace OutpostHudLayout
 		bool bFound = false;
 		for (const FOutpostSupplyCrateDef& Crate : QuestData->SupplyCrates())
 		{
-			if (OptionalAuthorityQuestSys && !OptionalAuthorityQuestSys->IsSupplyCrateOpen(Crate.Id))
+			bool bOpen = false;
+			if (OptionalAuthorityQuestSys)
+			{
+				bOpen = OptionalAuthorityQuestSys->IsSupplyCrateOpen(Crate.Id);
+			}
+			else if (OptionalQuestState)
+			{
+				bOpen = OptionalQuestState->HasCoreWorldEvent(Crate.OpenEvent);
+			}
+
+			bool bClaimed = false;
+			if (OptionalAuthorityQuestSys && !OptionalPlayerKey.IsEmpty())
+			{
+				bClaimed = OptionalAuthorityQuestSys->HasPlayerClaimedSupplyCrate(OptionalPlayerKey, Crate.Id);
+			}
+			else if (OptionalLocalSummary)
+			{
+				bClaimed = OptionalLocalSummary->ClaimedSupplyCrateIds.Contains(Crate.Id);
+			}
+
+			// HW1 P6: Closed -> "öffnen"/"Open"; open & unclaimed -> "nehmen"/"Take"; claimed -> no prompt.
+			if (bOpen && bClaimed)
 			{
 				continue;
 			}
+
 			const float Radius = FMath::Max(160.f, Crate.RadiusCm);
 			const float DistSq = FVector::DistSquared(PlayerLocation, Crate.Location);
 			if (DistSq <= FMath::Square(Radius) && DistSq < BestDistSq)
@@ -1008,9 +1033,18 @@ namespace OutpostHudLayout
 				BestDistSq = DistSq;
 				bFound = true;
 				const FString CrateLabel = (bGerman && !Crate.LabelDe.IsEmpty()) ? Crate.LabelDe : Crate.LabelEn;
-				OutActionLabel = CrateLabel.IsEmpty()
-					? (bGerman ? TEXT("Nachschubkiste öffnen") : TEXT("Open supply crate"))
-					: CrateLabel;
+				if (!bOpen)
+				{
+					OutActionLabel = CrateLabel.IsEmpty()
+						? (bGerman ? TEXT("Nachschubkiste öffnen") : TEXT("Open supply crate"))
+						: (bGerman ? FString::Printf(TEXT("%s öffnen"), *CrateLabel) : FString::Printf(TEXT("Open %s"), *CrateLabel));
+				}
+				else
+				{
+					OutActionLabel = CrateLabel.IsEmpty()
+						? (bGerman ? TEXT("Nachschub nehmen") : TEXT("Take supplies"))
+						: (bGerman ? FString::Printf(TEXT("%s nehmen"), *CrateLabel) : FString::Printf(TEXT("Take %s"), *CrateLabel));
+				}
 			}
 		}
 		return bFound;
@@ -5472,7 +5506,10 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			UOutpostQuestSubsystem::Find(GetWorld()),
 			PlayerPos,
 			bGerman,
-			SupplyCrateLabel) && !SupplyCrateLabel.IsEmpty();
+			SupplyCrateLabel,
+			LocalPlayerKey,
+			bHasLocalSummary ? &LocalSummary : nullptr,
+			AOutpostQuestState::Find(GetWorld())) && !SupplyCrateLabel.IsEmpty();
 
 		const OutpostHudLayout::EInteractPromptKind PromptKind = OutpostHudLayout::ResolveInteractPromptKind(
 			Player && Player->IsClimbing(),
@@ -5603,7 +5640,14 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			const UOutpostQuestData* QuestData = UOutpostQuestData::Find(this);
 			FString DummyCrateLabel;
 			const bool bNearCrate = OutpostHudLayout::FindSupplyCratePromptInRange(
-				QuestData, UOutpostQuestSubsystem::Find(GetWorld()), PlayerPos, bGerman, DummyCrateLabel);
+				QuestData,
+				UOutpostQuestSubsystem::Find(GetWorld()),
+				PlayerPos,
+				bGerman,
+				DummyCrateLabel,
+				LocalPlayerKey,
+				bHasLocalSummary ? &LocalSummary : nullptr,
+				AOutpostQuestState::Find(GetWorld()));
 			const bool bNearRepair = Snapshot.bHasInteractPrompt && (
 				Snapshot.InteractActionText.Contains(TEXT("Repair"), ESearchCase::IgnoreCase)
 				|| Snapshot.InteractActionText.Contains(TEXT("Fix"), ESearchCase::IgnoreCase)

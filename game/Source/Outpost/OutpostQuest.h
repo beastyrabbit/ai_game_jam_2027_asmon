@@ -545,6 +545,7 @@ struct FOutpostReplicatedQuestSummary
 	UPROPERTY() FName EndingId = NAME_None;
 	UPROPERTY() FString EndingTitleEn;
 	UPROPERTY() FString EndingTitleDe;
+	UPROPERTY() TArray<FName> ClaimedSupplyCrateIds;
 };
 
 /** Flat, pointer-free serializable save record for a single objective (ready for OutpostSave.*). */

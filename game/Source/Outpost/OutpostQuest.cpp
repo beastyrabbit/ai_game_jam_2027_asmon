@@ -7534,6 +7534,7 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 	Out.EndingId = Progress.PendingEndingId;
 	Out.EndingTitleEn = Progress.EndingTitleEn;
 	Out.EndingTitleDe = Progress.EndingTitleDe;
+	Out.ClaimedSupplyCrateIds = Progress.ClaimedSupplyCrates.Array();
 	BuildTrackedQuestRefs(Progress, Out.TrackedQuests);
 
 	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);

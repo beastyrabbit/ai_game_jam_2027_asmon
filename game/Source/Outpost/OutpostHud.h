@@ -527,13 +527,16 @@ namespace OutpostHudLayout
 		FString& OutKeyCap,
 		FString& OutActionText);
 
-	/** Checks whether PlayerLocation is in interact range of an unclaimed supply crate from quests.json. */
+	/** Checks whether PlayerLocation is in interact range of a closed or open-unclaimed supply crate from quests.json. */
 	bool FindSupplyCratePromptInRange(
 		const UOutpostQuestData* QuestData,
 		const UOutpostQuestSubsystem* OptionalAuthorityQuestSys,
 		const FVector& PlayerLocation,
 		bool bGerman,
-		FString& OutActionLabel);
+		FString& OutActionLabel,
+		const FString& OptionalPlayerKey = FString(),
+		const FOutpostReplicatedQuestSummary* OptionalLocalSummary = nullptr,
+		const AOutpostQuestState* OptionalQuestState = nullptr);
 
 	/**
 	 * Finds the nearest actionable quest interaction in range of PlayerLocation using the exact
