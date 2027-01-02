@@ -1505,7 +1505,7 @@
           "labelEn": "Restart the clock",
           "labelDe": "Uhrfeder holen und am Uhrturm einsetzen",
           "hideInHud": false,
-          "markerName": "Uhrturm oben",
+          "markerName": "Uhr reparieren",
           "location": [
             3627.7,
             -1200.0,
