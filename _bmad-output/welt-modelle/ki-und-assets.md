@@ -196,3 +196,7 @@ OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1 und Python für die Anbindung der in
 ### Gewölbe, Werkbank und Dachweg
 
 OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python, NumPy und Pillow für Wurzeln, eigene Borkenkarten, Licht, Dachrisse, Kontaktprüfung und Vergleichsbilder. Die Form der Rindenschuppen orientiert sich am teaminternen Rinde.hlsl und Schirmbaum aus f7165081. Die vorherigen Griffprofile stammen aus f4f777c1. Teaminterne Brutmutter aus 3ef47a3 mit den Werkzeugen aus d4efeef1 geprüft. Die Prüfbilder nutzen außerdem die bereits aufgeführten CC0-Oberflächen. Keine neuen fremden Daten und kein Gegner im Weltexport.
+
+### Größenprüfung des Weltexports
+
+OpenAI Codex (GPT-6.3 Astra), Python und Pillow für die Rangliste der 20 größten Dateien, den Vergleich einzelner Bildkanäle und Vorschläge zur späteren Prüfung in Unreal. Nur eigene Exportdaten ausgewertet. Keine Änderungen an Spielinhalten und keine neuen Fremddaten.

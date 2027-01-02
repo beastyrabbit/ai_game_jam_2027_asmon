@@ -1,5 +1,7 @@
 # Spielkern · sichtbare Welt
 
+[Die 20 größten Dateien und mögliche Einsparungen nach der Paketmessung](groesste-dateien.md)
+
 ## Nachtrag zum Bestand
 
 - [Nest in dritter Fassung](nest.md) mit geprüften Griffstellen, eigenen Borkenkarten und Licht an Eiern, Harz und Ring. Die Werkbank hat eine zweite Lampe und die Risse am Dachweg sind tiefer. Welt gesamt 133.513.632 Bytes vor dem Packen.
