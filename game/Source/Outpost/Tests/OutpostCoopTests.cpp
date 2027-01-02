@@ -1,10 +1,14 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "CoreMinimal.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/DamageEvents.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "Misc/AutomationTest.h"
@@ -847,14 +851,19 @@ bool FOutpostCoopClientPromptsPatienceOnRepAndHostAuthTest::RunTest(const FStrin
 		TestFalse(TEXT("Patience starts locked"), PatChar->HasPatienceUnlocked());
 		TestEqual(TEXT("Locked Patience falls back to 30-round mag"), PatChar->GetEffectiveMagazineCapacity(0), 30);
 
-		PatChar->SetPatienceUnlocked(true);
-		if (OnRepFn)
+		// KO1-N2-8: Simulate real client replication by flipping bPatienceUnlocked directly via reflection WITHOUT calling SetPatienceUnlocked!
+		const FBoolProperty* UnlockBoolProp = CastField<FBoolProperty>(UnlockProp);
+		if (TestNotNull(TEXT("bPatienceUnlocked is FBoolProperty"), UnlockBoolProp))
 		{
-			PatChar->ProcessEvent(const_cast<UFunction*>(OnRepFn), nullptr);
+			UnlockBoolProp->SetPropertyValue_InContainer(PatChar, true);
+			TestTrue(TEXT("bPatienceUnlocked flipped via simulated replication"), PatChar->HasPatienceUnlocked());
+			if (OnRepFn)
+			{
+				PatChar->ProcessEvent(const_cast<UFunction*>(OnRepFn), nullptr);
+			}
+			TestEqual(TEXT("Patience magazine capacity immediately 75 after client OnRep (no SetPatienceUnlocked)"), PatChar->GetEffectiveMagazineCapacity(0), 75);
+			TestEqual(TEXT("Slot 0 weapon immediately resolves to patience after client OnRep"), PatChar->WeaponForSlot(0).Id, FString(TEXT("patience")));
 		}
-		TestTrue(TEXT("Patience is unlocked"), PatChar->HasPatienceUnlocked());
-		TestEqual(TEXT("Patience magazine capacity immediately 75 after OnRep"), PatChar->GetEffectiveMagazineCapacity(0), 75);
-		TestEqual(TEXT("Slot 0 weapon immediately resolves to patience"), PatChar->WeaponForSlot(0).Id, FString(TEXT("patience")));
 	}
 
 	// --- Punkt 8: Listen-server host local PlayerController authenticates via AOutpostSessionAuthProxy::BeginPlay ---
@@ -1247,6 +1256,29 @@ bool FOutpostCoopInviteHardeningAndRouterBindingsTest::RunTest(const FString&)
 		TestFalse(TEXT("Use (E) ExecuteInteractOnServer NEVER invites looked-at player"), QuestSys->HasPendingPartyInvite(KeyB));
 	}
 
+	// KO1-N2-8: Invite without line of sight (blocking wall between A and B within 8 m) must be rejected with no_line_of_sight.
+	if (CharA && CharB)
+	{
+		FActorSpawnParameters WallParams;
+		WallParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AStaticMeshActor* Wall = World->SpawnActor<AStaticMeshActor>(
+			AStaticMeshActor::StaticClass(), FVector(-1900.f, -3500.f, 140.f), FRotator::ZeroRotator, WallParams);
+		if (TestNotNull(TEXT("Spawned LOS blocking wall"), Wall))
+		{
+			if (UStaticMeshComponent* Comp = Wall->GetStaticMeshComponent())
+			{
+				Comp->SetMobility(EComponentMobility::Movable);
+				Comp->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+				Comp->SetWorldScale3D(FVector(0.5f, 4.f, 4.f));
+				Comp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+				Comp->SetCollisionResponseToAllChannels(ECR_Block);
+			}
+			TestFalse(TEXT("Invite blocked through wall"), QuestSys->InvitePlayerToParty(KeyA, KeyB, &Reason));
+			TestEqual(TEXT("LOS reject reason is no_line_of_sight"), Reason, FString(TEXT("no_line_of_sight")));
+			Wall->Destroy();
+		}
+	}
+
 	// Dead target rejected with not_alive
 	if (CharB)
 	{
@@ -1366,6 +1398,248 @@ bool FOutpostCoopWaveFilterOwnerOnlyAndPrivacyTest::RunTest(const FString&)
 	QuestSys->Tick(0.1f);
 	TestTrue(TEXT("Wave failed when active nearby defender downed (H1 bystander & 400m far player do NOT count)"),
 		QuestSys->GetWaveState().bFailed);
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+// ============================================================================
+// Zweite Nachbesserung Punkte 2, 3, 4, 6, 7 & 8 (echter Weg ueber Anmeldung):
+// - Anmeldung ueber AOutpostGameMode::RegisterAuthenticatedPlayer liefert sofort Quest & Gruppe (auch nach Reconnect)
+// - "Einladungen ablehnen" greift ueber UOutpostSettings + OnRep_PersonalQuestSummary nach Anmeldung
+// - Licht schreitet H7 (night) -> H8 (breach) -> H9 (outpost_finished) fort; H1 schaltet bruch/luke/zeichen/bolzen nicht aus
+// - Wellendialoge erreichen alle Wellenteilnehmer, nicht nur den ersten Spieler in der Welt
+// ============================================================================
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostCoopRealAuthDeclineLightAndWaveDialogsTest,
+	"Outpost.Coop.RealAuthLoginDeclineSettingLightProgressionAndWaveDialogs",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostCoopRealAuthDeclineLightAndWaveDialogsTest::RunTest(const FString&)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create KO1-N2 real-auth test world"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	UWorld* World = WorldWrapper.GetTestWorld();
+	AOutpostGameMode* GM = World->GetAuthGameMode<AOutpostGameMode>();
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World);
+	UOutpostSettings* Settings = UOutpostSettings::Get(World);
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+	if (!TestNotNull(TEXT("GM"), GM) || !TestNotNull(TEXT("QuestSys"), QuestSys)
+		|| !TestNotNull(TEXT("Dialog"), Dialog) || !TestNotNull(TEXT("QuestData"), QuestData))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+	QuestSys->ResetAllProgress();
+	Dialog->ResetDialogState();
+	GM->SetRequireAuthForTests(true);
+	QuestSys->SetForcePerPlayerServerStorageForTests(true);
+
+	auto SpawnUnauthenticatedController = [World](const FString& DisplayName, AOutpostPlayerState*& OutPS) -> APlayerController*
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		APlayerController* PC = World->SpawnActor<AOutpostPlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+		OutPS = World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+		if (PC && OutPS)
+		{
+			PC->PlayerState = OutPS;
+			OutPS->SetOwner(PC);
+			OutPS->SetPlayerName(DisplayName);
+		}
+		return PC;
+	};
+
+	const FString HashA = OutpostSaveStorage::ComputePublicIdentityHash(TEXT("real_auth_player_a"));
+	const FString HashB = OutpostSaveStorage::ComputePublicIdentityHash(TEXT("real_auth_player_b"));
+	const FString HashC = OutpostSaveStorage::ComputePublicIdentityHash(TEXT("real_auth_player_c"));
+
+	// --- Punkt 2: Real login via RegisterAuthenticatedPlayer (no hand-seeded OwnerPlayerId / RegisterOrRestorePlayer) ---
+	AOutpostPlayerState* PSA = nullptr;
+	AOutpostPlayerState* PSB = nullptr;
+	APlayerController* PCA = SpawnUnauthenticatedController(TEXT("AuthAlpha"), PSA);
+	APlayerController* PCB = SpawnUnauthenticatedController(TEXT("AuthBravo"), PSB);
+	FString RejectReason;
+	TestTrue(TEXT("RegisterAuthenticatedPlayer A succeeds"), GM->RegisterAuthenticatedPlayer(PCA, HashA, RejectReason));
+	TestTrue(TEXT("RegisterAuthenticatedPlayer B succeeds"), GM->RegisterAuthenticatedPlayer(PCB, HashB, RejectReason));
+
+	UOutpostQuestControllerComponent* CtrlA = PCA ? PCA->FindComponentByClass<UOutpostQuestControllerComponent>() : nullptr;
+	UOutpostQuestControllerComponent* CtrlB = PCB ? PCB->FindComponentByClass<UOutpostQuestControllerComponent>() : nullptr;
+	if (TestNotNull(TEXT("CtrlA"), CtrlA) && TestNotNull(TEXT("CtrlB"), CtrlB))
+	{
+		TestEqual(TEXT("ResolvePlayerKey(PCA) returns authenticated HashA"), UOutpostQuestSubsystem::ResolvePlayerKey(PCA), HashA);
+		TestTrue(TEXT("CtrlA received PersonalQuestSummary right after login"), CtrlA->HasPersonalQuestSummary());
+		TestEqual(TEXT("CtrlA starts on h1_impact right after login"), CtrlA->GetPersonalQuestSummary().PrimaryQuestId, FName(TEXT("h1_impact")));
+		TestTrue(TEXT("CtrlB received PersonalQuestSummary right after login"), CtrlB->HasPersonalQuestSummary());
+		TestEqual(TEXT("CtrlB starts on h1_impact right after login"), CtrlB->GetPersonalQuestSummary().PrimaryQuestId, FName(TEXT("h1_impact")));
+	}
+
+	// Place A and B close together with clear LOS, form party, disconnect B, and re-authenticate B via RegisterAuthenticatedPlayer!
+	auto EnsurePawnAt = [World](APlayerController* PC, const FVector& Loc)
+	{
+		if (!PC) { return; }
+		if (APawn* Existing = PC->GetPawn())
+		{
+			Existing->SetActorLocation(Loc);
+			return;
+		}
+		FActorSpawnParameters P;
+		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		if (AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(Loc, FRotator::ZeroRotator, P))
+		{
+			PC->Possess(Char);
+			if (PC->PlayerState)
+			{
+				Char->SetPlayerState(PC->PlayerState);
+			}
+		}
+	};
+	EnsurePawnAt(PCA, FVector(-2000.f, -3500.f, 100.f));
+	EnsurePawnAt(PCB, FVector(-1800.f, -3500.f, 100.f));
+	TestTrue(TEXT("Auth A invites Auth B"), QuestSys->InvitePlayerToParty(HashA, HashB));
+	uint32 InvIdB = 0;
+	TestTrue(TEXT("Auth B has pending invite"), QuestSys->HasPendingPartyInvite(HashB, nullptr, &InvIdB));
+	TestTrue(TEXT("Auth B accepts invite"), QuestSys->RespondToPartyInvite(HashB, InvIdB, true));
+	const int32 PartyId = QuestSys->GetPlayerParty(HashA);
+	TestTrue(TEXT("Party created after real auth login"), PartyId > 0 && PSB && PSB->GetPartyId() == PartyId);
+
+	// Disconnect B and reconnect with brand-new controller via RegisterAuthenticatedPlayer -> Quest AND Party must be present immediately!
+	GM->Logout(PCB);
+	AOutpostPlayerState* PSB2 = nullptr;
+	APlayerController* PCB2 = SpawnUnauthenticatedController(TEXT("AuthBravo"), PSB2);
+	TestTrue(TEXT("Reconnect RegisterAuthenticatedPlayer B2 succeeds"), GM->RegisterAuthenticatedPlayer(PCB2, HashB, RejectReason));
+	UOutpostQuestControllerComponent* CtrlB2 = PCB2 ? PCB2->FindComponentByClass<UOutpostQuestControllerComponent>() : nullptr;
+	if (TestNotNull(TEXT("CtrlB2"), CtrlB2) && TestNotNull(TEXT("PSB2"), PSB2))
+	{
+		TestTrue(TEXT("Reconnected B2 has PersonalQuestSummary immediately"), CtrlB2->HasPersonalQuestSummary());
+		TestEqual(TEXT("Reconnected B2 keeps h1_impact quest"), CtrlB2->GetPersonalQuestSummary().PrimaryQuestId, FName(TEXT("h1_impact")));
+		TestEqual(TEXT("Reconnected B2 keeps PartyId in PersonalQuestSummary"), CtrlB2->GetPersonalQuestSummary().PartyId, PartyId);
+		TestEqual(TEXT("Reconnected B2 keeps PartyId on PlayerState"), PSB2->GetPartyId(), PartyId);
+	}
+
+	// --- Punkt 3: "Einladungen ablehnen" via UOutpostSettings + OnRep_PersonalQuestSummary after login ---
+	if (Settings)
+	{
+		const bool bPrevDecline = Settings->GetData().bDeclinePartyInvites;
+		Settings->MutableData().bDeclinePartyInvites = true;
+
+		AOutpostPlayerState* PSC = nullptr;
+		APlayerController* PCC = SpawnUnauthenticatedController(TEXT("AuthCharlie"), PSC);
+		UOutpostQuestControllerComponent* CtrlC = PCC ? PCC->FindComponentByClass<UOutpostQuestControllerComponent>() : nullptr;
+		if (TestNotNull(TEXT("CtrlC"), CtrlC))
+		{
+			// Early pre-auth RPC arrives before RegisterAuthenticatedPlayer (would previously have been lost).
+			CtrlC->RequestSetDeclinePartyInvites(true);
+			TestTrue(TEXT("RegisterAuthenticatedPlayer C succeeds"), GM->RegisterAuthenticatedPlayer(PCC, HashC, RejectReason));
+			EnsurePawnAt(PCC, FVector(-1900.f, -3400.f, 100.f));
+
+			// Simulate first OnRep_PersonalQuestSummary arriving on client after login -> re-syncs setting to server!
+			if (UFunction* OnRepSumFn = UOutpostQuestControllerComponent::StaticClass()->FindFunctionByName(FName(TEXT("OnRep_PersonalQuestSummary"))))
+			{
+				CtrlC->ProcessEvent(OnRepSumFn, nullptr);
+			}
+			FString DeclineReason;
+			TestFalse(TEXT("Invite to C rejected via bDeclinePartyInvites setting after auth"),
+				QuestSys->InvitePlayerToParty(HashA, HashC, &DeclineReason));
+			TestEqual(TEXT("Rejection reason is target_declines_invites"), DeclineReason, FString(TEXT("target_declines_invites")));
+		}
+		Settings->MutableData().bDeclinePartyInvites = bPrevDecline;
+	}
+
+	// --- Punkte 4, 6 & 7: Wave dialogs for ALL wave participants, Light H7 (night) -> H8 (breach) -> H9 (outpost_finished), H1 switch guard ---
+	const FOutpostWaveConfigDef* WaveCfg = QuestData->FindWave(FName(TEXT("great_wave")));
+	const FVector BreachLoc = WaveCfg ? WaveCfg->BreachPoint : FVector::ZeroVector;
+	EnsurePawnAt(PCA, BreachLoc + FVector(200.f, 0.f, 50.f));
+	EnsurePawnAt(PCB2, BreachLoc + FVector(300.f, 0.f, 50.f));
+
+	// Put both A and B2 on h7_great_wave; verify BOTH receive wave dialogs (Punkt 7), not just the first controller!
+	Dialog->ResetDialogState();
+	TestTrue(TEXT("Jump A to h7_great_wave"), QuestSys->JumpToQuest(FName(TEXT("h7_great_wave")), HashA, false));
+	// Register B2 onto h7_great_wave alongside A without resetting world:
+	QuestSys->RegisterOrRestorePlayer(HashB);
+	TestTrue(TEXT("Complete H1..H2b for B2 to reach H7 or jump"), QuestSys->JumpToQuest(FName(TEXT("h7_great_wave")), HashB, false));
+	// Re-register A onto active h7_great_wave alongside B2 by importing B2's active H7 save for A:
+	FOutpostPlayerQuestSaveData H7Template;
+	TestTrue(TEXT("Export H7 save template"), QuestSys->ExportPlayerQuestSave(HashB, H7Template));
+	H7Template.PlayerKey = HashA;
+	TestTrue(TEXT("Import H7 state for A alongside B2"), QuestSys->ImportPlayerQuestSave(H7Template, false));
+
+	// Restart wave warning by advancing past warning phase so Stage 0 OnStartEffects (Dialog.H7.Stage1) fires to BOTH participants!
+	Dialog->ResetDialogState();
+	QuestSys->Tick(12.0f); // exits warning timer -> fires Stage.OnStartEffects (Dialog.H7.Stage1)
+	FOutpostDialogActiveSubtitle SubWaveA, SubWaveB;
+	TestTrue(TEXT("Wave participant A received Stage 1 dialog"), Dialog->GetCurrentSubtitleForPlayer(HashA, SubWaveA) && SubWaveA.IsActive());
+	TestTrue(TEXT("Wave participant B2 ALSO received Stage 1 dialog"), Dialog->GetCurrentSubtitleForPlayer(HashB, SubWaveB) && SubWaveB.IsActive());
+
+	// Complete the wave naturally: clear Stage 0, pass Patience handover, clear Stage 1 and Stage 2 -> H8 starts and light switches night -> breach!
+	const AOutpostQuestState* State = AOutpostQuestState::Find(World);
+	TestTrue(TEXT("During H7 wave light is night"), State && State->GetLightState().PresetName == FName(TEXT("night")));
+
+	auto ClearWaveEnemies = [World]()
+	{
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (AOutpostEnemy* E = *It; E && E->IsAlive())
+			{
+				E->SilentDespawnStuckWaveEnemy();
+			}
+		}
+	};
+	for (int32 Step = 0; Step < 80 && QuestSys->GetWaveState().bActive; ++Step)
+	{
+		if (QuestSys->GetWaveState().bWaitingForResume)
+		{
+			QuestSys->CompleteCurrentObjectiveForPlayer(HashA);
+			QuestSys->CompleteCurrentObjectiveForPlayer(HashB);
+		}
+		ClearWaveEnemies();
+		QuestSys->Tick(2.0f);
+		ClearWaveEnemies();
+		QuestSys->Tick(0.25f);
+	}
+	TestFalse(TEXT("Great Wave finished cleanly"), QuestSys->GetWaveState().bActive);
+	TestTrue(TEXT("H8 auto-started for A after wave win"), QuestSys->IsQuestActiveForPlayer(HashA, FName(TEXT("h8_down_into_nest"))));
+	if (State)
+	{
+		TestEqual(TEXT("Light transitioned from night to breach when H8 started"), State->GetLightState().PresetName, FName(TEXT("breach")));
+	}
+
+	// Set H1-completed switches (luke, zeichen, bolzen) + H8 bruch active, then register a brand-new H1 newcomer!
+	AOutpostScene::SetSceneSwitchOnServer(World, FName(TEXT("luke")), true);
+	AOutpostScene::SetSceneSwitchOnServer(World, FName(TEXT("zeichen")), true);
+	AOutpostScene::SetSceneSwitchOnServer(World, FName(TEXT("bolzen")), true);
+	TestTrue(TEXT("bruch is active in H8"), AOutpostScene::IsSceneSwitchActive(World, FName(TEXT("bruch"))));
+
+	const FString HashNewcomer = OutpostSaveStorage::ComputePublicIdentityHash(TEXT("real_auth_h1_newcomer"));
+	QuestSys->RegisterOrRestorePlayer(HashNewcomer);
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("H1 newcomer did NOT switch off bruch"), AOutpostScene::IsSceneSwitchActive(World, FName(TEXT("bruch"))));
+	TestTrue(TEXT("H1 newcomer did NOT switch off luke"), AOutpostScene::IsSceneSwitchActive(World, FName(TEXT("luke"))));
+	TestTrue(TEXT("H1 newcomer did NOT switch off zeichen"), AOutpostScene::IsSceneSwitchActive(World, FName(TEXT("zeichen"))));
+	TestTrue(TEXT("H1 newcomer did NOT switch off bolzen"), AOutpostScene::IsSceneSwitchActive(World, FName(TEXT("bolzen"))));
+	if (State)
+	{
+		TestEqual(TEXT("H1 newcomer did NOT regress breach light back to day"), State->GetLightState().PresetName, FName(TEXT("breach")));
+	}
+
+	// Complete H8 objectives for A -> H9 starts and light switches breach -> outpost_finished!
+	for (int32 i = 0; i < 6 && !QuestSys->IsQuestCompletedForPlayer(HashA, FName(TEXT("h8_down_into_nest"))); ++i)
+	{
+		QuestSys->CompleteCurrentObjectiveForPlayer(HashA);
+	}
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("H8 completed for A"), QuestSys->IsQuestCompletedForPlayer(HashA, FName(TEXT("h8_down_into_nest"))));
+	if (State)
+	{
+		TestEqual(TEXT("Light transitioned from breach to outpost_finished for H9"), State->GetLightState().PresetName, FName(TEXT("outpost_finished")));
+	}
 
 	WorldWrapper.DestroyTestWorld(false);
 	return !HasAnyErrors();

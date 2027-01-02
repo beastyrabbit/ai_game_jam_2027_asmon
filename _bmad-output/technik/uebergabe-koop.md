@@ -45,13 +45,29 @@ Aufzug (KO1-3), Hinweise „E“ bei Mitspielern (KO1-6), Patience `OnRep` (KO1-
 
 ---
 
-## Tests (Stand: 178 eindeutige Automation-Tests, davon 10 in `OutpostCoopTests.cpp`)
+## Teil 3: Zweite Nachbesserung nach der Gegenprüfung von `fa7afde` (alle 8 Punkte)
 
-### Neue Tests aus der Nachbesserung (`game/Source/Outpost/Tests/OutpostCoopTests.cpp`)
-7. `Outpost.Coop.LogEscapePerPlayerHorizonAndH9SubtitleHold` (Punkte 1, 3, 11)
-8. `Outpost.Coop.ServerSaveIsolationNightGuardAndBakQuarantine` (Punkte 2, 7, 10)
-9. `Outpost.Coop.InviteHardeningAndDedicatedRouterBindings` (Punkte 4, 5)
-10. `Outpost.Coop.WaveParticipantsOwnerOnlyReplicationAndPrivacy` (Punkte 6, 8, 9)
+| Nr. | Thema | Ergebnis |
+| --- | --- | --- |
+| **1** | **Kompilierfehler `UOutpostSaveSubsystem::Get`** | Behoben (`OutpostCoopTests.cpp:1026, 1087` → `UOutpostSaveSubsystem::Find`, zusätzlich verwaistes `E.StringValue` in `OutpostQuest.cpp:3666` entfernt) und sofort vorab gepusht (`760238c6`). |
+| **2** | **Quest & Gruppe nach Anmeldung** | `AOutpostGameMode::GetAuthenticatedPlayerKey` ergänzt; `ResolvePlayerKey` und `ResolvePlayerKeyForCharacter` fragen zuerst die GameMode-Anmeldung ab; `RegisterAuthenticatedPlayer` ruft danach `QuestSys->SyncReplicatedStateNow()` auf (Reihenfolge „Quest vor Inventar“ unverändert). |
+| **3** | **„Einladungen ablehnen“ nach Beitritt / Reconnect** | `UOutpostQuestControllerComponent::OnRep_PersonalQuestSummary` (und lokales `SetPersonalQuestSummaryOnServer`) sendet die Einstellung nach dem ersten Empfang des persönlichen Stands erneut (inkl. Server-Puffer `PendingDeclinePartyInvitesByKey`). |
+| **4** | **Lichtwechsel nach H7 (`night` → `breach` → `outpost_finished`)** | Rangprüfung (`day=0 < night=1 < breach=2 < outpost_finished=3`) verhindert Rückschritt bei aktiver Welle oder aus früheren Quests, erlaubt aber normalen Fortschritt H7 → H8 → H9; `ActiveWave.bActive = false` wird vor `CompleteWaveStageObjectives` beim Wellensieg gesetzt. |
+| **5** | **Spielerkennung im Log (`OutpostQuest.cpp:3912`)** | Auf `RedactPlayerKeyForLog` umgestellt; Gesamtsuche über alle `*.cpp` zeigt 0 ungeschwärzte `PlayerKey`-Ausgaben in `UE_LOG`. |
+| **6** | **H1-Neuling schaltet Weltschalter nicht aus** | `SetSceneSwitch` (Live & additives Nachladen) schaltet auf Mehrspieler-Servern bereits aktive Schalter `bruch`, `luke`, `zeichen`, `bolzen` nicht wieder auf `false`. |
+| **7** | **Dialoge der großen Welle (geprüft & bestätigt)** | Bestätigt in `OutpostQuest.cpp:6910, 6967, 7127, 7244, 7262` (`GetPrimaryPlayerKeyInWorld`). `ExecuteWaveEffects` liefert `TriggerDialog`-Effekte nun an alle Wellenteilnehmer (inkl. Snapshot vor `CompleteWaveStageObjectives` für `OnWinEffects`); H7-09..H7-13 unberührt. |
+| **8** | **Tests über den echten Weg** | Neuer Test `Outpost.Coop.RealAuthLoginDeclineSettingLightProgressionAndWaveDialogs` (Anmeldung & Reconnect über `RegisterAuthenticatedPlayer`, Ablehnen über `UOutpostSettings` + `OnRep_PersonalQuestSummary`, Licht H7→H8→H9, H1-Schalter, Wellendialoge für alle Teilnehmer), LOS-Wandtest in `InviteHardeningAndDedicatedRouterBindings`, Client-Patience-`OnRep` per `FBoolProperty` ohne vorheriges `SetPatienceUnlocked`. |
+
+---
+
+## Tests (Stand: 179 eindeutige Automation-Tests, davon 11 in `OutpostCoopTests.cpp`)
+
+### Neue Tests aus Nachbesserung 1 & 2 (`game/Source/Outpost/Tests/OutpostCoopTests.cpp`)
+7. `Outpost.Coop.LogEscapePerPlayerHorizonAndH9SubtitleHold` (Nachbesserung 1: Punkte 1, 3, 11)
+8. `Outpost.Coop.ServerSaveIsolationNightGuardAndBakQuarantine` (Nachbesserung 1: Punkte 2, 7, 10)
+9. `Outpost.Coop.InviteHardeningAndDedicatedRouterBindings` (Nachbesserung 1: Punkte 4, 5 + Nachbesserung 2: Punkt 8 LOS-Wand)
+10. `Outpost.Coop.WaveParticipantsOwnerOnlyReplicationAndPrivacy` (Nachbesserung 1: Punkte 6, 8, 9)
+11. `Outpost.Coop.RealAuthLoginDeclineSettingLightProgressionAndWaveDialogs` (Nachbesserung 2: Punkte 2, 3, 4, 6, 7, 8)
 
 ### Warum echte Server+2-Client-Netztests im UE-5.9-Headless-Automationslauf nicht voll laufen
 

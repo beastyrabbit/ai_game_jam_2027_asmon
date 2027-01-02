@@ -7375,23 +7375,30 @@ void UOutpostQuestSubsystem::TickWave(float DeltaSeconds)
 				StageParticipants.Add(Pair.Key);
 			}
 		}
+		const bool bWillPause = Stage.bPauseAfterStage && !ShouldSkipWavePause(*Config) && !ActiveWave.bResumedInAttempt;
+		const bool bHasNextStage = !bWillPause && Config->Stages.IsValidIndex(FinishedStage + 1);
+		const bool bWaveWonNow = !bWillPause && !bHasNextStage;
+		if (bWaveWonNow)
+		{
+			// Mark wave finished BEFORE CompleteWaveStageObjectives so auto-started H8 (breach light) sees ActiveWave.bActive == false!
+			ActiveWave.bWon = true;
+			ActiveWave.bActive = false;
+		}
 		ExecuteWaveEffects(*Config, Stage.OnCompleteEffects, &StageParticipants);
 		CompleteWaveStageObjectives(ActiveWave.WaveId, FinishedStage);
 
-		if (Stage.bPauseAfterStage && !ShouldSkipWavePause(*Config) && !ActiveWave.bResumedInAttempt)
+		if (bWillPause)
 		{
 			ActiveWave.bWaitingForResume = true;
 			UE_LOG(LogTemp, Display, TEXT("outpost.Wave '%s': stage %d complete, waiting for resume_wave"),
 				*Config->Id.ToString(), FinishedStage);
 		}
-		else if (Config->Stages.IsValidIndex(FinishedStage + 1))
+		else if (bHasNextStage)
 		{
 			BeginWaveStage(*Config, FinishedStage + 1);
 		}
 		else
 		{
-			ActiveWave.bWon = true;
-			ActiveWave.bActive = false;
 			SyncCharacterQuestBuffs();
 			ExecuteWaveEffects(*Config, Config->OnWinEffects, &StageParticipants);
 			UE_LOG(LogTemp, Display, TEXT("outpost.Wave '%s': WON on attempt %d"),
