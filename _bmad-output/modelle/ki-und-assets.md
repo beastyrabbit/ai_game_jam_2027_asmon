@@ -179,3 +179,7 @@ OpenAI Codex (gpt-6.3-astra), Python, NumPy und Blender 5.2.1 für die Ausarbeit
 ## Patience · siebte und achte Kerbe
 
 OpenAI Codex (gpt-6.3-astra), Python und Blender 5.2.1 für die einzelne Kerbenreihe mit schaltbarer achter Kerbe, Prüfung in allen drei Stufen und Vergleich mit Cycles und cwebp. Sonst derselbe eigene Entwurf und dieselben Materialien.
+
+## Tender Ovid · erster Ganzkörpervergleich
+
+OpenAI Codex (gpt-6.3-astra), Python, NumPy und Blender 5.2.1 / Cycles für die Erweiterung der eigenen Kostümprobe aus `60f57fb` mit Robe, Stola, Werkzeug, Händen, Kette, Kännchen, Siegel und Halsanschluss. Links im [Vergleich](bilder/spare-ovid-01.webp) der Ausschnitt der eigenen Zeichnung `ovid-04.webp`, rechts die Blender-Probe mit Platzhalterkopf. FFmpeg und cwebp für den Vergleich. Die Webmuster und der Fächerhut stammen aus derselben Kostümprobe. Keine neuen fremden Assets oder Bildanfragen.
