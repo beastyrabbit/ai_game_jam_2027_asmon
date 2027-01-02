@@ -1,0 +1,41 @@
+# Auftrag: Zielhaltung, bei der das Auge hinter dem Visier liegt
+
+Anlass: Messung der 3D-Leitung vom 2. Januar 2027, `3d-leitung/schulterpunkte.md` auf `jam/3d-leitung` 66a817e. In der Prüfhaltung aus Blender liegt das Auge 22,8 bis 25,9 cm seitlich neben der Visierlinie. Von außen zielt die Figur am Visier vorbei.
+
+## Entscheidung
+
+**Die Haltung entsteht im vorhandenen C++-Code, nicht als Control Rig und nicht als neue Aufnahme aus Blender.** [Main]
+
+- `SolveProceduralPose` in `OutpostCharacterAnim.cpp` berechnet die Haltung heute schon je Bild: Becken 18 Grad und Oberkörper 22 Grad gedreht, dazu Arme, Waffe und Beine. Die Prüfhaltung aus Blender hat diese Drehung nicht. Im Spiel ist der Fehler deshalb voraussichtlich kleiner, gemessen ist er nicht.
+- Eine Rechnung passt für jede Waffe, jede Körpergröße, jeden Blickwinkel, im Hocken und im Liegen. Eine feste Haltung aus Blender passt nur für einen Fall.
+- Ohne neue Binärdateien im Repo und ohne Editor prüfbar.
+
+Im Code fehlt bisher: Der Kopf neigt sich nicht, das Auge wird nirgends mit dem Visier verglichen, und `Stock` und `Shoulder_R` benutzt außerhalb der Tests niemand.
+
+## Was zu bauen ist
+
+Nur `OutpostCharacterAnim.*` und `Tests/OutpostCharacterAnimTests.cpp`. Branch `jam/zielhaltung`.
+
+1. **Messen, was heute herauskommt.** Abstand vom Auge zur Visierlinie und von `Stock` zu `Shoulder_R` beim Zielen aus den vorhandenen Formeln ausrechnen, für Sturmgewehr, Schrotflinte und Patience. Diese Werte zuerst festhalten.
+2. **Schaft an die Schulter.** Beim Zielen mit einer Langwaffe liegt `Stock` der Waffe am mitgedrehten `Shoulder_R`. Beide Hände bleiben an ihren Griffpunkten.
+3. **Auge hinter das Visier.** Hals und Kopf drehen, neigen und leicht vorbeugen, den Rest macht der Oberkörper. Ziel: höchstens 1,5 cm seitlich und 1,5 cm in der Höhe. Die Blickrichtung bleibt auf dem Ziel. Grenzen so setzen, dass ein Mensch diese Haltung einnehmen kann: Kopf höchstens rund 25 Grad geneigt, Hals und Kopf zusammen höchstens rund 50 Grad gegen den Oberkörper gedreht. Ist das Ziel damit nicht erreichbar, den Rest melden statt den Hals zu verdrehen.
+4. **Linker Arm** nie ganz gestreckt, mindestens 4 Prozent Reserve wie in der vorhandenen Regel.
+5. **Zeigefinger am Abzug** beim Zielen und Schießen, sonst gestreckt neben dem Abzug. Die Winkel liefert das Sturmgewehr, bis dahin eine Schnittstelle mit klaren Platzhalterwerten.
+6. **Weiche Übergänge** zwischen Hüfte und Zielen, ohne Sprung.
+7. **Pistole** ohne Schaft: nur Auge, beide Hände und Finger.
+8. **Körpergrößen vorbereiten:** `Shoulder_R` und Augenpunkt kommen als Werte je Figur herein. Vorgabe ist A01 Mittel mit 190 cm. Die Tabelle der anderen Größen wird erst mit dem Charakter-Editor eingebaut.
+
+## Was gleich bleiben muss
+
+- **Schießgefühl 7f5a804:** `Hand`, `Muzzle()`, Streuung, Rückstoß, Kamera und Ich-Perspektive nicht anfassen. Diese Arbeit ändert nur, was man von der Figur sieht.
+- Kein Zittern, kein Gleiten der Hände, Füße bleiben am Boden.
+- Auf Distanz bleibt die vereinfachte Haltung, damit viele Figuren wenig kosten.
+
+## Prüfung
+
+- Tests für alle drei Langwaffen und die Pistole: stehend, hockend, liegend, Blick von −60 bis +60 Grad in der Höhe und −55 bis +55 Grad zur Seite. Geprüft werden Auge zu Visier, Schaft zu Schulter, beide Hände, Armreserve, Winkelgrenzen.
+- Ein kleines Python-Skript in `game/tools/` rechnet dieselbe Haltung nach und schreibt Gelenkpunkte und Drehungen als JSON. Feste Vergleichswerte daraus stehen auch im C++-Test, damit beide nicht auseinanderlaufen.
+- Mit dem JSON stellt der Thread Sturmgewehr die Figur in Blender nach und misst Schaft, Hände, Helm und Auge an den echten Flächen.
+- Zuletzt Bilder aus dem gebauten Spiel von vorn, von der Seite und schräg hinten.
+
+`Shoulder_R` kommt erst nach dieser Prüfung in die Exportdaten.
