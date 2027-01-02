@@ -3,6 +3,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "Engine/LocalPlayer.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -461,6 +462,8 @@ bool FOutpostLiftRealWorldRideShaftRecoveryEvictAndPerPlayerTest::RunTest(const 
 	ACharacter* UncontrolledCompanion = World->SpawnActor<ACharacter>(BottomPos + FVector(-90.f, 90.f, 100.f), FRotator::ZeroRotator, Params);
 	if (TestNotNull(TEXT("Rider PlayerController spawned"), RiderPC) && TestNotNull(TEXT("Rider AOutpostCharacter spawned"), Rider))
 	{
+		ULocalPlayer* RiderLP = NewObject<ULocalPlayer>(GEngine);
+		RiderPC->SetPlayer(RiderLP);
 		RiderPC->Possess(Rider);
 		// Settle character onto LiftFloor with real physics ticks.
 		for (int32 i = 0; i < 8; ++i)
