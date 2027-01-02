@@ -3928,4 +3928,162 @@ bool FOutpostQuestEndingTwoRecoveryFallbackTest::RunTest(const FString&)
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestHW1P1H2LowerLevelTest,
+	"Outpost.Quest.HW1P1_H2LowerLevelCourtyardAndPorterPassage",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostQuestHW1P1H2LowerLevelTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for HW1 P1 H2"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys) || !TestNotNull(TEXT("DialogSys"), DialogSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(
+		AOutpostCharacter::StaticClass(), FVector(-3800.f, -5500.f, 92.f), FRotator::ZeroRotator, SpawnParams);
+	if (!TestNotNull(TEXT("Hero spawned"), Hero))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Hero);
+
+	auto CountTag = [World](FName Tag) -> int32
+	{
+		int32 N = 0;
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (!It->IsStateDead() && It->GetQuestEnemyTag() == Tag) { ++N; }
+		}
+		return N;
+	};
+
+	auto DrainDialogAndCheckLine = [&](FName WantedLineId) -> bool
+	{
+		bool bSaw = false;
+		FOutpostDialogActiveSubtitle Sub;
+		for (int32 Guard = 0; Guard < 32 && DialogSys->GetCurrentSubtitleForPlayer(Key, Sub); ++Guard)
+		{
+			if (Sub.LineId == WantedLineId) { bSaw = true; }
+			DialogSys->SkipCurrentLineForPlayer(Key);
+		}
+		return bSaw;
+	};
+
+	// Start H2 -> complete h2_talk_garrity -> h2_clear_rooms active.
+	TestTrue(TEXT("Jump to h2_lower_level"), QuestSys->JumpToQuest(FName(TEXT("h2_lower_level")), Key, false));
+	TestTrue(TEXT("Complete h2_talk_garrity"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	DrainDialogAndCheckLine(NAME_None);
+
+	// 1. Kill 13 lower-level enemies while still in Room 1/2 -> MUST NOT finish h2_clear_rooms or spawn Porter!
+	for (int32 k = 0; k < 13; ++k)
+	{
+		AOutpostEnemy* E = World->SpawnActor<AOutpostEnemy>(
+			AOutpostEnemy::StaticClass(), FVector(-3800.f, -4400.f, 92.f), FRotator::ZeroRotator, SpawnParams);
+		if (E)
+		{
+			E->Activate(0, FVector(-3800.f, -4400.f, 92.f));
+			E->SetQuestEnemyTag(FName(TEXT("Enemy.H2.LowerLevel")));
+			E->RecordDamageContributor(Hero);
+			E->ApplyHit(0, E->GetMaxHealth() + 50.f, FVector::ForwardVector, 10.f, Hero);
+		}
+	}
+	QuestSys->Tick(0.05f);
+	FOutpostReplicatedQuestSummary Sum;
+	TestTrue(TEXT("Summary after 13 Room1/2 kills"), QuestSys->GetPlayerSummary(Key, Sum));
+	TestEqual(TEXT("Still on h2_clear_rooms after 13 kills in Rooms 1-2"), Sum.PrimaryObjectiveId, FName(TEXT("h2_clear_rooms")));
+	TestEqual(TEXT("Porter NOT spawned after Room 1-2 kills"), CountTag(FName(TEXT("Enemy.Miniboss.Porter"))), 0);
+	TestFalse(TEXT("H2-05 PorterStart NOT triggered in Room 1-2"), DrainDialogAndCheckLine(FName(TEXT("H2-05"))));
+
+	// 2. Wall isolation: Room 1 east edge MUST NOT trigger Room 2 light dialog.
+	Hero->SetActorLocation(FVector(-3250.f, -3800.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestFalse(TEXT("H2-03 does NOT bleed through wall into Room 1"), DrainDialogAndCheckLine(FName(TEXT("H2-03"))));
+
+	// Room 2 center triggers H2-03/H2-04, NOT Room 3 breaches or courtyard.
+	Hero->SetActorLocation(FVector(-1800.f, -3800.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("H2-03 fires inside Room 2"), DrainDialogAndCheckLine(FName(TEXT("H2-03"))));
+	TestFalse(TEXT("breach_0 does NOT fire from Room 2"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_0"))));
+	TestFalse(TEXT("breach_3 does NOT fire from Room 2"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_3"))));
+	TestEqual(TEXT("Courtyard NOT spawned from Room 2"), CountTag(FName(TEXT("Enemy.H2.Courtyard"))), 0);
+
+	// Room 2 east edge near doorway MUST NOT bleed into Room 3 breaches.
+	Hero->SetActorLocation(FVector(-950.f, -3800.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestFalse(TEXT("breach_3 does NOT bleed across Room 2/3 boundary"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_3"))));
+	TestFalse(TEXT("breach_0 does NOT bleed across Room 2/3 boundary"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_0"))));
+
+	// Room 3 triggers breaches + narrow hall ambush, NOT Courtyard fight.
+	Hero->SetActorLocation(FVector(-500.f, -3800.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("breach_3 fired in Room 3"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_3"))));
+	TestTrue(TEXT("breach_0 fired in Room 3"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_0"))));
+	Hero->SetActorLocation(FVector(400.f, -3800.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("breach_1 fired in Room 3 narrow hall"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_1"))));
+	TestEqual(TEXT("Courtyard NOT triggered through wall from Room 3"), CountTag(FName(TEXT("Enemy.H2.Courtyard"))), 0);
+
+	// 3. Enter Room 4 Courtyard -> spawns 13 Courtyard enemies.
+	Hero->SetActorLocation(FVector(1100.f, -1700.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestEqual(TEXT("Courtyard fight spawned 13 enemies"), CountTag(FName(TEXT("Enemy.H2.Courtyard"))), 13);
+
+	// Running ahead to Hof zum Porter while Courtyard enemies live MUST NOT complete h2_clear_rooms!
+	Hero->SetActorLocation(FVector(-2200.f, 0.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("Summary while Courtyard enemies live"), QuestSys->GetPlayerSummary(Key, Sum));
+	TestEqual(TEXT("Still on h2_clear_rooms when rushing past Courtyard"), Sum.PrimaryObjectiveId, FName(TEXT("h2_clear_rooms")));
+	TestEqual(TEXT("Porter NOT spawned while Courtyard enemies live"), CountTag(FName(TEXT("Enemy.Miniboss.Porter"))), 0);
+
+	// 4. Clear all Courtyard enemies while standing on east side -> Porter STILL waits until Hof zum Porter!
+	Hero->SetActorLocation(FVector(1100.f, -1700.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.H2.Courtyard")))
+		{
+			It->RecordDamageContributor(Hero);
+			It->ApplyHit(0, It->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Hero);
+		}
+	}
+	QuestSys->Tick(0.05f);
+	TestEqual(TEXT("All Courtyard enemies dead"), CountTag(FName(TEXT("Enemy.H2.Courtyard"))), 0);
+	TestTrue(TEXT("Summary after clearing Courtyard on east side"), QuestSys->GetPlayerSummary(Key, Sum));
+	TestEqual(TEXT("Still waits for passage to The Porter"), Sum.PrimaryObjectiveId, FName(TEXT("h2_clear_rooms")));
+	TestEqual(TEXT("Porter NOT spawned before reaching Hof zum Porter"), CountTag(FName(TEXT("Enemy.Miniboss.Porter"))), 0);
+
+	// Upper gallery above west side MUST NOT trigger ground passage.
+	Hero->SetActorLocation(FVector(-1950.f, 0.f, 692.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("Summary on upper gallery west"), QuestSys->GetPlayerSummary(Key, Sum));
+	TestEqual(TEXT("Upper gallery does NOT trigger ground Hof zum Porter"), Sum.PrimaryObjectiveId, FName(TEXT("h2_clear_rooms")));
+
+	// 5. Reach Hof zum Porter -> completes h2_clear_rooms, triggers PorterStart dialog & spawns Porter!
+	Hero->SetActorLocation(FVector(-2200.f, 0.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("Summary at Hof zum Porter"), QuestSys->GetPlayerSummary(Key, Sum));
+	TestEqual(TEXT("Advanced to h2_kill_porter at Hof zum Porter"), Sum.PrimaryObjectiveId, FName(TEXT("h2_kill_porter")));
+	TestEqual(TEXT("Porter spawned ONLY at Hof zum Porter"), CountTag(FName(TEXT("Enemy.Miniboss.Porter"))), 1);
+	TestTrue(TEXT("H2-05 PorterStart triggered at Hof zum Porter"), DrainDialogAndCheckLine(FName(TEXT("H2-05"))));
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
 #endif

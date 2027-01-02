@@ -850,6 +850,8 @@ bool OutpostQuestRules::ParseQuestFile(const FString& FilePath, FOutpostQuestFil
 			(*OObj)->TryGetStringField(TEXT("dialogTrigger"), ObjDef.DialogTrigger);
 			(*OObj)->TryGetStringField(TEXT("enemyTag"), ObjDef.EnemyTag);
 			(*OObj)->TryGetStringField(TEXT("enemyId"), ObjDef.EnemyId);
+			(*OObj)->TryGetStringField(TEXT("requiredClearEnemyTag"), ObjDef.RequiredClearEnemyTag);
+			ReadJsonNameArray(**OObj, TEXT("requiredProximityTriggers"), ObjDef.RequiredProximityTriggers);
 			(*OObj)->TryGetStringField(TEXT("firstKillDialogTrigger"), ObjDef.FirstKillDialogTrigger);
 			(*OObj)->TryGetStringField(TEXT("firstKillRequiredWeaponId"), ObjDef.FirstKillRequiredWeaponId);
 			if ((*OObj)->TryGetNumberField(TEXT("requiredCount"), Num)) ObjDef.RequiredCount = FMath::Max(1, FMath::RoundToInt(Num));
@@ -914,6 +916,8 @@ bool OutpostQuestRules::ParseQuestFile(const FString& FilePath, FOutpostQuestFil
 						(*PObj)->TryGetStringField(TEXT("markerName"), Prox.MarkerName);
 						ReadJsonVec3Field(**PObj, TEXT("location"), Prox.Location);
 						if ((*PObj)->TryGetNumberField(TEXT("radiusCm"), Num)) Prox.RadiusCm = FMath::Max(50.f, static_cast<float>(Num));
+						ReadJsonNameArray(**PObj, TEXT("requireTriggers"), Prox.RequiredTriggers);
+						(*PObj)->TryGetStringField(TEXT("requireZeroLivingTag"), Prox.RequiredZeroLivingTag);
 						if (!ParseEffectsArray(**PObj, TEXT("effects"), Prox.Effects, OutError))
 						{
 							return false;
@@ -3624,6 +3628,27 @@ void UOutpostQuestSubsystem::GetCurrentActionableObjectiveIndices(const FActiveQ
 	}
 }
 
+bool UOutpostQuestSubsystem::IsDefeatEnemiesObjectiveReadyToComplete(const FOutpostQuestObjectiveDef& ObjDef, const FObjectiveProgress& ObjProg) const
+{
+	if (ObjProg.Count < ObjDef.RequiredCount)
+	{
+		return false;
+	}
+	for (FName ReqProxId : ObjDef.RequiredProximityTriggers)
+	{
+		if (!ObjProg.FiredProximityTriggers.Contains(ReqProxId))
+		{
+			return false;
+		}
+	}
+	if (!ObjDef.RequiredClearEnemyTag.IsEmpty()
+		&& CountLivingEnemiesWithTag(FName(*ObjDef.RequiredClearEnemyTag)) > 0)
+	{
+		return false;
+	}
+	return true;
+}
+
 void UOutpostQuestSubsystem::StartEligibleObjectives(FPlayerProgress& Progress, FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, bool bExecuteEffects)
 {
 	TArray<int32> Actionable;
@@ -3634,27 +3659,34 @@ void UOutpostQuestSubsystem::StartEligibleObjectives(FPlayerProgress& Progress, 
 		FObjectiveProgress& ObjProg = Instance.Objectives[ObjIdx];
 
 		// Credit any early kills recorded for this specific quest enemy tag before the objective activated.
-		if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && ObjDef.WaveId.IsNone() && !ObjDef.EnemyTag.IsEmpty())
+		if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && ObjDef.WaveId.IsNone()
+			&& (!ObjDef.EnemyTag.IsEmpty() || !ObjDef.RequiredClearEnemyTag.IsEmpty()))
 		{
-			const FName TagKey(*ObjDef.EnemyTag);
-			if (int32* Early = Progress.EarlyKillsByTag.Find(TagKey))
+			auto ApplyEarlyTag = [&](const FString& TagStr)
 			{
-				const int32 Apply = FMath::Min(*Early, FMath::Max(0, ObjDef.RequiredCount - ObjProg.Count));
-				if (Apply > 0)
+				if (TagStr.IsEmpty()) return;
+				const FName TagKey(*TagStr);
+				if (int32* Early = Progress.EarlyKillsByTag.Find(TagKey))
 				{
-					ObjProg.Count += Apply;
-					*Early -= Apply;
-					if (*Early <= 0)
+					const int32 Apply = FMath::Min(*Early, FMath::Max(0, ObjDef.RequiredCount - ObjProg.Count));
+					if (Apply > 0)
 					{
-						Progress.EarlyKillsByTag.Remove(TagKey);
-					}
-					bStateDirty = true;
-					if (ObjProg.Count >= ObjDef.RequiredCount)
-					{
-						CompleteObjective(Progress, Instance, Def, ObjIdx, bExecuteEffects);
-						continue;
+						ObjProg.Count += Apply;
+						*Early -= Apply;
+						if (*Early <= 0)
+						{
+							Progress.EarlyKillsByTag.Remove(TagKey);
+						}
+						bStateDirty = true;
 					}
 				}
+			};
+			ApplyEarlyTag(ObjDef.EnemyTag);
+			ApplyEarlyTag(ObjDef.RequiredClearEnemyTag);
+			if (IsDefeatEnemiesObjectiveReadyToComplete(ObjDef, ObjProg))
+			{
+				CompleteObjective(Progress, Instance, Def, ObjIdx, bExecuteEffects);
+				continue;
 			}
 		}
 
@@ -4523,10 +4555,12 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 				{
 					continue;
 				}
-				const bool bMatchesTag = !ObjDef.EnemyTag.IsEmpty()
+				const bool bMatchesTag = (!ObjDef.EnemyTag.IsEmpty()
 					&& (KilledTag == FName(*ObjDef.EnemyTag)
-						|| (!bHasSpecificQuestTag && !ObjDef.EnemyTag.Contains(TEXT(".")) && KilledDefId.Equals(ObjDef.EnemyTag, ESearchCase::IgnoreCase)));
+						|| (!bHasSpecificQuestTag && !ObjDef.EnemyTag.Contains(TEXT(".")) && KilledDefId.Equals(ObjDef.EnemyTag, ESearchCase::IgnoreCase))))
+					|| (!ObjDef.RequiredClearEnemyTag.IsEmpty() && KilledTag == FName(*ObjDef.RequiredClearEnemyTag));
 				const bool bMatchesId = ObjDef.EnemyTag.IsEmpty()
+					&& ObjDef.RequiredClearEnemyTag.IsEmpty()
 					&& (ObjDef.EnemyId.IsEmpty() || KilledDefId.Equals(ObjDef.EnemyId, ESearchCase::IgnoreCase));
 				if (!bMatchesTag && !bMatchesId)
 				{
@@ -4554,7 +4588,7 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 				ObjProg.Count++;
 				bStateDirty = true;
 				bProgressed = true;
-				if (ObjProg.Count >= ObjDef.RequiredCount)
+				if (IsDefeatEnemiesObjectiveReadyToComplete(ObjDef, ObjProg))
 				{
 					CompleteObjective(*Progress, Inst, *Def, ObjIdx, true);
 				}
@@ -4577,7 +4611,8 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 				{
 					if (!Inst.Objectives[i].bCompleted
 						&& Def->Objectives[i].Type == EOutpostObjectiveType::DefeatEnemies
-						&& Def->Objectives[i].EnemyTag.Equals(KilledTag.ToString(), ESearchCase::IgnoreCase))
+						&& (Def->Objectives[i].EnemyTag.Equals(KilledTag.ToString(), ESearchCase::IgnoreCase)
+							|| Def->Objectives[i].RequiredClearEnemyTag.Equals(KilledTag.ToString(), ESearchCase::IgnoreCase)))
 					{
 						bNeededLater = true;
 						break;
@@ -5525,8 +5560,10 @@ int32 UOutpostQuestSubsystem::CountLivingEnemiesForObjective(const FOutpostQuest
 		{
 			continue;
 		}
-		const bool bTagMatch = !EffectiveTag.IsEmpty()
-			&& It->GetQuestEnemyTag() == FName(*EffectiveTag);
+		const bool bTagMatch = (!EffectiveTag.IsEmpty()
+			&& It->GetQuestEnemyTag() == FName(*EffectiveTag))
+			|| (!ObjDef.RequiredClearEnemyTag.IsEmpty()
+				&& It->GetQuestEnemyTag() == FName(*ObjDef.RequiredClearEnemyTag));
 		const bool bIdMatch = EffectiveTag.IsEmpty()
 			&& (ObjDef.EnemyId.IsEmpty() || It->Def().Id.Equals(ObjDef.EnemyId, ESearchCase::IgnoreCase))
 			&& FVector::DistSquared(It->GetActorLocation(), TargetLoc) <= CheckRadiusSq;
@@ -6161,10 +6198,29 @@ void UOutpostQuestSubsystem::TickPlayersProximityAndTimers(float DeltaSeconds)
 						{
 							continue;
 						}
+						bool bPrereqsMet = true;
+						for (FName ReqTrig : Prox.RequiredTriggers)
+						{
+							if (!ObjProg.FiredProximityTriggers.Contains(ReqTrig))
+							{
+								bPrereqsMet = false;
+								break;
+							}
+						}
+						if (!bPrereqsMet)
+						{
+							continue;
+						}
+						if (!Prox.RequiredZeroLivingTag.IsEmpty()
+							&& CountLivingEnemiesWithTag(FName(*Prox.RequiredZeroLivingTag)) > 0)
+						{
+							continue;
+						}
 						const FVector ProxLoc = UOutpostQuestData::ResolveLocation(this, Prox.MarkerName, Prox.Location);
 						if (FVector::DistSquared(PlayerLoc, ProxLoc) <= FMath::Square(Prox.RadiusCm))
 						{
 							ObjProg.FiredProximityTriggers.Add(Prox.Id);
+							bStateDirty = true;
 							const FName WorldKey(*FString::Printf(TEXT("Prox:%s:%s"), *Def->Id.ToString(), *Prox.Id.ToString()));
 							if (!ExecutedWorldEffectKeys.Contains(WorldKey))
 							{
@@ -6174,7 +6230,15 @@ void UOutpostQuestSubsystem::TickPlayersProximityAndTimers(float DeltaSeconds)
 						}
 					}
 
-					if (ObjDef.Type == EOutpostObjectiveType::ReachLocation)
+					if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && ObjDef.WaveId.IsNone()
+						&& !ObjDef.RequiredProximityTriggers.IsEmpty()
+						&& !ObjProg.bCompleted
+						&& IsDefeatEnemiesObjectiveReadyToComplete(ObjDef, ObjProg))
+					{
+						CompleteObjective(*Member, Inst, *Def, ObjIdx, true);
+						bQuestChanged = true;
+					}
+					else if (ObjDef.Type == EOutpostObjectiveType::ReachLocation)
 					{
 						const FVector TargetLoc = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
 						if (FVector::DistSquared(PlayerLoc, TargetLoc) <= FMath::Square(ObjDef.RadiusCm))
@@ -6364,10 +6428,15 @@ void UOutpostQuestSubsystem::TickEncounterRespawns(float DeltaSeconds)
 					const float TriggerRadius = FMath::Max(ObjDef.RadiusCm, 2600.f);
 					if (FVector::DistSquared(PlayerLoc, TargetLoc) <= FMath::Square(TriggerRadius))
 					{
+						const bool bNeedsMoreKills = (ObjDef.Type != EOutpostObjectiveType::DefeatEnemies)
+							|| (Inst.Objectives[ObjIdx].Count < ObjDef.RequiredCount);
 						if (CountLivingEnemiesForObjective(ObjDef) == 0)
 						{
-							EnsureEncounterSpawnsForObjective(ObjDef, PlayerKey, Def->Id);
-							RespawnedObjectiveKeys.Add(ObjUniqueKey);
+							if (bNeedsMoreKills)
+							{
+								EnsureEncounterSpawnsForObjective(ObjDef, PlayerKey, Def->Id);
+								RespawnedObjectiveKeys.Add(ObjUniqueKey);
+							}
 						}
 						else
 						{
@@ -6414,7 +6483,8 @@ void UOutpostQuestSubsystem::RescueUnreachableObjectiveEnemies(const FOutpostQue
 		{
 			continue;
 		}
-		const bool bTagMatch = !EffectiveTag.IsEmpty() && Enemy->GetQuestEnemyTag() == FName(*EffectiveTag);
+		const bool bTagMatch = (!EffectiveTag.IsEmpty() && Enemy->GetQuestEnemyTag() == FName(*EffectiveTag))
+			|| (!ObjDef.RequiredClearEnemyTag.IsEmpty() && Enemy->GetQuestEnemyTag() == FName(*ObjDef.RequiredClearEnemyTag));
 		const bool bIdMatch = EffectiveTag.IsEmpty()
 			&& (ObjDef.EnemyId.IsEmpty() || Enemy->Def().Id.Equals(ObjDef.EnemyId, ESearchCase::IgnoreCase));
 		if (!bTagMatch && !bIdMatch)
@@ -7486,6 +7556,26 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 			Out.PrimaryTargetKind = ObjDef.TargetKind;
 			Out.PrimarySearchRadiusCm = ObjDef.SearchRadiusCm;
 			Out.PrimaryMapLayer = ObjDef.MapLayer;
+			if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies
+				&& !ObjDef.RequiredProximityTriggers.IsEmpty()
+				&& ObjProg.Count >= ObjDef.RequiredCount
+				&& (ObjDef.RequiredClearEnemyTag.IsEmpty() || CountLivingEnemiesWithTag(FName(*ObjDef.RequiredClearEnemyTag)) == 0))
+			{
+				for (FName ReqProxId : ObjDef.RequiredProximityTriggers)
+				{
+					if (!ObjProg.FiredProximityTriggers.Contains(ReqProxId))
+					{
+						if (const FOutpostProximityTriggerDef* ReqProx = ObjDef.ProximityTriggers.FindByPredicate(
+							[ReqProxId](const FOutpostProximityTriggerDef& P) { return P.Id == ReqProxId; }))
+						{
+							Out.TargetLocation = UOutpostQuestData::ResolveLocation(this, ReqProx->MarkerName, ReqProx->Location);
+							Out.PrimaryTargetKind = EOutpostQuestTargetKind::Point;
+							Out.PrimarySearchRadiusCm = 0.f;
+						}
+						break;
+					}
+				}
+			}
 		}
 	}
 	return Out;
@@ -7973,6 +8063,7 @@ FOutpostPlaythroughReport UOutpostQuestSubsystem::RunAutomatedPlaythrough(
 		const int32 CompletedBefore = Progress->CompletedQuests.Num();
 		const int32 CountBefore = ObjProg.Count;
 		const int32 PartsBefore = ObjProg.CollectedParts.Num();
+		const int32 ProxBefore = ObjProg.FiredProximityTriggers.Num();
 		const float ElapsedBefore = ObjProg.ElapsedSeconds;
 		const bool bWasDoneBefore = ObjProg.bCompleted;
 
@@ -7987,15 +8078,32 @@ FOutpostPlaythroughReport UOutpostQuestSubsystem::RunAutomatedPlaythrough(
 		};
 
 		// Fire any proximity triggers on this objective along the way.
+		bool bCompletedByProximity = false;
 		for (const FOutpostProximityTriggerDef& Prox : ObjDef.ProximityTriggers)
 		{
-			if (!ObjProg.FiredProximityTriggers.Contains(Prox.Id))
+			const FPlayerProgress* CurP = PlayersByKey.Find(EffectiveKey);
+			const FActiveQuestInstance* CurQ = CurP ? CurP->ActiveQuests.FindByPredicate(
+				[QuestId](const FActiveQuestInstance& I) { return I.QuestId == QuestId; }) : nullptr;
+			if (!CurQ || !CurQ->Objectives.IsValidIndex(ObjIdx) || CurQ->Objectives[ObjIdx].bCompleted)
+			{
+				bCompletedByProximity = true;
+				break;
+			}
+			if (!CurQ->Objectives[ObjIdx].FiredProximityTriggers.Contains(Prox.Id))
 			{
 				MoveCharTo(UOutpostQuestData::ResolveLocation(this, Prox.MarkerName, Prox.Location));
 				Tick(0.05f);
 			}
 		}
+		if (!bCompletedByProximity)
+		{
+			const FPlayerProgress* CurP = PlayersByKey.Find(EffectiveKey);
+			const FActiveQuestInstance* CurQ = CurP ? CurP->ActiveQuests.FindByPredicate(
+				[QuestId](const FActiveQuestInstance& I) { return I.QuestId == QuestId; }) : nullptr;
+			bCompletedByProximity = !CurQ || !CurQ->Objectives.IsValidIndex(ObjIdx) || CurQ->Objectives[ObjIdx].bCompleted;
+		}
 
+		if (!bCompletedByProximity)
 		switch (ObjDef.Type)
 		{
 		case EOutpostObjectiveType::ReachLocation:
@@ -8101,21 +8209,30 @@ FOutpostPlaythroughReport UOutpostQuestSubsystem::RunAutomatedPlaythrough(
 
 				auto FindMatchingEnemies = [&]()
 				{
+					TArray<AOutpostEnemy*> ClearPriority;
 					TArray<AOutpostEnemy*> Found;
 					for (TActorIterator<AOutpostEnemy> It(GetWorld()); It; ++It)
 					{
 						if (It->IsStateDead()) continue;
+						const bool bClearTagMatch = !ObjDef.RequiredClearEnemyTag.IsEmpty()
+							&& It->GetQuestEnemyTag() == FName(*ObjDef.RequiredClearEnemyTag);
+						if (bClearTagMatch)
+						{
+							ClearPriority.Add(*It);
+							continue;
+						}
 						const bool bTagMatch = !ObjDef.EnemyTag.IsEmpty()
 							&& (It->GetQuestEnemyTag() == FName(*ObjDef.EnemyTag)
 								|| (!ObjDef.EnemyTag.Contains(TEXT(".")) && It->Def().Id.Equals(ObjDef.EnemyTag, ESearchCase::IgnoreCase)));
 						const bool bIdMatch = ObjDef.EnemyTag.IsEmpty()
+							&& ObjDef.RequiredClearEnemyTag.IsEmpty()
 							&& (ObjDef.EnemyId.IsEmpty() || It->Def().Id.Equals(ObjDef.EnemyId, ESearchCase::IgnoreCase));
 						if (bTagMatch || bIdMatch)
 						{
 							Found.Add(*It);
 						}
 					}
-					return Found;
+					return !ClearPriority.IsEmpty() ? ClearPriority : Found;
 				};
 
 				TArray<AOutpostEnemy*> Matching = FindMatchingEnemies();
@@ -8182,6 +8299,7 @@ FOutpostPlaythroughReport UOutpostQuestSubsystem::RunAutomatedPlaythrough(
 				|| StillActive->Objectives[ObjIdx].bCompleted != bWasDoneBefore
 				|| StillActive->Objectives[ObjIdx].Count != CountBefore
 				|| StillActive->Objectives[ObjIdx].CollectedParts.Num() != PartsBefore
+				|| StillActive->Objectives[ObjIdx].FiredProximityTriggers.Num() != ProxBefore
 				|| !FMath::IsNearlyEqual(StillActive->Objectives[ObjIdx].ElapsedSeconds, ElapsedBefore);
 			if (bObjAdvanced)
 			{

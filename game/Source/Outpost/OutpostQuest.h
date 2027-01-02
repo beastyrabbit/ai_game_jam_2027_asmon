@@ -123,6 +123,10 @@ struct FOutpostProximityTriggerDef
 	FString MarkerName;
 	FVector Location = FVector::ZeroVector;
 	float RadiusCm = 600.f;
+	/** Optional prior proximity trigger IDs that must already have fired before this trigger can activate. */
+	TArray<FName> RequiredTriggers;
+	/** Optional quest enemy tag that must have zero living enemies before this trigger can activate. */
+	FString RequiredZeroLivingTag;
 	TArray<FOutpostQuestEffectDef> Effects;
 };
 
@@ -159,6 +163,10 @@ struct FOutpostQuestObjectiveDef
 
 	FString EnemyTag;
 	FString EnemyId;
+	/** Optional enemy tag that also counts toward DefeatEnemies and must have 0 living enemies before completion. */
+	FString RequiredClearEnemyTag;
+	/** Optional proximity trigger IDs that must all have fired before a DefeatEnemies objective can complete. */
+	TArray<FName> RequiredProximityTriggers;
 	FString FirstKillDialogTrigger;
 	FString FirstKillRequiredWeaponId;
 	int32 RequiredCount = 1;
@@ -1097,6 +1105,7 @@ private:
 	void StartEligibleObjectives(FPlayerProgress& Progress, FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, bool bExecuteEffects);
 	void GetCurrentActionableObjectiveIndices(const FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, TArray<int32>& OutIndices) const;
 	bool ArePriorObjectivesComplete(const FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, int32 ObjectiveIndex) const;
+	bool IsDefeatEnemiesObjectiveReadyToComplete(const FOutpostQuestObjectiveDef& ObjDef, const FObjectiveProgress& ObjProg) const;
 	void CompleteObjective(FPlayerProgress& Progress, FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, int32 ObjIndex, bool bExecuteEffects);
 	void TryCompleteQuest(FPlayerProgress& Progress, int32 ActiveQuestIndex, bool bExecuteEffects);
 	void CollectPartyMembers(const FString& SourcePlayerKey, TArray<FPlayerProgress*>& OutMembers);

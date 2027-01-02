@@ -808,11 +808,16 @@
           "markerName": "Start im Innenhof",
           "location": [
             0.0,
-            -2200.0,
+            0.0,
             0.0
           ],
-          "radiusCm": 5500.0,
+          "radiusCm": 2200.0,
           "enemyTag": "Enemy.H2.LowerLevel",
+          "requiredClearEnemyTag": "Enemy.H2.Courtyard",
+          "requiredProximityTriggers": [
+            "h2_prox_courtyard_fight",
+            "h2_prox_porter_door"
+          ],
           "enemyId": "runner",
           "requiredCount": 12,
           "onStart": [
@@ -874,7 +879,7 @@
               "type": "spawn_enemies",
               "enemyId": "spitter",
               "enemyTag": "Enemy.H2.LowerLevel",
-              "intValue": 2,
+              "intValue": 1,
               "perExtraPlayer": 0,
               "location": [
                 -1800.0,
@@ -900,13 +905,12 @@
           "proximityTriggers": [
             {
               "id": "h2_prox_light",
-              "markerName": "Licht ohne Kabel",
               "location": [
                 -1800.0,
-                -3320.0,
-                180.0
+                -3800.0,
+                100.0
               ],
-              "radiusCm": 650.0,
+              "radiusCm": 800.0,
               "effects": [
                 {
                   "type": "trigger_dialog",
@@ -917,11 +921,11 @@
             {
               "id": "h2_prox_corridor_2_3",
               "location": [
-                -900.0,
+                -520.0,
                 -3800.0,
-                0.0
+                100.0
               ],
-              "radiusCm": 1800.0,
+              "radiusCm": 360.0,
               "effects": [
                 {
                   "type": "spawn_enemies",
@@ -930,11 +934,41 @@
                   "intValue": 2,
                   "perExtraPlayer": 0,
                   "location": [
-                    -700.0,
-                    -3900.0,
+                    -600.0,
+                    -3800.0,
                     0.0
                   ],
-                  "spreadRadiusCm": 350.0
+                  "spreadRadiusCm": 280.0
+                }
+              ]
+            },
+            {
+              "id": "h2_prox_breach_3",
+              "location": [
+                -500.0,
+                -3800.0,
+                100.0
+              ],
+              "radiusCm": 360.0,
+              "effects": [
+                {
+                  "type": "core_world_event",
+                  "target": "breach_3"
+                }
+              ]
+            },
+            {
+              "id": "h2_prox_breach_0",
+              "location": [
+                -400.0,
+                -3800.0,
+                100.0
+              ],
+              "radiusCm": 380.0,
+              "effects": [
+                {
+                  "type": "core_world_event",
+                  "target": "breach_0"
                 }
               ]
             },
@@ -942,10 +976,10 @@
               "id": "h2_prox_narrow_hall",
               "location": [
                 400.0,
-                -4100.0,
-                0.0
+                -3800.0,
+                100.0
               ],
-              "radiusCm": 2000.0,
+              "radiusCm": 450.0,
               "effects": [
                 {
                   "type": "spawn_enemies",
@@ -955,10 +989,10 @@
                   "perExtraPlayer": 0,
                   "location": [
                     1200.0,
-                    -4300.0,
+                    -3800.0,
                     0.0
                   ],
-                  "spreadRadiusCm": 450.0
+                  "spreadRadiusCm": 350.0
                 },
                 {
                   "type": "spawn_enemies",
@@ -967,11 +1001,11 @@
                   "intValue": 4,
                   "perExtraPlayer": 0,
                   "location": [
-                    -400.0,
-                    -4300.0,
+                    -200.0,
+                    -3800.0,
                     0.0
                   ],
-                  "spreadRadiusCm": 450.0
+                  "spreadRadiusCm": 350.0
                 },
                 {
                   "type": "core_world_event",
@@ -980,13 +1014,28 @@
               ]
             },
             {
+              "id": "h2_prox_breach_2",
+              "location": [
+                1600.0,
+                -3800.0,
+                100.0
+              ],
+              "radiusCm": 450.0,
+              "effects": [
+                {
+                  "type": "core_world_event",
+                  "target": "breach_2"
+                }
+              ]
+            },
+            {
               "id": "h2_prox_corridor_3_4",
               "location": [
-                1400.0,
-                -2800.0,
-                0.0
+                1600.0,
+                -2770.0,
+                100.0
               ],
-              "radiusCm": 1800.0,
+              "radiusCm": 500.0,
               "effects": [
                 {
                   "type": "spawn_enemies",
@@ -996,10 +1045,10 @@
                   "perExtraPlayer": 0,
                   "location": [
                     1500.0,
-                    -2400.0,
+                    -2600.0,
                     0.0
                   ],
-                  "spreadRadiusCm": 350.0
+                  "spreadRadiusCm": 300.0
                 }
               ]
             },
@@ -1007,15 +1056,15 @@
               "id": "h2_prox_courtyard_fight",
               "location": [
                 0.0,
-                -600.0,
-                0.0
+                0.0,
+                250.0
               ],
-              "radiusCm": 2800.0,
+              "radiusCm": 2100.0,
               "effects": [
                 {
                   "type": "spawn_enemies",
                   "enemyId": "shepherd",
-                  "enemyTag": "Enemy.H2.LowerLevel",
+                  "enemyTag": "Enemy.H2.Courtyard",
                   "intValue": 1,
                   "perExtraPlayer": 0,
                   "location": [
@@ -1028,7 +1077,7 @@
                 {
                   "type": "spawn_enemies",
                   "enemyId": "runner",
-                  "enemyTag": "Enemy.H2.LowerLevel",
+                  "enemyTag": "Enemy.H2.Courtyard",
                   "intValue": 6,
                   "perExtraPlayer": 0,
                   "location": [
@@ -1041,7 +1090,7 @@
                 {
                   "type": "spawn_enemies",
                   "enemyId": "runner",
-                  "enemyTag": "Enemy.H2.LowerLevel",
+                  "enemyTag": "Enemy.H2.Courtyard",
                   "intValue": 4,
                   "perExtraPlayer": 0,
                   "location": [
@@ -1054,7 +1103,7 @@
                 {
                   "type": "spawn_enemies",
                   "enemyId": "shooter",
-                  "enemyTag": "Enemy.H2.LowerLevel",
+                  "enemyTag": "Enemy.H2.Courtyard",
                   "intValue": 2,
                   "perExtraPlayer": 0,
                   "location": [
@@ -1067,49 +1116,18 @@
               ]
             },
             {
-              "id": "h2_prox_breach_0",
+              "id": "h2_prox_porter_door",
               "location": [
-                -400.0,
-                -4050.0,
-                0.0
+                -2200.0,
+                0.0,
+                100.0
               ],
-              "radiusCm": 750.0,
-              "effects": [
-                {
-                  "type": "core_world_event",
-                  "target": "breach_0"
-                }
-              ]
-            },
-            {
-              "id": "h2_prox_breach_2",
-              "location": [
-                1600.0,
-                -4050.0,
-                0.0
+              "radiusCm": 550.0,
+              "requireTriggers": [
+                "h2_prox_courtyard_fight"
               ],
-              "radiusCm": 750.0,
-              "effects": [
-                {
-                  "type": "core_world_event",
-                  "target": "breach_2"
-                }
-              ]
-            },
-            {
-              "id": "h2_prox_breach_3",
-              "location": [
-                -500.0,
-                -3550.0,
-                0.0
-              ],
-              "radiusCm": 750.0,
-              "effects": [
-                {
-                  "type": "core_world_event",
-                  "target": "breach_3"
-                }
-              ]
+              "requireZeroLivingTag": "Enemy.H2.Courtyard",
+              "effects": []
             }
           ],
           "onComplete": [
