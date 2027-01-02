@@ -2353,6 +2353,10 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 	const FOutpostEnemyState Old = State;
 	State.LastHitDirection = Direction;
 	bAlerted = !bRangeTgt;
+	if (!bRangeTgt)
+	{
+		State.bAwake = true;
+	}
 	NextTargetScanTime = 0.0;
 	const float EffectiveDamage = FMath::Min(AdjustedDamage, FMath::Max(0.f, State.Health));
 	State.Health -= AdjustedDamage;
@@ -2428,9 +2432,7 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 		}
 		if (LastKillingWeaponDefId.IsNone() && AttackerChar)
 		{
-			LastKillingWeaponDefId = AttackerChar->HasPatienceUnlocked()
-				? FName(TEXT("patience"))
-				: FName(*AttackerChar->Weapon().Id);
+			LastKillingWeaponDefId = FName(*AttackerChar->Weapon().Id);
 		}
 	}
 
