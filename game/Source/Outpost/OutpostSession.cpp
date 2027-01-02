@@ -18,6 +18,7 @@
 #include "OutpostHud.h"
 #include "OutpostInventory.h"
 #include "OutpostLift.h"
+#include "OutpostQuest.h"
 #include "OutpostRescue.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
@@ -628,6 +629,17 @@ void UOutpostSessionSubsystem::StartLocalOfflineSession(const FText& Notice)
 				// position, mid-shaft lift exit, post-boss safe spawn, and spot clearance apply.
 				if (!bHadLoadedProfileBefore)
 				{
+					// Restore saved quest progress and world gates (e.g. sperre_untere_ebene) BEFORE
+					// TeleportPlayerToSafeSpawn evaluates saved-position gate safety.
+					if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(LocalWorld))
+					{
+						QuestSys->Tick(0.f);
+						const FString SoloKey = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
+						if (!SoloKey.IsEmpty())
+						{
+							QuestSys->RegisterOrRestorePlayer(SoloKey);
+						}
+					}
 					if (AOutpostGameMode* GM = LocalWorld->GetAuthGameMode<AOutpostGameMode>())
 					{
 						GM->TeleportPlayerToSafeSpawn(PC, 0);
