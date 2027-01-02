@@ -212,3 +212,7 @@ OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python, NumPy und Pillow für die S
 ### Sockel, Dachrampe und Tischlampe
 
 OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1 und Python für sechs neue Modelle, die schmalere Kabelführung, das Schieferrelief am Dachweg, Aufstellung, zwei Lichtquellen und die Messung der Laufbreite und der Lichtwege an exportierten Modellen. Wiederverwendet wurden die eigenen Kalk- und Schieferkarten des ersten Rundgangs sowie die vorhandenen Materiallisten und Beschläge. Keine neuen Bilder, Fremdmodelle oder Oberflächen. [Messwerte und Prüfweg](rundgang.md#zweiter-durchgang)
+
+### Prüfbilder zum zweiten Rundgang
+
+OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python und Pillow für drei [Vergleichsaufnahmen](rundgang.md#zweiter-durchgang) der vorhandenen Szenen aus den bisherigen Kamerapositionen. Die WebP-Dateien dienen nur der Sichtprüfung. Keine neuen Oberflächenkarten oder Fremddaten.

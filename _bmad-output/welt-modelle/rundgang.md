@@ -1,6 +1,6 @@
 # Vom Absturz aufs Dach
 
-Die größten Brüche gegenüber [Nest 3](nest.md) lagen am Abzweig in Raum 3 und im Aufzug. Beide Stellen sind überarbeitet. Die übrigen drei Stellen wurden im [zweiten Durchgang](#zweiter-durchgang) überarbeitet. Alle Bilder zeigen den Stand davor oder die erste Überarbeitung.
+Die größten Brüche gegenüber [Nest 3](nest.md) lagen am Abzweig in Raum 3 und im Aufzug. Auf den ersten Durchgang folgten [Lampenraum, Dachrampe und Esstisch](#zweiter-durchgang). Für alle fünf Stellen gibt es jetzt Vergleichsbilder.
 
 ## Die fünf schwächsten Stellen vor der Überarbeitung
 
@@ -50,7 +50,7 @@ Die Tür trägt geschwungene Kalkrippen und schmale Messinglinien auf dunkler Ke
 
 ## Kontrolle des ersten Durchgangs
 
-[25 Blickpunkte](../../art-source/world/reference/walk.py) in Blender 5.3.1 von der Landung über Zufahrt, Hof, Licht, Gang, Porter, Quartiere, Bruch, Schleuse, Schacht, Wandbild und Kabine bis zum Dach. Dazu die vorhandenen Ansichten von Hofzuständen, Brutmutter und Schluss. Die sieben Bilder hier haben 1440 × 810 Pixel und 14 Abtastungen je Pixel. Die Vergleichspaare nutzen gleiche Kamera, Belichtung und Lichtdaten. Der Ausgangsstand war `25a721f6`. Es sind Teilansichten ohne vollständige Landschaft und laufende Kämpfe. Der leere Hintergrund der Dachprobe ist deshalb kein Urteil über den Horizont im Spiel.
+[25 Blickpunkte](../../art-source/world/reference/walk.py) in Blender 5.3.1 von der Landung über Zufahrt, Hof, Licht, Gang, Porter, Quartiere, Bruch, Schleuse, Schacht, Wandbild und Kabine bis zum Dach. Dazu die vorhandenen Ansichten von Hofzuständen, Brutmutter und Schluss. Die sieben Bilder des ersten Durchgangs haben 1440 × 810 Pixel und 14 Abtastungen je Pixel. Die Vergleichspaare nutzen gleiche Kamera, Belichtung und Lichtdaten. Der Ausgangsstand war `25a721f6`. Es sind Teilansichten ohne vollständige Landschaft und laufende Kämpfe. Der leere Hintergrund der Dachprobe ist deshalb kein Urteil über den Horizont im Spiel.
 
 | Rohdaten | Vorher | Jetzt |
 | --- | ---: | ---: |
@@ -70,7 +70,13 @@ Zuwachs 2.613.966 B. Von den erlaubten 3.000.000 B bleiben 386.034 B. Die sieben
 
 ## Zweiter Durchgang
 
-Ausgangsstand `326e6aff`. Die neuen Teile verwenden die vorhandenen Kalk-, Feuchtigkeits-, Schiefer- und Metalloberflächen. Alle Bilder der Oberflächen und die Materialliste der Passage sind bytegleich geblieben. Für diesen Durchgang wurden keine neuen Bilder erzeugt.
+Ausgangsstand `326e6aff`. Die neuen Teile verwenden die vorhandenen Kalk-, Feuchtigkeits-, Schiefer- und Metalloberflächen. Alle Bilder der Oberflächen und die Materialliste der Passage sind bytegleich geblieben. Die Prüfbilder zeigen `6f43e804` in Blender 5.3.1 mit denselben Kameras und derselben Belichtung wie vor dem Umbau. Auflösung 1440 × 810 Pixel mit 14 Abtastungen je Pixel. Die beiden neuen Lichtquellen am Mast und am Tisch sind eingeschaltet.
+
+| Standort | Kamera | Vorher | Jetzt |
+| --- | --- | --- | --- |
+| Raum 2 | 37 mm | [Sockel](pruefbilder/hoch-gang-before-lamp.webp) | [Gebrochener Stein](pruefbilder/hoch-gang-after-lamp.webp) |
+| Rampe | 27 mm | [Anstieg](pruefbilder/hoch-gang-before-climb.webp) | [Weg zum Wimpel](pruefbilder/hoch-gang-after-climb.webp) |
+| Quartier | 31 mm | [Gedecke im Schatten](pruefbilder/hoch-gang-before-gedeck.webp) | [Gedecke im Licht der Pendelleuchte](pruefbilder/hoch-gang-after-gedeck.webp) |
 
 - **Raum 2.** Ein gebrochener Steinsockel legt die dunkle Unterkonstruktion frei. Drei beschädigte Wandfelder und vier Rankenfelder rahmen die ruhigere Wand hinter der Lampe ein. Auf dem intakten runden Sitz steht unverändert die einzige Leuchte des Raums.
 - **Dachrampe.** Fünf gebrochene Platten wechseln mit Schieferfeldern. Sechs flache Flicken, zwei gebündelte Kabel, sieben Laubgruppen und vier festgezurrte Kisten unterbrechen die Reihe. Auf halber Höhe steht ein Mast mit rotweißem Wimpel und warmem Punktlicht von 48 cd. In allen drei Detailstufen liegen die Randteile mindestens 2,005 m von der Wegmitte entfernt. Die drei bisherigen Bodenleuchten ragten mit ihrem Gehäuse 1,5 cm in den vier Meter breiten Streifen. Nur die Gehäuse sind quer um 15 Prozent schmaler. Die Kabel liegen vier Zentimeter weiter außen.
