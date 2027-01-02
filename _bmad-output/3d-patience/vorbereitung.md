@@ -67,14 +67,17 @@ Alle technischen Schnittstellen aus `origin/jam/modelle:art-source/export/patien
   - `Reload`: 88 Bilder (`0,000–2,900 s`), `release = 0,435 s`, `clear = 0,900 s`, `exchange = 1,270 s`, `insert = 2,088 s` (`insert_fraction = 0,72`), `latch = 2,460 s`, `ready = 2,900 s`; `magazine` fährt max. `-26 cm` in Z und `+5 cm` in Blender-Y (`-5 cm` UE-Y) aus und kehrt bei `2,088 s` exakt in den Sitz zurück.
 - **Story-Markierungen (`story_marks = [7, 8]`):** Auf der linken Wange von `Patience_Stock` bleibt die eingesetzte Erinnerungsplatte mit 7 oberen Messing-Kerben und 8 unteren hellen Stahl-Kerben erhalten.
 
-### Vorderschaft-Ergonomie (`Foregrip_L` bis `-10 cm`, Vorgabe `auftrag-zielhaltung.md`)
+### Vorderschaft-Ergonomie (`Foregrip_L` bis `-10 cm`, Zielhaltung `(12 / 6 / 162)` cm)
 
-- Gemäß Ergänzung der 3D-Leitung (`technik/auftrag-zielhaltung.md`, „Dritte Runde“) darf die linke Hand beim Zielen am Vorderschaft bis zu **10 cm weiter nach hinten** greifen (`Foregrip_L` bei `X = 39,47 cm` → bis `X = 29,47 cm`, Socket selbst bleibt unverändert).
-- **Konstruktive Absicherung in Patience v2:**
-  - Das gerippte, kantenfreie Vorderschaft-Griffbett (`Patience_Body`) wird durchgehend von **`X = 25,4 cm` bis `50,2 cm`** geführt (abgerundete Rippung, weiche Fasen, keine scharfen Unterkanten).
-  - Der gepanzerte Munitionskasten (`Patience_Magazine`) bleibt kompakt unter dem Zuführschacht (`X = 8,4..25,6 cm`, obere Frontkante auf `X <= 24,5 cm` eingezogen/gefast, wie in `relikt.webp`), sodass eine gepanzerte Hand bei `X = 29,47 cm` (inkl. Handschuhbreite bis ca. `X ≈ 25,0 cm`) freien Abstand vor dem Munitionskasten und weit vor dem Munitionsgurt (`X <= 18,4 cm`) behält.
-  - `Magazine (19,42; 0; -3,22)` und `MagTarget (19,42; 0; -18,14)` bleiben unverändert bündig im Verriegelungskragen bzw. an der Kufenunterkante (`Z = -18,14 cm`, exakt `11,86 cm` Watchbill-Bodenfreiheit).
-  - Im Blockmodell werden **beide** Handpositionen (`Foregrip_L` und `Foregrip_L - 10 cm`) als Prüfkonturen dargestellt und gegen Kasten und Gurt vermessen.
+- Gemäß Ergänzungen der 3D-Leitung und von Main (`auftrag-zielhaltung.md`) benötigt die linke Hand vor dem Munitionskasten eine echte, griffige Auflagefläche mit **mindestens `8 cm` bis `10 cm` Rückzugsweg** hinter dem unveränderten Socket `Foregrip_L (39,47; +1,30; -2,276)`.
+- **Umsetzung und Live-Prüfung gegen `SK_Spare_A01_Gloves.fbx` (Phase 2):**
+  - Das weich auslaufende, gerippte Gummi-Vorderschaftbett (`Patience_Body`) reicht durchgehend von **`X = 22,6 cm` bis `50,0 cm`** (Cosinus-Rippen ohne harte Absätze).
+  - Der **flache, breite gepanzerte Munitionskasten** nach `relikt.webp` sitzt dicht unter dem Gehäuse (`X = 8,85..21,95 cm`, Breite `15,3 cm`, Höhe `11,75 cm`, `Z = -14,20..-2,45 cm`, ~2,05 L Innenvolumen für 75 Schuss).
+  - **Live-BVH-Messung gegen Spares gepostes Handschuh-Mesh (`SK_Spare_A01_Gloves.fbx`):**
+    - `Foregrip_L` nominal: **`0` Überschneidungen**.
+    - **`Foregrip_L - 10 cm` (`X = 29,47 cm`, Handschuhkante `X_min = 22,055 cm`):** **`0` Überschneidungen**, **`+0,36 cm` (`3,6 mm`) realer Luftspalt** vor dem Kasten (bei `-8 cm` volle **`+2,36 cm`** Luft!).
+    - Rechte Hand (`Grip_R`): **`0` Überschneidungen** mit dem Kasten (`4,49 cm` Luft), Abzugsfinger frei im kräftigen abgerundeten Abzugsbügel.
+  - **Watchbill-Bodenfreiheit:** Durch den flachen, breiten Kasten steigt die Bodenfreiheit im gelandeten Stand von `11,86 cm` auf **`15,80 cm`** (`30,00 - 14,20 cm`, sicher `>= 11,86 cm`). Hinweis: Der unveränderte Socket `MagTarget (19,42; 0; -18,14)` liegt dadurch `3,94 cm` unter der neuen Kastenunterkante.
 
 ## 3. Watchbill-Anschluss und Bodenfreiheit (Prüfung & Absicherung)
 
