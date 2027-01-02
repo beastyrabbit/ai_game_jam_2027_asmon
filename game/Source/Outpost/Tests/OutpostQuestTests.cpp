@@ -1394,6 +1394,15 @@ bool FOutpostQuestSaveAndFreshReloadEveryStepTest::RunTest(const FString& Parame
 			for (int32 t = 0; t < SubTicks; ++t)
 			{
 				WorldWrapper.TickTestWorld(0.25f);
+				// Defend against spawned gun-defense enemies so the test player does not stand AFK and die mid-timer.
+				for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+				{
+					if (It->IsAlive())
+					{
+						It->RecordDamageContributor(Player);
+						It->ApplyHit(0, It->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Player);
+					}
+				}
 			}
 			break;
 		}
