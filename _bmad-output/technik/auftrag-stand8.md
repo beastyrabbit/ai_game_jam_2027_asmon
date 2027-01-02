@@ -45,3 +45,22 @@ Zwischenstand 1 (Hauptweg und Koop) ist auf `jam/stand8` f69145d. Der Editor kom
 | `Tests/OutpostQuestTests.cpp` | 4797 | `FindSafeSpawnTransform` ist privat |
 
 Der Compiler hört je Datei irgendwann auf, es können also weitere Meldungen folgen. Die Felder und Funktionen in der echten Deklaration nachsehen, nicht raten.
+
+## Nachbesserung nach der Gegenprüfung von e5f59c3
+
+Frische Gegenprüfung durch Gemini Neon, nur gelesen. **Beim Zusammenführen ging nichts verloren**, von den 21 Nachbesserungen an Hauptweg und Koop sind 17 ganz erledigt. Allein ist kein Blocker im Hauptweg zu sehen. Die Teile stören sich aber an einigen Stellen. Main hat 1, 3, 4, 5a, 5c, 8 und 9 am Code bestätigt. Zeilen gelten für e5f59c3.
+
+1. **Hoch: Am Controller lässt sich keine Einladung annehmen** (`OutpostInventoryUi.cpp:957`). Das Inventar greift sich Steuerkreuz rechts vor allen anderen, auch mit gehaltener Schultertaste. Die Tasche am Controller über `OutpostInputRouter` binden wie das Questbuch. Dieselbe Falle bei den übrigen fest eingebauten Tasten der Fenster suchen.
+2. **Hoch: Mitspieler sehen keinen Hinweis "E" bei Nebenquest-Angeboten** (`OutpostQuest.cpp:10355`, `OutpostHud.cpp:1278`). Angebote mit übertragen. Reihenfolge überall gleich wie auf dem Server: Hauptquest, laufende Nebenquest, Angebot, erst dann der Abstand.
+3. **Hoch: Kein Hinweis "E" an der Drohnen-Werkbank** (`OutpostHud.cpp:5855`). Eigener Hinweis, nur wenn kein anderer näher liegt und die Werkbank wirklich verfügbar ist.
+4. **Mittel: N39 startet nach dem Abschluss von selbst neu** (`OutpostQuest.cpp:6513`). Nach dem ersten Abschluss nur noch am Aushang.
+5. **Mittel: unnötige Arbeit in jedem Bild**
+   - a) `IsSideQuestContextSuppressedForPlayer` (`OutpostQuest.cpp:11689`) nimmt die Liste der aktiven Bosse statt aller Gegner.
+   - b) Begleitdrohne (`OutpostCompanionDrone.cpp:225, 836, 1143`, `OutpostHud.cpp:6267`): Abgleich viermal pro Sekunde, das Schweben nur beim Client auf dem Modell statt auf der übertragenen Position, eigene Drohne merken statt suchen.
+   - c) Schießstand (`OutpostQuest.cpp:12505`): nur bei voller Sekunde, Treffer, Start und Ende übertragen.
+6. **Mittel: Server** (`OutpostQuest.cpp:7743`, `OutpostNpc.cpp:1860`): Das Rauschen vor H7-27 spielt jeder Client selbst. R-02 geht nur an die Teilnehmer der Welle.
+7. **Niedrig:** Werkbank schließt auch, wenn das Menü aufgeht (`OutpostDroneBench.cpp:1400`). "Neues Spiel" räumt auch Begleitdrohne und Wartezeit ab.
+8. **Niedrig: Patience** (`OutpostQuest.cpp:8558`): Ein schon angebrochenes Magazin zählt nicht als erste Salve.
+9. **Baupläne für Gleaner und Watchbill** (`OutpostQuest.cpp:7521`): Auf dem Server zählt nur der eigene Fortschritt, nicht der Zustand der Welt. Sonst bekommt ein Neuer in H1 beide geschenkt. Allein bleibt es, wie es ist. [Main]
+
+Die roten Tests aus dem ersten vollen Lauf (188 von 214 grün, kein Absturz) meldet der Probebau. Erst klären, ob Spiel oder Test falsch ist, nie eine Erwartung lockern, damit es grün wird. Je Ursache ein Commit. Zu 1 bis 4 und 9 ein Test über den echten Weg.
