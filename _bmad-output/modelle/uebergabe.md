@@ -18,6 +18,27 @@ Wörtliche Rückmeldungen in zeitlicher Folge:
 
 > Wir wollen richtig geile Charaktere haben. Wir wollen richtig geilen Stoff haben und wir wollen richtig geile Haut haben, und, und, und, und, und, alles.
 
+## Zwischenstand am 2. Januar 2027 · Augen, Falten, Leder und 56-Bilder-Griffprüfung (Gemini Neon)
+
+Arbeitsordner im lokalen Modellarchiv ist `ovid-neon-1dee984`, die Datei heißt `Ovid_Neon.blend` (145.670.652 Byte). `Ovid_Alter.blend` und alle älteren Fassungen bleiben unverändert.
+
+### Was sich verbessert hat
+
+- **Augen repariert:** Grunddrehung am Kopfknochen bleibt beim Setzen der Blick-Keyframes erhalten. Hornhaut und feuchter Lidrand werfen keine Schatten und blockieren keine Umgebungsabschattung mehr. Der Lidschatten liegt kopfgebunden über dem Augapfel, sodass die bernsteinbraune Iris, die dunkle Pupille, der feine seitliche Lichtpunkt und der Profilblick ohne weißen Keil stimmen.
+- **Nasen- und Wangenfalte:** Parallele Wangenlinie entfernt, Nasenfalte weich gewölbt, aufgemalte dunkle Faltenstreifen aus der Farbe entfernt.
+- **Haare, Bart und Leder:** Haarlücke über dem Ohr geschlossen, organischer Schläfenansatz, weich auslaufende Stoppeln. Hut- und Kragenleder nutzen das bereits geprüfte CC0-Kalbsleder mit gleichmäßiger Box-Projektion (keine Holzmaserung, kein Rostglanz).
+- **56-Bilder-Griffprüfung bestanden:** `check.py` läuft auf `Ovid_Neon.blend` über alle Bilder 0 bis 55 ohne Überschneidungen durch (`head contact 0 0`, alle fünf Prüfgruppen `[0, 0, 0, 0, 0]`). Das Formziel `GripPressure` flacht die Fingerkuppen beim Greifen ab (Abstände am Griff in der Haltepose: Zeigefinger 0,365 mm, Mittelfinger 0,146 mm, Ringfinger 0,351 mm, kleiner Finger 0,417 mm, Daumen 0,041 mm).
+
+Bilder (Originalauflösung, 24 Samples): [Porträt](bilder/spare-ovid-neon-portraet.webp), [Profil](bilder/spare-ovid-neon-profil.webp), [Porträt im Seitenlicht](bilder/spare-ovid-neon-seitenlicht-portraet.webp), [Profil im Seitenlicht](bilder/spare-ovid-neon-seitenlicht-profil.webp), [Form in Grau](bilder/spare-ovid-neon-grau.webp), [Handrücken](bilder/spare-ovid-neon-hand-ruecken.webp), [Daumenseite](bilder/spare-ovid-neon-hand-innen.webp), [Ganzfigur](bilder/spare-ovid-neon-figur.webp).
+
+### Offene Punkte für die nächste Runde (Rückmeldung von Main und eigene Prüfung)
+
+- **Haut:** Wirkt noch überall gleichmäßig körnig wie feines Sandpapier und insgesamt zu matt. Poren müssen klar nach Zonen abgestuft werden (größer an Nase/Wange, feiner an Stirn/Schläfe, fast keine auf Lidern/Lippen), ergänzt um echte gerichtete Altersfalten (Stirn, Augenwinkel, Mund, Hals) und leicht fettigen Glanz auf Nasenrücken, Stirn und Unterlid gegenüber matteren Wangen. Der bestätigte dunklere Hautton bleibt.
+- **Form:** Gesicht hagerer wie im Entwurf `ovid-04.webp` (höhere Wangenknochen, schmalerer Kiefer) und Hals sehniger statt glatt.
+- **Ohr:** Innenrelief (Muschel, Knorpelgabel, Tragus) weiter ausformen, Ohrläppchen kürzer und dichter am Kopf.
+- **Rechtes Unterlid:** Dunklen, harten Fleck unter dem rechten Auge entfernen.
+- **Hand:** Übertriebene Hand-Mikrostruktur (`hand_boost = 1.75`) zurücknehmen (wirkt aktuell wie Echsenhaut), Adern, Sehnen und feine Gelenkfalten behalten. Zwei kleine Goldschlaufen am unteren Rand von `Ovid_Sleeve_r` bleiben als Gewandpunkt offen.
+
 ## Haltepunkt am 2. Januar 2027 · Gesicht und Hände aus der vollen Vorlage
 
 Zwischenstand, **nicht abgenommen und nicht zum Zeigen**. Auf Anweisung von Main hier angehalten, Gemini Neon macht in diesem Thread weiter. Grundlage der Kritik ist die Rückgabe von 9d57944 durch die 3D-Leitung. Der Abschnitt „Aktueller Stand der Porträtprobe“ weiter unten beschreibt die zurückgegebene Fassung.
