@@ -1,0 +1,33 @@
+{
+  "Idle": {
+    "max_joint_cm": 0.001029,
+    "max_basis_error": 0.000201,
+    "frames": 91
+  },
+  "Walk": {
+    "max_joint_cm": 0.000787,
+    "max_basis_error": 0.000153,
+    "frames": 41
+  },
+  "Bless": {
+    "max_joint_cm": 0.000877,
+    "max_basis_error": 0.000174,
+    "frames": 85
+  },
+  "Seal": {
+    "max_joint_cm": 0.001233,
+    "max_basis_error": 0.000161,
+    "frames": 79
+  },
+  "Offer": {
+    "max_joint_cm": 0.001029,
+    "max_basis_error": 0.000201,
+    "frames": 91
+  },
+  "neck_vertices_per_side": 20,
+  "lods": 3,
+  "spare_bones": 70,
+  "censer_frames": 296,
+  "weapon_frames": 62,
+  "intersections": []
+}

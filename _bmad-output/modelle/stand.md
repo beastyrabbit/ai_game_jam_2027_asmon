@@ -2,6 +2,26 @@
 
 Stand 2. Januar 2027. Ob ein Modell gut aussieht, entscheidet der User. Für Spare sind der Grundkörper und drei vollständige Rüstungen und drei weitere Einzelteile zum Mischen bereit.
 
+## Tender Ovid · H7 und Dach
+
+[Entwurf und Modell](bilder/spare-ovid-02.webp) · [Bewegungen](bilder/spare-ovid-moves.mp4) · [Gesprächsabstand](bilder/spare-ovid-close.webp) · [Stand](bilder/spare-ovid-Idle10.webp) · [Schritt](bilder/spare-ovid-Walk22.webp) · [Segen](bilder/spare-ovid-Bless38.webp) · [Siegel](bilder/spare-ovid-Seal26.webp) · [Aufdrücken](bilder/spare-ovid-Seal49.webp) · [Übergabe](bilder/spare-ovid-Offer52.webp)
+
+[Blender](../../art-source/soldiers/ovid/Ovid.blend) · [Modell](../../art-source/export/ovid/SK_Ovid.fbx) · [Zeitmarken, Größen und Anschlüsse](../../art-source/export/ovid/Ovid.json) · [Prüfung](../../art-source/export/ovid/checks.json)
+
+Der breite, flach auslaufende Fächer sitzt auf einem engen Stirnreif. Das Elfenbein der Robe ist an den Säumen verschmutzt und mit goldenen Stichen repariert. Auf der dunklen Stola sitzt die Zahnradsonne. Die eigenen Webmuster, Ärmel, Hut, Brustzeichen und der Gürtel stammen aus der [Kostümprobe](../../art-source/characters/ovid/Ovid_Probe.blend) aus `60f57fb`. Die Probe wurde in Blender 5.3.1 gespeichert. Blender 5.2.1 warnt beim Öffnen vor möglichen Unterschieden. Das neue Modell wurde in 5.2.1 gebaut, gespeichert und wieder geöffnet.
+
+**Lieferung.** Drei Stufen mit 50.894, 14.997 und 5.775 Dreiecken. Acht FBX mit insgesamt 5.087.280 Byte. Mit beiden PNG vor dem Packen 5.764.571 Byte, mit beiden JSON-Dateien 5.767.746 Byte. Ovid nutzt die 70 Grundknochen von Spare und 16 zusätzliche für die Hutbänder, den Überwurf, den Fächer, Robe, Stola, Kette, Kännchen und Übergabe. `Ovid_Head` ist ein abnehmbarer Platzhalter ohne fertiges Gesicht. Der Hals endet beidseits mit 20 Punkten auf `neck_02` wie bei Face01. Hut und Stirnreif bleiben am Körper. Beim endgültigen Kopf die Höhe und Breite am Stirnreif noch einmal prüfen.
+
+**Bewegungen bei 30 Bildern pro Sekunde.** Die Figur steht in `Idle` und geht in `Walk` auf der Stelle. Beide laufen in Schleife. Den Körper beim Gehen mit 39 cm/s nach vorne bewegen. `Bless` hebt das Ölkännchen und schwenkt es an der Kette. `smoke` bezeichnet die Öffnung am Ausguss für einen späteren Raucheffekt. `Seal` zeigt das Messingsiegel wie in der Zeichnung rechts im Bild, also an Ovids linker Hand. Bei Bild 47 aufdrücken, bei Bild 53 das Teil `Ovid_Seal` an der Hand ausblenden und das Zeichen am Ziel übernehmen. `seal_center` bezeichnet den Kontaktpunkt. Die Aufnahmen zeigen nur Ovids Seite der Bewegung.
+
+**Übergabe.** Bei `Offer` Kännchen samt Kette und Siegel ausblenden. Die bestehende Patience mit `StoryMarks = 7` an `offer` führen. Der Waffenursprung liegt in Ruhe auf dem Figurenursprung mit gleichen Achsen. Alle Bezugspunkte in der JSON stehen in Unreal-Modellachsen. Über die inverse Ruhepose des zugehörigen Knochens in lokale Punkte umrechnen. Die Übergabe beginnt bei Bild 53. Ab Bild 61 die Waffe bei Spare führen. Figur und Waffe verwenden getrennte Spieldateien.
+
+**Material und Prüfung.** Beide Bilder als lineare Daten lesen. Die drei Kanäle von `Jacquard.png` tragen Blattmotiv, Webstruktur und Abrieb. `Galloon.png` enthält die Goldborte. Stoffflächen beidseitig zeichnen. Das Farbattribut `Workshop` begrenzt Öl und Ruß. Die Materialschaltungen liegen in der Blender-Datei. Geprüft wurden alle 387 Bewegungsbilder nach erneutem Einlesen, alle drei Halsanschlüsse und die Bodenhöhe in 2.307 Stichproben einschließlich Zwischenbildern. In der Nahstufe keine Schnitte des Gefäßkörpers mit der Figur in 296 Bildern und von Patience mit der Figur in 62 Bildern bis zur Abgabe. Keine vollständige Prüfung aller Stofflagen gegeneinander. In Unreal 5.9 bleiben die Materialien, der endgültige Kopf, Rauch, Gegenstände und der Wechsel zur Spielerhand zu testen.
+
+```sh
+bash art-source/soldiers/ovid/release.sh /tmp/dch-ovid
+```
+
 ## Door Opener (Entwurf Schleuse) · H2, Waffenschrank Post 142
 
 [Vorn](bilder/waffen-schleuse-hero.webp) · [Seite](bilder/waffen-schleuse-side.webp) · [Nahansicht](bilder/waffen-schleuse-detail.webp) · [In Spares Händen](bilder/waffen-schleuse-held.webp) · [Durchladen](bilder/waffen-schleuse-pump.webp) · [Schulterblick](bilder/waffen-schleuse-player.webp) · [Ich-Perspektive](bilder/waffen-schleuse-hands.webp) · [Nachladen](bilder/waffen-schleuse-change.webp)

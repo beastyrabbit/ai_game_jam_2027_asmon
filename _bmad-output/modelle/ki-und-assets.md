@@ -183,3 +183,7 @@ OpenAI Codex (gpt-6.3-astra), Python und Blender 5.2.1 für die einzelne Kerbenr
 ## Tender Ovid · erster Ganzkörpervergleich
 
 OpenAI Codex (gpt-6.3-astra), Python, NumPy und Blender 5.2.1 / Cycles für die Erweiterung der eigenen Kostümprobe aus `60f57fb` mit Robe, Stola, Werkzeug, Händen, Kette, Kännchen, Siegel und Halsanschluss. Links im [Vergleich](bilder/spare-ovid-01.webp) der Ausschnitt der eigenen Zeichnung `ovid-04.webp`, rechts die Blender-Probe mit Platzhalterkopf. FFmpeg und cwebp für den Vergleich. Die Webmuster und der Fächerhut stammen aus derselben Kostümprobe. Keine neuen fremden Assets oder Bildanfragen.
+
+## Tender Ovid · Spielfigur für H7 und Dach
+
+OpenAI Codex (gpt-6.3-astra), Python, NumPy und Blender 5.2.1 / Cycles für die Weiterarbeit an der eigenen Kostümprobe aus `60f57fb`, Fächer, gealterte Stoffe, Messing, Handhaltung, Skelett, Bewegungen, drei Stufen, Export und Prüfung. Wiederverwendet wurden beide Webmuster und die Probe aus dem Weltbereich, Spares Grundskelett, der Halsanschluss aus Face01, die eigene Patience für die Übergabe und ein Ausschnitt aus dem eigenen Entwurf `ovid-04.webp`. FFmpeg und cwebp für die kleinere Stoffkarte, Bildvergleich, Ansichten und den stummen Bewegungsfilm. Keine neuen fremden Assets, externen Kopfdaten oder Bildanfragen.
