@@ -23,6 +23,8 @@
   },
   "limits": {
     "eye_tolerance_cm": 1.5,
+    "eye_surface_lateral_tolerance_cm": 4.0,
+    "max_foregrip_slide_rear_cm": 10.0,
     "max_head_roll_deg": 25.0,
     "max_neck_head_yaw_vs_torso_deg": 50.0,
     "min_left_arm_reserve_pct": 4.0
@@ -135,10 +137,10 @@
             151.7224
           ],
           "delta_rotation_xyzw": [
-            -0.105425,
-            -0.010469,
-            0.541644,
-            0.833905
+            -0.105729,
+            -0.006744,
+            0.570721,
+            0.814281
           ]
         },
         "clavicle_r": {
@@ -148,9 +150,9 @@
             149.229
           ],
           "delta_rotation_xyzw": [
-            -0.00218,
-            -0.042576,
-            0.568711,
+            -0.001984,
+            -0.04244,
+            0.568722,
             0.821432
           ]
         },
@@ -161,30 +163,30 @@
             155.3635
           ],
           "delta_rotation_xyzw": [
-            -0.10885,
-            0.017635,
-            0.001931,
-            0.9939
+            -0.108863,
+            0.008176,
+            0.000895,
+            0.994023
           ]
         },
         "neck_02": {
           "position_cm": [
-            -3.6915,
+            -3.7658,
             6.4071,
-            159.2662
+            159.2681
           ],
           "delta_rotation_xyzw": [
-            -0.216303,
-            0.034634,
-            0.007678,
-            0.975681
+            -0.21641,
+            0.016059,
+            0.00356,
+            0.976164
           ]
         },
         "head": {
           "position_cm": [
-            -3.4345,
+            -3.6466,
             8.0975,
-            162.8823
+            162.8914
           ],
           "delta_rotation_xyzw": [
             -0.21644,
@@ -237,35 +239,35 @@
         },
         "upperarm_l": {
           "position_cm": [
-            16.164,
-            -6.09,
-            150.807
+            16.594,
+            -5.053,
+            150.6904
           ],
           "delta_rotation_xyzw": [
-            0.650474,
-            -0.322814,
-            0.237353,
-            0.645243
+            0.745181,
+            -0.101493,
+            0.017712,
+            0.658855
           ]
         },
         "lowerarm_l": {
           "position_cm": [
-            29.9121,
-            12.2382,
-            138.0572
+            19.8152,
+            15.9068,
+            135.2696
           ],
           "delta_rotation_xyzw": [
-            0.381685,
-            -0.712519,
-            0.520247,
-            0.275638
+            0.001168,
+            -0.824586,
+            0.504173,
+            0.256643
           ]
         },
         "hand_l": {
           "position_cm": [
-            36.7542,
-            26.5207,
-            152.5984
+            26.8167,
+            26.518,
+            152.6083
           ],
           "delta_rotation_xyzw": [
             0.884768,
@@ -276,35 +278,35 @@
         },
         "upperarm_r": {
           "position_cm": [
-            -22.2186,
-            14.4429,
-            144.4114
+            -22.221,
+            14.4433,
+            144.4189
           ],
           "delta_rotation_xyzw": [
-            0.249025,
-            -0.062205,
-            -0.085144,
-            0.96274
+            0.249073,
+            -0.062302,
+            -0.085242,
+            0.962712
           ]
         },
         "lowerarm_r": {
           "position_cm": [
-            -18.7033,
-            39.2212,
-            136.5904
+            -18.6986,
+            39.2215,
+            136.6009
           ],
           "delta_rotation_xyzw": [
-            0.250075,
-            -0.68263,
-            -0.361591,
-            0.583722
+            0.249973,
+            -0.682661,
+            -0.361632,
+            0.583704
           ]
         },
         "hand_r": {
           "position_cm": [
-            -0.9652,
-            39.2839,
-            148.7397
+            -0.9601,
+            39.2813,
+            148.7496
           ],
           "delta_rotation_xyzw": [
             -0.190791,
@@ -340,9 +342,9 @@
       },
       "points_cs": {
         "weapon_origin_cm": [
-          8.9342,
-          32.0805,
-          159.4248
+          8.9393,
+          32.0778,
+          159.4347
         ],
         "weapon_rotation_xyzw": [
           0.0,
@@ -351,48 +353,50 @@
           1.0
         ],
         "shoulder_r_contact_cm": [
-          -21.8472,
-          29.9805,
-          162.1998
+          -21.8421,
+          29.9778,
+          162.2097
         ],
         "weapon_stock_cm": [
-          -21.8472,
-          29.9805,
-          162.1998
+          -21.8421,
+          29.9778,
+          162.2097
         ],
         "weapon_sight_cm": [
-          16.5442,
-          32.0805,
-          171.8548
+          16.5493,
+          32.0778,
+          171.8647
         ],
         "eye_cm": [
-          4.8045,
+          4.5924,
           15.5411,
-          171.4271
+          171.4362
         ],
         "foregrip_l_cm": [
-          38.4742,
-          32.0805,
-          158.0548
+          28.5367,
+          32.0778,
+          158.0647
         ],
         "palm_l_cm": [
-          38.4742,
-          32.0805,
-          158.0548
+          28.5367,
+          32.0778,
+          158.0647
         ]
       },
       "metrics": {
-        "eye_to_sight_lateral_cm": -16.5393,
-        "eye_to_sight_vertical_cm": -0.4277,
-        "eye_to_sight_along_x_cm": -11.7397,
+        "eye_to_sight_lateral_cm": -16.5367,
+        "eye_to_sight_vertical_cm": -0.4285,
+        "eye_to_sight_along_x_cm": -11.9569,
         "eye_target_reached_1_5cm": false,
+        "eye_target_reached_surface_4cm_1_5cm": false,
+        "active_foregrip_slide_x_cm": -9.9426,
         "stock_to_shoulder_r_cm": 0.0,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
-        "left_arm_reach_cm": 38.6086,
-        "left_arm_reserve_pct": 19.093,
-        "right_arm_reach_cm": 32.9775,
-        "right_arm_reserve_pct": 30.894,
+        "left_arm_reach_cm": 33.2402,
+        "left_arm_reserve_pct": 30.343,
+        "right_arm_reach_cm": 32.9804,
+        "right_arm_reserve_pct": 30.888,
         "head_roll_deg": 25.0,
         "neck_head_yaw_vs_torso_deg": 47.5772,
         "gaze_error_deg": 0.0,
@@ -404,6 +408,17 @@
           36.0
         ],
         "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 48.0,
+        "chest_roll_deg": 12.0,
+        "clav_r_yaw_deg": 20.0,
+        "clav_r_pitch_deg": 10.0,
+        "clav_r_roll_deg": -7.6268,
+        "neck_pitch_deg": -1.885,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 21.8421,
+        "foregrip_slide_x_cm": -9.9426
       }
     },
     "assault_rifle_crouchidle_aim_p0_y0": {
@@ -513,10 +528,10 @@
             124.4553
           ],
           "delta_rotation_xyzw": [
-            -0.1099,
-            0.006296,
-            0.542929,
-            0.832533
+            -0.109609,
+            0.010168,
+            0.571956,
+            0.812865
           ]
         },
         "clavicle_r": {
@@ -526,9 +541,9 @@
             121.9664
           ],
           "delta_rotation_xyzw": [
-            -0.002495,
-            -0.02304,
-            0.569312,
+            -0.002344,
+            -0.022935,
+            0.569316,
             0.821795
           ]
         },
@@ -539,30 +554,30 @@
             128.0897
           ],
           "delta_rotation_xyzw": [
-            -0.108849,
-            0.018081,
-            0.00198,
-            0.993892
+            -0.108859,
+            0.011872,
+            0.0013,
+            0.993985
           ]
         },
         "neck_02": {
           "position_cm": [
-            1.8101,
+            1.7614,
             9.1066,
-            131.9923
+            131.9937
           ],
           "delta_rotation_xyzw": [
-            -0.216296,
-            0.03551,
-            0.007872,
-            0.97565
+            -0.216378,
+            0.023318,
+            0.00517,
+            0.976017
           ]
         },
         "head": {
           "position_cm": [
-            2.0737,
+            1.9345,
             10.797,
-            135.6079
+            135.6148
           ],
           "delta_rotation_xyzw": [
             -0.21644,
@@ -615,35 +630,35 @@
         },
         "upperarm_l": {
           "position_cm": [
-            21.5538,
-            -3.5108,
-            123.3707
+            21.9806,
+            -2.4773,
+            123.2172
           ],
           "delta_rotation_xyzw": [
-            0.6497,
-            -0.329484,
-            0.243753,
-            0.640245
+            0.747233,
+            -0.110315,
+            0.025853,
+            0.654832
           ]
         },
         "lowerarm_l": {
           "position_cm": [
-            35.5331,
-            14.8946,
-            110.9889
+            25.6159,
+            18.5887,
+            108.0351
           ],
           "delta_rotation_xyzw": [
-            0.396023,
-            -0.703933,
-            0.518187,
-            0.281294
+            0.015875,
+            -0.823252,
+            0.506626,
+            0.255606
           ]
         },
         "hand_l": {
           "position_cm": [
-            42.5108,
-            29.3498,
-            125.293
+            32.5723,
+            29.348,
+            125.3006
           ],
           "delta_rotation_xyzw": [
             0.884768,
@@ -654,35 +669,35 @@
         },
         "upperarm_r": {
           "position_cm": [
-            -17.0141,
-            16.8707,
-            117.4854
+            -17.0157,
+            16.8711,
+            117.4912
           ],
           "delta_rotation_xyzw": [
-            0.247973,
-            -0.066903,
-            -0.089484,
-            0.962303
+            0.248007,
+            -0.066978,
+            -0.089559,
+            0.962282
           ]
         },
         "lowerarm_r": {
           "position_cm": [
-            -13.1759,
-            41.5926,
-            109.6379
+            -13.1722,
+            41.5929,
+            109.646
           ],
           "delta_rotation_xyzw": [
-            0.253254,
-            -0.6746,
-            -0.355977,
-            0.595027
+            0.25318,
+            -0.674622,
+            -0.356007,
+            0.595016
           ]
         },
         "hand_r": {
           "position_cm": [
-            4.7914,
-            42.113,
-            121.4343
+            4.7955,
+            42.1112,
+            121.4419
           ],
           "delta_rotation_xyzw": [
             -0.190791,
@@ -718,9 +733,9 @@
       },
       "points_cs": {
         "weapon_origin_cm": [
-          14.6908,
-          34.9096,
-          132.1194
+          14.6949,
+          34.9078,
+          132.127
         ],
         "weapon_rotation_xyzw": [
           0.0,
@@ -729,48 +744,50 @@
           1.0
         ],
         "shoulder_r_contact_cm": [
-          -16.0906,
-          32.8096,
-          134.8944
+          -16.0865,
+          32.8078,
+          134.902
         ],
         "weapon_stock_cm": [
-          -16.0906,
-          32.8096,
-          134.8944
+          -16.0865,
+          32.8078,
+          134.902
         ],
         "weapon_sight_cm": [
-          22.3008,
-          34.9096,
-          144.5494
+          22.3049,
+          34.9078,
+          144.557
         ],
         "eye_cm": [
-          10.3127,
+          10.1735,
           18.2406,
-          144.1527
+          144.1596
         ],
         "foregrip_l_cm": [
-          44.2308,
-          34.9096,
-          130.7494
+          34.2923,
+          34.9078,
+          130.757
         ],
         "palm_l_cm": [
-          44.2308,
-          34.9096,
-          130.7494
+          34.2923,
+          34.9078,
+          130.757
         ]
       },
       "metrics": {
-        "eye_to_sight_lateral_cm": -16.669,
-        "eye_to_sight_vertical_cm": -0.3967,
-        "eye_to_sight_along_x_cm": -11.9881,
+        "eye_to_sight_lateral_cm": -16.6671,
+        "eye_to_sight_vertical_cm": -0.3974,
+        "eye_to_sight_along_x_cm": -12.1314,
         "eye_target_reached_1_5cm": false,
+        "eye_target_reached_surface_4cm_1_5cm": false,
+        "active_foregrip_slide_x_cm": -9.9426,
         "stock_to_shoulder_r_cm": 0.0,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
-        "left_arm_reach_cm": 39.022,
-        "left_arm_reserve_pct": 18.227,
-        "right_arm_reach_cm": 33.5894,
-        "right_arm_reserve_pct": 29.611,
+        "left_arm_reach_cm": 33.6061,
+        "left_arm_reserve_pct": 29.576,
+        "right_arm_reach_cm": 33.5917,
+        "right_arm_reserve_pct": 29.607,
         "head_roll_deg": 25.0,
         "neck_head_yaw_vs_torso_deg": 47.8178,
         "gaze_error_deg": 0.0,
@@ -782,6 +799,17 @@
           36.0
         ],
         "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 48.0,
+        "chest_roll_deg": 12.0,
+        "clav_r_yaw_deg": 20.0,
+        "clav_r_pitch_deg": 10.0,
+        "clav_r_roll_deg": -8.136,
+        "neck_pitch_deg": -2.7372,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 21.8421,
+        "foregrip_slide_x_cm": -9.9426
       }
     },
     "assault_rifle_prone_aim_p0_y0": {
@@ -1142,6 +1170,8 @@
         "eye_to_sight_vertical_cm": -0.3663,
         "eye_to_sight_along_x_cm": -12.2487,
         "eye_target_reached_1_5cm": false,
+        "eye_target_reached_surface_4cm_1_5cm": false,
+        "active_foregrip_slide_x_cm": 0.0,
         "stock_to_shoulder_r_cm": 0.0,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
@@ -1160,6 +1190,17 @@
           36.0
         ],
         "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 48.0,
+        "chest_roll_deg": 12.0,
+        "clav_r_yaw_deg": 20.0,
+        "clav_r_pitch_deg": 10.0,
+        "clav_r_roll_deg": -8.6648,
+        "neck_pitch_deg": -4.272,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 17.7994,
+        "foregrip_slide_x_cm": 0.0
       }
     },
     "schrotflinte_idle_aim_p0_y0": {
@@ -1269,10 +1310,10 @@
             151.7224
           ],
           "delta_rotation_xyzw": [
-            -0.105425,
-            -0.010469,
-            0.541644,
-            0.833905
+            -0.105729,
+            -0.006744,
+            0.570721,
+            0.814281
           ]
         },
         "clavicle_r": {
@@ -1282,10 +1323,10 @@
             149.229
           ],
           "delta_rotation_xyzw": [
-            -0.088765,
-            -0.102293,
-            0.561054,
-            0.816624
+            -0.088507,
+            -0.102116,
+            0.561086,
+            0.816652
           ]
         },
         "neck_01": {
@@ -1295,30 +1336,30 @@
             155.3635
           ],
           "delta_rotation_xyzw": [
-            -0.108846,
-            0.019486,
-            0.002134,
-            0.993865
+            -0.108866,
+            0.004357,
+            0.000477,
+            0.994047
           ]
         },
         "neck_02": {
           "position_cm": [
-            -3.677,
+            -3.7958,
             6.4071,
-            159.2657
+            159.2685
           ],
           "delta_rotation_xyzw": [
-            -0.216273,
-            0.038268,
-            0.008484,
-            0.975546
+            -0.216431,
+            0.008558,
+            0.001897,
+            0.976258
           ]
         },
         "head": {
           "position_cm": [
-            -3.393,
+            -3.7323,
             8.0975,
-            162.8798
+            162.8932
           ],
           "delta_rotation_xyzw": [
             -0.21644,
@@ -1371,35 +1412,35 @@
         },
         "upperarm_l": {
           "position_cm": [
-            16.164,
-            -6.09,
-            150.807
+            16.594,
+            -5.053,
+            150.6904
           ],
           "delta_rotation_xyzw": [
-            0.735947,
-            -0.281478,
-            0.189196,
-            0.585967
+            0.793839,
+            -0.029454,
+            -0.055659,
+            0.604859
           ]
         },
         "lowerarm_l": {
           "position_cm": [
-            27.0372,
-            15.4691,
-            140.5862
+            16.5956,
+            18.1316,
+            138.4444
           ],
           "delta_rotation_xyzw": [
-            0.419421,
-            -0.687604,
-            0.513407,
-            0.29614
+            0.165035,
+            -0.789658,
+            0.519243,
+            0.282118
           ]
         },
         "hand_l": {
           "position_cm": [
-            34.4243,
-            30.2475,
-            154.3441
+            24.4856,
+            30.245,
+            154.3585
           ],
           "delta_rotation_xyzw": [
             0.884768,
@@ -1410,35 +1451,35 @@
         },
         "upperarm_r": {
           "position_cm": [
-            -20.8665,
-            14.1676,
-            141.2196
+            -20.8714,
+            14.1688,
+            141.2287
           ],
           "delta_rotation_xyzw": [
-            0.316748,
-            -0.074052,
-            -0.103496,
-            0.939934
+            0.316837,
+            -0.074171,
+            -0.103618,
+            0.939881
           ]
         },
         "lowerarm_r": {
           "position_cm": [
-            -16.2584,
-            39.6473,
-            137.0916
+            -16.255,
+            39.6479,
+            137.1065
           ],
           "delta_rotation_xyzw": [
-            0.334144,
-            -0.681036,
-            -0.341935,
-            0.554633
+            0.33404,
+            -0.681082,
+            -0.341986,
+            0.554608
           ]
         },
         "hand_r": {
           "position_cm": [
-            -0.0051,
-            40.5708,
-            151.1354
+            -0.0011,
+            40.5682,
+            151.1498
           ],
           "delta_rotation_xyzw": [
             -0.190791,
@@ -1474,9 +1515,9 @@
       },
       "points_cs": {
         "weapon_origin_cm": [
-          9.8943,
-          33.3673,
-          161.8205
+          9.8983,
+          33.3648,
+          161.8349
         ],
         "weapon_rotation_xyzw": [
           0.0,
@@ -1485,48 +1526,50 @@
           1.0
         ],
         "shoulder_r_contact_cm": [
-          -23.6457,
-          30.9873,
-          157.5705
+          -23.6417,
+          30.9848,
+          157.5849
         ],
         "weapon_stock_cm": [
-          -23.6457,
-          30.9873,
-          157.5705
+          -23.6417,
+          30.9848,
+          157.5849
         ],
         "weapon_sight_cm": [
-          12.5443,
-          33.3673,
-          171.7405
+          12.5483,
+          33.3648,
+          171.7549
         ],
         "eye_cm": [
-          4.846,
+          4.5067,
           15.5411,
-          171.4245
+          171.438
         ],
         "foregrip_l_cm": [
-          36.1443,
-          35.8073,
-          159.8005
+          26.2057,
+          35.8048,
+          159.8149
         ],
         "palm_l_cm": [
-          36.1443,
-          35.8073,
-          159.8005
+          26.2057,
+          35.8048,
+          159.8149
         ]
       },
       "metrics": {
-        "eye_to_sight_lateral_cm": -17.8262,
-        "eye_to_sight_vertical_cm": -0.316,
-        "eye_to_sight_along_x_cm": -7.6983,
+        "eye_to_sight_lateral_cm": -17.8237,
+        "eye_to_sight_vertical_cm": -0.3169,
+        "eye_to_sight_along_x_cm": -8.0415,
         "eye_target_reached_1_5cm": false,
+        "eye_target_reached_surface_4cm_1_5cm": false,
+        "active_foregrip_slide_x_cm": -9.9426,
         "stock_to_shoulder_r_cm": 0.0,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
-        "left_arm_reach_cm": 40.8212,
-        "left_arm_reserve_pct": 14.457,
-        "right_arm_reach_cm": 35.0805,
-        "right_arm_reserve_pct": 26.487,
+        "left_arm_reach_cm": 36.3549,
+        "left_arm_reserve_pct": 23.816,
+        "right_arm_reach_cm": 35.0846,
+        "right_arm_reserve_pct": 26.478,
         "head_roll_deg": 25.0,
         "neck_head_yaw_vs_torso_deg": 47.5772,
         "gaze_error_deg": 0.0,
@@ -1538,6 +1581,17 @@
           36.0
         ],
         "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 48.0,
+        "chest_roll_deg": 12.0,
+        "clav_r_yaw_deg": 20.0,
+        "clav_r_pitch_deg": 10.0,
+        "clav_r_roll_deg": 4.4674,
+        "neck_pitch_deg": -1.0045,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 21.8421,
+        "foregrip_slide_x_cm": -9.9426
       }
     },
     "schrotflinte_crouchidle_aim_p0_y0": {
@@ -1647,10 +1701,10 @@
             124.4553
           ],
           "delta_rotation_xyzw": [
-            -0.1099,
-            0.006296,
-            0.542929,
-            0.832533
+            -0.109609,
+            0.010168,
+            0.571956,
+            0.812865
           ]
         },
         "clavicle_r": {
@@ -1660,10 +1714,10 @@
             121.9664
           ],
           "delta_rotation_xyzw": [
-            -0.089949,
-            -0.083504,
-            0.563626,
-            0.816861
+            -0.089705,
+            -0.083335,
+            0.563651,
+            0.816888
           ]
         },
         "neck_01": {
@@ -1673,30 +1727,30 @@
             128.0897
           ],
           "delta_rotation_xyzw": [
-            -0.108847,
-            0.019217,
-            0.002105,
-            0.993871
+            -0.108865,
+            0.005262,
+            0.000576,
+            0.994042
           ]
         },
         "neck_02": {
           "position_cm": [
-            1.8191,
+            1.7094,
             9.1066,
-            131.9919
+            131.9946
           ],
           "delta_rotation_xyzw": [
-            -0.216278,
-            0.03774,
-            0.008367,
-            0.975566
+            -0.216427,
+            0.010336,
+            0.002291,
+            0.976241
           ]
         },
         "head": {
           "position_cm": [
-            2.0991,
+            1.7862,
             10.797,
-            135.6063
+            135.619
           ],
           "delta_rotation_xyzw": [
             -0.21644,
@@ -1749,35 +1803,35 @@
         },
         "upperarm_l": {
           "position_cm": [
-            21.5538,
-            -3.5108,
-            123.3707
+            21.9806,
+            -2.4773,
+            123.2172
           ],
           "delta_rotation_xyzw": [
-            0.735923,
-            -0.28632,
-            0.193785,
-            0.582138
+            0.796608,
+            -0.034502,
+            -0.051167,
+            0.601338
           ]
         },
         "lowerarm_l": {
           "position_cm": [
-            32.581,
-            18.0939,
-            113.4145
+            22.2147,
+            20.8055,
+            111.1613
           ],
           "delta_rotation_xyzw": [
-            0.427869,
-            -0.682183,
-            0.511972,
-            0.299063
+            0.170471,
+            -0.788339,
+            0.519645,
+            0.281833
           ]
         },
         "hand_l": {
           "position_cm": [
-            40.0196,
-            32.9778,
-            127.0302
+            30.0812,
+            32.9757,
+            127.0438
           ],
           "delta_rotation_xyzw": [
             0.884768,
@@ -1788,35 +1842,35 @@
         },
         "upperarm_r": {
           "position_cm": [
-            -15.7486,
-            16.5183,
-            114.2296
+            -15.753,
+            16.5196,
+            114.2383
           ],
           "delta_rotation_xyzw": [
-            0.315305,
-            -0.078166,
-            -0.107242,
-            0.939666
+            0.315386,
+            -0.07828,
+            -0.107358,
+            0.939616
           ]
         },
         "lowerarm_r": {
           "position_cm": [
-            -10.867,
-            41.9391,
-            110.0536
+            -10.8634,
+            41.9398,
+            110.0676
           ],
           "delta_rotation_xyzw": [
-            0.33739,
-            -0.673589,
-            -0.336662,
-            0.564893
+            0.337297,
+            -0.673629,
+            -0.336707,
+            0.564874
           ]
         },
         "hand_r": {
           "position_cm": [
-            5.5902,
-            43.301,
-            123.8215
+            5.5944,
+            43.299,
+            123.8351
           ],
           "delta_rotation_xyzw": [
             -0.190791,
@@ -1852,9 +1906,9 @@
       },
       "points_cs": {
         "weapon_origin_cm": [
-          15.4896,
-          36.0976,
-          134.5066
+          15.4938,
+          36.0955,
+          134.5202
         ],
         "weapon_rotation_xyzw": [
           0.0,
@@ -1863,48 +1917,50 @@
           1.0
         ],
         "shoulder_r_contact_cm": [
-          -18.0504,
-          33.7176,
-          130.2566
+          -18.0462,
+          33.7155,
+          130.2702
         ],
         "weapon_stock_cm": [
-          -18.0504,
-          33.7176,
-          130.2566
+          -18.0462,
+          33.7155,
+          130.2702
         ],
         "weapon_sight_cm": [
-          18.1396,
-          36.0976,
-          144.4266
+          18.1438,
+          36.0955,
+          144.4402
         ],
         "eye_cm": [
-          10.3381,
+          10.0252,
           18.2406,
-          144.1511
+          144.1638
         ],
         "foregrip_l_cm": [
-          41.7396,
-          38.5376,
-          132.4866
+          31.8012,
+          38.5355,
+          132.5002
         ],
         "palm_l_cm": [
-          41.7396,
-          38.5376,
-          132.4866
+          31.8012,
+          38.5355,
+          132.5002
         ]
       },
       "metrics": {
-        "eye_to_sight_lateral_cm": -17.857,
-        "eye_to_sight_vertical_cm": -0.2755,
-        "eye_to_sight_along_x_cm": -7.8015,
+        "eye_to_sight_lateral_cm": -17.8549,
+        "eye_to_sight_vertical_cm": -0.2763,
+        "eye_to_sight_along_x_cm": -8.1186,
         "eye_target_reached_1_5cm": false,
+        "eye_target_reached_surface_4cm_1_5cm": false,
+        "active_foregrip_slide_x_cm": -9.9426,
         "stock_to_shoulder_r_cm": 0.0,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
-        "left_arm_reach_cm": 41.0585,
-        "left_arm_reserve_pct": 13.96,
-        "right_arm_reach_cm": 35.5621,
-        "right_arm_reserve_pct": 25.477,
+        "left_arm_reach_cm": 36.5675,
+        "left_arm_reserve_pct": 23.371,
+        "right_arm_reach_cm": 35.5661,
+        "right_arm_reserve_pct": 25.469,
         "head_roll_deg": 25.0,
         "neck_head_yaw_vs_torso_deg": 47.8178,
         "gaze_error_deg": 0.0,
@@ -1916,6 +1972,17 @@
           36.0
         ],
         "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 48.0,
+        "chest_roll_deg": 12.0,
+        "clav_r_yaw_deg": 20.0,
+        "clav_r_pitch_deg": 10.0,
+        "clav_r_roll_deg": 4.0705,
+        "neck_pitch_deg": -1.2132,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 21.8421,
+        "foregrip_slide_x_cm": -9.9426
       }
     },
     "schrotflinte_prone_aim_p0_y0": {
@@ -2025,10 +2092,10 @@
             61.5932
           ],
           "delta_rotation_xyzw": [
-            -0.11434,
-            0.023059,
-            0.544048,
-            0.830907
+            -0.113456,
+            0.027077,
+            0.573017,
+            0.8112
           ]
         },
         "clavicle_r": {
@@ -2038,10 +2105,10 @@
             59.112
           ],
           "delta_rotation_xyzw": [
-            -0.091023,
-            -0.064616,
-            0.565908,
-            0.816877
+            -0.090798,
+            -0.06446,
+            0.565926,
+            0.816902
           ]
         },
         "neck_01": {
@@ -2051,30 +2118,30 @@
             65.2165
           ],
           "delta_rotation_xyzw": [
-            -0.108847,
-            0.018787,
-            0.002058,
-            0.993879
+            -0.108865,
+            0.006229,
+            0.000682,
+            0.994037
           ]
         },
         "neck_02": {
           "position_cm": [
-            2.8802,
+            2.7816,
             18.2245,
-            69.1189
+            69.1214
           ],
           "delta_rotation_xyzw": [
-            -0.216285,
-            0.036897,
-            0.00818,
-            0.975599
+            -0.216423,
+            0.012235,
+            0.002712,
+            0.976219
           ]
         },
         "head": {
           "position_cm": [
-            3.1541,
+            2.8725,
             19.915,
-            72.7338
+            72.7455
           ],
           "delta_rotation_xyzw": [
             -0.21644,
@@ -2127,35 +2194,35 @@
         },
         "upperarm_l": {
           "position_cm": [
-            22.5063,
-            5.4826,
-            60.3408
+            22.9291,
+            6.5117,
+            60.1507
           ],
           "delta_rotation_xyzw": [
-            0.735804,
-            -0.291331,
-            0.198545,
-            0.578186
+            0.799311,
+            -0.039871,
+            -0.046365,
+            0.597798
           ]
         },
         "lowerarm_l": {
           "position_cm": [
-            33.6903,
-            27.1313,
-            50.6588
+            23.407,
+            29.8892,
+            48.2869
           ],
           "delta_rotation_xyzw": [
-            0.436749,
-            -0.676306,
-            0.510354,
-            0.302324
+            0.176964,
+            -0.786706,
+            0.52009,
+            0.281575
           ]
         },
         "hand_l": {
           "position_cm": [
-            41.1867,
-            42.1285,
-            64.1175
+            31.2483,
+            42.1269,
+            64.13
           ],
           "delta_rotation_xyzw": [
             0.884768,
@@ -2166,35 +2233,35 @@
         },
         "upperarm_r": {
           "position_cm": [
-            -15.0559,
-            25.2979,
-            51.6622
+            -15.0597,
+            25.2993,
+            51.6703
           ],
           "delta_rotation_xyzw": [
-            0.313728,
-            -0.082315,
-            -0.111006,
-            0.939402
+            0.3138,
+            -0.082421,
+            -0.111114,
+            0.939356
           ]
         },
         "lowerarm_r": {
           "position_cm": [
-            -9.899,
-            50.6555,
-            47.4332
+            -9.8954,
+            50.6562,
+            47.4461
           ],
           "delta_rotation_xyzw": [
-            0.34002,
-            -0.666079,
-            -0.331489,
-            0.575187
+            0.339939,
+            -0.666113,
+            -0.331527,
+            0.575173
           ]
         },
         "hand_r": {
           "position_cm": [
-            6.7573,
-            52.4518,
-            60.9088
+            6.7615,
+            52.4502,
+            60.9213
           ],
           "delta_rotation_xyzw": [
             -0.190791,
@@ -2230,9 +2297,9 @@
       },
       "points_cs": {
         "weapon_origin_cm": [
-          16.6567,
-          45.2483,
-          71.5939
+          16.6609,
+          45.2467,
+          71.6063
         ],
         "weapon_rotation_xyzw": [
           0.0,
@@ -2241,48 +2308,50 @@
           1.0
         ],
         "shoulder_r_contact_cm": [
-          -16.8833,
-          42.8683,
-          67.3439
+          -16.8791,
+          42.8667,
+          67.3563
         ],
         "weapon_stock_cm": [
-          -16.8833,
-          42.8683,
-          67.3439
+          -16.8791,
+          42.8667,
+          67.3563
         ],
         "weapon_sight_cm": [
-          19.3067,
-          45.2483,
-          81.5139
+          19.3109,
+          45.2467,
+          81.5263
         ],
         "eye_cm": [
-          11.3931,
+          11.1115,
           27.3585,
-          81.2786
+          81.2903
         ],
         "foregrip_l_cm": [
-          42.9067,
-          47.6883,
-          69.5739
+          32.9683,
+          47.6867,
+          69.5863
         ],
         "palm_l_cm": [
-          42.9067,
-          47.6883,
-          69.5739
+          32.9683,
+          47.6867,
+          69.5863
         ]
       },
       "metrics": {
-        "eye_to_sight_lateral_cm": -17.8898,
-        "eye_to_sight_vertical_cm": -0.2353,
-        "eye_to_sight_along_x_cm": -7.9137,
+        "eye_to_sight_lateral_cm": -17.8882,
+        "eye_to_sight_vertical_cm": -0.236,
+        "eye_to_sight_along_x_cm": -8.1995,
         "eye_target_reached_1_5cm": false,
+        "eye_target_reached_surface_4cm_1_5cm": false,
+        "active_foregrip_slide_x_cm": -9.9426,
         "stock_to_shoulder_r_cm": 0.0,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
-        "left_arm_reach_cm": 41.3055,
-        "left_arm_reserve_pct": 13.442,
-        "right_arm_reach_cm": 36.0368,
-        "right_arm_reserve_pct": 24.483,
+        "left_arm_reach_cm": 36.7898,
+        "left_arm_reserve_pct": 22.905,
+        "right_arm_reach_cm": 36.0405,
+        "right_arm_reserve_pct": 24.475,
         "head_roll_deg": 25.0,
         "neck_head_yaw_vs_torso_deg": 48.0913,
         "gaze_error_deg": 0.0,
@@ -2294,6 +2363,17 @@
           36.0
         ],
         "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 48.0,
+        "chest_roll_deg": 12.0,
+        "clav_r_yaw_deg": 20.0,
+        "clav_r_pitch_deg": 10.0,
+        "clav_r_roll_deg": 3.6628,
+        "neck_pitch_deg": -1.4361,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 21.8421,
+        "foregrip_slide_x_cm": -9.9426
       }
     },
     "patience_idle_aim_p0_y0": {
@@ -2416,10 +2496,10 @@
             149.229
           ],
           "delta_rotation_xyzw": [
-            -0.007932,
-            -0.037567,
-            0.51666,
-            0.855329
+            -0.007832,
+            -0.036597,
+            0.5171,
+            0.855107
           ]
         },
         "neck_01": {
@@ -2510,30 +2590,30 @@
             150.807
           ],
           "delta_rotation_xyzw": [
-            0.58474,
+            0.584741,
             -0.411247,
-            0.328051,
+            0.32805,
             0.617525
           ]
         },
         "lowerarm_l": {
           "position_cm": [
-            33.5627,
-            11.0742,
-            141.3115
+            33.5626,
+            11.0741,
+            141.3114
           ],
           "delta_rotation_xyzw": [
-            0.445632,
-            -0.669759,
+            0.44563,
+            -0.66976,
             0.508327,
-            0.307309
+            0.307308
           ]
         },
         "hand_l": {
           "position_cm": [
-            41.1748,
-            26.1968,
-            154.5633
+            41.1747,
+            26.1967,
+            154.5634
           ],
           "delta_rotation_xyzw": [
             0.722037,
@@ -2544,33 +2624,33 @@
         },
         "upperarm_r": {
           "position_cm": [
-            -21.4042,
-            16.1705,
-            144.4026
+            -21.42,
+            16.1529,
+            144.4203
           ],
           "delta_rotation_xyzw": [
-            0.209773,
-            0.011347,
-            -0.011332,
-            0.977619
+            0.209717,
+            0.011253,
+            -0.011415,
+            0.977631
           ]
         },
         "lowerarm_r": {
           "position_cm": [
-            -23.2478,
-            40.3878,
-            134.5226
+            -23.2573,
+            40.3693,
+            134.5372
           ],
           "delta_rotation_xyzw": [
-            0.338181,
-            -0.663677,
-            -0.330429,
-            0.57964
+            0.338227,
+            -0.663348,
+            -0.330218,
+            0.580111
           ]
         },
         "hand_r": {
           "position_cm": [
-            -6.4746,
+            -6.4747,
             42.3066,
             147.8353
           ],
@@ -2608,8 +2688,8 @@
       },
       "points_cs": {
         "weapon_origin_cm": [
-          3.4248,
-          35.1032,
+          3.4247,
+          35.1031,
           158.5204
         ],
         "weapon_rotation_xyzw": [
@@ -2619,18 +2699,18 @@
           1.0
         ],
         "shoulder_r_contact_cm": [
-          -19.0152,
-          31.7232,
+          -19.0153,
+          31.7231,
           162.0204
         ],
         "weapon_stock_cm": [
-          -19.0152,
-          31.7232,
+          -19.0153,
+          31.7231,
           162.0204
         ],
         "weapon_sight_cm": [
-          3.9248,
-          35.1032,
+          3.9247,
+          35.1031,
           172.4104
         ],
         "eye_cm": [
@@ -2639,28 +2719,30 @@
           171.3381
         ],
         "foregrip_l_cm": [
-          42.8948,
-          33.8032,
+          42.8947,
+          33.8031,
           156.2444
         ],
         "palm_l_cm": [
-          42.8948,
-          33.8032,
+          42.8947,
+          33.8031,
           156.2444
         ]
       },
       "metrics": {
-        "eye_to_sight_lateral_cm": -19.5621,
+        "eye_to_sight_lateral_cm": -19.562,
         "eye_to_sight_vertical_cm": -1.0723,
-        "eye_to_sight_along_x_cm": -0.6778,
+        "eye_to_sight_along_x_cm": -0.6777,
         "eye_target_reached_1_5cm": false,
+        "eye_target_reached_surface_4cm_1_5cm": false,
+        "active_foregrip_slide_x_cm": 0.0,
         "stock_to_shoulder_r_cm": 0.0,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
-        "left_arm_reach_cm": 41.0133,
+        "left_arm_reach_cm": 41.0132,
         "left_arm_reserve_pct": 14.054,
-        "right_arm_reach_cm": 30.2947,
-        "right_arm_reserve_pct": 36.516,
+        "right_arm_reach_cm": 30.3157,
+        "right_arm_reserve_pct": 36.472,
         "head_roll_deg": 25.0,
         "neck_head_yaw_vs_torso_deg": 47.5772,
         "gaze_error_deg": 0.0,
@@ -2672,6 +2754,17 @@
           36.0
         ],
         "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 48.0,
+        "chest_roll_deg": 12.0,
+        "clav_r_yaw_deg": 13.1086,
+        "clav_r_pitch_deg": 7.9278,
+        "clav_r_roll_deg": -8.2882,
+        "neck_pitch_deg": 12.0,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 17.7994,
+        "foregrip_slide_x_cm": 0.0
       }
     },
     "patience_crouchidle_aim_p0_y0": {
@@ -2794,10 +2887,10 @@
             121.9664
           ],
           "delta_rotation_xyzw": [
-            -0.006869,
-            -0.022337,
-            0.520596,
-            0.853483
+            -0.006803,
+            -0.021717,
+            0.520871,
+            0.853332
           ]
         },
         "neck_01": {
@@ -2898,19 +2991,19 @@
           "position_cm": [
             39.033,
             13.6789,
-            114.0714
+            114.0713
           ],
           "delta_rotation_xyzw": [
-            0.446917,
-            -0.668639,
+            0.446916,
+            -0.66864,
             0.507928,
-            0.308538
+            0.308537
           ]
         },
         "hand_l": {
           "position_cm": [
             46.6795,
-            28.8229,
+            28.8228,
             127.279
           ],
           "delta_rotation_xyzw": [
@@ -2922,28 +3015,28 @@
         },
         "upperarm_r": {
           "position_cm": [
-            -16.2395,
-            18.526,
-            117.411
+            -16.2492,
+            18.5148,
+            117.4228
           ],
           "delta_rotation_xyzw": [
-            0.209365,
-            0.008944,
-            -0.013565,
-            0.977703
+            0.209326,
+            0.008887,
+            -0.013615,
+            0.977711
           ]
         },
         "lowerarm_r": {
           "position_cm": [
-            -17.9161,
-            42.7434,
-            107.5017
+            -17.922,
+            42.7316,
+            107.5113
           ],
           "delta_rotation_xyzw": [
-            0.337321,
-            -0.658659,
-            -0.327553,
-            0.587445
+            0.337346,
+            -0.658446,
+            -0.327418,
+            0.587745
           ]
         },
         "hand_r": {
@@ -3028,17 +3121,19 @@
         ]
       },
       "metrics": {
-        "eye_to_sight_lateral_cm": -19.4887,
+        "eye_to_sight_lateral_cm": -19.4886,
         "eye_to_sight_vertical_cm": -1.0618,
-        "eye_to_sight_along_x_cm": -0.6844,
+        "eye_to_sight_along_x_cm": -0.6843,
         "eye_target_reached_1_5cm": false,
+        "eye_target_reached_surface_4cm_1_5cm": false,
+        "active_foregrip_slide_x_cm": 0.0,
         "stock_to_shoulder_r_cm": 0.0,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
-        "left_arm_reach_cm": 41.1345,
+        "left_arm_reach_cm": 41.1344,
         "left_arm_reserve_pct": 13.8,
-        "right_arm_reach_cm": 30.6649,
-        "right_arm_reserve_pct": 35.74,
+        "right_arm_reach_cm": 30.6781,
+        "right_arm_reserve_pct": 35.712,
         "head_roll_deg": 25.0,
         "neck_head_yaw_vs_torso_deg": 47.8178,
         "gaze_error_deg": 0.0,
@@ -3050,6 +3145,17 @@
           36.0
         ],
         "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 48.0,
+        "chest_roll_deg": 12.0,
+        "clav_r_yaw_deg": 13.4485,
+        "clav_r_pitch_deg": 8.5323,
+        "clav_r_roll_deg": -8.7321,
+        "neck_pitch_deg": 12.0,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 17.7994,
+        "foregrip_slide_x_cm": 0.0
       }
     },
     "patience_prone_aim_p0_y0": {
@@ -3159,10 +3265,10 @@
             61.5932
           ],
           "delta_rotation_xyzw": [
-            -0.114332,
-            0.023099,
-            0.544341,
-            0.830715
+            -0.11434,
+            0.023059,
+            0.544048,
+            0.830907
           ]
         },
         "clavicle_r": {
@@ -3172,10 +3278,10 @@
             59.112
           ],
           "delta_rotation_xyzw": [
-            -0.006134,
-            -0.009614,
-            0.523281,
-            0.852084
+            -0.005862,
+            -0.007139,
+            0.524356,
+            0.851449
           ]
         },
         "neck_01": {
@@ -3261,34 +3367,34 @@
         },
         "upperarm_l": {
           "position_cm": [
-            22.5109,
-            5.4928,
-            60.339
+            22.5063,
+            5.4826,
+            60.3408
           ],
           "delta_rotation_xyzw": [
-            0.582366,
-            -0.417317,
-            0.334051,
-            0.61246
+            0.582482,
+            -0.417345,
+            0.334066,
+            0.612322
           ]
         },
         "lowerarm_l": {
           "position_cm": [
-            40.0689,
-            22.7053,
-            51.2323
+            40.0621,
+            22.701,
+            51.241
           ],
           "delta_rotation_xyzw": [
-            0.448183,
-            -0.667516,
-            0.507523,
-            0.309797
+            0.448436,
+            -0.667296,
+            0.507444,
+            0.310036
           ]
         },
         "hand_l": {
           "position_cm": [
-            47.7507,
-            37.8707,
+            47.7505,
+            37.8706,
             64.3948
           ],
           "delta_rotation_xyzw": [
@@ -3300,34 +3406,34 @@
         },
         "upperarm_r": {
           "position_cm": [
-            -15.4606,
-            27.3483,
-            54.7848
+            -15.4978,
+            27.3039,
+            54.8331
           ],
           "delta_rotation_xyzw": [
-            0.208994,
-            0.006838,
-            -0.015521,
-            0.97777
+            0.208825,
+            0.006621,
+            -0.015709,
+            0.977804
           ]
         },
         "lowerarm_r": {
           "position_cm": [
-            -16.9908,
-            51.5648,
-            44.8497
+            -17.0135,
+            51.5176,
+            44.889
           ],
           "delta_rotation_xyzw": [
-            0.33632,
-            -0.654378,
-            -0.32516,
-            0.594095
+            0.3364,
+            -0.653518,
+            -0.324617,
+            0.595292
           ]
         },
         "hand_r": {
           "position_cm": [
-            0.1013,
-            53.9805,
+            0.1011,
+            53.9804,
             57.6667
           ],
           "delta_rotation_xyzw": [
@@ -3364,8 +3470,8 @@
       },
       "points_cs": {
         "weapon_origin_cm": [
-          10.0007,
-          46.7771,
+          10.0005,
+          46.777,
           68.3518
         ],
         "weapon_rotation_xyzw": [
@@ -3375,18 +3481,18 @@
           1.0
         ],
         "shoulder_r_contact_cm": [
-          -12.4393,
-          43.3971,
+          -12.4395,
+          43.397,
           71.8518
         ],
         "weapon_stock_cm": [
-          -12.4393,
-          43.3971,
+          -12.4395,
+          43.397,
           71.8518
         ],
         "weapon_sight_cm": [
-          10.5007,
-          46.7771,
+          10.5005,
+          46.777,
           82.2418
         ],
         "eye_cm": [
@@ -3395,28 +3501,30 @@
           81.1911
         ],
         "foregrip_l_cm": [
-          49.4707,
-          45.4771,
+          49.4705,
+          45.477,
           66.0758
         ],
         "palm_l_cm": [
-          49.4707,
-          45.4771,
+          49.4705,
+          45.477,
           66.0758
         ]
       },
       "metrics": {
-        "eye_to_sight_lateral_cm": -19.4186,
+        "eye_to_sight_lateral_cm": -19.4185,
         "eye_to_sight_vertical_cm": -1.0507,
-        "eye_to_sight_along_x_cm": -0.691,
+        "eye_to_sight_along_x_cm": -0.6908,
         "eye_target_reached_1_5cm": false,
+        "eye_target_reached_surface_4cm_1_5cm": false,
+        "active_foregrip_slide_x_cm": 0.0,
         "stock_to_shoulder_r_cm": 0.0,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
-        "left_arm_reach_cm": 41.2532,
-        "left_arm_reserve_pct": 13.552,
-        "right_arm_reach_cm": 30.9799,
-        "right_arm_reserve_pct": 35.08,
+        "left_arm_reach_cm": 41.2637,
+        "left_arm_reserve_pct": 13.53,
+        "right_arm_reach_cm": 31.0321,
+        "right_arm_reserve_pct": 34.97,
         "head_roll_deg": 25.0,
         "neck_head_yaw_vs_torso_deg": 48.0913,
         "gaze_error_deg": 0.0,
@@ -3428,6 +3536,17 @@
           36.0
         ],
         "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 48.0,
+        "chest_roll_deg": 12.0,
+        "clav_r_yaw_deg": 13.7805,
+        "clav_r_pitch_deg": 9.1599,
+        "clav_r_roll_deg": -9.1315,
+        "neck_pitch_deg": 12.0,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 17.7994,
+        "foregrip_slide_x_cm": 0.0
       }
     },
     "service_pistol_idle_aim_p0_y0": {
@@ -3788,6 +3907,8 @@
         "eye_to_sight_vertical_cm": -0.0,
         "eye_to_sight_along_x_cm": -26.4553,
         "eye_target_reached_1_5cm": true,
+        "eye_target_reached_surface_4cm_1_5cm": true,
+        "active_foregrip_slide_x_cm": 0.0,
         "stock_to_shoulder_r_cm": 0.0,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
@@ -3806,7 +3927,8 @@
           34.0
         ],
         "index_r_spread_deg": 12.0
-      }
+      },
+      "solved_aim_params": null
     },
     "service_pistol_crouchidle_aim_p0_y0": {
       "weapon_id": "service_pistol",
@@ -4166,6 +4288,8 @@
         "eye_to_sight_vertical_cm": -0.0,
         "eye_to_sight_along_x_cm": -26.0996,
         "eye_target_reached_1_5cm": true,
+        "eye_target_reached_surface_4cm_1_5cm": true,
+        "active_foregrip_slide_x_cm": 0.0,
         "stock_to_shoulder_r_cm": 0.0,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
@@ -4184,7 +4308,8 @@
           34.0
         ],
         "index_r_spread_deg": 12.0
-      }
+      },
+      "solved_aim_params": null
     },
     "service_pistol_prone_aim_p0_y0": {
       "weapon_id": "service_pistol",
@@ -4544,6 +4669,8 @@
         "eye_to_sight_vertical_cm": -0.0,
         "eye_to_sight_along_x_cm": -25.7452,
         "eye_target_reached_1_5cm": true,
+        "eye_target_reached_surface_4cm_1_5cm": true,
+        "active_foregrip_slide_x_cm": 0.0,
         "stock_to_shoulder_r_cm": 0.0,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
@@ -4562,7 +4689,8 @@
           34.0
         ],
         "index_r_spread_deg": 12.0
-      }
+      },
+      "solved_aim_params": null
     },
     "assault_rifle_idle_aim_p60_y0": {
       "weapon_id": "assault_rifle",
@@ -4671,10 +4799,10 @@
             143.2411
           ],
           "delta_rotation_xyzw": [
-            -0.362123,
-            -0.426019,
-            0.416365,
-            0.716948
+            -0.376924,
+            -0.412981,
+            0.441394,
+            0.701816
           ]
         },
         "clavicle_r": {
@@ -4684,10 +4812,10 @@
             134.3897
           ],
           "delta_rotation_xyzw": [
-            -0.286244,
-            -0.447588,
-            0.491429,
-            0.690093
+            -0.286079,
+            -0.44747,
+            0.491535,
+            0.690161
           ]
         },
         "neck_01": {
@@ -4697,30 +4825,30 @@
             140.6891
           ],
           "delta_rotation_xyzw": [
-            -0.095232,
-            -0.481678,
-            -0.052752,
-            0.86956
+            -0.094726,
+            -0.489931,
+            -0.053656,
+            0.864937
           ]
         },
         "neck_02": {
           "position_cm": [
-            -35.0341,
+            -35.073,
             8.8091,
-            142.7605
+            142.6971
           ],
           "delta_rotation_xyzw": [
-            -0.191163,
-            -0.457846,
-            -0.101502,
-            0.862282
+            -0.189197,
+            -0.474175,
+            -0.105122,
+            0.853412
           ]
         },
         "head": {
           "position_cm": [
-            -38.0373,
+            -38.1512,
             10.4996,
-            144.7911
+            144.612
           ],
           "delta_rotation_xyzw": [
             -0.187442,
@@ -4773,35 +4901,35 @@
         },
         "upperarm_l": {
           "position_cm": [
-            -17.7805,
-            -3.6879,
-            155.7262
+            -17.4645,
+            -2.6509,
+            156.0403
           ],
           "delta_rotation_xyzw": [
-            0.454569,
-            -0.602021,
-            0.522486,
-            0.397423
+            0.677998,
+            -0.409722,
+            0.316789,
+            0.521624
           ]
         },
         "lowerarm_l": {
           "position_cm": [
-            0.1352,
-            14.6402,
-            161.2575
+            -2.4991,
+            18.3089,
+            151.1196
           ],
           "delta_rotation_xyzw": [
-            0.669202,
-            0.671486,
-            -0.261641,
-            0.18116
+            0.164197,
+            0.841594,
+            -0.477819,
+            0.190912
           ]
         },
         "hand_l": {
           "position_cm": [
-            -9.0368,
-            28.9227,
-            174.4536
+            -14.0141,
+            28.9201,
+            165.8524
           ],
           "delta_rotation_xyzw": [
             0.766231,
@@ -4812,35 +4940,35 @@
         },
         "upperarm_r": {
           "position_cm": [
-            -31.4331,
-            16.845,
-            119.2881
+            -31.4407,
+            16.8453,
+            119.2898
           ],
           "delta_rotation_xyzw": [
-            0.364396,
-            -0.131141,
-            -0.162597,
-            0.907513
+            0.364528,
+            -0.131151,
+            -0.16262,
+            0.907454
           ]
         },
         "lowerarm_r": {
           "position_cm": [
-            -22.9022,
-            41.6233,
-            118.422
+            -22.909,
+            41.6236,
+            118.4313
           ],
           "delta_rotation_xyzw": [
-            0.932979,
-            -0.220516,
-            0.072569,
-            0.275059
+            0.932977,
+            -0.220618,
+            0.072506,
+            0.274999
           ]
         },
         "hand_r": {
           "position_cm": [
-            -24.5547,
-            41.686,
-            139.8583
+            -24.5608,
+            41.6833,
+            139.8677
           ],
           "delta_rotation_xyzw": [
             -0.052157,
@@ -4876,9 +5004,9 @@
       },
       "points_cs": {
         "weapon_origin_cm": [
-          -28.8586,
-          34.4825,
-          153.774
+          -28.8646,
+          34.4799,
+          153.7833
         ],
         "weapon_rotation_xyzw": [
           0.0,
@@ -4887,48 +5015,50 @@
           0.866025
         ],
         "shoulder_r_contact_cm": [
-          -46.6525,
-          32.3825,
-          128.504
+          -46.6586,
+          32.3799,
+          128.5134
         ],
         "weapon_stock_cm": [
-          -46.6525,
-          32.3825,
-          128.504
+          -46.6586,
+          32.3799,
+          128.5134
         ],
         "weapon_sight_cm": [
-          -35.8183,
-          34.4825,
-          166.5794
+          -35.8243,
+          34.4799,
+          166.5888
         ],
         "eye_cm": [
-          -41.3178,
+          -41.4317,
           17.9432,
-          156.1987
+          156.0196
         ],
         "foregrip_l_cm": [
-          -12.9021,
-          34.4825,
-          178.6714
+          -17.8795,
+          34.4799,
+          170.0702
         ],
         "palm_l_cm": [
-          -12.9021,
-          34.4825,
-          178.6714
+          -17.8795,
+          34.4799,
+          170.0702
         ]
       },
       "metrics": {
-        "eye_to_sight_lateral_cm": -16.5393,
-        "eye_to_sight_vertical_cm": -0.4277,
-        "eye_to_sight_along_x_cm": -11.7397,
+        "eye_to_sight_lateral_cm": -16.5367,
+        "eye_to_sight_vertical_cm": -0.4285,
+        "eye_to_sight_along_x_cm": -11.9569,
         "eye_target_reached_1_5cm": false,
+        "eye_target_reached_surface_4cm_1_5cm": false,
+        "active_foregrip_slide_x_cm": -9.9426,
         "stock_to_shoulder_r_cm": 0.0,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
-        "left_arm_reach_cm": 38.6086,
-        "left_arm_reserve_pct": 19.093,
-        "right_arm_reach_cm": 32.9775,
-        "right_arm_reserve_pct": 30.894,
+        "left_arm_reach_cm": 33.2402,
+        "left_arm_reserve_pct": 30.343,
+        "right_arm_reach_cm": 32.9804,
+        "right_arm_reserve_pct": 30.888,
         "head_roll_deg": 25.0,
         "neck_head_yaw_vs_torso_deg": 47.5772,
         "gaze_error_deg": 0.0,
@@ -4940,6 +5070,17 @@
           36.0
         ],
         "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 48.0,
+        "chest_roll_deg": 12.0,
+        "clav_r_yaw_deg": 20.0,
+        "clav_r_pitch_deg": 10.0,
+        "clav_r_roll_deg": -7.6268,
+        "neck_pitch_deg": -1.885,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 21.8421,
+        "foregrip_slide_x_cm": -9.9426
       }
     },
     "assault_rifle_idle_aim_p-60_y0": {
@@ -5049,10 +5190,10 @@
             140.1287
           ],
           "delta_rotation_xyzw": [
-            0.179521,
-            0.407886,
-            0.52179,
-            0.727417
+            0.193796,
+            0.4013,
+            0.547123,
+            0.70856
           ]
         },
         "clavicle_r": {
@@ -5062,10 +5203,10 @@
             146.4867
           ],
           "delta_rotation_xyzw": [
-            0.282468,
-            0.373844,
-            0.493609,
-            0.732669
+            0.282642,
+            0.373962,
+            0.493519,
+            0.732601
           ]
         },
         "neck_01": {
@@ -5075,30 +5216,30 @@
             146.3217
           ],
           "delta_rotation_xyzw": [
-            -0.093301,
-            0.512222,
-            0.056097,
-            0.851925
+            -0.093831,
+            0.504092,
+            0.055207,
+            0.856761
           ]
         },
         "neck_02": {
           "position_cm": [
-            30.2685,
+            30.2331,
             4.0083,
-            148.1531
+            148.2184
           ],
           "delta_rotation_xyzw": [
-            -0.183485,
-            0.517835,
-            0.114801,
-            0.827648
+            -0.185637,
+            0.501989,
+            0.111288,
+            0.837353
           ]
         },
         "head": {
           "position_cm": [
-            33.5287,
+            33.4305,
             5.6988,
-            149.7385
+            149.9268
           ],
           "delta_rotation_xyzw": [
             -0.187442,
@@ -5151,35 +5292,35 @@
         },
         "upperarm_l": {
           "position_cm": [
-            32.8703,
-            -8.4888,
-            126.7281
+            32.9844,
+            -7.4517,
+            126.2974
           ],
           "delta_rotation_xyzw": [
-            0.683186,
-            0.042992,
-            -0.112643,
-            0.720222
+            0.684973,
+            0.235782,
+            -0.295475,
+            0.622827
           ]
         },
         "lowerarm_l": {
           "position_cm": [
-            28.7028,
-            9.8394,
-            108.447
+            21.2402,
+            13.508,
+            115.7974
           ],
           "delta_rotation_xyzw": [
-            0.429701,
-            -0.520762,
-            0.413733,
-            0.610729
+            0.276983,
+            -0.586461,
+            0.419944,
+            0.634816
           ]
         },
         "hand_l": {
           "position_cm": [
-            44.7169,
-            24.1219,
-            109.7921
+            39.7567,
+            24.1193,
+            118.4032
           ],
           "delta_rotation_xyzw": [
             0.766231,
@@ -5190,35 +5331,35 @@
         },
         "upperarm_r": {
           "position_cm": [
-            8.1403,
-            12.0442,
-            156.7707
+            8.1457,
+            12.0445,
+            156.7764
           ],
           "delta_rotation_xyzw": [
-            0.260728,
-            0.061399,
-            0.030723,
-            0.962968
+            0.260658,
+            0.061303,
+            0.030639,
+            0.962996
           ]
         },
         "lowerarm_r": {
           "position_cm": [
-            3.1248,
-            36.8224,
-            149.8158
+            3.1363,
+            36.8227,
+            149.817
           ],
           "delta_rotation_xyzw": [
-            -0.125044,
-            -0.38602,
-            -0.263689,
-            0.875112
+            -0.12512,
+            -0.386016,
+            -0.263703,
+            0.875099
           ]
         },
         "hand_r": {
           "position_cm": [
-            22.5155,
-            36.8851,
-            140.5287
+            22.5266,
+            36.8825,
+            140.5293
           ],
           "delta_rotation_xyzw": [
             -0.278303,
@@ -5254,9 +5395,9 @@
       },
       "points_cs": {
         "weapon_origin_cm": [
-          36.7187,
-          29.6817,
-          137.2981
+          36.7299,
+          29.6791,
+          137.2987
         ],
         "weapon_rotation_xyzw": [
           -0.0,
@@ -5265,48 +5406,50 @@
           0.866025
         ],
         "shoulder_r_contact_cm": [
-          23.7312,
-          27.5817,
-          165.3431
+          23.7424,
+          27.5791,
+          165.3437
         ],
         "weapon_stock_cm": [
-          23.7312,
-          27.5817,
-          165.3431
+          23.7424,
+          27.5791,
+          165.3437
         ],
         "weapon_sight_cm": [
-          51.2884,
-          29.6817,
-          136.9227
+          51.2996,
+          29.6791,
+          136.9232
         ],
         "eye_cm": [
-          45.0482,
+          44.95,
           13.1423,
-          146.8757
+          147.064
         ],
         "foregrip_l_cm": [
-          50.3023,
-          29.6817,
-          111.0308
+          45.3421,
+          29.6791,
+          119.6419
         ],
         "palm_l_cm": [
-          50.3023,
-          29.6817,
-          111.0308
+          45.3421,
+          29.6791,
+          119.6419
         ]
       },
       "metrics": {
-        "eye_to_sight_lateral_cm": -16.5393,
-        "eye_to_sight_vertical_cm": -0.4277,
-        "eye_to_sight_along_x_cm": -11.7397,
+        "eye_to_sight_lateral_cm": -16.5367,
+        "eye_to_sight_vertical_cm": -0.4285,
+        "eye_to_sight_along_x_cm": -11.9569,
         "eye_target_reached_1_5cm": false,
+        "eye_target_reached_surface_4cm_1_5cm": false,
+        "active_foregrip_slide_x_cm": -9.9426,
         "stock_to_shoulder_r_cm": 0.0,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
-        "left_arm_reach_cm": 38.6086,
-        "left_arm_reserve_pct": 19.093,
-        "right_arm_reach_cm": 32.9775,
-        "right_arm_reserve_pct": 30.894,
+        "left_arm_reach_cm": 33.2402,
+        "left_arm_reserve_pct": 30.343,
+        "right_arm_reach_cm": 32.9804,
+        "right_arm_reserve_pct": 30.888,
         "head_roll_deg": 25.0,
         "neck_head_yaw_vs_torso_deg": 47.5772,
         "gaze_error_deg": 0.0,
@@ -5318,6 +5461,17 @@
           36.0
         ],
         "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 48.0,
+        "chest_roll_deg": 12.0,
+        "clav_r_yaw_deg": 20.0,
+        "clav_r_pitch_deg": 10.0,
+        "clav_r_roll_deg": -7.6268,
+        "neck_pitch_deg": -1.885,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 21.8421,
+        "foregrip_slide_x_cm": -9.9426
       }
     },
     "assault_rifle_idle_aim_p0_y55": {
@@ -5427,10 +5581,10 @@
             151.7116
           ],
           "delta_rotation_xyzw": [
-            -0.088679,
-            -0.057966,
-            0.865499,
-            0.489579
+            -0.090669,
+            -0.054802,
+            0.882229,
+            0.458747
           ]
         },
         "clavicle_r": {
@@ -5440,10 +5594,10 @@
             149.2182
           ],
           "delta_rotation_xyzw": [
-            0.017726,
-            -0.038772,
-            0.883748,
-            0.466017
+            0.017837,
+            -0.038561,
+            0.883757,
+            0.466013
           ]
         },
         "neck_01": {
@@ -5453,30 +5607,30 @@
             155.3526
           ],
           "delta_rotation_xyzw": [
-            -0.104694,
-            -0.034619,
-            0.460645,
-            0.880708
+            -0.100338,
+            -0.043016,
+            0.459783,
+            0.881295
           ]
         },
         "neck_02": {
           "position_cm": [
-            -7.3951,
-            1.1375,
-            159.2553
+            -7.4377,
+            1.0766,
+            159.2573
           ],
           "delta_rotation_xyzw": [
-            -0.207856,
-            -0.069157,
-            0.45733,
-            0.861895
+            -0.199373,
+            -0.085683,
+            0.4539,
+            0.864224
           ]
         },
         "head": {
           "position_cm": [
-            -8.6324,
-            2.3177,
-            162.8715
+            -8.754,
+            2.1439,
+            162.8805
           ],
           "delta_rotation_xyzw": [
             -0.191984,
@@ -5529,35 +5683,35 @@
         },
         "upperarm_l": {
           "position_cm": [
-            14.2306,
-            10.2341,
-            150.7961
+            13.6277,
+            11.1812,
+            150.6795
           ],
           "delta_rotation_xyzw": [
-            0.73736,
-            0.126024,
-            -0.197008,
-            0.633724
+            0.548076,
+            0.256501,
+            -0.300693,
+            0.737159
           ]
         },
         "lowerarm_l": {
           "position_cm": [
-            7.1026,
-            32.0085,
-            138.0464
+            -1.6939,
+            25.8419,
+            135.2587
           ],
           "delta_rotation_xyzw": [
-            0.705171,
-            0.652474,
-            -0.24203,
-            0.135768
+            0.819843,
+            0.550633,
+            -0.154311,
+            0.02915
           ]
         },
         "hand_l": {
           "position_cm": [
-            -0.6724,
-            45.8054,
-            152.5875
+            -6.3702,
+            37.6635,
+            152.5974
           ],
           "delta_rotation_xyzw": [
             0.784799,
@@ -5568,35 +5722,35 @@
         },
         "upperarm_r": {
           "position_cm": [
-            -24.6044,
-            -9.4299,
-            144.4006
+            -24.606,
+            -9.4316,
+            144.4081
           ],
           "delta_rotation_xyzw": [
-            0.144283,
-            0.260145,
-            0.231265,
-            0.926295
+            0.144409,
+            0.260085,
+            0.231196,
+            0.92631
           ]
         },
         "lowerarm_r": {
           "position_cm": [
-            -42.8852,
-            7.662,
-            136.5795
+            -42.8828,
+            7.666,
+            136.5901
           ],
           "delta_rotation_xyzw": [
-            0.618485,
-            -0.360635,
-            -0.082947,
-            0.693209
+            0.618433,
+            -0.360702,
+            -0.083,
+            0.693214
           ]
         },
         "hand_r": {
           "position_cm": [
-            -32.7624,
-            22.2281,
-            148.7288
+            -32.7574,
+            22.2308,
+            148.7387
           ],
           "delta_rotation_xyzw": [
             0.16789,
@@ -5632,9 +5786,9 @@
       },
       "points_cs": {
         "weapon_origin_cm": [
-          -21.1837,
-          26.2055,
-          159.4139
+          -21.1786,
+          26.2082,
+          159.4238
         ],
         "weapon_rotation_xyzw": [
           0.0,
@@ -5643,48 +5797,50 @@
           0.887011
         ],
         "shoulder_r_contact_cm": [
-          -37.1189,
-          -0.2136,
-          162.1889
+          -37.1139,
+          -0.211,
+          162.1988
         ],
         "weapon_stock_cm": [
-          -37.1189,
-          -0.2136,
-          162.1889
+          -37.1139,
+          -0.211,
+          162.1988
         ],
         "weapon_sight_cm": [
-          -16.8187,
-          32.4393,
-          171.8439
+          -16.8137,
+          32.4419,
+          171.8538
         ],
         "eye_cm": [
-          -10.0041,
-          13.3361,
-          171.4162
+          -10.1258,
+          13.1624,
+          171.4253
         ],
         "foregrip_l_cm": [
-          -4.2402,
-          50.4033,
-          158.0439
+          -9.938,
+          42.2614,
+          158.0538
         ],
         "palm_l_cm": [
-          -4.2402,
-          50.4033,
-          158.0439
+          -9.938,
+          42.2614,
+          158.0538
         ]
       },
       "metrics": {
-        "eye_to_sight_lateral_cm": -16.5393,
-        "eye_to_sight_vertical_cm": -0.4277,
-        "eye_to_sight_along_x_cm": -11.7397,
+        "eye_to_sight_lateral_cm": -16.5367,
+        "eye_to_sight_vertical_cm": -0.4285,
+        "eye_to_sight_along_x_cm": -11.9569,
         "eye_target_reached_1_5cm": false,
+        "eye_target_reached_surface_4cm_1_5cm": false,
+        "active_foregrip_slide_x_cm": -9.9426,
         "stock_to_shoulder_r_cm": 0.0,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
-        "left_arm_reach_cm": 38.6086,
-        "left_arm_reserve_pct": 19.093,
-        "right_arm_reach_cm": 32.9775,
-        "right_arm_reserve_pct": 30.894,
+        "left_arm_reach_cm": 33.2402,
+        "left_arm_reserve_pct": 30.343,
+        "right_arm_reach_cm": 32.9804,
+        "right_arm_reserve_pct": 30.888,
         "head_roll_deg": 25.0,
         "neck_head_yaw_vs_torso_deg": 47.5772,
         "gaze_error_deg": 0.0,
@@ -5696,6 +5852,17 @@
           36.0
         ],
         "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 48.0,
+        "chest_roll_deg": 12.0,
+        "clav_r_yaw_deg": 20.0,
+        "clav_r_pitch_deg": 10.0,
+        "clav_r_roll_deg": -7.6268,
+        "neck_pitch_deg": -1.885,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 21.8421,
+        "foregrip_slide_x_cm": -9.9426
       }
     },
     "assault_rifle_idle_aim_p0_y-55": {
@@ -5805,10 +5972,10 @@
             151.7259
           ],
           "delta_rotation_xyzw": [
-            -0.098348,
-            0.039394,
-            0.09539,
-            0.989786
+            -0.096897,
+            0.042838,
+            0.130242,
+            0.985806
           ]
         },
         "clavicle_r": {
@@ -5818,10 +5985,10 @@
             149.2325
           ],
           "delta_rotation_xyzw": [
-            -0.021593,
-            -0.036759,
-            0.125158,
-            0.99122
+            -0.021357,
+            -0.036729,
+            0.125167,
+            0.991226
           ]
         },
         "neck_01": {
@@ -5831,30 +5998,30 @@
             155.367
           ],
           "delta_rotation_xyzw": [
-            -0.088408,
-            0.065904,
-            -0.457219,
-            0.882492
+            -0.092788,
+            0.057519,
+            -0.458194,
+            0.882122
           ]
         },
         "neck_02": {
           "position_cm": [
-            2.6769,
-            6.8325,
-            159.2697
+            2.6343,
+            6.8933,
+            159.2716
           ],
           "delta_rotation_xyzw": [
-            -0.175871,
-            0.130599,
-            -0.443709,
-            0.868985
+            -0.184543,
+            0.114171,
+            -0.447584,
+            0.867512
           ]
         },
         "head": {
           "position_cm": [
-            4.2091,
-            7.5915,
-            162.8858
+            4.0874,
+            7.7653,
+            162.8949
           ],
           "delta_rotation_xyzw": [
             -0.191984,
@@ -5907,35 +6074,35 @@
         },
         "upperarm_l": {
           "position_cm": [
-            3.8285,
-            -16.6002,
-            150.8104
+            4.9246,
+            -16.3576,
+            150.6938
           ],
           "delta_rotation_xyzw": [
-            0.193597,
-            -0.41423,
-            0.37205,
-            0.807782
+            0.441557,
+            -0.37986,
+            0.313388,
+            0.750015
           ]
         },
         "lowerarm_l": {
           "position_cm": [
-            26.7277,
-            -17.3494,
-            138.0607
+            23.9415,
+            -6.9743,
+            135.2731
           ],
           "delta_rotation_xyzw": [
-            -0.243976,
-            -0.730324,
-            0.392092,
-            0.503354
+            -0.432949,
+            -0.699881,
+            0.331494,
+            0.461339
           ]
         },
         "hand_l": {
           "position_cm": [
-            42.3517,
-            -14.762,
-            152.6019
+            36.6496,
+            -6.6232,
+            152.6118
           ],
           "delta_rotation_xyzw": [
             0.784799,
@@ -5946,35 +6113,35 @@
         },
         "upperarm_r": {
           "position_cm": [
-            -1.3672,
-            26.6182,
-            144.4149
+            -1.3683,
+            26.6203,
+            144.4224
           ],
           "delta_rotation_xyzw": [
-            0.063655,
-            -0.375401,
-            -0.362344,
-            0.850722
+            0.063614,
+            -0.375493,
+            -0.362426,
+            0.85065
           ]
         },
         "lowerarm_r": {
           "position_cm": [
-            20.9462,
-            37.9508,
-            136.5939
+            20.9492,
+            37.9472,
+            136.6044
           ],
           "delta_rotation_xyzw": [
-            -0.37549,
-            -0.686501,
-            -0.502971,
-            0.367075
+            -0.375647,
+            -0.686434,
+            -0.502965,
+            0.367046
           ]
         },
         "hand_r": {
           "position_cm": [
-            31.1718,
-            23.4566,
-            148.7431
+            31.1725,
+            23.4509,
+            148.7531
           ],
           "delta_rotation_xyzw": [
             -0.506357,
@@ -6010,9 +6177,9 @@
       },
       "points_cs": {
         "weapon_origin_cm": [
-          30.9491,
-          11.2157,
-          159.4282
+          30.9499,
+          11.2101,
+          159.4382
         ],
         "weapon_rotation_xyzw": [
           0.0,
@@ -6021,48 +6188,50 @@
           0.887011
         ],
         "shoulder_r_contact_cm": [
-          11.5734,
-          35.2259,
-          162.2032
+          11.5742,
+          35.2202,
+          162.2132
         ],
         "weapon_stock_cm": [
-          11.5734,
-          35.2259,
-          162.2032
+          11.5742,
+          35.2202,
+          162.2132
         ],
         "weapon_sight_cm": [
-          35.314,
-          4.982,
-          171.8582
+          35.3148,
+          4.9763,
+          171.8682
         ],
         "eye_cm": [
-          15.0322,
-          5.112,
-          171.4306
+          14.9105,
+          5.2857,
+          171.4397
         ],
         "foregrip_l_cm": [
-          47.8926,
-          -12.982,
-          158.0582
+          42.1905,
+          -4.8432,
+          158.0682
         ],
         "palm_l_cm": [
-          47.8926,
-          -12.982,
-          158.0582
+          42.1905,
+          -4.8432,
+          158.0682
         ]
       },
       "metrics": {
-        "eye_to_sight_lateral_cm": -16.5393,
-        "eye_to_sight_vertical_cm": -0.4277,
-        "eye_to_sight_along_x_cm": -11.7397,
+        "eye_to_sight_lateral_cm": -16.5367,
+        "eye_to_sight_vertical_cm": -0.4285,
+        "eye_to_sight_along_x_cm": -11.9569,
         "eye_target_reached_1_5cm": false,
+        "eye_target_reached_surface_4cm_1_5cm": false,
+        "active_foregrip_slide_x_cm": -9.9426,
         "stock_to_shoulder_r_cm": 0.0,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
-        "left_arm_reach_cm": 38.6086,
-        "left_arm_reserve_pct": 19.093,
-        "right_arm_reach_cm": 32.9775,
-        "right_arm_reserve_pct": 30.894,
+        "left_arm_reach_cm": 33.2402,
+        "left_arm_reserve_pct": 30.343,
+        "right_arm_reach_cm": 32.9804,
+        "right_arm_reserve_pct": 30.888,
         "head_roll_deg": 25.0,
         "neck_head_yaw_vs_torso_deg": 47.5772,
         "gaze_error_deg": 0.0,
@@ -6074,6 +6243,17 @@
           36.0
         ],
         "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 48.0,
+        "chest_roll_deg": 12.0,
+        "clav_r_yaw_deg": 20.0,
+        "clav_r_pitch_deg": 10.0,
+        "clav_r_roll_deg": -7.6268,
+        "neck_pitch_deg": -1.885,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 21.8421,
+        "foregrip_slide_x_cm": -9.9426
       }
     },
     "assault_rifle_idle_hip_p0_y0": {
@@ -6434,6 +6614,8 @@
         "eye_to_sight_vertical_cm": 24.9545,
         "eye_to_sight_along_x_cm": -5.9445,
         "eye_target_reached_1_5cm": false,
+        "eye_target_reached_surface_4cm_1_5cm": false,
+        "active_foregrip_slide_x_cm": 0.0,
         "stock_to_shoulder_r_cm": 39.8246,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
@@ -6452,6 +6634,17 @@
           4.0
         ],
         "index_r_spread_deg": 8.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 46.0,
+        "chest_roll_deg": 6.0,
+        "clav_r_yaw_deg": 16.0,
+        "clav_r_pitch_deg": 6.0,
+        "clav_r_roll_deg": -6.0,
+        "neck_pitch_deg": -6.0,
+        "head_roll_deg": 22.0,
+        "clav_l_yaw_deg": 18.0,
+        "foregrip_slide_x_cm": 0.0
       }
     },
     "assault_rifle_idle_blend50_p0_y0": {
@@ -6561,10 +6754,10 @@
             151.4072
           ],
           "delta_rotation_xyzw": [
-            -0.054994,
-            0.004203,
-            0.390173,
-            0.919088
+            -0.054911,
+            0.005173,
+            0.406324,
+            0.912063
           ]
         },
         "clavicle_r": {
@@ -6574,10 +6767,10 @@
             150.1537
           ],
           "delta_rotation_xyzw": [
-            -0.007152,
-            -0.021885,
-            0.401943,
-            0.915375
+            -0.007043,
+            -0.021837,
+            0.401946,
+            0.915376
           ]
         },
         "neck_01": {
@@ -6587,30 +6780,30 @@
             155.75
           ],
           "delta_rotation_xyzw": [
-            -0.054512,
-            0.008857,
-            0.000484,
-            0.998474
+            -0.054514,
+            0.004106,
+            0.000224,
+            0.998505
           ]
         },
         "neck_02": {
           "position_cm": [
-            -0.9025,
+            -0.9404,
             3.8065,
-            159.7256
+            159.7261
           ],
           "delta_rotation_xyzw": [
-            -0.10885,
-            0.017635,
-            0.001931,
-            0.9939
+            -0.108863,
+            0.008176,
+            0.000895,
+            0.994023
           ]
         },
         "head": {
           "position_cm": [
-            -0.764,
+            -0.8761,
             4.6722,
-            163.6284
+            163.6308
           ],
           "delta_rotation_xyzw": [
             -0.108867,
@@ -6663,35 +6856,35 @@
         },
         "upperarm_l": {
           "position_cm": [
-            14.4349,
-            -13.3524,
-            148.9965
+            14.8203,
+            -12.9411,
+            148.9669
           ],
           "delta_rotation_xyzw": [
-            0.589981,
-            -0.312561,
-            0.234007,
-            0.70673
+            0.618293,
+            -0.234842,
+            0.157398,
+            0.733341
           ]
         },
         "lowerarm_l": {
           "position_cm": [
-            28.7691,
-            1.8329,
-            133.1401
+            25.3572,
+            2.4499,
+            130.5393
           ],
           "delta_rotation_xyzw": [
-            0.553833,
-            -0.550369,
-            0.459411,
-            0.423444
+            0.532754,
+            -0.595396,
+            0.482243,
+            0.359331
           ]
         },
         "hand_l": {
           "position_cm": [
-            38.8867,
-            18.9102,
-            141.4013
+            33.916,
+            18.9095,
+            141.4057
           ],
           "delta_rotation_xyzw": [
             0.884768,
@@ -6702,35 +6895,35 @@
         },
         "upperarm_r": {
           "position_cm": [
-            -15.9912,
-            18.448,
-            145.6669
+            -15.9921,
+            18.4487,
+            145.6707
           ],
           "delta_rotation_xyzw": [
-            0.09808,
-            -0.001674,
-            -0.01191,
-            0.995106
+            0.098081,
+            -0.001707,
+            -0.011941,
+            0.995105
           ]
         },
         "lowerarm_r": {
           "position_cm": [
-            -17.4605,
-            39.8292,
-            130.5615
+            -17.459,
+            39.83,
+            130.5652
           ],
           "delta_rotation_xyzw": [
-            -0.128654,
-            -0.66746,
-            -0.436482,
-            0.58943
+            -0.128696,
+            -0.667469,
+            -0.436497,
+            0.589401
           ]
         },
         "hand_r": {
           "position_cm": [
-            1.1673,
-            31.6734,
-            137.5426
+            1.1679,
+            31.6727,
+            137.5469
           ],
           "delta_rotation_xyzw": [
             -0.190791,
@@ -6766,9 +6959,9 @@
       },
       "points_cs": {
         "weapon_origin_cm": [
-          11.0667,
-          24.47,
-          148.2277
+          11.0673,
+          24.4693,
+          148.232
         ],
         "weapon_rotation_xyzw": [
           0.0,
@@ -6777,48 +6970,50 @@
           1.0
         ],
         "shoulder_r_contact_cm": [
-          -9.1567,
-          32.892,
-          163.0635
+          -9.1547,
+          32.8899,
+          163.0684
         ],
         "weapon_stock_cm": [
-          -19.7147,
-          22.37,
-          151.0027
+          -19.7141,
+          22.3693,
+          151.007
         ],
         "weapon_sight_cm": [
-          18.6767,
-          24.47,
-          160.6577
+          18.6773,
+          24.4693,
+          160.662
         ],
         "eye_cm": [
-          7.475,
+          7.3629,
           10.0899,
-          173.5817
+          173.5841
         ],
         "foregrip_l_cm": [
-          40.6067,
-          24.47,
-          146.8577
+          35.636,
+          24.4693,
+          146.862
         ],
         "palm_l_cm": [
-          40.6067,
-          24.47,
-          146.8577
+          35.636,
+          24.4693,
+          146.862
         ]
       },
       "metrics": {
-        "eye_to_sight_lateral_cm": -14.3801,
-        "eye_to_sight_vertical_cm": 12.924,
-        "eye_to_sight_along_x_cm": -11.2017,
+        "eye_to_sight_lateral_cm": -14.3793,
+        "eye_to_sight_vertical_cm": 12.9221,
+        "eye_to_sight_along_x_cm": -11.3145,
         "eye_target_reached_1_5cm": false,
-        "stock_to_shoulder_r_cm": 19.174,
+        "eye_target_reached_surface_4cm_1_5cm": false,
+        "active_foregrip_slide_x_cm": -4.9713,
+        "stock_to_shoulder_r_cm": 19.1745,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
-        "left_arm_reach_cm": 41.1881,
-        "left_arm_reserve_pct": 13.688,
-        "right_arm_reach_cm": 23.1372,
-        "right_arm_reserve_pct": 51.515,
+        "left_arm_reach_cm": 37.8983,
+        "left_arm_reserve_pct": 20.582,
+        "right_arm_reach_cm": 23.1373,
+        "right_arm_reserve_pct": 51.514,
         "head_roll_deg": 12.5,
         "neck_head_yaw_vs_torso_deg": 36.9992,
         "gaze_error_deg": 0.0,
@@ -6830,6 +7025,17 @@
           20.0
         ],
         "index_r_spread_deg": 11.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 48.0,
+        "chest_roll_deg": 12.0,
+        "clav_r_yaw_deg": 20.0,
+        "clav_r_pitch_deg": 10.0,
+        "clav_r_roll_deg": -7.6268,
+        "neck_pitch_deg": -1.885,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 21.8421,
+        "foregrip_slide_x_cm": -9.9426
       }
     },
     "assault_rifle_idle_aim_pocket_probe": {
@@ -6874,121 +7080,121 @@
             102.8928
           ],
           "delta_rotation_xyzw": [
-            -0.008839,
-            -7.4e-05,
-            0.208009,
-            0.978087
+            -0.002884,
+            0.003022,
+            0.161093,
+            0.98693
           ]
         },
         "spine_02": {
           "position_cm": [
-            -0.042,
-            0.1899,
-            113.8911
+            0.0554,
+            0.0733,
+            113.8924
           ],
           "delta_rotation_xyzw": [
-            -0.017653,
-            -0.000148,
-            0.258994,
-            0.965717
+            -0.005769,
+            0.006044,
+            0.165745,
+            0.986133
           ]
         },
         "spine_03": {
           "position_cm": [
-            -0.1363,
-            0.5301,
-            123.8849
+            0.1555,
+            0.2071,
+            123.891
           ],
           "delta_rotation_xyzw": [
-            -0.026417,
-            -0.000221,
-            0.309247,
-            0.950615
+            -0.008653,
+            0.009066,
+            0.170391,
+            0.985297
           ]
         },
         "spine_04": {
           "position_cm": [
-            -0.3207,
-            1.081,
-            134.8695
+            0.3196,
+            0.4287,
+            134.8876
           ],
           "delta_rotation_xyzw": [
-            -0.035107,
-            -0.000294,
-            0.358625,
-            0.932821
+            -0.011537,
+            0.012088,
+            0.175029,
+            0.984421
           ]
         },
         "spine_05": {
           "position_cm": [
-            -0.578,
-            1.7339,
-            144.8448
+            0.5172,
+            0.6982,
+            144.882
           ],
           "delta_rotation_xyzw": [
-            -0.043697,
-            -0.000366,
-            0.406987,
-            0.912388
+            -0.01442,
+            0.015108,
+            0.179661,
+            0.983507
           ]
         },
         "clavicle_l": {
           "position_cm": [
-            3.6604,
-            -1.7789,
-            151.3021
+            2.7874,
+            -4.7093,
+            151.0144
           ],
           "delta_rotation_xyzw": [
-            -0.043227,
-            0.006398,
-            0.543239,
-            0.83844
+            -0.011289,
+            0.017572,
+            0.363166,
+            0.93149
           ]
         },
         "clavicle_r": {
           "position_cm": [
-            -5.2512,
-            6.1999,
-            150.3417
+            -1.4586,
+            6.5111,
+            150.7391
           ],
           "delta_rotation_xyzw": [
-            0.068237,
-            -0.025935,
-            0.54118,
-            0.837732
+            0.054501,
+            -0.01724,
+            0.007897,
+            0.998334
           ]
         },
         "neck_01": {
           "position_cm": [
-            -0.9766,
-            2.6077,
-            155.8028
+            0.7871,
+            1.0699,
+            155.8724
           ],
           "delta_rotation_xyzw": [
-            -0.108837,
-            0.02313,
-            0.002533,
-            0.993787
+            -0.108835,
+            0.024121,
+            0.002642,
+            0.993764
           ]
         },
         "neck_02": {
           "position_cm": [
-            -0.7949,
-            3.4735,
-            159.7038
+            0.9765,
+            1.9356,
+            159.773
           ],
           "delta_rotation_xyzw": [
-            -0.216205,
-            0.045421,
-            0.01007,
-            0.975239
+            -0.216185,
+            0.047366,
+            0.010501,
+            0.975146
           ]
         },
         "head": {
           "position_cm": [
-            -0.458,
-            5.1639,
-            163.3133
+            1.3279,
+            3.6261,
+            163.3811
           ],
           "delta_rotation_xyzw": [
             -0.21644,
@@ -7041,35 +7247,35 @@
         },
         "upperarm_l": {
           "position_cm": [
-            18.3893,
-            -8.5934,
-            148.366
+            13.5207,
+            -16.6199,
+            147.1501
           ],
           "delta_rotation_xyzw": [
-            0.178841,
-            -0.478111,
-            0.434122,
-            0.74227
+            0.251336,
+            -0.555001,
+            0.499334,
+            0.616012
           ]
         },
         "lowerarm_l": {
           "position_cm": [
-            43.2443,
-            -6.6747,
-            140.2398
+            38.041,
+            -7.6377,
+            144.7916
           ],
           "delta_rotation_xyzw": [
-            0.409543,
-            -0.676369,
-            0.504346,
-            0.347036
+            0.341023,
+            -0.644457,
+            0.469618,
+            0.497834
           ]
         },
         "hand_l": {
           "position_cm": [
-            52.521,
-            8.2126,
-            152.672
+            52.737,
+            5.9103,
+            152.7118
           ],
           "delta_rotation_xyzw": [
             0.884768,
@@ -7080,35 +7286,35 @@
         },
         "upperarm_r": {
           "position_cm": [
-            -19.9371,
-            13.2485,
-            147.7645
+            -1.6067,
+            22.8504,
+            148.502
           ],
           "delta_rotation_xyzw": [
-            0.146989,
-            -0.286642,
-            -0.287028,
-            0.902134
+            0.016506,
+            -0.328087,
+            -0.312556,
+            0.891288
           ]
         },
         "lowerarm_r": {
           "position_cm": [
-            -2.0639,
-            30.6026,
-            139.5867
+            18.3345,
+            35.1085,
+            136.6879
           ],
           "delta_rotation_xyzw": [
-            -0.147345,
-            -0.698838,
-            -0.459811,
-            0.52772
+            -0.566954,
+            -0.588836,
+            -0.485834,
+            0.309516
           ]
         },
         "hand_r": {
           "position_cm": [
-            14.8016,
-            20.9758,
-            148.8133
+            24.9793,
+            18.6736,
+            148.8531
           ],
           "delta_rotation_xyzw": [
             -0.190791,
@@ -7144,9 +7350,9 @@
       },
       "points_cs": {
         "weapon_origin_cm": [
-          24.701,
-          13.7724,
-          159.4984
+          34.8787,
+          11.4701,
+          159.5381
         ],
         "weapon_rotation_xyzw": [
           0.0,
@@ -7155,50 +7361,52 @@
           1.0
         ],
         "shoulder_r_contact_cm": [
-          -6.0804,
-          11.6724,
-          162.2734
+          4.0973,
+          9.3701,
+          162.3131
         ],
         "weapon_stock_cm": [
-          -6.0804,
-          11.6724,
-          162.2734
+          4.0973,
+          9.3701,
+          162.3131
         ],
         "weapon_sight_cm": [
-          32.311,
-          13.7724,
-          171.9284
+          42.4887,
+          11.4701,
+          171.9681
         ],
         "eye_cm": [
-          7.781,
-          12.6075,
-          171.8581
+          9.5669,
+          11.0697,
+          171.9259
         ],
         "foregrip_l_cm": [
-          54.241,
-          13.7724,
-          158.1284
+          54.457,
+          11.4701,
+          158.1681
         ],
         "palm_l_cm": [
-          54.241,
-          13.7724,
-          158.1284
+          54.457,
+          11.4701,
+          158.1681
         ]
       },
       "metrics": {
-        "eye_to_sight_lateral_cm": -1.1649,
-        "eye_to_sight_vertical_cm": -0.0703,
-        "eye_to_sight_along_x_cm": -24.53,
+        "eye_to_sight_lateral_cm": -0.4004,
+        "eye_to_sight_vertical_cm": -0.0422,
+        "eye_to_sight_along_x_cm": -32.9218,
         "eye_target_reached_1_5cm": true,
+        "eye_target_reached_surface_4cm_1_5cm": true,
+        "active_foregrip_slide_x_cm": -9.9617,
         "stock_to_shoulder_r_cm": 0.0,
         "right_hand_to_grip_cm": 0.0,
         "left_palm_to_foregrip_cm": 0.0,
-        "left_arm_reach_cm": 38.2878,
-        "left_arm_reserve_pct": 19.766,
-        "right_arm_reach_cm": 35.6032,
-        "right_arm_reserve_pct": 25.391,
+        "left_arm_reach_cm": 45.5682,
+        "left_arm_reserve_pct": 4.509,
+        "right_arm_reach_cm": 26.9144,
+        "right_arm_reserve_pct": 43.599,
         "head_roll_deg": 25.0,
-        "neck_head_yaw_vs_torso_deg": 47.9975,
+        "neck_head_yaw_vs_torso_deg": 20.7283,
         "gaze_error_deg": 0.0,
         "max_stance_foot_ground_error_cm": 0.0,
         "trigger_finger_blend": 1.0,
@@ -7208,6 +7416,2363 @@
           36.0
         ],
         "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 20.6816,
+        "chest_roll_deg": 1.315,
+        "clav_r_yaw_deg": -20.0,
+        "clav_r_pitch_deg": 3.4537,
+        "clav_r_roll_deg": -8.1559,
+        "neck_pitch_deg": -5.5617,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 21.8946,
+        "foregrip_slide_x_cm": -9.9617
+      }
+    },
+    "assault_rifle_idle_aim_surface_12_6_161": {
+      "weapon_id": "assault_rifle",
+      "weapon_label": "Sturmgewehr",
+      "state": "Idle",
+      "aim_pitch_deg": 0.0,
+      "aim_yaw_deg": 0.0,
+      "aim_blend": 1.0,
+      "body_metrics": {
+        "name": "Surface_Probe_surface_12_6_161",
+        "height_cm": 190.0,
+        "shoulder_r_ref_cm": [
+          12.0,
+          6.0,
+          161.0
+        ],
+        "eye_ref_cm": [
+          8.239,
+          3.135,
+          176.89
+        ]
+      },
+      "bones": {
+        "pelvis": {
+          "position_cm": [
+            0.0,
+            0.0,
+            94.8928
+          ],
+          "delta_rotation_xyzw": [
+            0.0,
+            -0.0,
+            0.156434,
+            0.987688
+          ]
+        },
+        "spine_01": {
+          "position_cm": [
+            0.0,
+            0.0,
+            102.8928
+          ],
+          "delta_rotation_xyzw": [
+            0.00918,
+            0.006165,
+            0.178467,
+            0.983884
+          ]
+        },
+        "spine_02": {
+          "position_cm": [
+            0.1695,
+            -0.1745,
+            113.8901
+          ],
+          "delta_rotation_xyzw": [
+            0.018355,
+            0.012327,
+            0.200388,
+            0.979467
+          ]
+        },
+        "spine_03": {
+          "position_cm": [
+            0.4845,
+            -0.4847,
+            123.8803
+          ],
+          "delta_rotation_xyzw": [
+            0.027518,
+            0.018481,
+            0.222185,
+            0.974441
+          ]
+        },
+        "spine_04": {
+          "position_cm": [
+            1.0152,
+            -0.9842,
+            134.8562
+          ],
+          "delta_rotation_xyzw": [
+            0.036663,
+            0.024623,
+            0.243844,
+            0.968808
+          ]
+        },
+        "spine_05": {
+          "position_cm": [
+            1.6711,
+            -1.5745,
+            144.8172
+          ],
+          "delta_rotation_xyzw": [
+            0.045786,
+            0.03075,
+            0.265351,
+            0.962573
+          ]
+        },
+        "clavicle_l": {
+          "position_cm": [
+            5.2203,
+            -7.1354,
+            150.1539
+          ],
+          "delta_rotation_xyzw": [
+            0.050803,
+            0.02147,
+            0.443761,
+            0.894446
+          ]
+        },
+        "clavicle_r": {
+          "position_cm": [
+            -0.876,
+            3.1244,
+            151.4074
+          ],
+          "delta_rotation_xyzw": [
+            0.043171,
+            -0.053479,
+            0.169712,
+            0.983094
+          ]
+        },
+        "neck_01": {
+          "position_cm": [
+            2.5896,
+            -2.3646,
+            155.7502
+          ],
+          "delta_rotation_xyzw": [
+            -0.108515,
+            0.079843,
+            0.008744,
+            0.990845
+          ]
+        },
+        "neck_02": {
+          "position_cm": [
+            3.2149,
+            -1.4989,
+            159.605
+          ],
+          "delta_rotation_xyzw": [
+            -0.213647,
+            0.156327,
+            0.034657,
+            0.963699
+          ]
+        },
+        "head": {
+          "position_cm": [
+            4.3609,
+            0.1916,
+            163.0444
+          ],
+          "delta_rotation_xyzw": [
+            -0.21644,
+            -0.0,
+            0.0,
+            0.976296
+          ]
+        },
+        "thigh_l": {
+          "position_cm": [
+            3.7082,
+            -11.4127,
+            94.8928
+          ]
+        },
+        "calf_l": {
+          "position_cm": [
+            16.2599,
+            -15.7266,
+            58.8168
+          ]
+        },
+        "foot_l": {
+          "position_cm": [
+            10.0,
+            -17.0,
+            15.0
+          ]
+        },
+        "thigh_r": {
+          "position_cm": [
+            -3.7082,
+            11.4127,
+            94.8928
+          ]
+        },
+        "calf_r": {
+          "position_cm": [
+            3.0192,
+            15.8506,
+            57.3072
+          ]
+        },
+        "foot_r": {
+          "position_cm": [
+            -10.0,
+            17.0,
+            15.0
+          ]
+        },
+        "upperarm_l": {
+          "position_cm": [
+            17.5528,
+            -16.464,
+            144.4192
+          ],
+          "delta_rotation_xyzw": [
+            0.175046,
+            -0.559319,
+            0.511455,
+            0.628438
+          ]
+        },
+        "lowerarm_l": {
+          "position_cm": [
+            42.8732,
+            -9.7944,
+            143.047
+          ],
+          "delta_rotation_xyzw": [
+            0.292181,
+            -0.660627,
+            0.468645,
+            0.508502
+          ]
+        },
+        "hand_l": {
+          "position_cm": [
+            58.2989,
+            2.7892,
+            151.1681
+          ],
+          "delta_rotation_xyzw": [
+            0.884768,
+            -0.0,
+            -0.0,
+            0.466032
+          ]
+        },
+        "upperarm_r": {
+          "position_cm": [
+            -5.9269,
+            18.5552,
+            148.5129
+          ],
+          "delta_rotation_xyzw": [
+            0.010422,
+            -0.369392,
+            -0.351047,
+            0.860353
+          ]
+        },
+        "lowerarm_r": {
+          "position_cm": [
+            16.0377,
+            28.7403,
+            138.4477
+          ],
+          "delta_rotation_xyzw": [
+            -0.314028,
+            -0.664773,
+            -0.476034,
+            0.482551
+          ]
+        },
+        "hand_r": {
+          "position_cm": [
+            30.5221,
+            15.5524,
+            147.3094
+          ],
+          "delta_rotation_xyzw": [
+            -0.190791,
+            -0.730102,
+            -0.226146,
+            0.615961
+          ]
+        },
+        "index_01_r": {
+          "delta_rotation_xyzw": [
+            -0.270346,
+            -0.774314,
+            -0.2837,
+            0.496856
+          ]
+        },
+        "index_02_r": {
+          "delta_rotation_xyzw": [
+            -0.449063,
+            -0.591979,
+            -0.574115,
+            0.343941
+          ]
+        },
+        "index_03_r": {
+          "delta_rotation_xyzw": [
+            -0.533368,
+            -0.385595,
+            -0.728947,
+            0.188339
+          ]
+        }
+      },
+      "points_cs": {
+        "weapon_origin_cm": [
+          40.4215,
+          8.349,
+          157.9945
+        ],
+        "weapon_rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "shoulder_r_contact_cm": [
+          9.6401,
+          6.249,
+          160.7695
+        ],
+        "weapon_stock_cm": [
+          9.6401,
+          6.249,
+          160.7695
+        ],
+        "weapon_sight_cm": [
+          48.0315,
+          8.349,
+          170.4245
+        ],
+        "eye_cm": [
+          12.5999,
+          7.6352,
+          171.5891
+        ],
+        "foregrip_l_cm": [
+          60.0189,
+          8.349,
+          156.6245
+        ],
+        "palm_l_cm": [
+          60.0189,
+          8.349,
+          156.6245
+        ]
+      },
+      "metrics": {
+        "eye_to_sight_lateral_cm": -0.7138,
+        "eye_to_sight_vertical_cm": 1.1647,
+        "eye_to_sight_along_x_cm": -35.4316,
+        "eye_target_reached_1_5cm": true,
+        "eye_target_reached_surface_4cm_1_5cm": true,
+        "active_foregrip_slide_x_cm": -9.9426,
+        "stock_to_shoulder_r_cm": 0.0,
+        "right_hand_to_grip_cm": 0.0,
+        "left_palm_to_foregrip_cm": 0.0,
+        "left_arm_reach_cm": 45.5683,
+        "left_arm_reserve_pct": 4.509,
+        "right_arm_reach_cm": 36.5923,
+        "right_arm_reserve_pct": 23.319,
+        "head_roll_deg": 25.0,
+        "neck_head_yaw_vs_torso_deg": 30.6507,
+        "gaze_error_deg": 0.0,
+        "max_stance_foot_ground_error_cm": 0.0,
+        "trigger_finger_blend": 1.0,
+        "index_r_flexion_deg": [
+          12.0,
+          48.0,
+          36.0
+        ],
+        "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 30.9285,
+        "chest_roll_deg": -6.0,
+        "clav_r_yaw_deg": -10.6493,
+        "clav_r_pitch_deg": 10.0,
+        "clav_r_roll_deg": 1.7075,
+        "neck_pitch_deg": -18.428,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 21.951,
+        "foregrip_slide_x_cm": -9.9426
+      }
+    },
+    "schrotflinte_idle_aim_surface_12_6_161": {
+      "weapon_id": "schrotflinte",
+      "weapon_label": "Schrotflinte (Door Opener / Schleuse)",
+      "state": "Idle",
+      "aim_pitch_deg": 0.0,
+      "aim_yaw_deg": 0.0,
+      "aim_blend": 1.0,
+      "body_metrics": {
+        "name": "Surface_Probe_surface_12_6_161",
+        "height_cm": 190.0,
+        "shoulder_r_ref_cm": [
+          12.0,
+          6.0,
+          161.0
+        ],
+        "eye_ref_cm": [
+          8.239,
+          3.135,
+          176.89
+        ]
+      },
+      "bones": {
+        "pelvis": {
+          "position_cm": [
+            0.0,
+            0.0,
+            94.8928
+          ],
+          "delta_rotation_xyzw": [
+            0.0,
+            -0.0,
+            0.156434,
+            0.987688
+          ]
+        },
+        "spine_01": {
+          "position_cm": [
+            0.0,
+            0.0,
+            102.8928
+          ],
+          "delta_rotation_xyzw": [
+            -0.015705,
+            -0.001043,
+            0.182846,
+            0.983016
+          ]
+        },
+        "spine_02": {
+          "position_cm": [
+            -0.0857,
+            0.3354,
+            113.8874
+          ],
+          "delta_rotation_xyzw": [
+            -0.031394,
+            -0.002084,
+            0.209081,
+            0.977392
+          ]
+        },
+        "spine_03": {
+          "position_cm": [
+            -0.2577,
+            0.9404,
+            123.8676
+          ],
+          "delta_rotation_xyzw": [
+            -0.047053,
+            -0.003123,
+            0.235114,
+            0.970823
+          ]
+        },
+        "spine_04": {
+          "position_cm": [
+            -0.5678,
+            1.9292,
+            134.8186
+          ],
+          "delta_rotation_xyzw": [
+            -0.062667,
+            -0.00416,
+            0.260919,
+            0.963316
+          ]
+        },
+        "spine_05": {
+          "position_cm": [
+            -0.975,
+            3.1149,
+            144.7397
+          ],
+          "delta_rotation_xyzw": [
+            -0.07822,
+            -0.005192,
+            0.286472,
+            0.954876
+          ]
+        },
+        "clavicle_l": {
+          "position_cm": [
+            1.9743,
+            -0.9485,
+            151.5801
+          ],
+          "delta_rotation_xyzw": [
+            -0.077784,
+            0.009745,
+            0.462461,
+            0.883167
+          ]
+        },
+        "clavicle_r": {
+          "position_cm": [
+            -4.5811,
+            8.9351,
+            149.7519
+          ],
+          "delta_rotation_xyzw": [
+            -0.025626,
+            -0.012751,
+            0.117108,
+            0.992707
+          ]
+        },
+        "neck_01": {
+          "position_cm": [
+            -1.577,
+            4.7254,
+            155.6045
+          ],
+          "delta_rotation_xyzw": [
+            -0.097771,
+            0.022696,
+            0.00223,
+            0.994948
+          ]
+        },
+        "neck_02": {
+          "position_cm": [
+            -1.3981,
+            5.504,
+            159.524
+          ],
+          "delta_rotation_xyzw": [
+            -0.194452,
+            0.044726,
+            0.008876,
+            0.979852
+          ]
+        },
+        "head": {
+          "position_cm": [
+            -1.0614,
+            7.0314,
+            163.2055
+          ],
+          "delta_rotation_xyzw": [
+            -0.194654,
+            -0.0,
+            0.0,
+            0.980872
+          ]
+        },
+        "thigh_l": {
+          "position_cm": [
+            3.7082,
+            -11.4127,
+            94.8928
+          ]
+        },
+        "calf_l": {
+          "position_cm": [
+            16.2599,
+            -15.7266,
+            58.8168
+          ]
+        },
+        "foot_l": {
+          "position_cm": [
+            10.0,
+            -17.0,
+            15.0
+          ]
+        },
+        "thigh_r": {
+          "position_cm": [
+            -3.7082,
+            11.4127,
+            94.8928
+          ]
+        },
+        "calf_r": {
+          "position_cm": [
+            3.0192,
+            15.8506,
+            57.3072
+          ]
+        },
+        "foot_r": {
+          "position_cm": [
+            -10.0,
+            17.0,
+            15.0
+          ]
+        },
+        "upperarm_l": {
+          "position_cm": [
+            15.2872,
+            -10.4966,
+            149.6834
+          ],
+          "delta_rotation_xyzw": [
+            0.243498,
+            -0.551878,
+            0.4972,
+            0.623643
+          ]
+        },
+        "lowerarm_l": {
+          "position_cm": [
+            39.9458,
+            -1.9773,
+            147.0634
+          ],
+          "delta_rotation_xyzw": [
+            0.333606,
+            -0.64352,
+            0.467397,
+            0.506093
+          ]
+        },
+        "hand_l": {
+          "position_cm": [
+            54.9436,
+            11.3764,
+            154.7441
+          ],
+          "delta_rotation_xyzw": [
+            0.884768,
+            -0.0,
+            -0.0,
+            0.466032
+          ]
+        },
+        "upperarm_r": {
+          "position_cm": [
+            -8.1655,
+            24.2837,
+            144.8966
+          ],
+          "delta_rotation_xyzw": [
+            0.11028,
+            -0.422996,
+            -0.412341,
+            0.799304
+          ]
+        },
+        "lowerarm_r": {
+          "position_cm": [
+            15.9655,
+            33.9409,
+            141.4436
+          ],
+          "delta_rotation_xyzw": [
+            -0.252327,
+            -0.695949,
+            -0.481375,
+            0.469323
+          ]
+        },
+        "hand_r": {
+          "position_cm": [
+            30.476,
+            21.6996,
+            151.5354
+          ],
+          "delta_rotation_xyzw": [
+            -0.190791,
+            -0.730102,
+            -0.226146,
+            0.615961
+          ]
+        },
+        "index_01_r": {
+          "delta_rotation_xyzw": [
+            -0.270346,
+            -0.774314,
+            -0.2837,
+            0.496856
+          ]
+        },
+        "index_02_r": {
+          "delta_rotation_xyzw": [
+            -0.449063,
+            -0.591979,
+            -0.574115,
+            0.343941
+          ]
+        },
+        "index_03_r": {
+          "delta_rotation_xyzw": [
+            -0.533368,
+            -0.385595,
+            -0.728947,
+            0.188339
+          ]
+        }
+      },
+      "points_cs": {
+        "weapon_origin_cm": [
+          40.3754,
+          14.4962,
+          162.2205
+        ],
+        "weapon_rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "shoulder_r_contact_cm": [
+          6.8354,
+          12.1162,
+          157.9705
+        ],
+        "weapon_stock_cm": [
+          6.8354,
+          12.1162,
+          157.9705
+        ],
+        "weapon_sight_cm": [
+          43.0254,
+          14.4962,
+          172.1405
+        ],
+        "eye_cm": [
+          7.1776,
+          14.0873,
+          172.0731
+        ],
+        "foregrip_l_cm": [
+          56.6636,
+          16.9362,
+          160.2005
+        ],
+        "palm_l_cm": [
+          56.6636,
+          16.9362,
+          160.2005
+        ]
+      },
+      "metrics": {
+        "eye_to_sight_lateral_cm": -0.4089,
+        "eye_to_sight_vertical_cm": -0.0675,
+        "eye_to_sight_along_x_cm": -35.8477,
+        "eye_target_reached_1_5cm": true,
+        "eye_target_reached_surface_4cm_1_5cm": true,
+        "active_foregrip_slide_x_cm": -9.9617,
+        "stock_to_shoulder_r_cm": 0.0,
+        "right_hand_to_grip_cm": 0.0,
+        "left_palm_to_foregrip_cm": 0.0,
+        "left_arm_reach_cm": 45.5705,
+        "left_arm_reserve_pct": 4.504,
+        "right_arm_reach_cm": 39.2926,
+        "right_arm_reserve_pct": 17.66,
+        "head_roll_deg": 22.4491,
+        "neck_head_yaw_vs_torso_deg": 33.1681,
+        "gaze_error_deg": 0.0,
+        "max_stance_foot_ground_error_cm": 0.0,
+        "trigger_finger_blend": 1.0,
+        "index_r_flexion_deg": [
+          12.0,
+          48.0,
+          36.0
+        ],
+        "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 33.2461,
+        "chest_roll_deg": 8.7689,
+        "clav_r_yaw_deg": -20.0,
+        "clav_r_pitch_deg": 0.0,
+        "clav_r_roll_deg": -5.8362,
+        "neck_pitch_deg": -5.227,
+        "head_roll_deg": 22.4491,
+        "clav_l_yaw_deg": 21.8771,
+        "foregrip_slide_x_cm": -9.9617
+      }
+    },
+    "patience_idle_aim_surface_12_6_161": {
+      "weapon_id": "patience",
+      "weapon_label": "Patience",
+      "state": "Idle",
+      "aim_pitch_deg": 0.0,
+      "aim_yaw_deg": 0.0,
+      "aim_blend": 1.0,
+      "body_metrics": {
+        "name": "Surface_Probe_surface_12_6_161",
+        "height_cm": 190.0,
+        "shoulder_r_ref_cm": [
+          12.0,
+          6.0,
+          161.0
+        ],
+        "eye_ref_cm": [
+          8.239,
+          3.135,
+          176.89
+        ]
+      },
+      "bones": {
+        "pelvis": {
+          "position_cm": [
+            0.0,
+            0.0,
+            94.8928
+          ],
+          "delta_rotation_xyzw": [
+            0.0,
+            -0.0,
+            0.156434,
+            0.987688
+          ]
+        },
+        "spine_01": {
+          "position_cm": [
+            0.0,
+            0.0,
+            102.8928
+          ],
+          "delta_rotation_xyzw": [
+            0.00907,
+            0.006341,
+            0.182151,
+            0.983208
+          ]
+        },
+        "spine_02": {
+          "position_cm": [
+            0.1735,
+            -0.1708,
+            113.8901
+          ],
+          "delta_rotation_xyzw": [
+            0.018132,
+            0.012677,
+            0.207721,
+            0.977938
+          ]
+        },
+        "spine_03": {
+          "position_cm": [
+            0.4968,
+            -0.4727,
+            123.8803
+          ],
+          "delta_rotation_xyzw": [
+            0.027179,
+            0.019003,
+            0.233124,
+            0.971881
+          ]
+        },
+        "spine_04": {
+          "position_cm": [
+            1.0425,
+            -0.9564,
+            134.8561
+          ],
+          "delta_rotation_xyzw": [
+            0.036205,
+            0.025313,
+            0.25834,
+            0.965043
+          ]
+        },
+        "spine_05": {
+          "position_cm": [
+            1.7181,
+            -1.5244,
+            144.8171
+          ],
+          "delta_rotation_xyzw": [
+            0.045202,
+            0.031603,
+            0.283348,
+            0.95743
+          ]
+        },
+        "clavicle_l": {
+          "position_cm": [
+            5.4732,
+            -6.9483,
+            150.1538
+          ],
+          "delta_rotation_xyzw": [
+            0.050389,
+            0.022426,
+            0.460322,
+            0.886037
+          ]
+        },
+        "clavicle_r": {
+          "position_cm": [
+            -1.0034,
+            3.0757,
+            151.4074
+          ],
+          "delta_rotation_xyzw": [
+            0.057452,
+            -0.047171,
+            0.12293,
+            0.989627
+          ]
+        },
+        "neck_01": {
+          "position_cm": [
+            2.6655,
+            -2.2795,
+            155.7502
+          ],
+          "delta_rotation_xyzw": [
+            -0.108733,
+            0.049249,
+            0.005394,
+            0.992836
+          ]
+        },
+        "neck_02": {
+          "position_cm": [
+            3.052,
+            -1.4138,
+            159.6362
+          ],
+          "delta_rotation_xyzw": [
+            -0.215377,
+            0.09662,
+            0.02142,
+            0.971503
+          ]
+        },
+        "head": {
+          "position_cm": [
+            3.766,
+            0.2767,
+            163.1904
+          ],
+          "delta_rotation_xyzw": [
+            -0.21644,
+            -0.0,
+            0.0,
+            0.976296
+          ]
+        },
+        "thigh_l": {
+          "position_cm": [
+            3.7082,
+            -11.4127,
+            94.8928
+          ]
+        },
+        "calf_l": {
+          "position_cm": [
+            16.2599,
+            -15.7266,
+            58.8168
+          ]
+        },
+        "foot_l": {
+          "position_cm": [
+            10.0,
+            -17.0,
+            15.0
+          ]
+        },
+        "thigh_r": {
+          "position_cm": [
+            -3.7082,
+            11.4127,
+            94.8928
+          ]
+        },
+        "calf_r": {
+          "position_cm": [
+            3.0192,
+            15.8506,
+            57.3072
+          ]
+        },
+        "foot_r": {
+          "position_cm": [
+            -10.0,
+            17.0,
+            15.0
+          ]
+        },
+        "upperarm_l": {
+          "position_cm": [
+            18.1441,
+            -15.8118,
+            144.4191
+          ],
+          "delta_rotation_xyzw": [
+            0.080946,
+            -0.558928,
+            0.52099,
+            0.640012
+          ]
+        },
+        "lowerarm_l": {
+          "position_cm": [
+            44.0744,
+            -11.9274,
+            144.5576
+          ],
+          "delta_rotation_xyzw": [
+            0.229145,
+            -0.680082,
+            0.466527,
+            0.517044
+          ]
+        },
+        "hand_l": {
+          "position_cm": [
+            60.2004,
+            -0.5985,
+            153.1518
+          ],
+          "delta_rotation_xyzw": [
+            0.722037,
+            -0.0,
+            -0.0,
+            0.691854
+          ]
+        },
+        "upperarm_r": {
+          "position_cm": [
+            -4.6661,
+            18.9878,
+            149.0854
+          ],
+          "delta_rotation_xyzw": [
+            -0.013006,
+            -0.29953,
+            -0.282397,
+            0.911243
+          ]
+        },
+        "lowerarm_r": {
+          "position_cm": [
+            13.6282,
+            31.4462,
+            135.0286
+          ],
+          "delta_rotation_xyzw": [
+            -0.492027,
+            -0.624762,
+            -0.491139,
+            0.355477
+          ]
+        },
+        "hand_r": {
+          "position_cm": [
+            22.4872,
+            15.5114,
+            146.4237
+          ],
+          "delta_rotation_xyzw": [
+            -0.190791,
+            -0.730102,
+            -0.226146,
+            0.615961
+          ]
+        },
+        "index_01_r": {
+          "delta_rotation_xyzw": [
+            -0.270346,
+            -0.774314,
+            -0.2837,
+            0.496856
+          ]
+        },
+        "index_02_r": {
+          "delta_rotation_xyzw": [
+            -0.449063,
+            -0.591979,
+            -0.574115,
+            0.343941
+          ]
+        },
+        "index_03_r": {
+          "delta_rotation_xyzw": [
+            -0.533368,
+            -0.385595,
+            -0.728947,
+            0.188339
+          ]
+        }
+      },
+      "points_cs": {
+        "weapon_origin_cm": [
+          32.3866,
+          8.3079,
+          157.1088
+        ],
+        "weapon_rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "shoulder_r_contact_cm": [
+          9.9466,
+          4.9279,
+          160.6088
+        ],
+        "weapon_stock_cm": [
+          9.9466,
+          4.9279,
+          160.6088
+        ],
+        "weapon_sight_cm": [
+          32.8866,
+          8.3079,
+          170.9988
+        ],
+        "eye_cm": [
+          12.005,
+          7.7203,
+          171.7352
+        ],
+        "foregrip_l_cm": [
+          61.9204,
+          7.0079,
+          154.8328
+        ],
+        "palm_l_cm": [
+          61.9204,
+          7.0079,
+          154.8328
+        ]
+      },
+      "metrics": {
+        "eye_to_sight_lateral_cm": -0.5877,
+        "eye_to_sight_vertical_cm": 0.7364,
+        "eye_to_sight_along_x_cm": -20.8816,
+        "eye_target_reached_1_5cm": true,
+        "eye_target_reached_surface_4cm_1_5cm": true,
+        "active_foregrip_slide_x_cm": -9.9363,
+        "stock_to_shoulder_r_cm": 0.0,
+        "right_hand_to_grip_cm": 0.0,
+        "left_palm_to_foregrip_cm": 0.0,
+        "left_arm_reach_cm": 45.5679,
+        "left_arm_reserve_pct": 4.51,
+        "right_arm_reach_cm": 27.5041,
+        "right_arm_reserve_pct": 42.364,
+        "head_roll_deg": 25.0,
+        "neck_head_yaw_vs_torso_deg": 32.8014,
+        "gaze_error_deg": 0.0,
+        "max_stance_foot_ground_error_cm": 0.0,
+        "trigger_finger_blend": 1.0,
+        "index_r_flexion_deg": [
+          12.0,
+          48.0,
+          36.0
+        ],
+        "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 33.0767,
+        "chest_roll_deg": -6.0,
+        "clav_r_yaw_deg": -18.4123,
+        "clav_r_pitch_deg": 10.0,
+        "clav_r_roll_deg": -0.8118,
+        "neck_pitch_deg": -11.3593,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 21.9345,
+        "foregrip_slide_x_cm": -9.9363
+      }
+    },
+    "assault_rifle_idle_aim_surface_14_6_161": {
+      "weapon_id": "assault_rifle",
+      "weapon_label": "Sturmgewehr",
+      "state": "Idle",
+      "aim_pitch_deg": 0.0,
+      "aim_yaw_deg": 0.0,
+      "aim_blend": 1.0,
+      "body_metrics": {
+        "name": "Surface_Probe_surface_14_6_161",
+        "height_cm": 190.0,
+        "shoulder_r_ref_cm": [
+          14.0,
+          6.0,
+          161.0
+        ],
+        "eye_ref_cm": [
+          8.239,
+          3.135,
+          176.89
+        ]
+      },
+      "bones": {
+        "pelvis": {
+          "position_cm": [
+            0.0,
+            0.0,
+            94.8928
+          ],
+          "delta_rotation_xyzw": [
+            0.0,
+            -0.0,
+            0.156434,
+            0.987688
+          ]
+        },
+        "spine_01": {
+          "position_cm": [
+            0.0,
+            0.0,
+            102.8928
+          ],
+          "delta_rotation_xyzw": [
+            0.008952,
+            0.006523,
+            0.185989,
+            0.982489
+          ]
+        },
+        "spine_02": {
+          "position_cm": [
+            0.1776,
+            -0.1668,
+            113.8901
+          ],
+          "delta_rotation_xyzw": [
+            0.017894,
+            0.013039,
+            0.215353,
+            0.976285
+          ]
+        },
+        "spine_03": {
+          "position_cm": [
+            0.5093,
+            -0.46,
+            123.8803
+          ],
+          "delta_rotation_xyzw": [
+            0.026819,
+            0.019541,
+            0.244496,
+            0.969082
+          ]
+        },
+        "spine_04": {
+          "position_cm": [
+            1.0702,
+            -0.9267,
+            134.8561
+          ],
+          "delta_rotation_xyzw": [
+            0.035716,
+            0.026024,
+            0.27339,
+            0.960888
+          ]
+        },
+        "spine_05": {
+          "position_cm": [
+            1.7656,
+            -1.4708,
+            144.817
+          ],
+          "delta_rotation_xyzw": [
+            0.044576,
+            0.03248,
+            0.302003,
+            0.95171
+          ]
+        },
+        "clavicle_l": {
+          "position_cm": [
+            5.7297,
+            -6.7438,
+            150.1537
+          ],
+          "delta_rotation_xyzw": [
+            0.049954,
+            0.023378,
+            0.478049,
+            0.8766
+          ]
+        },
+        "clavicle_r": {
+          "position_cm": [
+            -1.1336,
+            3.0195,
+            151.4073
+          ],
+          "delta_rotation_xyzw": [
+            0.058452,
+            -0.046549,
+            0.155594,
+            0.984991
+          ]
+        },
+        "neck_01": {
+          "position_cm": [
+            2.7418,
+            -2.1883,
+            155.7501
+          ],
+          "delta_rotation_xyzw": [
+            -0.108604,
+            0.069073,
+            0.007565,
+            0.991654
+          ]
+        },
+        "neck_02": {
+          "position_cm": [
+            3.2832,
+            -1.3225,
+            159.6176
+          ],
+          "delta_rotation_xyzw": [
+            -0.21435,
+            0.135351,
+            0.030007,
+            0.966868
+          ]
+        },
+        "head": {
+          "position_cm": [
+            4.2787,
+            0.3679,
+            163.1034
+          ],
+          "delta_rotation_xyzw": [
+            -0.21644,
+            -0.0,
+            0.0,
+            0.976296
+          ]
+        },
+        "thigh_l": {
+          "position_cm": [
+            3.7082,
+            -11.4127,
+            94.8928
+          ]
+        },
+        "calf_l": {
+          "position_cm": [
+            16.2599,
+            -15.7266,
+            58.8168
+          ]
+        },
+        "foot_l": {
+          "position_cm": [
+            10.0,
+            -17.0,
+            15.0
+          ]
+        },
+        "thigh_r": {
+          "position_cm": [
+            -3.7082,
+            11.4127,
+            94.8928
+          ]
+        },
+        "calf_r": {
+          "position_cm": [
+            3.0192,
+            15.8506,
+            57.3072
+          ]
+        },
+        "foot_r": {
+          "position_cm": [
+            -10.0,
+            17.0,
+            15.0
+          ]
+        },
+        "upperarm_l": {
+          "position_cm": [
+            18.7472,
+            -15.0901,
+            144.4192
+          ],
+          "delta_rotation_xyzw": [
+            0.148581,
+            -0.557277,
+            0.512306,
+            0.636324
+          ]
+        },
+        "lowerarm_l": {
+          "position_cm": [
+            44.3104,
+            -9.3843,
+            143.2119
+          ],
+          "delta_rotation_xyzw": [
+            0.271739,
+            -0.664319,
+            0.466359,
+            0.517057
+          ]
+        },
+        "hand_l": {
+          "position_cm": [
+            60.1412,
+            2.7377,
+            151.255
+          ],
+          "delta_rotation_xyzw": [
+            0.884768,
+            -0.0,
+            -0.0,
+            0.466032
+          ]
+        },
+        "upperarm_r": {
+          "position_cm": [
+            -5.8309,
+            18.654,
+            149.0626
+          ],
+          "delta_rotation_xyzw": [
+            0.000903,
+            -0.383549,
+            -0.363458,
+            0.848992
+          ]
+        },
+        "lowerarm_r": {
+          "position_cm": [
+            16.7437,
+            27.8557,
+            139.4084
+          ],
+          "delta_rotation_xyzw": [
+            -0.283041,
+            -0.661019,
+            -0.466854,
+            0.514771
+          ]
+        },
+        "hand_r": {
+          "position_cm": [
+            32.4218,
+            15.5009,
+            147.3963
+          ],
+          "delta_rotation_xyzw": [
+            -0.190791,
+            -0.730102,
+            -0.226146,
+            0.615961
+          ]
+        },
+        "index_01_r": {
+          "delta_rotation_xyzw": [
+            -0.270346,
+            -0.774314,
+            -0.2837,
+            0.496856
+          ]
+        },
+        "index_02_r": {
+          "delta_rotation_xyzw": [
+            -0.449063,
+            -0.591979,
+            -0.574115,
+            0.343941
+          ]
+        },
+        "index_03_r": {
+          "delta_rotation_xyzw": [
+            -0.533368,
+            -0.385595,
+            -0.728947,
+            0.188339
+          ]
+        }
+      },
+      "points_cs": {
+        "weapon_origin_cm": [
+          42.3212,
+          8.2975,
+          158.0814
+        ],
+        "weapon_rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "shoulder_r_contact_cm": [
+          11.5398,
+          6.1975,
+          160.8564
+        ],
+        "weapon_stock_cm": [
+          11.5398,
+          6.1975,
+          160.8564
+        ],
+        "weapon_sight_cm": [
+          49.9312,
+          8.2975,
+          170.5114
+        ],
+        "eye_cm": [
+          12.5177,
+          7.8115,
+          171.6482
+        ],
+        "foregrip_l_cm": [
+          61.8612,
+          8.2975,
+          156.7114
+        ],
+        "palm_l_cm": [
+          61.8612,
+          8.2975,
+          156.7114
+        ]
+      },
+      "metrics": {
+        "eye_to_sight_lateral_cm": -0.486,
+        "eye_to_sight_vertical_cm": 1.1368,
+        "eye_to_sight_along_x_cm": -37.4135,
+        "eye_target_reached_1_5cm": true,
+        "eye_target_reached_surface_4cm_1_5cm": true,
+        "active_foregrip_slide_x_cm": -10.0,
+        "stock_to_shoulder_r_cm": 0.0,
+        "right_hand_to_grip_cm": 0.0,
+        "left_palm_to_foregrip_cm": 0.0,
+        "left_arm_reach_cm": 45.5853,
+        "left_arm_reserve_pct": 4.473,
+        "right_arm_reach_cm": 38.4186,
+        "right_arm_reserve_pct": 19.492,
+        "head_roll_deg": 25.0,
+        "neck_head_yaw_vs_torso_deg": 35.0443,
+        "gaze_error_deg": 0.0,
+        "max_stance_foot_ground_error_cm": 0.0,
+        "trigger_finger_blend": 1.0,
+        "index_r_flexion_deg": [
+          12.0,
+          48.0,
+          36.0
+        ],
+        "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 35.3161,
+        "chest_roll_deg": -6.0,
+        "clav_r_yaw_deg": -16.8421,
+        "clav_r_pitch_deg": 10.0,
+        "clav_r_roll_deg": -0.625,
+        "neck_pitch_deg": -15.938,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 22.0,
+        "foregrip_slide_x_cm": -10.0
+      }
+    },
+    "schrotflinte_idle_aim_surface_14_6_161": {
+      "weapon_id": "schrotflinte",
+      "weapon_label": "Schrotflinte (Door Opener / Schleuse)",
+      "state": "Idle",
+      "aim_pitch_deg": 0.0,
+      "aim_yaw_deg": 0.0,
+      "aim_blend": 1.0,
+      "body_metrics": {
+        "name": "Surface_Probe_surface_14_6_161",
+        "height_cm": 190.0,
+        "shoulder_r_ref_cm": [
+          14.0,
+          6.0,
+          161.0
+        ],
+        "eye_ref_cm": [
+          8.239,
+          3.135,
+          176.89
+        ]
+      },
+      "bones": {
+        "pelvis": {
+          "position_cm": [
+            0.0,
+            0.0,
+            94.8928
+          ],
+          "delta_rotation_xyzw": [
+            0.0,
+            -0.0,
+            0.156434,
+            0.987688
+          ]
+        },
+        "spine_01": {
+          "position_cm": [
+            0.0,
+            0.0,
+            102.8928
+          ],
+          "delta_rotation_xyzw": [
+            -0.012851,
+            -0.000634,
+            0.189651,
+            0.981767
+          ]
+        },
+        "spine_02": {
+          "position_cm": [
+            -0.0673,
+            0.2749,
+            113.8892
+          ],
+          "delta_rotation_xyzw": [
+            -0.025686,
+            -0.001267,
+            0.22262,
+            0.974566
+          ]
+        },
+        "spine_03": {
+          "position_cm": [
+            -0.2064,
+            0.7699,
+            123.8759
+          ],
+          "delta_rotation_xyzw": [
+            -0.038487,
+            -0.001898,
+            0.255298,
+            0.966094
+          ]
+        },
+        "spine_04": {
+          "position_cm": [
+            -0.4629,
+            1.5773,
+            134.8433
+          ],
+          "delta_rotation_xyzw": [
+            -0.051238,
+            -0.002527,
+            0.287644,
+            0.956362
+          ]
+        },
+        "spine_05": {
+          "position_cm": [
+            -0.806,
+            2.5428,
+            144.7906
+          ],
+          "delta_rotation_xyzw": [
+            -0.063922,
+            -0.003153,
+            0.319615,
+            0.945384
+          ]
+        },
+        "clavicle_l": {
+          "position_cm": [
+            2.5366,
+            -1.4693,
+            151.4787
+          ],
+          "delta_rotation_xyzw": [
+            -0.063349,
+            0.009102,
+            0.49413,
+            0.867029
+          ]
+        },
+        "clavicle_r": {
+          "position_cm": [
+            -4.7104,
+            7.981,
+            150.0042
+          ],
+          "delta_rotation_xyzw": [
+            0.026965,
+            -0.021753,
+            0.154368,
+            0.987406
+          ]
+        },
+        "neck_01": {
+          "position_cm": [
+            -1.321,
+            3.8501,
+            155.7005
+          ],
+          "delta_rotation_xyzw": [
+            -0.085811,
+            0.017799,
+            0.001533,
+            0.996151
+          ]
+        },
+        "neck_02": {
+          "position_cm": [
+            -1.1802,
+            4.5342,
+            159.6391
+          ],
+          "delta_rotation_xyzw": [
+            -0.170907,
+            0.035198,
+            0.006109,
+            0.984639
+          ]
+        },
+        "head": {
+          "position_cm": [
+            -0.9113,
+            5.8821,
+            163.3955
+          ],
+          "delta_rotation_xyzw": [
+            -0.171016,
+            -0.0,
+            0.0,
+            0.985268
+          ]
+        },
+        "thigh_l": {
+          "position_cm": [
+            3.7082,
+            -11.4127,
+            94.8928
+          ]
+        },
+        "calf_l": {
+          "position_cm": [
+            16.2599,
+            -15.7266,
+            58.8168
+          ]
+        },
+        "foot_l": {
+          "position_cm": [
+            10.0,
+            -17.0,
+            15.0
+          ]
+        },
+        "thigh_r": {
+          "position_cm": [
+            -3.7082,
+            11.4127,
+            94.8928
+          ]
+        },
+        "calf_r": {
+          "position_cm": [
+            3.0192,
+            15.8506,
+            57.3072
+          ]
+        },
+        "foot_r": {
+          "position_cm": [
+            -10.0,
+            17.0,
+            15.0
+          ]
+        },
+        "upperarm_l": {
+          "position_cm": [
+            16.4519,
+            -10.003,
+            149.1252
+          ],
+          "delta_rotation_xyzw": [
+            0.212737,
+            -0.559456,
+            0.507617,
+            0.619739
+          ]
+        },
+        "lowerarm_l": {
+          "position_cm": [
+            41.3887,
+            -2.0868,
+            147.399
+          ],
+          "delta_rotation_xyzw": [
+            0.317371,
+            -0.653463,
+            0.469866,
+            0.501485
+          ]
+        },
+        "hand_l": {
+          "position_cm": [
+            56.4021,
+            11.0129,
+            155.4766
+          ],
+          "delta_rotation_xyzw": [
+            0.884768,
+            -0.0,
+            -0.0,
+            0.466032
+          ]
+        },
+        "upperarm_r": {
+          "position_cm": [
+            -9.4682,
+            23.435,
+            146.7584
+          ],
+          "delta_rotation_xyzw": [
+            0.090653,
+            -0.440481,
+            -0.42684,
+            0.78458
+          ]
+        },
+        "lowerarm_r": {
+          "position_cm": [
+            15.231,
+            31.6287,
+            143.5485
+          ],
+          "delta_rotation_xyzw": [
+            -0.182931,
+            -0.688348,
+            -0.461309,
+            0.529062
+          ]
+        },
+        "hand_r": {
+          "position_cm": [
+            31.9727,
+            21.3361,
+            152.2679
+          ],
+          "delta_rotation_xyzw": [
+            -0.190791,
+            -0.730102,
+            -0.226146,
+            0.615961
+          ]
+        },
+        "index_01_r": {
+          "delta_rotation_xyzw": [
+            -0.270346,
+            -0.774314,
+            -0.2837,
+            0.496856
+          ]
+        },
+        "index_02_r": {
+          "delta_rotation_xyzw": [
+            -0.449063,
+            -0.591979,
+            -0.574115,
+            0.343941
+          ]
+        },
+        "index_03_r": {
+          "delta_rotation_xyzw": [
+            -0.533368,
+            -0.385595,
+            -0.728947,
+            0.188339
+          ]
+        }
+      },
+      "points_cs": {
+        "weapon_origin_cm": [
+          41.8721,
+          14.1327,
+          162.953
+        ],
+        "weapon_rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "shoulder_r_contact_cm": [
+          8.3321,
+          11.7527,
+          158.703
+        ],
+        "weapon_stock_cm": [
+          8.3321,
+          11.7527,
+          158.703
+        ],
+        "weapon_sight_cm": [
+          44.5221,
+          14.1327,
+          172.873
+        ],
+        "eye_cm": [
+          7.3277,
+          12.5036,
+          172.592
+        ],
+        "foregrip_l_cm": [
+          58.1221,
+          16.5727,
+          160.933
+        ],
+        "palm_l_cm": [
+          58.1221,
+          16.5727,
+          160.933
+        ]
+      },
+      "metrics": {
+        "eye_to_sight_lateral_cm": -1.6291,
+        "eye_to_sight_vertical_cm": -0.2809,
+        "eye_to_sight_along_x_cm": -37.1944,
+        "eye_target_reached_1_5cm": false,
+        "eye_target_reached_surface_4cm_1_5cm": true,
+        "active_foregrip_slide_x_cm": -10.0,
+        "stock_to_shoulder_r_cm": 0.0,
+        "right_hand_to_grip_cm": 0.0,
+        "left_palm_to_foregrip_cm": 0.0,
+        "left_arm_reach_cm": 45.5853,
+        "left_arm_reserve_pct": 4.473,
+        "right_arm_reach_cm": 41.8582,
+        "right_arm_reserve_pct": 12.284,
+        "head_roll_deg": 19.6938,
+        "neck_head_yaw_vs_torso_deg": 37.1984,
+        "gaze_error_deg": 0.0,
+        "max_stance_foot_ground_error_cm": 0.0,
+        "trigger_finger_blend": 1.0,
+        "index_r_flexion_deg": [
+          12.0,
+          48.0,
+          36.0
+        ],
+        "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 37.2352,
+        "chest_roll_deg": 7.0625,
+        "clav_r_yaw_deg": -20.0,
+        "clav_r_pitch_deg": 2.4304,
+        "clav_r_roll_deg": -10.0,
+        "neck_pitch_deg": -4.0946,
+        "head_roll_deg": 19.6938,
+        "clav_l_yaw_deg": 22.0,
+        "foregrip_slide_x_cm": -10.0
+      }
+    },
+    "patience_idle_aim_surface_14_6_161": {
+      "weapon_id": "patience",
+      "weapon_label": "Patience",
+      "state": "Idle",
+      "aim_pitch_deg": 0.0,
+      "aim_yaw_deg": 0.0,
+      "aim_blend": 1.0,
+      "body_metrics": {
+        "name": "Surface_Probe_surface_14_6_161",
+        "height_cm": 190.0,
+        "shoulder_r_ref_cm": [
+          14.0,
+          6.0,
+          161.0
+        ],
+        "eye_ref_cm": [
+          8.239,
+          3.135,
+          176.89
+        ]
+      },
+      "bones": {
+        "pelvis": {
+          "position_cm": [
+            0.0,
+            0.0,
+            94.8928
+          ],
+          "delta_rotation_xyzw": [
+            0.0,
+            -0.0,
+            0.156434,
+            0.987688
+          ]
+        },
+        "spine_01": {
+          "position_cm": [
+            0.0,
+            0.0,
+            102.8928
+          ],
+          "delta_rotation_xyzw": [
+            -0.007593,
+            0.001318,
+            0.184639,
+            0.982776
+          ]
+        },
+        "spine_02": {
+          "position_cm": [
+            -0.0024,
+            0.1695,
+            113.8915
+          ],
+          "delta_rotation_xyzw": [
+            -0.01518,
+            0.002634,
+            0.212682,
+            0.977
+          ]
+        },
+        "spine_03": {
+          "position_cm": [
+            -0.0155,
+            0.4774,
+            123.8867
+          ],
+          "delta_rotation_xyzw": [
+            -0.022753,
+            0.003948,
+            0.240538,
+            0.970365
+          ]
+        },
+        "spine_04": {
+          "position_cm": [
+            -0.0516,
+            0.984,
+            134.875
+          ],
+          "delta_rotation_xyzw": [
+            -0.030307,
+            0.005259,
+            0.268182,
+            0.962877
+          ]
+        },
+        "spine_05": {
+          "position_cm": [
+            -0.1129,
+            1.5958,
+            144.8561
+          ],
+          "delta_rotation_xyzw": [
+            -0.037833,
+            0.006565,
+            0.29559,
+            0.954543
+          ]
+        },
+        "clavicle_l": {
+          "position_cm": [
+            3.217,
+            -2.8819,
+            151.2485
+          ],
+          "delta_rotation_xyzw": [
+            -0.03589,
+            0.013651,
+            0.471988,
+            0.880768
+          ]
+        },
+        "clavicle_r": {
+          "position_cm": [
+            -3.5607,
+            6.9868,
+            150.4283
+          ],
+          "delta_rotation_xyzw": [
+            0.039101,
+            -0.077696,
+            0.133738,
+            0.987192
+          ]
+        },
+        "neck_01": {
+          "position_cm": [
+            -0.221,
+            2.433,
+            155.8237
+          ],
+          "delta_rotation_xyzw": [
+            -0.108738,
+            0.048261,
+            0.005285,
+            0.992884
+          ]
+        },
+        "neck_02": {
+          "position_cm": [
+            0.1577,
+            3.2988,
+            159.7104
+          ],
+          "delta_rotation_xyzw": [
+            -0.215419,
+            0.094685,
+            0.020991,
+            0.971694
+          ]
+        },
+        "head": {
+          "position_cm": [
+            0.8576,
+            4.9893,
+            163.2675
+          ],
+          "delta_rotation_xyzw": [
+            -0.21644,
+            -0.0,
+            0.0,
+            0.976296
+          ]
+        },
+        "thigh_l": {
+          "position_cm": [
+            3.7082,
+            -11.4127,
+            94.8928
+          ]
+        },
+        "calf_l": {
+          "position_cm": [
+            16.2599,
+            -15.7266,
+            58.8168
+          ]
+        },
+        "foot_l": {
+          "position_cm": [
+            10.0,
+            -17.0,
+            15.0
+          ]
+        },
+        "thigh_r": {
+          "position_cm": [
+            -3.7082,
+            11.4127,
+            94.8928
+          ]
+        },
+        "calf_r": {
+          "position_cm": [
+            3.0192,
+            15.8506,
+            57.3072
+          ]
+        },
+        "foot_r": {
+          "position_cm": [
+            -10.0,
+            17.0,
+            15.0
+          ]
+        },
+        "upperarm_l": {
+          "position_cm": [
+            16.5748,
+            -12.0163,
+            148.0657
+          ],
+          "delta_rotation_xyzw": [
+            0.143393,
+            -0.544412,
+            0.500665,
+            0.657562
+          ]
+        },
+        "lowerarm_l": {
+          "position_cm": [
+            42.2723,
+            -7.3213,
+            145.811
+          ],
+          "delta_rotation_xyzw": [
+            0.257893,
+            -0.657508,
+            0.45912,
+            0.538872
+          ]
+        },
+        "hand_l": {
+          "position_cm": [
+            58.8159,
+            4.2882,
+            153.1443
+          ],
+          "delta_rotation_xyzw": [
+            0.722037,
+            -0.0,
+            -0.0,
+            0.691854
+          ]
+        },
+        "upperarm_r": {
+          "position_cm": [
+            -7.3109,
+            22.7575,
+            147.3916
+          ],
+          "delta_rotation_xyzw": [
+            0.026005,
+            -0.310001,
+            -0.296423,
+            0.902971
+          ]
+        },
+        "lowerarm_r": {
+          "position_cm": [
+            11.6796,
+            36.0586,
+            135.1471
+          ],
+          "delta_rotation_xyzw": [
+            -0.465896,
+            -0.636734,
+            -0.492648,
+            0.367162
+          ]
+        },
+        "hand_r": {
+          "position_cm": [
+            21.1665,
+            20.398,
+            146.4162
+          ],
+          "delta_rotation_xyzw": [
+            -0.190791,
+            -0.730102,
+            -0.226146,
+            0.615961
+          ]
+        },
+        "index_01_r": {
+          "delta_rotation_xyzw": [
+            -0.270346,
+            -0.774314,
+            -0.2837,
+            0.496856
+          ]
+        },
+        "index_02_r": {
+          "delta_rotation_xyzw": [
+            -0.449063,
+            -0.591979,
+            -0.574115,
+            0.343941
+          ]
+        },
+        "index_03_r": {
+          "delta_rotation_xyzw": [
+            -0.533368,
+            -0.385595,
+            -0.728947,
+            0.188339
+          ]
+        }
+      },
+      "points_cs": {
+        "weapon_origin_cm": [
+          31.0659,
+          13.1946,
+          157.1013
+        ],
+        "weapon_rotation_xyzw": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "shoulder_r_contact_cm": [
+          8.6259,
+          9.8146,
+          160.6013
+        ],
+        "weapon_stock_cm": [
+          8.6259,
+          9.8146,
+          160.6013
+        ],
+        "weapon_sight_cm": [
+          31.5659,
+          13.1946,
+          170.9913
+        ],
+        "eye_cm": [
+          9.0966,
+          12.4328,
+          171.8122
+        ],
+        "foregrip_l_cm": [
+          60.5359,
+          11.8946,
+          154.8253
+        ],
+        "palm_l_cm": [
+          60.5359,
+          11.8946,
+          154.8253
+        ]
+      },
+      "metrics": {
+        "eye_to_sight_lateral_cm": -0.7618,
+        "eye_to_sight_vertical_cm": 0.8209,
+        "eye_to_sight_along_x_cm": -22.4694,
+        "eye_target_reached_1_5cm": true,
+        "eye_target_reached_surface_4cm_1_5cm": true,
+        "active_foregrip_slide_x_cm": -10.0,
+        "stock_to_shoulder_r_cm": 0.0,
+        "right_hand_to_grip_cm": 0.0,
+        "left_palm_to_foregrip_cm": 0.0,
+        "left_arm_reach_cm": 45.5626,
+        "left_arm_reserve_pct": 4.521,
+        "right_arm_reach_cm": 28.5917,
+        "right_arm_reserve_pct": 40.084,
+        "head_roll_deg": 25.0,
+        "neck_head_yaw_vs_torso_deg": 34.3906,
+        "gaze_error_deg": 0.0,
+        "max_stance_foot_ground_error_cm": 0.0,
+        "trigger_finger_blend": 1.0,
+        "index_r_flexion_deg": [
+          12.0,
+          48.0,
+          36.0
+        ],
+        "index_r_spread_deg": 14.0
+      },
+      "solved_aim_params": {
+        "chest_yaw_deg": 34.3436,
+        "chest_roll_deg": 3.9214,
+        "clav_r_yaw_deg": -20.0,
+        "clav_r_pitch_deg": 10.0,
+        "clav_r_roll_deg": -7.7065,
+        "neck_pitch_deg": -11.131,
+        "head_roll_deg": 25.0,
+        "clav_l_yaw_deg": 21.9601,
+        "foregrip_slide_x_cm": -10.0
       }
     }
   }

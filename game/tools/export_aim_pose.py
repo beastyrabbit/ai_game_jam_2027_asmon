@@ -31,6 +31,8 @@ MAX_AIM_HEAD_ROLL_DEG = 25.0
 MAX_AIM_NECK_HEAD_YAW_DEG = 50.0
 MIN_LEFT_ARM_RESERVE_FRACTION = 0.04
 AIM_EYE_TOLERANCE_CM = 1.5
+AIM_EYE_SURFACE_LATERAL_TOLERANCE_CM = 4.0
+MAX_AIM_FOREGRIP_SLIDE_REAR_CM = 10.0
 
 DEFAULT_BODY_METRICS = {
     "name": "A01_M190_Bezug",
@@ -315,13 +317,19 @@ def solve_long_gun_aim_params(
     rest_n1 = (0.0, 0.0, 11.0 * height_scale)
     rest_n2 = (0.0, 0.0, 4.0 * height_scale)
     rest_hd = (0.0, 0.0, 4.0 * height_scale)
-    soft_arm_limit = (ARM_TOTAL_REACH_CM * height_scale) * 0.94
+    soft_arm_limit = (ARM_TOTAL_REACH_CM * height_scale) * 0.955
     wep_r_inv = WEAPON_R_LOCAL.inverse()
     palm_l_inv = PALM_L_LOCAL.inverse()
 
-    lo = [20.0, -6.0, 0.0, 0.0, -10.0, -20.0, 0.0, 0.0]
-    hi = [48.0, 12.0, 20.0, 10.0, 8.0, 12.0, 25.0, 22.0]
-    x = [46.0, 6.0, 16.0, 6.0, -6.0, -6.0, 22.0, 18.0]
+    lo = [0.0, -6.0, -20.0, 0.0, -10.0, -20.0, 0.0, 0.0, -MAX_AIM_FOREGRIP_SLIDE_REAR_CM]
+    hi = [48.0, 12.0, 20.0, 10.0, 8.0, 12.0, 25.0, 22.0, 0.0]
+    seeds = [
+        [4.0, 6.0, -18.0, 4.0, -4.0, -8.0, 24.0, 22.0, -10.0],
+        [22.0, 6.0, -18.0, 4.0, -4.0, -6.0, 24.0, 22.0, -10.0],
+        [36.0, 8.0, -20.0, 4.0, -4.0, -6.0, 25.0, 22.0, -10.0],
+        [24.0, 6.0, 0.0, 4.0, -4.0, -6.0, 22.0, 18.0, -5.0],
+        [46.0, 6.0, 16.0, 6.0, -6.0, -6.0, 22.0, 18.0, 0.0],
+    ]
 
     def eval_obj(v):
         q_ch = rot_to_q(base_chest_pitch_deg, v[0], v[1])
@@ -344,7 +352,8 @@ def solve_long_gun_aim_params(
         q_h = rot_to_q(0.0, 0.0, v[6])
         eye = v_add(hd, q_rot(q_h, eye_from_head))
 
-        hand_l = palm_l_inv * (foregrip_local * gun)
+        slid_fg = Transform(foregrip_local.rot, (foregrip_local.loc[0] + v[8], foregrip_local.loc[1], foregrip_local.loc[2]))
+        hand_l = palm_l_inv * (slid_fg * gun)
         hand_r = wep_r_inv * gun
         dist_l = v_dist(hand_l.loc, ua_l)
         dist_r = v_dist(hand_r.loc, ua_r)
@@ -356,55 +365,64 @@ def solve_long_gun_aim_params(
         pen = 0.0
         if dist_l > soft_arm_limit:
             ex = dist_l - soft_arm_limit
-            pen += 500.0 * ex * ex
+            pen += 600.0 * ex * ex
         if dist_r > soft_arm_limit:
             ex = dist_r - soft_arm_limit
-            pen += 500.0 * ex * ex
+            pen += 600.0 * ex * ex
         if dx > -1.0:
             ex = dx + 1.0
             pen += 30.0 * ex * ex
-        reg = 0.004 * (v[1] * v[1] + v[3] * v[3] + v[4] * v[4] + 0.2 * v[5] * v[5] + 0.05 * v[7] * v[7])
+        reg = 0.004 * (v[1] * v[1] + v[3] * v[3] + v[4] * v[4] + 0.2 * v[5] * v[5] + 0.05 * v[7] * v[7] + 0.04 * v[8] * v[8])
         return dy * dy + 10.0 * dz * dz + pen + reg
 
+    best_obj = 1e30
+    best_x = list(seeds[0])
     eps = 0.05
-    for _ in range(14):
-        for i in range(8):
-            f0 = eval_obj(x)
-            xp = list(x)
-            xm = list(x)
-            xp[i] = min(hi[i], x[i] + eps)
-            xm[i] = max(lo[i], x[i] - eps)
-            hp = xp[i] - x[i]
-            hm = x[i] - xm[i]
-            if hp + hm < 1e-6:
-                continue
-            fp = eval_obj(xp)
-            fm = eval_obj(xm)
-            if hp > 1e-5 and hm > 1e-5:
-                g = (fp - fm) / (hp + hm)
-                h2 = (fp - 2.0 * f0 + fm) / (eps * eps)
-            else:
-                g = (fp - f0) / hp if hp > hm else (f0 - fm) / hm
-                h2 = 0.0
-            denom = max(0.5, h2 + 0.25)
-            delta = clamp(-g / denom, -6.0, 6.0)
-            cand = list(x)
-            cand[i] = clamp(x[i] + delta, lo[i], hi[i])
-            if eval_obj(cand) < f0:
-                x = cand
-            else:
-                cand[i] = clamp(x[i] + delta * 0.35, lo[i], hi[i])
+    for seed in seeds:
+        x = list(seed)
+        for _ in range(14):
+            for i in range(9):
+                f0 = eval_obj(x)
+                xp = list(x)
+                xm = list(x)
+                xp[i] = min(hi[i], x[i] + eps)
+                xm[i] = max(lo[i], x[i] - eps)
+                hp = xp[i] - x[i]
+                hm = x[i] - xm[i]
+                if hp + hm < 1e-6:
+                    continue
+                fp = eval_obj(xp)
+                fm = eval_obj(xm)
+                if hp > 1e-5 and hm > 1e-5:
+                    g = (fp - fm) / (hp + hm)
+                    h2 = (fp - 2.0 * f0 + fm) / (eps * eps)
+                else:
+                    g = (fp - f0) / hp if hp > hm else (f0 - fm) / hm
+                    h2 = 0.0
+                denom = max(0.5, h2 + 0.25)
+                delta = clamp(-g / denom, -6.0, 6.0)
+                cand = list(x)
+                cand[i] = clamp(x[i] + delta, lo[i], hi[i])
                 if eval_obj(cand) < f0:
                     x = cand
+                else:
+                    cand[i] = clamp(x[i] + delta * 0.35, lo[i], hi[i])
+                    if eval_obj(cand) < f0:
+                        x = cand
+        end_obj = eval_obj(x)
+        if end_obj < best_obj:
+            best_obj = end_obj
+            best_x = list(x)
     return {
-        "chest_yaw_deg": x[0],
-        "chest_roll_deg": x[1],
-        "clav_r_yaw_deg": x[2],
-        "clav_r_pitch_deg": x[3],
-        "clav_r_roll_deg": x[4],
-        "neck_pitch_deg": x[5],
-        "head_roll_deg": x[6],
-        "clav_l_yaw_deg": x[7],
+        "chest_yaw_deg": best_x[0],
+        "chest_roll_deg": best_x[1],
+        "clav_r_yaw_deg": best_x[2],
+        "clav_r_pitch_deg": best_x[3],
+        "clav_r_roll_deg": best_x[4],
+        "neck_pitch_deg": best_x[5],
+        "head_roll_deg": best_x[6],
+        "clav_l_yaw_deg": best_x[7],
+        "foregrip_slide_x_cm": best_x[8],
     }
 
 
@@ -509,6 +527,9 @@ def solve_procedural_pose(
     aim_up = q_rot(aim_q, (0.0, 0.0, 1.0))
 
     solved_head_roll = 0.0
+    active_slide_x = 0.0
+    solved_aim_params = None
+    foregrip_on_weapon = w["foregrip"]
     if b_far or b_slide:
         spine_breath = (0.4 if b_moving else 1.2) * breath
         spine_pitch_base = 62.0 if b_prone else (6.0 if b_crouched else 0.0)
@@ -535,7 +556,15 @@ def solve_procedural_pose(
                     "chest_yaw_deg": 46.0, "chest_roll_deg": 6.0,
                     "clav_r_yaw_deg": 16.0, "clav_r_pitch_deg": 6.0, "clav_r_roll_deg": -6.0,
                     "neck_pitch_deg": -6.0, "head_roll_deg": 22.0, "clav_l_yaw_deg": 18.0,
+                    "foregrip_slide_x_cm": 0.0,
                 }
+            solved_aim_params = sol
+            active_slide_x = lerp(0.0, clamp(sol["foregrip_slide_x_cm"], -MAX_AIM_FOREGRIP_SLIDE_REAR_CM, 0.0), aim_smooth)
+            if abs(active_slide_x) > 1e-4:
+                foregrip_on_weapon = Transform(
+                    w["foregrip"].rot,
+                    (w["foregrip"].loc[0] + active_slide_x, w["foregrip"].loc[1], w["foregrip"].loc[2]),
+                )
             cy = lerp(26.0, sol["chest_yaw_deg"], aim_smooth)
             cp = base_cp + spine_breath
             cr = lerp(0.0, sol["chest_roll_deg"], aim_smooth)
@@ -632,7 +661,7 @@ def solve_procedural_pose(
             max_foot_err = max(max_foot_err, abs((fp[2] - ANKLE_TO_SOLE_HEIGHT_CM) - 0.0))
 
     # Weapon placement
-    long_pull = 0.0 if b_sidearm else clamp(w["foregrip"].loc[0] - 30.0, 0.0, 14.0)
+    long_pull = 0.0 if b_sidearm else clamp(foregrip_on_weapon.loc[0] - 30.0, 0.0, 14.0)
     hip_fwd = 30.0 if b_sidearm else (16.5 - long_pull * 0.92)
     hip_right = -7.0 if b_sidearm else (-4.5 - long_pull * 0.15)
     hip_up = -10.0 if b_sidearm else -9.5
@@ -662,7 +691,7 @@ def solve_procedural_pose(
                 cand_grip = v_sub(v_add(eye_cs, v_mul(aim_fwd, relief - kick_cm)), q_rot(aim_q, w["sight"]))
                 cand_wep = Transform(aim_q, cand_grip)
                 chr_t = wep_r_inv * cand_wep
-                chl_t = palm_l_inv * (w["foregrip"] * cand_wep)
+                chl_t = palm_l_inv * (foregrip_on_weapon * cand_wep)
                 max_d = max(v_dist(chr_t.loc, sh_r), v_dist(chl_t.loc, sh_l))
                 aim_grip = cand_grip
                 if max_d <= comfort:
@@ -683,7 +712,7 @@ def solve_procedural_pose(
     hand_r_cs = Transform(desired_hand_r.rot, hand_r_pos)
     wep_cs = WEAPON_R_LOCAL * hand_r_cs
 
-    raw_hand_l = PALM_L_LOCAL.inverse() * (w["foregrip"] * wep_cs)
+    raw_hand_l = PALM_L_LOCAL.inverse() * (foregrip_on_weapon * wep_cs)
     left_dist = v_dist(sh_l, raw_hand_l.loc)
     safe_left = arm_total * (1.0 - MIN_LEFT_ARM_RESERVE_FRACTION)
     if left_dist > safe_left:
@@ -694,13 +723,13 @@ def solve_procedural_pose(
         elbow_r, hand_r_pos = solve_analytical_limb_ik(sh_r, arm_upper, arm_lower, desired_hand_r.loc, r_hint)
         hand_r_cs = Transform(desired_hand_r.rot, hand_r_pos)
         wep_cs = WEAPON_R_LOCAL * hand_r_cs
-        raw_hand_l = PALM_L_LOCAL.inverse() * (w["foregrip"] * wep_cs)
+        raw_hand_l = PALM_L_LOCAL.inverse() * (foregrip_on_weapon * wep_cs)
 
     l_hint = v_norm(v_sub(v_sub(v_mul(aim_right, -0.70), v_mul(aim_up, 0.62)), v_mul(aim_fwd, 0.35)))
     elbow_l, hand_l_pos = solve_analytical_limb_ik(sh_l, arm_upper, arm_lower, raw_hand_l.loc, l_hint)
     hand_l_cs = Transform(raw_hand_l.rot, hand_l_pos)
     palm_l_cs = PALM_L_LOCAL * hand_l_cs
-    foregrip_cs = w["foregrip"] * wep_cs
+    foregrip_cs = foregrip_on_weapon * wep_cs
 
     # Limb delta quats for Blender export (exact bone-chain deltas from rest pose)
     rest_arm_vec_l = v_sub((-2.0, -40.0, 130.0), (0.0, -22.0, 149.0))
@@ -810,6 +839,8 @@ def solve_procedural_pose(
             "eye_to_sight_vertical_cm": round(eye_vert, 4),
             "eye_to_sight_along_x_cm": round(eye_x, 4),
             "eye_target_reached_1_5cm": abs(eye_lat) <= AIM_EYE_TOLERANCE_CM and abs(eye_vert) <= AIM_EYE_TOLERANCE_CM,
+            "eye_target_reached_surface_4cm_1_5cm": abs(eye_lat) <= AIM_EYE_SURFACE_LATERAL_TOLERANCE_CM and abs(eye_vert) <= AIM_EYE_TOLERANCE_CM,
+            "active_foregrip_slide_x_cm": round(active_slide_x, 4),
             "stock_to_shoulder_r_cm": round(stock_err, 4),
             "right_hand_to_grip_cm": round(r_err, 4),
             "left_palm_to_foregrip_cm": round(l_err, 4),
@@ -825,6 +856,11 @@ def solve_procedural_pose(
             "index_r_flexion_deg": r3(idx_flex),
             "index_r_spread_deg": round(idx_spread, 4),
         },
+        "solved_aim_params": (
+            {k: round(float(v), 4) for k, v in solved_aim_params.items()}
+            if solved_aim_params is not None
+            else None
+        ),
     }
 
 
@@ -856,6 +892,19 @@ def build_reference_document():
         weapon_id="assault_rifle", state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=1.0, body_metrics=pocket_bm
     )
 
+    # 5. Round 3 chest-plate surface probes (X=14, Y=6, Z=161 and X=12, Y=6, Z=161 for Blender verification)
+    for tag, pt in (("surface_12_6_161", (12.0, 6.0, 161.0)), ("surface_14_6_161", (14.0, 6.0, 161.0))):
+        surf_bm = {
+            "name": f"Surface_Probe_{tag}",
+            "height_cm": 190.0,
+            "shoulder_r_ref_cm": pt,
+            "eye_ref_cm": (8.239, 3.135, 176.89),
+        }
+        for wid in ("assault_rifle", "schrotflinte", "patience"):
+            cases[f"{wid}_idle_aim_{tag}"] = solve_procedural_pose(
+                weapon_id=wid, state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=1.0, body_metrics=surf_bm
+            )
+
     return {
         "schema": "outpost.aim_pose.v1",
         "coordinate_system": "UE_cm_+X_fwd_+Y_right_+Z_up",
@@ -873,6 +922,8 @@ def build_reference_document():
         },
         "limits": {
             "eye_tolerance_cm": AIM_EYE_TOLERANCE_CM,
+            "eye_surface_lateral_tolerance_cm": AIM_EYE_SURFACE_LATERAL_TOLERANCE_CM,
+            "max_foregrip_slide_rear_cm": MAX_AIM_FOREGRIP_SLIDE_REAR_CM,
             "max_head_roll_deg": MAX_AIM_HEAD_ROLL_DEG,
             "max_neck_head_yaw_vs_torso_deg": MAX_AIM_NECK_HEAD_YAW_DEG,
             "min_left_arm_reserve_pct": MIN_LEFT_ARM_RESERVE_FRACTION * 100.0,
@@ -898,6 +949,7 @@ def run_self_check():
                     assert m["gaze_error_deg"] < 0.1, (wid, st, p, y, m)
                     assert abs(m["eye_to_sight_vertical_cm"]) <= 1.5, (wid, st, p, y, m)
                     assert m["max_stance_foot_ground_error_cm"] <= 2.0, (wid, st, p, y, m)
+                    assert -MAX_AIM_FOREGRIP_SLIDE_REAR_CM - 0.001 <= m["active_foregrip_slide_x_cm"] <= 0.001, (wid, st, p, y, m)
                     if wid == "service_pistol":
                         assert abs(m["eye_to_sight_lateral_cm"]) <= 1.5, (wid, st, p, y, m)
                         assert m["eye_target_reached_1_5cm"], (wid, st, p, y, m)
@@ -930,15 +982,39 @@ def run_self_check():
             assert de < 2.5, f"Eye jump {de} cm at blend={b}"
         prev = cur
 
-    print("SELF-CHECK OK: 420 aim sweep cases + 18 legacy stances + 21 blend steps passed.")
+    # 4. Verify Round 3 surface points (12,6,161) and (14,6,161) hit <= 4.0 cm lat & <= 1.5 cm vert for all 3 long guns
+    #    AND pitch continuity across -60..+60 deg (zero posture jumps between multi-start basins)
+    for pt in ((12.0, 6.0, 161.0), (14.0, 6.0, 161.0)):
+        bm = {
+            "name": "surface_check",
+            "height_cm": 190.0,
+            "shoulder_r_ref_cm": pt,
+            "eye_ref_cm": DEFAULT_BODY_METRICS["eye_ref_cm"],
+        }
+        for wid in ("assault_rifle", "schrotflinte", "patience"):
+            prev_params = None
+            for p in range(-60, 65, 5):
+                r = solve_procedural_pose(weapon_id=wid, state="Idle", aim_pitch_deg=float(p), aim_yaw_deg=0.0, aim_blend=1.0, body_metrics=bm)
+                m = r["metrics"]
+                assert m["eye_target_reached_surface_4cm_1_5cm"], (wid, pt, p, m)
+                assert m["left_arm_reserve_pct"] >= 4.0, (wid, pt, p, m)
+                assert m["right_arm_reserve_pct"] >= 4.0, (wid, pt, p, m)
+                if prev_params is not None:
+                    for k, val in r["solved_aim_params"].items():
+                        assert abs(val - prev_params[k]) < 0.05, f"Pitch jump in {k} for {wid} at pitch={p}"
+                prev_params = r["solved_aim_params"]
+
+    print("SELF-CHECK OK: 420 aim sweep + 18 legacy + 21 blend + surface/pitch-continuity checks passed.")
 
 
 def run_sensitivity_table(x_step=1):
-    """Computes Shoulder_R points (X=2..18, Y=6..20, Z=155..168 cm) achieving <= 1.5 cm eye-to-sight."""
+    """Computes Round 3 surface Shoulder_R points (X=12..20, Y=6..20, Z=155..168 cm) achieving <= 4 cm lat & <= 1.5 cm vert."""
     weapons = ("assault_rifle", "schrotflinte", "patience")
+    records = {wid: [] for wid in weapons}
+    by_point = {}
     print("X  | Sturmgewehr             | Schrotflinte            | Patience                | Alle 3 gemeinsam")
     print("---+-------------------------+-------------------------+-------------------------+-------------------------")
-    for x in range(2, 19, x_step):
+    for x in range(12, 21, x_step):
         sets = {}
         for wid in weapons:
             valid = set()
@@ -950,9 +1026,10 @@ def run_sensitivity_table(x_step=1):
                         "shoulder_r_ref_cm": (float(x), float(y), float(z)),
                         "eye_ref_cm": DEFAULT_BODY_METRICS["eye_ref_cm"],
                     }
-                    m = solve_procedural_pose(weapon_id=wid, state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=1.0, body_metrics=bm)["metrics"]
+                    r = solve_procedural_pose(weapon_id=wid, state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=1.0, body_metrics=bm)
+                    m = r["metrics"]
                     if (
-                        abs(m["eye_to_sight_lateral_cm"]) <= AIM_EYE_TOLERANCE_CM
+                        abs(m["eye_to_sight_lateral_cm"]) <= AIM_EYE_SURFACE_LATERAL_TOLERANCE_CM
                         and abs(m["eye_to_sight_vertical_cm"]) <= AIM_EYE_TOLERANCE_CM
                         and m["stock_to_shoulder_r_cm"] < 0.05
                         and m["right_hand_to_grip_cm"] < 0.05
@@ -962,6 +1039,14 @@ def run_sensitivity_table(x_step=1):
                         and m["eye_to_sight_along_x_cm"] < 0.0
                     ):
                         valid.add((y, z))
+                        rec = {
+                            "pt": (x, y, z),
+                            "score": math.hypot(m["eye_to_sight_lateral_cm"], m["eye_to_sight_vertical_cm"]),
+                            "metrics": m,
+                            "params": r["solved_aim_params"],
+                        }
+                        records[wid].append(rec)
+                        by_point.setdefault((x, y, z), {})[wid] = rec
             sets[wid] = valid
         shared = sets["assault_rifle"] & sets["schrotflinte"] & sets["patience"]
 
@@ -974,6 +1059,50 @@ def run_sensitivity_table(x_step=1):
 
         print(f"{x:2d} | {fmt(sets['assault_rifle']):23s} | {fmt(sets['schrotflinte']):23s} | {fmt(sets['patience']):23s} | {fmt(shared)}")
 
+    def fmt_params(p):
+        return (
+            f"cy={p['chest_yaw_deg']:.1f}, cr={p['chest_roll_deg']:+.1f}, "
+            f"clavR=({p['clav_r_pitch_deg']:.1f},{p['clav_r_yaw_deg']:+.1f},{p['clav_r_roll_deg']:+.1f}), "
+            f"np={p['neck_pitch_deg']:+.1f}, hr={p['head_roll_deg']:.1f}, "
+            f"cly={p['clav_l_yaw_deg']:.1f}, slide={p['foregrip_slide_x_cm']:+.1f}"
+        )
+
+    for wid in weapons:
+        print(f"\nTop 3 {wid}:")
+        for rec in sorted(records[wid], key=lambda item: item["score"])[:3]:
+            m = rec["metrics"]
+            print(
+                f"  {rec['pt']}: lat={m['eye_to_sight_lateral_cm']:+.2f}, vert={m['eye_to_sight_vertical_cm']:+.2f}, "
+                f"Lres={m['left_arm_reserve_pct']:.1f}%, Rres={m['right_arm_reserve_pct']:.1f}% | {fmt_params(rec['params'])}"
+            )
+
+    shared_pts = [pt for pt, d in by_point.items() if len(d) == 3]
+    if shared_pts:
+        def shared_key(pt):
+            d = by_point[pt]
+            return (
+                max(abs(d[w]["metrics"]["eye_to_sight_lateral_cm"]) for w in weapons)
+                + 2.0 * max(abs(d[w]["metrics"]["eye_to_sight_vertical_cm"]) for w in weapons)
+            )
+
+        for label, filt in (
+            ("Best shared (all X=12..20)", lambda p: True),
+            ("Best shared (X>=14)", lambda p: p[0] >= 14),
+            ("Best shared (X>=14, Y>=8)", lambda p: p[0] >= 14 and p[1] >= 8),
+        ):
+            cand = [p for p in shared_pts if filt(p)]
+            if not cand:
+                continue
+            best = min(cand, key=shared_key)
+            print(f"\n{label}: {best}")
+            for wid in weapons:
+                rec = by_point[best][wid]
+                m = rec["metrics"]
+                print(
+                    f"  {wid:13s}: lat={m['eye_to_sight_lateral_cm']:+.2f}, vert={m['eye_to_sight_vertical_cm']:+.2f}, "
+                    f"Lres={m['left_arm_reserve_pct']:.1f}%, Rres={m['right_arm_reserve_pct']:.1f}% | {fmt_params(rec['params'])}"
+                )
+
 
 def main():
     parser = argparse.ArgumentParser(description="Export OutpostCharacterAnim aiming poses to JSON for Blender verification.")
@@ -982,9 +1111,9 @@ def main():
         default="_bmad-output/technik/zielhaltung-referenz.json",
         help="Output JSON path (default: _bmad-output/technik/zielhaltung-referenz.json)",
     )
-    parser.add_argument("--check", action="store_true", help="Run full 420-case + legacy + transition self-check")
-    parser.add_argument("--sensitivity", action="store_true", help="Print Shoulder_R sensitivity table (X=2..18, Y=6..20, Z=155..168)")
-    parser.add_argument("--x-step", type=int, default=2, help="X step in cm for --sensitivity (default: 2)")
+    parser.add_argument("--check", action="store_true", help="Run full 420-case + legacy + transition + surface self-check")
+    parser.add_argument("--sensitivity", action="store_true", help="Print Round 3 surface Shoulder_R sensitivity table (X=12..20, Y=6..20, Z=155..168)")
+    parser.add_argument("--x-step", type=int, default=1, help="X step in cm for --sensitivity (default: 1)")
     args = parser.parse_args()
 
     if args.check:
