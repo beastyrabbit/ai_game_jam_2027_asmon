@@ -135,10 +135,10 @@ bool FOutpostAudioVoiceLimitOcclusionAndSettingsTest::RunTest(const FString& Par
 {
 	// 1. Voice stealing: own weapon shots (bNeverCut=true) are NEVER stolen; lower priority & farthest voices are stolen first.
 	TArray<FOutpostVoiceDescriptor> Active;
-	Active.Add({ FName(TEXT("rifle")), 100, true /*bNeverCut*/, 0.f, 1.0 });
-	Active.Add({ FName(TEXT("enemy_runner_idle")), 36, false, 1800.f, 1.1 });
-	Active.Add({ FName(TEXT("enemy_runner_idle")), 36, false, 3200.f, 1.2 });
-	Active.Add({ FName(TEXT("enemy_spitter_windup")), 92, false, 1200.f, 1.3 });
+	Active.Add({ FName(TEXT("rifle")), 100, true /*bNeverCut*/, true /*bIsShotVoice*/, 0.f, 1.0 });
+	Active.Add({ FName(TEXT("enemy_runner_idle")), 36, false, false, 1800.f, 1.1 });
+	Active.Add({ FName(TEXT("enemy_runner_idle")), 36, false, false, 3200.f, 1.2 });
+	Active.Add({ FName(TEXT("enemy_spitter_windup")), 92, false, false, 1200.f, 1.3 });
 
 	// Incoming high-priority shooter telegraph steals the farthest low-priority idle (index 2).
 	const int32 Victim1 = OutpostAudioRules::SelectVoiceToSteal(Active, 94, 900.f, false, 4);
@@ -150,8 +150,8 @@ bool FOutpostAudioVoiceLimitOcclusionAndSettingsTest::RunTest(const FString& Par
 
 	// Protected voices (own weapon shots) are NEVER stolen even by an incoming protected voice.
 	TArray<FOutpostVoiceDescriptor> AllProtected;
-	AllProtected.Add({ FName(TEXT("rifle")), 100, true, 0.f, 1.0 });
-	AllProtected.Add({ FName(TEXT("rifle")), 100, true, 0.f, 1.1 });
+	AllProtected.Add({ FName(TEXT("rifle")), 100, true, true, 0.f, 1.0 });
+	AllProtected.Add({ FName(TEXT("rifle")), 100, true, true, 0.f, 1.1 });
 	TestEqual(TEXT("Protected own shots are never cut"), OutpostAudioRules::SelectVoiceToSteal(AllProtected, 100, 0.f, true, 2), INDEX_NONE);
 
 	// 2. Wall occlusion reduces volume and enables low-pass filter cleanly.

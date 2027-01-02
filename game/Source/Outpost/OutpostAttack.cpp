@@ -701,7 +701,7 @@ void UOutpostAttackSubsystem::ReceiveAttackAnnouncement(const FOutpostAttackAnno
 	UOutpostAudio::PlayAttackTelegraph(GetWorld(), TelegraphHint, FVector(Announcement.Origin));
 	// C9: Trigger client/listen-server attack animation (e.g. Spit for spitter & spitter_caustic) on batch receipt.
 	if (GetWorld() && GetWorld()->GetNetMode() != NM_DedicatedServer
-		&& Announcement.SourceEnemy.IsValid() && Announcement.SourceEnemy->IsAlive() && Announcement.SourceEnemy->HasDataAttacks())
+		&& ::IsValid(Announcement.SourceEnemy.Get()) && Announcement.SourceEnemy->IsAlive() && Announcement.SourceEnemy->HasDataAttacks())
 	{
 		Announcement.SourceEnemy->NotifyClientDataAttackStarted();
 	}
@@ -917,7 +917,7 @@ void UOutpostAttackSubsystem::ApplyValidatedDamage(AOutpostCharacter* Victim, co
 	}
 
 	// C14: Record exact enemy + attack definition ID before TakeDamage so the I6b death screen names the true attack!
-	const FName AttackerId = Attack.SourceEnemy.IsValid() ? FName(*Attack.SourceEnemy->Def().Id) : NAME_None;
+	const FName AttackerId = ::IsValid(Attack.SourceEnemy.Get()) ? FName(*Attack.SourceEnemy->Def().Id) : NAME_None;
 	Victim->RecordIncomingHit(AttackerId, Attack.AttackDefId, CappedDamage);
 
 	// AOutpostCharacter::TakeDamage deducts Health directly, triggers hurt/combat feedback,
