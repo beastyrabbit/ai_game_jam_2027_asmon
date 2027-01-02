@@ -285,6 +285,8 @@ bool FOutpostSideQuestN2OneShortTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Accept N2 for Branch B"), H.QuestSys->AcceptSideQuestForPlayer(H.PlayerKey, FName(TEXT("n2_one_short"))));
 		TestTrue(TEXT("Talk to Ennis for Branch B"),
 			H.QuestSys->NotifyPlayerInteractByKey(H.PlayerKey, FVector(1950.f, 3200.f, 0.f), NAME_None));
+		// Finish Ennis's N2-02 line so Tully's N2-04 radio line starts immediately on walk-away rather than queuing behind N2-02.
+		H.DialogSys->SkipCurrentLineForPlayer(H.PlayerKey);
 
 		// Walk out along the marked exit path.
 		H.Char->SetActorLocation(FVector(750.f, 2100.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
