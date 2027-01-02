@@ -593,17 +593,19 @@ namespace OutpostHudLayout
 		LadderMount,
 		QuestAction,
 		SupplyCrate,
+		DroneWorkbench,
 	};
 
 	/**
-	 * Resolves HUD interact-prompt priority strictly matching UOutpostQuestControllerComponent::RequestInteract
-	 * (OutpostQuestController.cpp:94-100): climbing / mountable ladder ALWAYS takes priority over quest/crate on E.
+	 * Resolves HUD interact-prompt priority strictly matching UOutpostQuestControllerComponent::ExecuteInteractOnServer:
+	 * climbing / mountable ladder > quest > supply crate > drone workbench.
 	 */
 	EInteractPromptKind ResolveInteractPromptKind(
 		bool bIsClimbing,
 		bool bCanMountNearbyLadder,
 		bool bHasQuestPrompt,
-		bool bHasSupplyCratePrompt);
+		bool bHasSupplyCratePrompt,
+		bool bHasDroneWorkbenchPrompt = false);
 }
 
 /**

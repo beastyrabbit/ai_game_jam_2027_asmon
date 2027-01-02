@@ -34,6 +34,8 @@
 #include "OutpostConversationUi.h"
 #include "OutpostData.h"
 #include "OutpostDialog.h"
+#include "OutpostDroneBench.h"
+#include "OutpostDroneData.h"
 #include "OutpostEndingUi.h"
 #include "OutpostEnemy.h"
 #include "OutpostGameMode.h"
@@ -1408,9 +1410,10 @@ namespace OutpostHudLayout
 		bool bIsClimbing,
 		bool bCanMountNearbyLadder,
 		bool bHasQuestPrompt,
-		bool bHasSupplyCratePrompt)
+		bool bHasSupplyCratePrompt,
+		bool bHasDroneWorkbenchPrompt)
 	{
-		// Review 28441c8 Finding 2: mirror OutpostQuestController.cpp:94-100 strictly — ladder wins over quest & crate!
+		// Review 28441c8 Finding 2 & Stand8 P3: mirror ExecuteInteractOnServer strictly — ladder > quest > crate > drone workbench!
 		if (bIsClimbing)
 		{
 			return EInteractPromptKind::LadderLetGo;
@@ -1426,6 +1429,10 @@ namespace OutpostHudLayout
 		if (bHasSupplyCratePrompt)
 		{
 			return EInteractPromptKind::SupplyCrate;
+		}
+		if (bHasDroneWorkbenchPrompt)
+		{
+			return EInteractPromptKind::DroneWorkbench;
 		}
 		return EInteractPromptKind::None;
 	}
@@ -5892,11 +5899,21 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			bHasLocalSummary ? &LocalSummary : nullptr,
 			AOutpostQuestState::Find(GetWorld())) && !SupplyCrateLabel.IsEmpty();
 
+		const UOutpostConversationSubsystem* ConvForPrompt = UOutpostConversationSubsystem::Get(GetWorld());
+		const bool bInSafeConvForPrompt = (bHasLocalSummary && LocalSummary.bInSafeConversation)
+			|| (ConvForPrompt && ConvForPrompt->IsConversationActive());
+		const UOutpostDroneDatabase* DroneDbForPrompt = UOutpostDroneDatabase::Find(this);
+		const bool bHasDroneWorkbench = !bHasQuestAction && !bHasSupplyCrate && !bInSafeConvForPrompt
+			&& DroneDbForPrompt
+			&& OutpostDroneBenchRules::IsWorkbenchAvailableInGame(*DroneDbForPrompt, OutpostDroneBenchRules::ShouldShowFullDevCatalog())
+			&& OutpostDroneBenchRules::IsNearDroneWorkbench(GetWorld(), PlayerPos);
+
 		const OutpostHudLayout::EInteractPromptKind PromptKind = OutpostHudLayout::ResolveInteractPromptKind(
 			Player && Player->IsClimbing(),
 			Player && Player->CanMountNearbyLadder(),
 			bHasQuestAction,
-			bHasSupplyCrate);
+			bHasSupplyCrate,
+			bHasDroneWorkbench);
 
 		switch (PromptKind)
 		{
@@ -5919,6 +5936,11 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			Snapshot.bHasInteractPrompt = true;
 			Snapshot.InteractKeyLabel = FormatActionKeyLabel(TEXT("Use"), TEXT("E"), TEXT("X"), true);
 			Snapshot.InteractActionText = SupplyCrateLabel;
+			break;
+		case OutpostHudLayout::EInteractPromptKind::DroneWorkbench:
+			Snapshot.bHasInteractPrompt = true;
+			Snapshot.InteractKeyLabel = FormatActionKeyLabel(TEXT("Use"), TEXT("E"), TEXT("X"), true);
+			Snapshot.InteractActionText = bGerman ? TEXT("Drohnen-Werkbank öffnen") : TEXT("Open drone workbench");
 			break;
 		default:
 			break;

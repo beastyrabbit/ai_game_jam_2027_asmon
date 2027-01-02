@@ -1681,4 +1681,83 @@ bool FOutpostDronePlayableUiAutoCloseAndSwappedPartsTest::RunTest(const FString&
 	return true;
 }
 
+// ---------------------------------------------------------------------------
+// 13. Stand 8 P3: HUD [E]-prompt at Bodkin's drone workbench (availability + priority)
+// ---------------------------------------------------------------------------
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostDroneStand8P3HudWorkbenchPromptTest,
+	"Outpost.Drones.Stand8P3_HudInteractPromptAtWorkbenchAndPriority",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostDroneStand8P3HudWorkbenchPromptTest::RunTest(const FString&)
+{
+	FOutpostDroneTestRig Rig;
+	if (!TestTrue(TEXT("Setup rig for Stand8 P3 HUD prompt test"), Rig.Setup(TEXT("Stand8P3HudPrompt"), /*bAllowUnimportedModels=*/false)))
+	{
+		return false;
+	}
+
+	if (UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(Rig.GI))
+	{
+		Menu->CloseMenu();
+	}
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	const FVector BenchPos(2200.f, -3800.f, 100.f);
+	AOutpostNpc* Bodkin = Rig.SpawnBodkinAt(BenchPos);
+	AOutpostPlayerController* PC = Rig.World->SpawnActor<AOutpostPlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostPlayerState* PS = Rig.World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostCharacter* Char = Rig.World->SpawnActor<AOutpostCharacter>(BenchPos + FVector(120.f, 0.f, 0.f), FRotator::ZeroRotator, Params);
+	AOutpostHUD* Hud = Rig.World->SpawnActor<AOutpostHUD>(AOutpostHUD::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("Bodkin"), Bodkin)
+		|| !TestNotNull(TEXT("PC"), PC)
+		|| !TestNotNull(TEXT("PS"), PS)
+		|| !TestNotNull(TEXT("Char"), Char)
+		|| !TestNotNull(TEXT("Hud"), Hud))
+	{
+		Rig.Teardown();
+		return false;
+	}
+
+	PC->PlayerState = PS;
+	Char->SetPlayerState(PS);
+	PC->Possess(Char);
+	PS->GetInventory()->InitializeLoadout(TEXT("stand8_p3_hud_player"), false);
+	Hud->PlayerOwner = PC;
+	PC->MyHUD = Hud;
+
+	// 1. With 0 playable drone models installed -> NO workbench [E] prompt!
+	Rig.DroneDb->SetSimulatedInstalledModelPlansForTests({});
+	Hud->RefreshSnapshotForTest(0.016f);
+	TestFalse(TEXT("No workbench prompt when 0 drone models are installed"), Hud->GetSnapshot().bHasInteractPrompt);
+
+	// 2. With D01 Mote model installed & standing near Bodkin -> HUD shows [E] workbench prompt!
+	Rig.DroneDb->SetSimulatedInstalledModelPlansForTests({ FName(TEXT("D01")) });
+	Hud->RefreshSnapshotForTest(0.016f);
+	TestTrue(TEXT("HUD shows [E] interact prompt at available drone workbench"), Hud->GetSnapshot().bHasInteractPrompt);
+	TestTrue(TEXT("Workbench prompt text names workbench"),
+		Hud->GetSnapshot().InteractActionText.Contains(TEXT("workbench"), ESearchCase::IgnoreCase)
+		|| Hud->GetSnapshot().InteractActionText.Contains(TEXT("Werkbank"), ESearchCase::IgnoreCase));
+
+	// 3. Stepping out of range hides the workbench prompt.
+	Char->SetActorLocation(BenchPos + FVector(900.f, 0.f, 0.f));
+	Hud->RefreshSnapshotForTest(0.016f);
+	TestFalse(TEXT("Workbench prompt hidden when out of range"), Hud->GetSnapshot().bHasInteractPrompt);
+
+	// 4. Priority: quest action strictly beats workbench when both are in range.
+	TestEqual(TEXT("QuestAction beats DroneWorkbench in ResolveInteractPromptKind"),
+		static_cast<uint8>(OutpostHudLayout::ResolveInteractPromptKind(false, false, true, false, true)),
+		static_cast<uint8>(OutpostHudLayout::EInteractPromptKind::QuestAction));
+	TestEqual(TEXT("SupplyCrate beats DroneWorkbench in ResolveInteractPromptKind"),
+		static_cast<uint8>(OutpostHudLayout::ResolveInteractPromptKind(false, false, false, true, true)),
+		static_cast<uint8>(OutpostHudLayout::EInteractPromptKind::SupplyCrate));
+	TestEqual(TEXT("DroneWorkbench selected when no higher interact is in range"),
+		static_cast<uint8>(OutpostHudLayout::ResolveInteractPromptKind(false, false, false, false, true)),
+		static_cast<uint8>(OutpostHudLayout::EInteractPromptKind::DroneWorkbench));
+
+	Rig.Teardown();
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS
