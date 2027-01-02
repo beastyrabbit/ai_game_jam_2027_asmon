@@ -1895,7 +1895,8 @@ bool FOutpostPlaytestBot::HandleSafeConversation(UWorld* World, APlayerControlle
 	}
 
 	FOutpostDialogConversationSnapshot Snap;
-	if (!DialogSys->GetConversationSnapshotForPlayer(PlayerKey, Snap))
+	DialogSys->GetConversationSnapshotForPlayer(PlayerKey, Snap);
+	if (!Snap.bInConversation)
 	{
 		return false;
 	}
