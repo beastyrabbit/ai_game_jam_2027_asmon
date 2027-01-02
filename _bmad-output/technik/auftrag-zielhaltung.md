@@ -91,3 +91,13 @@ Nachgestellt in Blender, `jam/3d-sturmgewehr` 402a84b, `3d-sturmgewehr/uebergabe
 Danach wieder eine Referenz als JSON für Blender.
 
 **Ergebnis f6a4f5f:** Im Liegen liegen Becken und Bauch jetzt laut Rechnung auf dem Boden, beide Ellbogen stehen auf. Nachmessung in Blender läuft. Im Spiel sitzt die Kamera der Ich-Ansicht im Liegen mit 62 cm rund 14 cm über dem Auge der Figur, und der Kollisionskörper ist mit 120 cm so hoch wie im Hocken. **Entscheidung: nichts davon ändern.** Kamera und Mündung gehören zum angenommenen Schießgefühl 7f5a804. Beim ersten Spieltest gezielt ansehen: Wird man im Liegen getroffen, obwohl der Schuss sichtbar über einen hinweggeht? [Main]
+
+## Siebte Runde, letzte, nach der Nachmessung von f6a4f5f
+
+Gemessen mit echter Rüstung: `jam/3d-sturmgewehr` b92e7e3, `3d-sturmgewehr/uebergabe.md` Abschnitt 13. Stehen und Hocken sind unverändert gut. Im Liegen wurde mit den Knochen gerechnet, nicht mit der Dicke der Rüstung:
+
+1. **Körper sinkt 2 bis 4,5 cm in den Boden.** Becken, Rumpf und Beine um 3,3 cm anheben, bei der Pistole die Brust um 4,5 cm. Die Dicke der Rüstung unter Becken, Brust, Knie und Ellbogen als Werte je Körper in die Daten, denn andere Rüstungen und Körpergrößen folgen.
+2. **Ellbogen schweben 1,5 bis 4 cm.** Ziel für den Knochen ist 8,5 cm über dem Boden.
+3. Die Stulpe am Magazin bleibt, wie sie ist. Das lösen die neuen Modelle. [Main]
+
+Danach stellt das Sturmgewehr das Liegen einmal nach. Abnahme: höchstens 1 cm Eindringen oder Abstand an Becken, Brust, Knien und Ellbogen.
