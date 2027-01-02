@@ -7,9 +7,21 @@ Stand 2027-01-01, 16:50 Uhr. Interne Kennungen und Maschinendaten stehen nur lok
 - **Main** bleibt bis zum Ende des Jams offen. Main startet Threads, sammelt Ergebnisse, löst Widersprüche und hält den Stand in `main-status.md` fest.
 - **Fachthreads mit dem User** klären je ein Thema. Der User diskutiert dort direkt und entscheidet, wann es fertig ist.
 - **Arbeitsthreads ohne User** (vor allem Implementierung) steuert und schließt Main selbst.
-- **Nur Main startet Threads.** Braucht ein Thema einen eigenen Thread, schickt der Fachthread Main einen fertigen Auftrag. Main startet ihn und legt ihn in die Projektgruppe, damit der User ihn in seiner Liste sieht. Das gilt auch, wenn der User im Fachthread nach einem eigenen Thread fragt. [Vorgabe des Users, 2027-01-01]
+- **Main und die Bereichsleitungen starten Threads.** Seit dem 2. Januar steuert **3D-Leitung** alle 3D-Threads. Fachthreads starten weiter keine. [User, 2027-01-02]
+- **Früher: Nur Main startet Threads.** Braucht ein Thema einen eigenen Thread, schickt der Fachthread Main einen fertigen Auftrag. Main startet ihn und legt ihn in die Projektgruppe, damit der User ihn in seiner Liste sieht. Das gilt auch, wenn der User im Fachthread nach einem eigenen Thread fragt. [Vorgabe des Users, 2027-01-01]
 - **Entwurf und Umsetzung macht der Fachthread selbst**, nicht über Helfer, die als eigene Threads erscheinen.
 - **Kurze Zuarbeit** bleibt erlaubt: unabhängige Vorschläge, Gegenprüfung, Council oder Recherche durch andere Modelle. Das Ergebnis steht immer im Fachthread, der User muss dafür nie woanders hinschauen.
+
+## Lieber ein neuer Thread als ein ewiger
+
+Vorgabe des Users vom 2. Januar 2027: eher spezialisierte Threads öffnen, als einen ewig wiederzuverwenden. Beim Zusammenfassen langer Threads gehen Informationen verloren.
+
+- **Ein Thread, ein abgeschlossenes Thema**, zum Beispiel "Läufer" oder "Sturmgewehr", nicht "alle Gegner". Ist das Thema fertig, schreibt der Thread seine Übergabe und wird abgelegt. Das nächste Thema bekommt einen neuen Thread.
+- **Neuer Thread statt Folgeauftrag**, wenn das Thema wechselt, der Thread schon einmal zusammengefasst wurde oder über rund 1.500 Einträge hat. Nie mitten in einer Arbeit wechseln, sondern am nächsten fertigen Stand.
+- **Der neue Thread muss ohne den alten auskommen.** Alles Nötige steht in Dateien: Ziel, Urteile des Users im Wortlaut, was versucht wurde und warum es verworfen wurde, Pfade, Skripte, Maße, offene Mängel, nächster Schritt. Dazu der Link zum alten Thread zum Nachlesen.
+- **Übergabe laufend pflegen**, nicht erst am Ende: je Thema eine Datei `uebergabe.md` im eigenen Ordner, nach jedem wichtigen Urteil und jedem Commit ergänzt.
+- Spricht der User gerade in einem Thread, bleibt dieser offen, bis das Gespräch zu Ende ist.
+- Alte Threads werden abgelegt, nie gelöscht.
 
 ## Übergabe
 
