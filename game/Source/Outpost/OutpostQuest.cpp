@@ -11731,21 +11731,19 @@ bool UOutpostQuestSubsystem::IsSideQuestContextSuppressedForPlayer(const FString
 		{
 			return true;
 		}
-		// Active boss encounter suppresses side-quest offers/spawns while the player is inside any live boss arena.
-		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		// Active boss encounter suppresses side-quest offers/spawns while the player is inside any live boss arena (Stand8 P5a: O(active bosses)).
+		TArray<UOutpostBossComponent*> ActiveBosses;
+		UOutpostBossComponent::GetActiveBosses(World, ActiveBosses);
+		for (const UOutpostBossComponent* BossComp : ActiveBosses)
 		{
-			const AOutpostEnemy* BossEnemy = *It;
-			if (!BossEnemy || BossEnemy->IsStateDead())
+			if (!BossComp || !BossComp->IsActiveBoss())
 			{
 				continue;
 			}
-			if (const UOutpostBossComponent* BossComp = BossEnemy->GetBossComponent(); BossComp && BossComp->IsActiveBoss())
+			if (const FOutpostBossDef* BossDef = BossComp->GetBossDef();
+				BossDef && UOutpostBossComponent::IsPointInsideBossArena(*BossDef, Loc))
 			{
-				if (const FOutpostBossDef* BossDef = BossComp->GetBossDef();
-					BossDef && UOutpostBossComponent::IsPointInsideBossArena(*BossDef, Loc))
-				{
-					return true;
-				}
+				return true;
 			}
 		}
 	}
