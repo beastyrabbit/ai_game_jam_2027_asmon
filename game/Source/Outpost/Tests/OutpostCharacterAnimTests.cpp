@@ -9,7 +9,9 @@
 #include "OutpostCharacter.h"
 #include "OutpostCharacterAnim.h"
 #include "OutpostData.h"
+#include "OutpostInventory.h"
 #include "OutpostNpc.h"
+#include "OutpostPlayerState.h"
 #include "Tests/AutomationCommon.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -299,6 +301,9 @@ bool FOutpostCharacterAnimWeaponSwapLagTest::RunTest(const FString&)
 	TestEqual(TEXT("Second early shot while one is already buffered is rejected (no double shot)"),
 		AOutpostCharacter::EvaluateServerShotSwapGuard(1, 1, 2, 2, 10.070, ReadyAt, true),
 		EOutpostSwapShotDecision::Reject);
+	TestEqual(TEXT("Second shot arriving right AFTER cooldown while buffered shot is still pending is ALSO rejected (no double shot)"),
+		AOutpostCharacter::EvaluateServerShotSwapGuard(1, 1, 2, 2, 10.140, ReadyAt, true),
+		EOutpostSwapShotDecision::Reject);
 	TestEqual(TEXT("Stale old-weapon shot arriving 150 ms after swap is rejected"),
 		AOutpostCharacter::EvaluateServerShotSwapGuard(0, 1, 1, 2, 10.160, ReadyAt, false),
 		EOutpostSwapShotDecision::Reject);
@@ -403,6 +408,39 @@ bool FOutpostCharacterAnimWeaponSwapLagTest::RunTest(const FString&)
 	Char->ServerShootForTest(0, AimEnd, Char->GetServerWeaponSwapSeqForTest());
 	TestTrue(TEXT("Host swap enforces the 120 ms cooldown (early shot buffered, not instant double-shot)"),
 		Char->HasPendingSwapShotForTest() && Char->GetMagazine() == Slot0BeforeHostEarly);
+
+	// Inventory weapon swap MUST renew sequence number, swap cooldown AND clear any pending buffered shot together!
+	AOutpostPlayerState* SwapPS = World->SpawnActor<AOutpostPlayerState>(AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("Spawned PlayerState for inventory swap test"), SwapPS))
+	{
+		Char->SetPlayerState(SwapPS);
+		UOutpostInventoryComponent* Inv = SwapPS->GetInventory();
+		if (TestNotNull(TEXT("Inventory exists on PlayerState"), Inv))
+		{
+			Inv->InitializeLoadout(TEXT("swap_inv_test"), true);
+			Char->SyncAmmoWithInventory();
+			// Re-trigger swap + buffered shot so we verify inventory swap clears all 3 together.
+			Char->SelectWeaponForTest(1);
+			Char->SelectWeaponForTest(0);
+			const uint16 SeqBeforeInvSwap = Char->GetServerWeaponSwapSeqForTest();
+			Char->ServerShootForTest(0, AimEnd, SeqBeforeInvSwap);
+			TestTrue(TEXT("Buffered shot armed before inventory weapon swap"), Char->HasPendingSwapShotForTest());
+
+			const int64 ShotgunId = Inv->ServerGrantItem(TEXT("schrotflinte"), 1, 0, 1, true);
+			TestTrue(TEXT("Granted shotgun for inventory swap"), ShotgunId > 0);
+			TestEqual(TEXT("Equip shotgun into WeaponSet1Main"),
+				static_cast<uint8>(Inv->RequestEquipItem(ShotgunId, EOutpostEquipSlot::WeaponSet1Main, Inv->GetTransactionSeq())),
+				static_cast<uint8>(EOutpostInventoryOpResult::Success));
+			Char->SyncAmmoWithInventory();
+
+			TestFalse(TEXT("Inventory weapon swap cleared pending buffered shot"), Char->HasPendingSwapShotForTest());
+			TestNotEqual(TEXT("Inventory weapon swap advanced ServerWeaponSwapSeq"), Char->GetServerWeaponSwapSeqForTest(), SeqBeforeInvSwap);
+			TestTrue(TEXT("Inventory weapon swap renewed swap cooldown"),
+				Char->GetServerWeaponSwapReadyTimeForTest() > World->GetTimeSeconds() + 0.05);
+		}
+		Char->SetPlayerState(nullptr);
+		SwapPS->Destroy();
+	}
 
 	// Verify shooting-feel spread invariance
 	TestTrue(TEXT("CurrentSpread remains unchanged by character animation/model layer"),

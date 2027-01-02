@@ -224,12 +224,18 @@ public:
 	void ServerSelectWeaponForTest(uint8 Index, uint16 SwapSeq = 0) { ServerSelectWeapon_Implementation(Index, SwapSeq); }
 	void ServerShootForTest(uint8 Index, const FVector& End, uint16 SwapSeq = 0) { ServerShoot_Implementation(Index, SwapSeq, FVector_NetQuantize(End), nullptr, 0, 0); }
 	uint16 GetServerWeaponSwapSeqForTest() const { return ServerWeaponSwapSeq; }
+	uint16 GetClientWeaponSwapSeqForTest() const { return ClientWeaponSwapSeq; }
+	double GetServerWeaponSwapReadyTimeForTest() const { return ServerWeaponSwapReadyTime; }
 	bool HasPendingSwapShotForTest() const { return bHasPendingSwapShot; }
 	void SetAimForTest(bool bNewAim) { bAim = bNewAim; }
 	void UpdateSightAndCameraForTest(float DeltaSeconds);
+	void UpdateVisualsForTest(float DeltaSeconds) { UpdateVisuals(DeltaSeconds); }
 	float GetCameraFovForTest() const;
 	float GetEyeBlendForTest() const { return EyeBlend; }
 	bool IsSightUpForTest() const { return bSightUp; }
+	FVector GetHandRelativeLocationForTest() const { return Hand ? Hand->GetRelativeLocation() : FVector::ZeroVector; }
+	FVector GetBallisticMuzzleWorldForTest() const { return Muzzle(); }
+	static FVector ComputeAcceptedFirstPersonHandHold(float CameraFov, float InKick = 0.f, float InReload = 0.f, float InLandDip = 0.f);
 
 	/**
 	 * Server-side weapon-swap cooldown, sequence & slot validator (Findings 1 & 2):
@@ -272,7 +278,7 @@ private:
 	void BuildBody();
 	void TryBuildRealCharacterAndWeapons();
 	void EnsureRealWeaponModelForSlot(int32 SlotIndex);
-	void UpdateRealCharacterAndWeaponVisuals(bool bOwnEyes, bool bRoll, bool bClimbing);
+	void UpdateRealCharacterAndWeaponVisuals(bool bOwnEyes, bool bRoll, bool bClimbing, float FirstPersonAimed);
 	void RefreshCharacterArmorModules(const FString& ArmorSetId);
 	void PlayRealWeaponAnim(int32 SlotIndex, bool bReload);
 	void BindInputRouter();
@@ -286,6 +292,8 @@ private:
 	void OnRep_Health();
 	UFUNCTION()
 	void OnRep_RescueRepState();
+	UFUNCTION()
+	void OnRep_ServerWeaponSwapSeq();
 	void BindDeathUiDelegates();
 	void UnbindDeathUiDelegates();
 	void PushDeathUiState();
@@ -327,6 +335,7 @@ private:
 	void ResetBurstAndReloadForWeaponSwap();
 
 	void ApplyAuthoritativeWeaponSwap(uint8 Index, uint16 SwapSeq);
+	void AdvanceWeaponSwapStateForInventory(uint8 TargetSlot);
 	void ExecuteValidatedServerShot(uint8 Index, FVector_NetQuantize End, AOutpostEnemy* Enemy, uint8 Part, uint8 EnemyGeneration);
 	void FlushPendingSwapShot();
 
@@ -413,7 +422,6 @@ private:
 	float BodyScale = 1.f;
 	/** 0 over the shoulder, 1 at the eyes. */
 	float EyeBlend = 0.f;
-	float AimBlend = 0.f;
 	float ShoulderArm = 310.f;
 	bool bSightUp = false;
 	mutable FOutpostSightDef ResolvedSightCache;
@@ -477,6 +485,7 @@ private:
 	uint8 ServerReloadWeaponIndex = 0;
 	double ServerReloadStartTime = -100.0;
 	uint16 ClientWeaponSwapSeq = 1;
+	UPROPERTY(ReplicatedUsing = OnRep_ServerWeaponSwapSeq)
 	uint16 ServerWeaponSwapSeq = 1;
 	double ServerWeaponSwapReadyTime = -100.0;
 	double ServerLastWeaponSwapTime = -100.0;

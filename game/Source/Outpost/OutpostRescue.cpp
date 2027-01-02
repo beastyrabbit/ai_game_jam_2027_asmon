@@ -973,13 +973,38 @@ bool UOutpostRescueSubsystem::FindActiveBossContainingPoint(const FVector& Point
 	return OutBossEnemy != nullptr;
 }
 
+bool UOutpostRescueSubsystem::DoesRescueRecordBelongToBossArena(
+	const FActiveRescueRecord& Rec,
+	const AOutpostEnemy* TargetBoss,
+	const FOutpostBossDef* TargetBossDef,
+	const FVector& TargetArenaCenter)
+{
+	if (Rec.BossEnemy.IsValid() && TargetBoss)
+	{
+		return Rec.BossEnemy.Get() == TargetBoss;
+	}
+	if (TargetBossDef)
+	{
+		return UOutpostBossComponent::IsPointInsideBossArena(*TargetBossDef, Rec.BodyLocation);
+	}
+	if (!Rec.BossArenaCenter.IsNearlyZero() && !TargetArenaCenter.IsNearlyZero())
+	{
+		return FVector::DistSquared(Rec.BossArenaCenter, TargetArenaCenter) <= FMath::Square(150.f);
+	}
+	return false;
+}
+
 bool UOutpostRescueSubsystem::EvaluateBossEncounterWipe(
 	AOutpostCharacter* DownedCharacter,
 	bool& bOutInsideActiveBossArena,
-	FVector& OutBossEntrance)
+	FVector& OutBossEntrance,
+	AOutpostEnemy** OutBossEnemy,
+	FVector* OutBossArenaCenter)
 {
 	bOutInsideActiveBossArena = false;
 	OutBossEntrance = DownedCharacter ? DownedCharacter->GetActorLocation() : FVector::ZeroVector;
+	if (OutBossEnemy) { *OutBossEnemy = nullptr; }
+	if (OutBossArenaCenter) { *OutBossArenaCenter = FVector::ZeroVector; }
 	UWorld* World = GetWorld();
 	if (!World || !DownedCharacter)
 	{
@@ -999,6 +1024,9 @@ bool UOutpostRescueSubsystem::EvaluateBossEncounterWipe(
 	{
 		return false;
 	}
+	const FVector ThisArenaCenter = BossDef->GetArenaCenter();
+	if (OutBossEnemy) { *OutBossEnemy = BossEnemy; }
+	if (OutBossArenaCenter) { *OutBossArenaCenter = ThisArenaCenter; }
 
 	int32 LivingInArena = 0;
 	for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
@@ -1015,8 +1043,8 @@ bool UOutpostRescueSubsystem::EvaluateBossEncounterWipe(
 		}
 	}
 
-	// Solo or everyone in the boss arena is downed -> defer the boss reset until ServerTickRescues (A1: never mutate
-	// ActiveAttacks mid-evaluation) and stand everyone cleanly back up at the safe boss entrance (A3: never permanently downed)!
+	// Solo or everyone in THIS boss arena is downed -> defer the boss reset until ServerTickRescues (A1: never mutate
+	// ActiveAttacks mid-evaluation) and stand only players from THIS arena up at its fixed entrance (never pull another group!).
 	if (LivingInArena == 0)
 	{
 		const bool bAlreadyQueued = PendingBossResets.ContainsByPredicate([BossEnemy](const FPendingBossReset& Item)
@@ -1027,13 +1055,13 @@ bool UOutpostRescueSubsystem::EvaluateBossEncounterWipe(
 		{
 			FPendingBossReset ResetReq;
 			ResetReq.BossEnemy = BossEnemy;
-			ResetReq.ArenaCenter = BossDef->GetArenaCenter();
+			ResetReq.ArenaCenter = ThisArenaCenter;
 			ResetReq.SafeEntranceLocation = OutBossEntrance;
 			PendingBossResets.Add(ResetReq);
 		}
 		for (FActiveRescueRecord& Rec : ActiveRescues)
 		{
-			if (Rec.bInsideActiveBossArena)
+			if (Rec.bInsideActiveBossArena && DoesRescueRecordBelongToBossArena(Rec, BossEnemy, BossDef, ThisArenaCenter))
 			{
 				Rec.bSquadWipedAtBoss = true;
 				Rec.bPendingBossWipeRevive = true;
@@ -1061,6 +1089,10 @@ void UOutpostRescueSubsystem::FlushPendingBossResets()
 
 	for (const FPendingBossReset& Req : ResetsToRun)
 	{
+		const AOutpostEnemy* ReqBoss = Req.BossEnemy.Get();
+		const UOutpostBossComponent* ReqBossComp = ReqBoss ? ReqBoss->GetBossComponent() : nullptr;
+		const FOutpostBossDef* ReqBossDef = ReqBossComp ? ReqBossComp->GetBossDef() : nullptr;
+
 		const int32 ResetCount = UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(World, Req.ArenaCenter);
 		if (ResetCount == 0)
 		{
@@ -1073,12 +1105,14 @@ void UOutpostRescueSubsystem::FlushPendingBossResets()
 			}
 		}
 
-		// A3 + Finding 9: Collect every downed player belonging to this boss arena first (A4: never mutate ActiveRescues
-		// while iterating), then stand them all up at the boss's single fixed verified entrance location!
+		// A3 + Finding 9 + Arena filter: Collect ONLY downed players belonging to THIS boss arena
+		// (never pull downed players from a different group/arena!), then stand them up at this boss's fixed entrance!
 		TArray<TPair<TWeakObjectPtr<AOutpostCharacter>, FVector>> PlayersToStandUp;
 		for (const FActiveRescueRecord& Rec : ActiveRescues)
 		{
-			if ((Rec.bPendingBossWipeRevive || Rec.bInsideActiveBossArena || Rec.bSquadWipedAtBoss) && Rec.Character.IsValid())
+			if ((Rec.bPendingBossWipeRevive || Rec.bInsideActiveBossArena || Rec.bSquadWipedAtBoss)
+				&& Rec.Character.IsValid()
+				&& DoesRescueRecordBelongToBossArena(Rec, ReqBoss, ReqBossDef, Req.ArenaCenter))
 			{
 				const FVector EntranceSpot = !Req.SafeEntranceLocation.IsNearlyZero() ? Req.SafeEntranceLocation : Rec.BossEntranceLocation;
 				PlayersToStandUp.Emplace(Rec.Character, EntranceSpot);
@@ -1137,11 +1171,15 @@ void UOutpostRescueSubsystem::NotifyCharacterDowned(
 
 	bool bInBossArena = false;
 	FVector BossEntrance = Rec.BodyLocation;
-	const bool bBossReset = EvaluateBossEncounterWipe(Character, bInBossArena, BossEntrance);
+	AOutpostEnemy* MatchedBoss = nullptr;
+	FVector MatchedArenaCenter = FVector::ZeroVector;
+	const bool bBossReset = EvaluateBossEncounterWipe(Character, bInBossArena, BossEntrance, &MatchedBoss, &MatchedArenaCenter);
 	Rec.bInsideActiveBossArena = bInBossArena && !bBossReset;
 	Rec.bSquadWipedAtBoss = bBossReset;
 	Rec.bPendingBossWipeRevive = bBossReset;
 	Rec.BossEntranceLocation = BossEntrance;
+	Rec.BossEnemy = MatchedBoss;
+	Rec.BossArenaCenter = MatchedArenaCenter;
 
 	FOutpostRescueRepState RepState;
 	RepState.Phase = EOutpostDeathUiPhase::Downed;
@@ -1489,6 +1527,8 @@ void UOutpostRescueSubsystem::ServerTickRescues(float DeltaSeconds)
 			if (!FindActiveBossContainingPoint(Rec->BodyLocation, BossEnemy, UnusedEntrance))
 			{
 				Rec->bInsideActiveBossArena = false;
+				Rec->BossEnemy.Reset();
+				Rec->BossArenaCenter = FVector::ZeroVector;
 				if (AOutpostRescueDrone* Drone = Rec->Drone.Get())
 				{
 					Drone->SetWaitingAtBossEntrance(false, Rec->BossEntranceLocation);
@@ -1497,7 +1537,14 @@ void UOutpostRescueSubsystem::ServerTickRescues(float DeltaSeconds)
 			else
 			{
 				bool bStillInArena = false;
-				EvaluateBossEncounterWipe(Char, bStillInArena, Rec->BossEntranceLocation);
+				AOutpostEnemy* MatchedBoss = nullptr;
+				FVector MatchedArenaCenter = FVector::ZeroVector;
+				EvaluateBossEncounterWipe(Char, bStillInArena, Rec->BossEntranceLocation, &MatchedBoss, &MatchedArenaCenter);
+				if (MatchedBoss)
+				{
+					Rec->BossEnemy = MatchedBoss;
+					Rec->BossArenaCenter = MatchedArenaCenter;
+				}
 			}
 		}
 

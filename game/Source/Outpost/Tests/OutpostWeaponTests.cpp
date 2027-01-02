@@ -918,6 +918,15 @@ bool FOutpostWeaponRealWorldTicksFullMagAndReloadViaInputTest::RunTest(const FSt
 	TestEqual(TEXT("Persisted magazine == 30"), PersistedMag, StartMag);
 	TestEqual(TEXT("Persisted reserve == 210"), PersistedRes, StartReserve - StartMag);
 
+	// Verify accepted 7f5a804 First-Person Hand position (Z=-15, FOV-driven Aimed, NOT -19/-16 or separate AimBlend)
+	// so ballistic Muzzle() stays bit-for-bit identical for both rifle and pistol while Z2 optical sight view remains active.
+	TestTrue(TEXT("7f5a804 Hand at hip 1P FOV (100 deg) == (42, 20, -20)"),
+		AOutpostCharacter::ComputeAcceptedFirstPersonHandHold(100.f).Equals(FVector(42.f, 20.f, -20.f), 0.01f));
+	TestTrue(TEXT("7f5a804 Hand at mid-aim FOV (80 deg) == (41, 10, -17.5)"),
+		AOutpostCharacter::ComputeAcceptedFirstPersonHandHold(80.f).Equals(FVector(41.f, 10.f, -17.5f), 0.01f));
+	TestTrue(TEXT("7f5a804 Hand at full aim FOV (60 deg) == (40, 0, -15) (never -19/-16)"),
+		AOutpostCharacter::ComputeAcceptedFirstPersonHandHold(60.f).Equals(FVector(40.f, 0.f, -15.f), 0.01f));
+
 	Router->ResetAllGameplayInputs();
 	PC->UnPossess();
 	LocalPlayer->PlayerController = nullptr;

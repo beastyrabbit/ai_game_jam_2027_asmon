@@ -245,7 +245,12 @@ public:
 	void CompleteReviveOnServer(AOutpostCharacter* Character, const FVector& StandUpLocation, bool bUsedSerum, const FString& RevivedByAllyName = FString());
 
 	/** Server: evaluates boss arena wipe and calls UOutpostBossComponent::NotifyAllPlayersDownedInBossArena when appropriate. */
-	bool EvaluateBossEncounterWipe(AOutpostCharacter* DownedCharacter, bool& bOutInsideActiveBossArena, FVector& OutBossEntrance);
+	bool EvaluateBossEncounterWipe(
+		AOutpostCharacter* DownedCharacter,
+		bool& bOutInsideActiveBossArena,
+		FVector& OutBossEntrance,
+		AOutpostEnemy** OutBossEnemy = nullptr,
+		FVector* OutBossArenaCenter = nullptr);
 
 	/** Server: cleans up drone/tracking when a character leaves or is destroyed. */
 	void CleanupForCharacter(AOutpostCharacter* Character);
@@ -266,6 +271,7 @@ private:
 	{
 		TWeakObjectPtr<AOutpostCharacter> Character;
 		TWeakObjectPtr<AOutpostRescueDrone> Drone;
+		TWeakObjectPtr<AOutpostEnemy> BossEnemy;
 		FOutpostSafePointInfo SafePoint;
 		FVector BodyLocation = FVector::ZeroVector;
 		FVector BossEntranceLocation = FVector::ZeroVector;
@@ -293,6 +299,11 @@ private:
 	void TickCompanionAutoRevives(float DeltaSeconds);
 	void SyncRepStateToCharacter(const FActiveRescueRecord& Rec);
 	bool FindActiveBossContainingPoint(const FVector& Point, AOutpostEnemy*& OutBossEnemy, FVector& OutEntranceSpot) const;
+	static bool DoesRescueRecordBelongToBossArena(
+		const FActiveRescueRecord& Rec,
+		const AOutpostEnemy* TargetBoss,
+		const FOutpostBossDef* TargetBossDef,
+		const FVector& TargetArenaCenter);
 
 	TArray<FActiveRescueRecord> ActiveRescues;
 	TArray<FPendingBossReset> PendingBossResets;

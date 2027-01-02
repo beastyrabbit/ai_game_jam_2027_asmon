@@ -119,6 +119,7 @@ void AOutpostCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, ReloadSpeedMultiplier, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, bPatienceUnlocked, COND_OwnerOnly);
 	DOREPLIFETIME_CONDITION(AOutpostCharacter, ReplicatedLadderCooldownSeconds, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(AOutpostCharacter, ServerWeaponSwapSeq, COND_OwnerOnly);
 }
 
 int32 AOutpostCharacter::ResolveWeaponReserve(const FOutpostWeaponDef& Def, bool bIsSidearm) const
@@ -175,10 +176,43 @@ void AOutpostCharacter::ResetBurstAndReloadForWeaponSwap()
 	StopFire();
 	CancelReload();
 	bServerReloadPending = false;
+	bHasPendingSwapShot = false;
 	BurstShots = 0;
 	ServerBurstShots = 0;
 	// Never refill shot credit on weapon swap or re-selecting the same weapon; only clamp downward.
 	ServerShotCredit = FMath::Min(ServerShotCredit, 0.05);
+}
+
+void AOutpostCharacter::OnRep_ServerWeaponSwapSeq()
+{
+	// Keep client swap sequence synced when an inventory swap advances ServerWeaponSwapSeq on the server.
+	if (ServerWeaponSwapSeq != 0)
+	{
+		ClientWeaponSwapSeq = ServerWeaponSwapSeq;
+	}
+}
+
+void AOutpostCharacter::AdvanceWeaponSwapStateForInventory(uint8 TargetSlot)
+{
+	if (!Ammo.IsValidIndex(TargetSlot))
+	{
+		return;
+	}
+	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	NextShot = FMath::Max(NextShot, Now + WeaponSwapCooldownSeconds);
+	if (HasAuthority())
+	{
+		ApplyAuthoritativeWeaponSwap(TargetSlot, 0);
+		if (IsLocallyControlled())
+		{
+			ClientWeaponSwapSeq = ServerWeaponSwapSeq;
+		}
+	}
+	else
+	{
+		ResetBurstAndReloadForWeaponSwap();
+		WeaponIndex = TargetSlot;
+	}
 }
 
 float AOutpostCharacter::ComputeEffectiveShotInterval(const FOutpostWeaponDef& Def, int32 PriorBurstShots)
@@ -889,11 +923,16 @@ void AOutpostCharacter::SyncAmmoWithInventory()
 	const int64 NewSidearmInstanceId = GetActiveWeaponInstanceId(1);
 	if (CachedSidearmInstanceId != NewSidearmInstanceId)
 	{
+		const bool bWasInitialized = CachedSidearmInstanceId > 0;
 		SaveAmmoToInstanceCache(1);
 		CachedSidearmInstanceId = NewSidearmInstanceId;
 		if (NewSidearmInstanceId > 0)
 		{
 			Ammo[1] = ResolvePersistedOrFreshAmmo(NewSidearmInstanceId, 1, WeaponForSlot(1));
+		}
+		if (bWasInitialized && WeaponIndex == 1)
+		{
+			AdvanceWeaponSwapStateForInventory(1);
 		}
 	}
 
@@ -906,8 +945,7 @@ void AOutpostCharacter::SyncAmmoWithInventory()
 		CachedMainWeaponInstanceId = 0;
 		if (WeaponIndex == 0)
 		{
-			ResetBurstAndReloadForWeaponSwap();
-			WeaponIndex = 1;
+			AdvanceWeaponSwapStateForInventory(1);
 		}
 	}
 	else
@@ -931,17 +969,22 @@ void AOutpostCharacter::SyncAmmoWithInventory()
 			bHadEquippedMainWeapon = true;
 			CachedMainWeaponDefId = CurrentMainId;
 			CachedMainWeaponInstanceId = NewMainInstanceId;
-			ResetBurstAndReloadForWeaponSwap();
+			const bool bSwappedActiveSlot = (WeaponIndex == 0) || (bNewlyEquippedMain && WeaponIndex == 1);
+			if (bSwappedActiveSlot)
+			{
+				// Inventory swaps must renew sequence number, swap cooldown and buffered shot together!
+				AdvanceWeaponSwapStateForInventory(0);
+			}
+			else
+			{
+				ResetBurstAndReloadForWeaponSwap();
+			}
 
 			Ammo[0] = ResolvePersistedOrFreshAmmo(NewMainInstanceId, 0, MainDef);
 			SaveAmmoToInstanceCache(0);
 			if (HasAuthority())
 			{
 				ClientAmmo(0, NewMainInstanceId, Ammo[0].Magazine, Ammo[0].Reserve);
-			}
-			if (bNewlyEquippedMain && WeaponIndex == 1)
-			{
-				WeaponIndex = 0;
 			}
 		}
 		else if (CachedMainWeaponDefId.IsNone())
@@ -1333,14 +1376,25 @@ EOutpostSwapShotDecision AOutpostCharacter::EvaluateServerShotSwapGuard(
 	{
 		return EOutpostSwapShotDecision::Reject;
 	}
+	// An existing buffered shot counts until it has been flushed/processed (even if SwapReadyTime just elapsed),
+	// preventing a second shot from executing alongside the buffered one!
+	if (bAlreadyHasPendingShot)
+	{
+		return EOutpostSwapShotDecision::Reject;
+	}
 	// Finding 1: Honest early shot arriving alongside a swap under network jitter is buffered (max 1) until SwapReadyTime.
 	if (ServerNow + 0.005 < SwapReadyTime)
 	{
-		return bAlreadyHasPendingShot
-			? EOutpostSwapShotDecision::Reject
-			: EOutpostSwapShotDecision::BufferUntilReady;
+		return EOutpostSwapShotDecision::BufferUntilReady;
 	}
 	return EOutpostSwapShotDecision::AllowNow;
+}
+
+FVector AOutpostCharacter::ComputeAcceptedFirstPersonHandHold(float CameraFov, float InKick, float InReload, float InLandDip)
+{
+	// Exact accepted 7f5a804 formula (OutpostCharacter.cpp:730-731): FOV-driven Aimed, Z=-15 for rifle & pistol.
+	const float Aimed = FMath::Clamp(FMath::GetRangePct(FirstPersonFov, AimFov, CameraFov), 0.f, 1.f);
+	return FMath::Lerp(FVector(42, 20, -20), FVector(40, 0, -15), Aimed) + FVector(-InKick * 7.f, 0, -InReload * 14.f - InLandDip * 5.f);
 }
 
 void AOutpostCharacter::TryBuildRealCharacterAndWeapons()
@@ -1744,7 +1798,7 @@ void AOutpostCharacter::PlayRealWeaponAnim(int32 SlotIndex, bool bReload)
 	}
 }
 
-void AOutpostCharacter::UpdateRealCharacterAndWeaponVisuals(bool bOwnEyes, bool bRoll, bool bClimbing)
+void AOutpostCharacter::UpdateRealCharacterAndWeaponVisuals(bool bOwnEyes, bool bRoll, bool bClimbing, float FirstPersonAimed)
 {
 	if (bUsingRealCharacterModel)
 	{
@@ -1825,7 +1879,9 @@ void AOutpostCharacter::UpdateRealCharacterAndWeaponVisuals(bool bOwnEyes, bool 
 			{
 				Wep->AttachToComponent(Hand, FAttachmentTransformRules::KeepRelativeTransform);
 			}
-			Wep->SetRelativeTransform(FTransform::Identity);
+			// Keep Hand & ballistic Muzzle() bit-for-bit at accepted 7f5a804 (Z=-15); align visible 1P weapon mesh separately!
+			const float VisualAimDropZ = bOwnEyes ? FMath::Lerp(0.f, i == 0 ? -4.f : -1.f, FirstPersonAimed) : 0.f;
+			Wep->SetRelativeTransform(FTransform(FQuat::Identity, FVector(0.f, 0.f, VisualAimDropZ)));
 		}
 
 		// Update ammo bar glow parameter (default "Fill" = saturate(rounds / capacity)) from live magazine share.
@@ -2845,6 +2901,11 @@ void AOutpostCharacter::ServerShoot_Implementation(uint8 Index, uint16 SwapSeq, 
 
 	if (Decision == EOutpostSwapShotDecision::Reject)
 	{
+		// If a buffered swap shot is already due, flush it now while still rejecting this overlapping 2nd shot.
+		if (bHasPendingSwapShot && Now + 0.005 >= ServerWeaponSwapReadyTime)
+		{
+			FlushPendingSwapShot();
+		}
 		if (!IsLocallyControlled() && Ammo.IsValidIndex(Index))
 		{
 			const FAmmo& Count = Ammo[Index];
@@ -3327,9 +3388,11 @@ void AOutpostCharacter::UpdateVisuals(float DeltaSeconds)
 	}
 	const float Pitch = FRotator::NormalizeAxis(IsLocallyControlled() ? GetControlRotation().Pitch : GetBaseAimRotation().Pitch);
 	const float Reload = IsReloading() ? FMath::Sin(ReloadShare() * PI) : 0.f;
+	const float FirstPersonAimed = FMath::Clamp(FMath::GetRangePct(FirstPersonFov, AimFov, Camera ? Camera->FieldOfView : FirstPersonFov), 0.f, 1.f);
 	if (bOwnEyes)
 	{
-		const FVector Hold = FMath::Lerp(FVector(42, 20, -20), FVector(40, 0, WeaponIndex == 0 ? -19.f : -16.f), AimBlend) + FVector(-Kick * 7.f, 0, -Reload * 14.f - LandDip * 5.f);
+		// Exact accepted 7f5a804 Hand position (Z=-15, FOV-driven Aimed) so ballistic Muzzle() never shifts for rifle or pistol!
+		const FVector Hold = ComputeAcceptedFirstPersonHandHold(Camera ? Camera->FieldOfView : FirstPersonFov, Kick, Reload, LandDip);
 		Hand->SetRelativeLocationAndRotation(Hold, FRotator(Kick * 2.5f - Reload * 30.f, 0, Reload * 28.f));
 	}
 	else
@@ -3341,10 +3404,13 @@ void AOutpostCharacter::UpdateVisuals(float DeltaSeconds)
 	for (int32 i = 0; i < WeaponModels.Num(); ++i)
 	{
 		const bool bHasReal = IsUsingRealWeaponModel(i);
+		// Align visible placeholder models separately from Hand so ballistic Muzzle() stays strictly at 7f5a804.
+		const float VisualAimDropZ = bOwnEyes ? FMath::Lerp(0.f, i == 0 ? -4.f : -1.f, FirstPersonAimed) : 0.f;
+		WeaponModels[i]->SetRelativeLocation(FVector(0.f, 0.f, VisualAimDropZ));
 		// A scope fills the view, the weapon would only cover it; hide weapon while climbing a ladder.
 		WeaponModels[i]->SetVisibility(!bHasReal && i == WeaponIndex && !bRoll && !bClimbing && !IsWeaponHiddenForSightView(), true);
 	}
-	UpdateRealCharacterAndWeaponVisuals(bOwnEyes, bRoll, bClimbing);
+	UpdateRealCharacterAndWeaponVisuals(bOwnEyes, bRoll, bClimbing, FirstPersonAimed);
 	if (IsLocallyControlled())
 	{
 		UpdateCamera(DeltaSeconds);
@@ -3356,7 +3422,6 @@ void AOutpostCharacter::UpdateCamera(float DeltaSeconds)
 {
 	const bool bClimbing = IsClimbing();
 	const bool bZoom = bAim && !IsReloading() && IsAlive() && !bClimbing;
-	AimBlend = FMath::FInterpConstantTo(AimBlend, bZoom ? 1.f : 0.f, DeltaSeconds, 7.f);
 	float AimedFov = AimFov;
 	if (bSightUp && Sight().Magnification > 1.f)
 	{

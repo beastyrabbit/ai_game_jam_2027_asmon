@@ -472,6 +472,57 @@ bool FOutpostRescueUnreachableBodyAndAllyBossSaveTest::RunTest(const FString&)
 			Router->GetCore().HandleKeyUp(EKeys::W);
 			TestTrue(TEXT("A3: Player1 regained real movement control after boss-wipe stand-up"),
 				FVector::Dist2D(Player1->GetActorLocation(), PosAfterReset) > 50.f);
+
+			// 3b. Arena isolation: separate groups in Porter arena and BroodMother arena simultaneously!
+			//     Group A in Porter arena has Player1 downed while Player2 still fights;
+			//     Group B in BroodMother arena wipes -> ONLY BroodMother group stands up at BroodMother entrance;
+			//     Porter's downed Player1 MUST stay downed in Porter's arena (never pulled across arenas!).
+			const int32 BroodIdxIso = UOutpostData::Get(World).FindBossIndexById(TEXT("broodmother"));
+			if (BroodIdxIso != INDEX_NONE)
+			{
+				const FOutpostBossDef& BroodDefIso = UOutpostData::Get(World).Bosses()[BroodIdxIso];
+				const FVector BroodCenter = BroodDefIso.GetArenaCenter();
+				AOutpostEnemy* BroodBoss = World->SpawnActor<AOutpostEnemy>(BroodCenter, FRotator::ZeroRotator, EnemyParams);
+				APlayerController* BroodPC = nullptr;
+				ULocalPlayer* BroodLP = nullptr;
+				AOutpostCharacter* BroodPlayer = OutpostRescueTestHelpers::SpawnPossessedPlayer(World, BroodCenter + FVector(150.f, 0.f, 100.f), BroodPC, BroodLP);
+				if (TestNotNull(TEXT("BroodMother boss spawned for arena isolation"), BroodBoss)
+					&& TestNotNull(TEXT("BroodMother group player spawned"), BroodPlayer))
+				{
+					BroodBoss->Activate(0, BroodCenter);
+					UOutpostBossComponent* BroodComp = BroodBoss->GetBossComponent();
+					if (TestTrue(TEXT("BroodMother configured as active boss"), BroodComp && BroodComp->ConfigureForBoss(BroodIdxIso) && BroodComp->IsActiveBoss()))
+					{
+						const int32 PorterResetsBefore = BossComp->GetEncounterResetCount();
+						Player1->CompleteReviveAtLocation(ArenaCenter + FVector(200.f, 0.f, 100.f), 1.f, 0.f, false);
+						Player2->CompleteReviveAtLocation(ArenaCenter + FVector(-200.f, 0.f, 100.f), 1.f, 0.f, false);
+						const FVector Player1DownSpot = Player1->GetActorLocation();
+
+						// Down Player1 in Porter arena while Player2 stays alive in Porter arena.
+						TestTrue(TEXT("Group A: Player1 downed in Porter arena"),
+							OutpostRescueTestHelpers::DownPlayerViaRealEnemyAttacks(WorldWrapper, World, Porter, Player1, TEXT("slam")));
+						TestTrue(TEXT("Group A: Player1 is downed while Player2 fights"), Player1->IsDowned() && Player2->IsAlive());
+
+						// Wipe Group B (BroodPlayer solo) in BroodMother arena!
+						TestTrue(TEXT("Group B: BroodPlayer downed (wipe in BroodMother arena)"),
+							OutpostRescueTestHelpers::DownPlayerViaRealEnemyAttacks(WorldWrapper, World, BroodBoss, BroodPlayer, TEXT("brood_slam")));
+						WorldWrapper.TickTestWorld(0.05f);
+
+						TestFalse(TEXT("Arena isolation: Group B BroodPlayer stood up at BroodMother entrance"), BroodPlayer->IsDowned());
+						TestTrue(TEXT("Arena isolation: Group A Player1 in Porter arena stayed downed (not pulled to BroodMother!)"),
+							Player1->IsDowned());
+						TestTrue(TEXT("Arena isolation: Group A Player1 stayed near Porter body position"),
+							FVector::Dist2D(Player1->GetActorLocation(), Player1DownSpot) < 250.f);
+						TestEqual(TEXT("Arena isolation: Porter boss was NOT reset by BroodMother wipe"),
+							BossComp->GetEncounterResetCount(), PorterResetsBefore);
+
+						// Restore Player1 cleanly for step 4.
+						Player1->CompleteReviveAtLocation(FixedPorterEntrance, 1.f, 0.f, false);
+					}
+					BroodBoss->Destroy();
+					OutpostRescueTestHelpers::CleanupLocalPlayer(BroodPC, BroodLP);
+				}
+			}
 		}
 		Porter->Destroy();
 	}
