@@ -848,6 +848,11 @@ bool OutpostQuestRules::ParseQuestFile(const FString& FilePath, FOutpostQuestFil
 			(*OObj)->TryGetStringField(TEXT("interactTag"), ObjDef.InteractTag);
 			(*OObj)->TryGetStringField(TEXT("speakerName"), ObjDef.SpeakerName);
 			(*OObj)->TryGetStringField(TEXT("dialogTrigger"), ObjDef.DialogTrigger);
+			FString DeferDlgStr;
+			if ((*OObj)->TryGetStringField(TEXT("deferStartUntilDialogLineId"), DeferDlgStr) && !DeferDlgStr.IsEmpty())
+			{
+				ObjDef.DeferStartUntilDialogLineId = FName(*DeferDlgStr);
+			}
 			(*OObj)->TryGetStringField(TEXT("enemyTag"), ObjDef.EnemyTag);
 			(*OObj)->TryGetStringField(TEXT("enemyId"), ObjDef.EnemyId);
 			(*OObj)->TryGetStringField(TEXT("requiredClearEnemyTag"), ObjDef.RequiredClearEnemyTag);
@@ -3649,6 +3654,59 @@ bool UOutpostQuestSubsystem::IsDefeatEnemiesObjectiveReadyToComplete(const FOutp
 	return true;
 }
 
+bool UOutpostQuestSubsystem::IsObjectiveStartDeferredByDialog(const FString& PlayerKey, const FOutpostQuestObjectiveDef& ObjDef) const
+{
+	if (ObjDef.DeferStartUntilDialogLineId.IsNone())
+	{
+		return false;
+	}
+	const UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this);
+	if (!Dialog || Dialog->HasLineFinishedForPlayer(PlayerKey, ObjDef.DeferStartUntilDialogLineId))
+	{
+		return false;
+	}
+	FOutpostDialogActiveSubtitle ActiveSub;
+	return Dialog->GetCurrentSubtitleForPlayer(PlayerKey, ActiveSub) && ActiveSub.IsActive();
+}
+
+void UOutpostQuestSubsystem::TickDeferredObjectiveStarts()
+{
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	if (!Data || !Data->IsLoaded())
+	{
+		return;
+	}
+	for (TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+	{
+		FPlayerProgress& Prog = Pair.Value;
+		for (FActiveQuestInstance& Inst : Prog.ActiveQuests)
+		{
+			const FOutpostQuestDef* Def = Data->FindQuest(Inst.QuestId);
+			if (!Def) continue;
+			TArray<int32> Actionable;
+			GetCurrentActionableObjectiveIndices(Inst, *Def, Actionable);
+			for (int32 ObjIdx : Actionable)
+			{
+				const FOutpostQuestObjectiveDef& ObjDef = Def->Objectives[ObjIdx];
+				if (ObjDef.DeferStartUntilDialogLineId.IsNone() || ObjDef.OnStart.IsEmpty())
+				{
+					continue;
+				}
+				const FName WorldKey(*FString::Printf(TEXT("OStart:%s:%s"), *Def->Id.ToString(), *ObjDef.Id.ToString()));
+				if (ExecutedWorldEffectKeys.Contains(WorldKey))
+				{
+					continue;
+				}
+				if (!IsObjectiveStartDeferredByDialog(Prog.PlayerKey, ObjDef))
+				{
+					ExecutedWorldEffectKeys.Add(WorldKey);
+					ExecuteEffects(ObjDef.OnStart, Prog.PlayerKey, Def->Id, ObjDef.Id);
+				}
+			}
+		}
+	}
+}
+
 void UOutpostQuestSubsystem::StartEligibleObjectives(FPlayerProgress& Progress, FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, bool bExecuteEffects)
 {
 	TArray<int32> Actionable;
@@ -3691,6 +3749,10 @@ void UOutpostQuestSubsystem::StartEligibleObjectives(FPlayerProgress& Progress, 
 		}
 
 		if (!bExecuteEffects || ObjDef.OnStart.IsEmpty())
+		{
+			continue;
+		}
+		if (IsObjectiveStartDeferredByDialog(Progress.PlayerKey, ObjDef))
 		{
 			continue;
 		}
@@ -4530,6 +4592,10 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 			for (int32 ObjIdx : Actionable)
 			{
 				const FOutpostQuestObjectiveDef& ObjDef = Def->Objectives[ObjIdx];
+				if (IsObjectiveStartDeferredByDialog(PlayerKey, ObjDef))
+				{
+					continue;
+				}
 				if (ObjDef.Type != EOutpostObjectiveType::DefeatEnemies)
 				{
 					continue;
@@ -6404,6 +6470,10 @@ void UOutpostQuestSubsystem::TickEncounterRespawns(float DeltaSeconds)
 			for (int32 ObjIdx : Actionable)
 			{
 				const FOutpostQuestObjectiveDef& ObjDef = Def->Objectives[ObjIdx];
+				if (IsObjectiveStartDeferredByDialog(PlayerKey, ObjDef))
+				{
+					continue;
+				}
 				if (ObjDef.Type != EOutpostObjectiveType::DefeatEnemies
 					&& (ObjDef.Type != EOutpostObjectiveType::SurviveTime || ObjDef.EncounterSpawns.IsEmpty()))
 				{
@@ -7013,6 +7083,7 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 
 	ResetBossEncountersOnWipe();
 	ProcessPendingItemGrants();
+	TickDeferredObjectiveStarts();
 	TickPlayersProximityAndTimers(Dt);
 	TickEncounterRespawns(Dt);
 	TickBossHealthTriggers();
@@ -7761,6 +7832,33 @@ bool UOutpostQuestSubsystem::IsQuestActiveForAnyPlayer(FName QuestId) const
 	return false;
 }
 
+bool UOutpostQuestSubsystem::IsObjectiveActionableForAnyPlayer(FName QuestId, FName ObjectiveId) const
+{
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	const FOutpostQuestDef* Def = (Data && Data->IsLoaded()) ? Data->FindQuest(QuestId) : nullptr;
+	if (!Def || ObjectiveId.IsNone())
+	{
+		return false;
+	}
+	for (const TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+	{
+		for (const FActiveQuestInstance& Inst : Pair.Value.ActiveQuests)
+		{
+			if (Inst.QuestId != QuestId) continue;
+			TArray<int32> Actionable;
+			GetCurrentActionableObjectiveIndices(Inst, *Def, Actionable);
+			for (int32 ObjIdx : Actionable)
+			{
+				if (Def->Objectives.IsValidIndex(ObjIdx) && Def->Objectives[ObjIdx].Id == ObjectiveId)
+				{
+					return true;
+				}
+			}
+		}
+	}
+	return false;
+}
+
 bool UOutpostQuestSubsystem::IsQuestCompletedForPlayer(const FString& PlayerKey, FName QuestId) const
 {
 	const FPlayerProgress* Found = PlayersByKey.Find(PlayerKey);
@@ -8146,6 +8244,20 @@ FOutpostPlaythroughReport UOutpostQuestSubsystem::RunAutomatedPlaythrough(
 				ActorChar->SetActorLocation(Pos + FVector(0.f, 0.f, 95.f), false, nullptr, ETeleportType::TeleportPhysics);
 			}
 		};
+
+		// If this objective waits for a preceding dialog line (e.g. H1-14 before first monster), finish the pending lines cleanly first.
+		if (IsObjectiveStartDeferredByDialog(EffectiveKey, ObjDef))
+		{
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+			{
+				FOutpostDialogActiveSubtitle PersonalSub;
+				for (int32 LineGuard = 0; LineGuard < 64 && IsObjectiveStartDeferredByDialog(EffectiveKey, ObjDef) && Dialog->GetCurrentSubtitleForPlayer(EffectiveKey, PersonalSub); ++LineGuard)
+				{
+					Dialog->SkipCurrentLineForPlayer(EffectiveKey);
+				}
+			}
+			Tick(0.05f);
+		}
 
 		// Fire any proximity triggers on this objective along the way.
 		bool bCompletedByProximity = false;

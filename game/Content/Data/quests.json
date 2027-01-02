@@ -361,6 +361,11 @@
           "boolValue": false
         },
         {
+          "type": "set_gate",
+          "target": "sperre_untere_ebene",
+          "boolValue": false
+        },
+        {
           "type": "trigger_light",
           "target": "day",
           "color": [
@@ -404,11 +409,11 @@
             {
               "id": "h1_prox_inspect_sniper",
               "location": [
-                -3920.0,
-                -21120.0,
-                800.0
+                -4020.0,
+                -20980.0,
+                880.0
               ],
-              "radiusCm": 180.0,
+              "radiusCm": 90.0,
               "effects": [
                 {
                   "type": "trigger_dialog",
@@ -420,10 +425,10 @@
               "id": "h1_prox_inspect_rifle",
               "location": [
                 -3800.0,
-                -21120.0,
-                800.0
+                -20980.0,
+                880.0
               ],
-              "radiusCm": 180.0,
+              "radiusCm": 90.0,
               "effects": [
                 {
                   "type": "trigger_dialog",
@@ -434,11 +439,11 @@
             {
               "id": "h1_prox_inspect_smg",
               "location": [
-                -3680.0,
-                -21120.0,
-                800.0
+                -3580.0,
+                -20980.0,
+                880.0
               ],
-              "radiusCm": 180.0,
+              "radiusCm": 90.0,
               "effects": [
                 {
                   "type": "trigger_dialog",
@@ -462,7 +467,28 @@
             {
               "type": "trigger_dialog",
               "target": "Dialog.H1.RifleTaken"
-            },
+            }
+          ],
+          "targetKind": "point",
+          "mapLayer": "outside"
+        },
+        {
+          "id": "h1_first_monster",
+          "type": "defeat_enemies",
+          "labelEn": "Clear the landing zone",
+          "labelDe": "Landezone sichern",
+          "hideInHud": true,
+          "deferStartUntilDialogLineId": "H1-14",
+          "location": [
+            -3800.0,
+            -19800.0,
+            800.0
+          ],
+          "radiusCm": 1800.0,
+          "enemyTag": "Enemy.H1.FirstMonster",
+          "enemyId": "runner",
+          "requiredCount": 1,
+          "onStart": [
             {
               "type": "set_scene_switch",
               "target": "luke",
@@ -486,24 +512,6 @@
               "spreadRadiusCm": 150.0
             }
           ],
-          "targetKind": "point",
-          "mapLayer": "outside"
-        },
-        {
-          "id": "h1_first_monster",
-          "type": "defeat_enemies",
-          "labelEn": "Clear the landing zone",
-          "labelDe": "Landezone sichern",
-          "hideInHud": true,
-          "location": [
-            -3800.0,
-            -19800.0,
-            800.0
-          ],
-          "radiusCm": 1800.0,
-          "enemyTag": "Enemy.H1.FirstMonster",
-          "enemyId": "runner",
-          "requiredCount": 1,
           "encounterSpawns": [
             {
               "type": "spawn_enemies",
@@ -748,6 +756,11 @@
       "onComplete": [
         {
           "type": "set_gate",
+          "target": "sperre_untere_ebene",
+          "boolValue": true
+        },
+        {
+          "type": "set_gate",
           "target": "openAfterH2",
           "boolValue": true
         },
@@ -796,6 +809,13 @@
           "speakerName": "Garrity",
           "dialogTrigger": "Dialog.H2.Start",
           "interactTag": "Talk.H2.Garrity",
+          "onComplete": [
+            {
+              "type": "set_gate",
+              "target": "sperre_untere_ebene",
+              "boolValue": true
+            }
+          ],
           "targetKind": "point",
           "mapLayer": "outside"
         },

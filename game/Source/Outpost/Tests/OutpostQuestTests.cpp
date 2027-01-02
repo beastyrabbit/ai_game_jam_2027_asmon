@@ -4426,4 +4426,155 @@ bool FOutpostQuestHW1P4BossWipeOrderTest::RunTest(const FString& Parameters)
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestHW1P7H1StartTest,
+	"Outpost.Quest.HW1P7_H1WeaponsDialogGarrityAndLowerLevelGate",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostQuestHW1P7H1StartTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for HW1 P7"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	UOutpostNpcSubsystem* NpcSys = UOutpostNpcSubsystem::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys)
+		|| !TestNotNull(TEXT("DialogSys"), DialogSys)
+		|| !TestNotNull(TEXT("NpcSys"), NpcSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+	AOutpostGate::SpawnAllGates(World);
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	// Spawn Hero at Soft Landing (-3800, -21200, 892)
+	AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(
+		AOutpostCharacter::StaticClass(), FVector(-3800.f, -21200.f, 892.f), FRotator::ZeroRotator, SpawnParams);
+	if (!TestNotNull(TEXT("Hero spawned at Soft Landing"), Hero))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Hero);
+	QuestSys->RegisterOrRestorePlayer(Key);
+
+	auto CollectQueuedAndActiveLineIds = [&]() -> TArray<FName>
+	{
+		TArray<FName> Ids;
+		FOutpostDialogActiveSubtitle Sub;
+		for (int32 Guard = 0; Guard < 32 && DialogSys->GetCurrentSubtitleForPlayer(Key, Sub); ++Guard)
+		{
+			Ids.Add(Sub.LineId);
+			DialogSys->SkipCurrentLineForPlayer(Key);
+		}
+		return Ids;
+	};
+
+	// Drain initial H1-01..H1-05 (Chant + Rack)
+	CollectQueuedAndActiveLineIds();
+
+	// 1. At spawn (-3800, -21200, 892), NONE of the 3 weapon inspection lines (H1-06/07/08) fire!
+	QuestSys->Tick(0.05f);
+	const TArray<FName> AtSpawnLines = CollectQueuedAndActiveLineIds();
+	TestFalse(TEXT("H1-06 does NOT fire at spawn"), AtSpawnLines.Contains(FName(TEXT("H1-06"))));
+	TestFalse(TEXT("H1-07 does NOT fire at spawn"), AtSpawnLines.Contains(FName(TEXT("H1-07"))));
+	TestFalse(TEXT("H1-08 does NOT fire at spawn"), AtSpawnLines.Contains(FName(TEXT("H1-08"))));
+
+	// Standing in front of each weapon fires ONLY that weapon's line individually.
+	Hero->SetActorLocation(FVector(-4020.f, -20980.f, 892.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	const TArray<FName> SniperLines = CollectQueuedAndActiveLineIds();
+	TestTrue(TEXT("H1-06 fires in front of sniper"), SniperLines.Contains(FName(TEXT("H1-06"))));
+	TestFalse(TEXT("H1-07 does NOT fire in front of sniper"), SniperLines.Contains(FName(TEXT("H1-07"))));
+	TestFalse(TEXT("H1-08 does NOT fire in front of sniper"), SniperLines.Contains(FName(TEXT("H1-08"))));
+
+	Hero->SetActorLocation(FVector(-3800.f, -20980.f, 892.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	const TArray<FName> RifleLines = CollectQueuedAndActiveLineIds();
+	TestTrue(TEXT("H1-07 fires in front of rifle"), RifleLines.Contains(FName(TEXT("H1-07"))));
+	TestFalse(TEXT("H1-08 does NOT fire in front of rifle"), RifleLines.Contains(FName(TEXT("H1-08"))));
+
+	Hero->SetActorLocation(FVector(-3580.f, -20980.f, 892.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	const TArray<FName> SmgLines = CollectQueuedAndActiveLineIds();
+	TestTrue(TEXT("H1-08 fires in front of SMG"), SmgLines.Contains(FName(TEXT("H1-08"))));
+
+	// 2. Garrity is NOT at Nordtor yet during h1_take_rifle, and lower-level gate is CLOSED!
+	NpcSys->Tick(0.5f);
+	auto FindGarrity = [World]() -> AOutpostNpc*
+	{
+		for (TActorIterator<AOutpostNpc> It(World); It; ++It)
+		{
+			if (It->GetNpcId() == FName(TEXT("garrity"))) { return *It; }
+		}
+		return nullptr;
+	};
+	TestNull(TEXT("Garrity is NOT at Nordtor during h1_take_rifle"), FindGarrity());
+	const AOutpostGate* LowerGate = AOutpostGate::FindGate(World, FName(TEXT("sperre_untere_ebene")));
+	if (TestNotNull(TEXT("sperre_untere_ebene gate exists"), LowerGate))
+	{
+		TestFalse(TEXT("Lower level gate stays CLOSED during H1"), LowerGate->IsOpen());
+	}
+
+	// 3. Take rifle -> H1-09..H1-14 play FIRST; first monster does NOT spawn while H1-09..H1-14 are running!
+	TestTrue(TEXT("Complete h1_take_rifle"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	QuestSys->Tick(0.05f);
+	auto CountFirstMonster = [World]() -> int32
+	{
+		int32 N = 0;
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.H1.FirstMonster"))) { ++N; }
+		}
+		return N;
+	};
+	TestEqual(TEXT("First monster does NOT spawn while H1-09..H1-14 are still running"), CountFirstMonster(), 0);
+	TestNull(TEXT("Garrity still NOT at Nordtor during h1_first_monster"), FindGarrity());
+
+	// Finish H1-09..H1-14 -> now first monster spawns cleanly with zero H1-09..H1-14 overlap!
+	const TArray<FName> DropLines = CollectQueuedAndActiveLineIds();
+	TestTrue(TEXT("H1-09 played after taking rifle"), DropLines.Contains(FName(TEXT("H1-09"))));
+	TestTrue(TEXT("H1-14 played before drop"), DropLines.Contains(FName(TEXT("H1-14"))));
+	QuestSys->Tick(0.05f);
+	TestEqual(TEXT("First monster spawns right after H1-14 finishes"), CountFirstMonster(), 1);
+
+	// 4. Advance to h1_clear_forecourt -> NOW Garrity appears at Nordtor; lower gate STILL closed until H2!
+	TestTrue(TEXT("Complete h1_first_monster"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	NpcSys->Tick(0.5f);
+	TestNull(TEXT("Garrity still NOT at Nordtor during h1_find_squad"), FindGarrity());
+	TestTrue(TEXT("Complete h1_find_squad -> h1_clear_forecourt"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	NpcSys->Tick(0.5f);
+	TestNotNull(TEXT("Garrity stands at Nordtor when story reaches squad fight"), FindGarrity());
+	if (LowerGate)
+	{
+		TestFalse(TEXT("Lower level gate STILL closed before H2"), LowerGate->IsOpen());
+	}
+
+	// Finish H1 -> H2 starts -> talk to Garrity -> lower-level gate OPENS!
+	TestTrue(TEXT("Complete h1_clear_forecourt"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h1_raise_sign -> H2 starts"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	if (LowerGate)
+	{
+		TestFalse(TEXT("Lower level gate closed until Garrity gives H2 order"), LowerGate->IsOpen());
+	}
+	TestTrue(TEXT("Complete h2_talk_garrity"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	if (LowerGate)
+	{
+		TestTrue(TEXT("Lower level gate opens for H2"), LowerGate->IsOpen());
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
 #endif

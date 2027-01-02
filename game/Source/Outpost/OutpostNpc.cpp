@@ -472,6 +472,17 @@ bool OutpostNpcRules::ParseNpcFile(const FString& NpcJsonPath, const FString& Fa
 					&& (*QPObj)->TryGetArrayField(TEXT("pos"), PosArr) && PosArr && ReadNpcVec3(*PosArr, QP.PosCm))
 				{
 					QP.QuestId = FName(*QIdStr);
+					TArray<FString> ObjIdStrings;
+					if ((*QPObj)->TryGetStringArrayField(TEXT("objectiveIds"), ObjIdStrings))
+					{
+						for (const FString& ObjS : ObjIdStrings)
+						{
+							if (!ObjS.IsEmpty())
+							{
+								QP.ObjectiveIds.Add(FName(*ObjS));
+							}
+						}
+					}
 					if ((*QPObj)->TryGetNumberField(TEXT("yaw"), Num)) QP.Yaw = static_cast<float>(Num);
 					if ((*QPObj)->TryGetStringField(TEXT("activity"), ActStr)) ParseActivity(ActStr, QP.Activity);
 					Def.QuestPositions.Add(MoveTemp(QP));
@@ -2092,7 +2103,23 @@ void UOutpostNpcSubsystem::SyncQuestPositionedNpcs(const UOutpostNpcData& Data, 
 		const FOutpostNpcQuestPositionDef* ActivePos = nullptr;
 		for (const FOutpostNpcQuestPositionDef& QP : Def.QuestPositions)
 		{
-			if (QuestSys->IsQuestActiveForAnyPlayer(QP.QuestId))
+			bool bMatches = false;
+			if (QP.ObjectiveIds.IsEmpty())
+			{
+				bMatches = QuestSys->IsQuestActiveForAnyPlayer(QP.QuestId);
+			}
+			else
+			{
+				for (FName ReqObjId : QP.ObjectiveIds)
+				{
+					if (QuestSys->IsObjectiveActionableForAnyPlayer(QP.QuestId, ReqObjId))
+					{
+						bMatches = true;
+						break;
+					}
+				}
+			}
+			if (bMatches)
 			{
 				ActivePos = &QP;
 				break;
@@ -2131,6 +2158,12 @@ void UOutpostNpcSubsystem::SyncQuestPositionedNpcs(const UOutpostNpcData& Data, 
 		else if (ExistingNpc)
 		{
 			ExistingNpc->SetQuestOverridePose(false);
+			const EOutpostCourtyardState CurrentCourtyard = AOutpostScene::GetCourtyardState(GetWorld());
+			if (!OutpostNpcRules::ShouldExistForWorldState(Def.MinCourtyardState, CurrentCourtyard, false, false))
+			{
+				SpawnedNpcs.RemoveAll([ExistingNpc](const TWeakObjectPtr<AOutpostNpc>& W) { return W.Get() == ExistingNpc; });
+				ExistingNpc->Destroy();
+			}
 		}
 	}
 }

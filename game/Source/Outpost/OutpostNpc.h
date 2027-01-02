@@ -98,6 +98,8 @@ struct FOutpostNpcScheduleStepDef
 struct FOutpostNpcQuestPositionDef
 {
 	FName QuestId = NAME_None;
+	/** Optional list of actionable objective IDs; empty means active for the whole quest. */
+	TArray<FName> ObjectiveIds;
 	FVector PosCm = FVector::ZeroVector;
 	float Yaw = 0.f;
 	EOutpostNpcActivity Activity = EOutpostNpcActivity::Guarding;

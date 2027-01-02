@@ -160,6 +160,8 @@ struct FOutpostQuestObjectiveDef
 	FString InteractTag;
 	FString SpeakerName;
 	FString DialogTrigger;
+	/** Optional dialog line ID that must finish (if dialog is currently playing) before OnStart/EncounterSpawns fire (e.g. H1-14 before first monster). */
+	FName DeferStartUntilDialogLineId = NAME_None;
 
 	FString EnemyTag;
 	FString EnemyId;
@@ -967,6 +969,7 @@ public:
 	bool GetPlayerSummary(const FString& PlayerKey, FOutpostReplicatedQuestSummary& OutSummary) const;
 	bool IsQuestActiveForPlayer(const FString& PlayerKey, FName QuestId) const;
 	bool IsQuestActiveForAnyPlayer(FName QuestId) const;
+	bool IsObjectiveActionableForAnyPlayer(FName QuestId, FName ObjectiveId) const;
 	bool IsQuestCompletedForPlayer(const FString& PlayerKey, FName QuestId) const;
 	void GetActiveQuestIdsForPlayer(const FString& PlayerKey, TArray<FName>& OutQuestIds) const;
 	void GetCompletedQuestIdsForPlayer(const FString& PlayerKey, TArray<FName>& OutQuestIds) const;
@@ -1109,6 +1112,8 @@ private:
 	void GetCurrentActionableObjectiveIndices(const FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, TArray<int32>& OutIndices) const;
 	bool ArePriorObjectivesComplete(const FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, int32 ObjectiveIndex) const;
 	bool IsDefeatEnemiesObjectiveReadyToComplete(const FOutpostQuestObjectiveDef& ObjDef, const FObjectiveProgress& ObjProg) const;
+	bool IsObjectiveStartDeferredByDialog(const FString& PlayerKey, const FOutpostQuestObjectiveDef& ObjDef) const;
+	void TickDeferredObjectiveStarts();
 	void CompleteObjective(FPlayerProgress& Progress, FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, int32 ObjIndex, bool bExecuteEffects);
 	void TryCompleteQuest(FPlayerProgress& Progress, int32 ActiveQuestIndex, bool bExecuteEffects);
 	void CollectPartyMembers(const FString& SourcePlayerKey, TArray<FPlayerProgress*>& OutMembers);
