@@ -2174,7 +2174,10 @@ bool FOutpostQuestK1CoreEventsTest::RunTest(const FString& Parameters)
 		TestTrue(FString::Printf(TEXT("h2b_clock_spring core event fired at %s"), Label), QuestSys->HasCoreWorldEvent(FName(TEXT("h2b_clock_spring"))));
 	};
 	TestClockInstallAt(FVector(3627.7f, -1200.f, 5681.f), TEXT("upper walkway"));
+	const bool bPrevGroundFallback = UOutpostQuestSubsystem::IsGroundFallbackInteractEnabled();
+	UOutpostQuestSubsystem::SetGroundFallbackInteractEnabled(true);
 	TestClockInstallAt(FVector(3160.f, -1200.f, 0.f), TEXT("ground fallbackCm"));
+	UOutpostQuestSubsystem::SetGroundFallbackInteractEnabled(bPrevGroundFallback);
 
 	// 3. Verify supply crates (supply_0..3): 1st interact opens lid ONLY (no claim), 2nd grants contents once per player,
 	//    2nd player also gets one claim on the open crate, repeat claim rejected.
