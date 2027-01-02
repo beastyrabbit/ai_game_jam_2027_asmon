@@ -10,7 +10,7 @@ run_blender() {
 }
 run_blender "$here/audit_uv.py" -- "$out/old"
 run_blender "$here/build.py" -- "$out/old" study old
-run_blender "$here/build.py" -- "$out/quality" study audit
+run_blender "$here/build.py" -- "$out/quality" study audit room
 run_blender "$here/build.py" -- "$out/quality" study maps master
 for type in old quality; do
     for path in "$out/$type"/*.png; do

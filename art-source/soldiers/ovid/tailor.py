@@ -10,7 +10,7 @@ def ease(a):
     return t * t * (3 - 2 * t)
 
 
-def cut(base, Cloth, angles):
+def cut(base, Cloth, angles, *, inset=False):
     for name in (
         "Ovid_Mantle",
         "Ovid_Epaulette",
@@ -107,8 +107,10 @@ def cut(base, Cloth, angles):
 
         for t in (0.23, 0.75):
             p.tube("Couching", [cuff(a, t) for a in angles(24)], 0.145, 5, False)
+        # Turn the study cords under the binding at both ends.
+        span = (0.105, 0.27, 0.5, 0.73, 0.895) if inset else (0, 0.25, 0.5, 0.75, 1)
         for a in (-0.43, 0.37):
-            p.tube("Couching", [cuff(a, t) for t in (0, 0.25, 0.5, 0.75, 1)], 0.135, 5)
+            p.tube("Couching", [cuff(a, t) for t in span], 0.135, 5)
         for t in (0.34, 0.65):
             p.tube(
                 "Gilt",

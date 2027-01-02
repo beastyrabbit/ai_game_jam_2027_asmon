@@ -77,17 +77,21 @@ def drape(p, place, out, label):
     for j in range(h):
         for i in range(w):
             weight = max(1 - j / 5, 1 - i / 3, 1 - (w - 1 - i) / 3)
+            if label == "Bodice":
+                weight = max(weight, 1 - (h - 1 - j) / 3, 1 - abs(i - (w - 1) / 2) / 11)
+            elif label == "Skirt":
+                weight = max(weight, 0.18 * (1 - abs(i - (w - 1) / 2) / 16))
             if weight > 0:
                 g.add([j * w + i], weight, "REPLACE")
     sim = cloth.modifiers.new("Silk", "CLOTH")
     st = sim.settings
     st.quality = 8
     st.vertex_group_mass = g.name
-    st.mass = 0.07
+    st.mass = 0.032 if label in ("Bodice", "Skirt") else 0.07
     st.tension_stiffness = 38
     st.compression_stiffness = 32
     st.shear_stiffness = 14
-    st.bending_stiffness = 0.42
+    st.bending_stiffness = 1.4 if label == "Skirt" else 0.42
     st.air_damping = 3
     sim.collision_settings.distance_min = 0.003
     sim.collision_settings.collision_quality = 4
@@ -203,7 +207,7 @@ def create(arm, base, Cloth, angles, mats, out, flags):
         render(out, flags)
         return
     if not old:
-        tailor.cut(base, Cloth, angles)
+        tailor.cut(base, Cloth, angles, inset=True)
     frame = motion.pose(arm, base, "Idle", 10)
     act = rigkit.action(arm, "Pose", [frame, frame], False, complete=True)
     rigkit.play(arm, act)
@@ -212,6 +216,10 @@ def create(arm, base, Cloth, angles, mats, out, flags):
     for o in objs.values():
         apply(o)
     objs["Seal_Source"].hide_render = True
+    for part in ("Ovid_Stole_R", "Ovid_Stole_L"):
+        for v in objs[part].data.vertices:
+            if v.co.z < 110:
+                v.co.x -= min(3.5, (110 - v.co.z) * 1.48)
     if not old:
         layers = []
         proxies = [objs[k] for k in ("Ovid_Sleeve_r", "Ovid_Tunic")]
@@ -277,6 +285,11 @@ def create(arm, base, Cloth, angles, mats, out, flags):
                 flags,
                 M(frame["hand_r"]) @ base["hand_r"].inverted(),
             )
+    import folds
+
+    folds.gown(objs, mats, out)
+    folds.fastener(layers[1][1], mats)
+    folds.stain(sc)
     if "maps" in flags:
         import textile
 
@@ -341,9 +354,18 @@ def render(out, flags):
         ("near", (14, -29, 102), 50, -0.99, 46),
         ("detail", (15, -17, 140), 50, -0.45, 42),
         ("chest", (17, -2, 134), 50, -0.21, 54),
+        ("fall", (6, -3, 79), 285, -0.41, 58),
     ]
+    if "old" in flags:
+        views = views[:4]
     for k, target, d, a, lens in views:
-        shot(out, k, target, d, a, lens)
+        if "roomonly" not in flags:
+            shot(out, k, target, d, a, lens)
+    if ("room" in flags or "roomonly" in flags) and "audit" not in flags:
+        import workshop
+
+        workshop.test(out, "quick" in flags)
+        return
     if "audit" in flags:
         m = bpy.data.materials.new("Plaster")
         m.use_nodes = True
@@ -365,3 +387,10 @@ def render(out, flags):
         sc.cycles.use_denoising = False
         for k, target, d, a, lens in views[:3]:
             shot(out, "wire-" + k, target, d, a, lens)
+
+        if "room" in flags:
+            sc.cycles.use_denoising = True
+            bpy.context.view_layer.material_override = None
+            import workshop
+
+            workshop.test(out, "quick" in flags)

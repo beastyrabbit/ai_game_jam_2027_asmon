@@ -105,6 +105,33 @@ def surface(m, lo, hi, rough, metal, grain, depth, kind=""):
         feed(img, 0, scale.outputs[0])
         relief = mix(0.25, img.outputs[0], micro)
         tint = mix(0.63, tint, img.outputs[0], "MULTIPLY")
+    if kind in ("silk", "linen", "velvet", "leather", "trim", "thread"):
+        # Local contact zones stamped in garment space before shading.
+        attr = node("Attribute")
+        attr.attribute_name = "Handling"
+        split = node("SeparateColor")
+        feed(split, 0, attr.outputs[0])
+
+        def broken(slot, factor):
+            field = math(
+                "ADD", math("MULTIPLY", low, 0.61), math("MULTIPLY", mid, 0.39)
+            )
+            amount = math("MULTIPLY", split.outputs[slot], factor)
+            return math("MULTIPLY", amount, math("POWER", field, 2.52))
+
+        dust = broken(0, 4.7)
+        oil = broken(1, 4.73)
+        tint = mix(dust, tint, (0.128, 0.079, 0.04, 1))
+        tint = mix(oil, tint, (0.026, 0.018, 0.012, 1))
+        rough = math("SUBTRACT", rough, math("MULTIPLY", oil, 0.154))
+        if kind == "thread":
+            feed(bs, "Sheen Weight", 0.35)
+            feed(bs, "Anisotropic", 0.64)
+            relief = mix(0.41, relief, noise(29.4))
+        elif kind == "trim":
+            # Waxed russet binding on the cuff and belt, with rubbed grains.
+            relief = mix(0.35, relief, noise(6.7))
+            tint = mix(0.26, tint, mid, "MULTIPLY")
     if kind == "skin":
         attr = node("Attribute")
         attr.attribute_name = "Contact"
@@ -127,8 +154,50 @@ def surface(m, lo, hi, rough, metal, grain, depth, kind=""):
         vor.feature = "DISTANCE_TO_EDGE"
         feed(vor, 0, tc.outputs["Object"])
         feed(vor, "Scale", 8.6)
-        relief = mix(0.24, micro, vor.outputs[0])
-    if metal:
+        pore = node("TexVoronoi")
+        feed(pore, 0, tc.outputs["Object"])
+        feed(pore, "Scale", 12.1)
+        pits = math("MAXIMUM", 0, math("SUBTRACT", 0.275, pore.outputs[0]))
+        relief = math(
+            "SUBTRACT", mix(0.23, micro, vor.outputs[0]), math("MULTIPLY", pits, 1.52)
+        )
+        nail = node("Attribute")
+        nail.attribute_name = "NailBed"
+        rgb = node("SeparateColor")
+        feed(rgb, 0, nail.outputs[0])
+        tint = mix(
+            math("MULTIPLY", rgb.outputs[2], 0.54), tint, (0.48, 0.235, 0.133, 1)
+        )
+        plate = mix(mid, (0.176, 0.062, 0.032, 1), (0.41, 0.208, 0.143, 1))
+        plate = mix(rgb.outputs[1], plate, (0.368, 0.232, 0.15, 1))
+        tint = mix(rgb.outputs[0], tint, plate)
+        rough = mix(rgb.outputs[0], rough, (0.336, 0.336, 0.336, 1))
+        relief = mix(rgb.outputs[0], relief, mix(0.92, micro, (0.5, 0.5, 0.5, 1)))
+    if metal > 0.75:
+        edge = node("NewGeometry").outputs["Pointiness"]
+        bright = math("MULTIPLY", math("SUBTRACT", edge, 0.511), 6.85)
+        dark = math("MULTIPLY", math("SUBTRACT", 0.49, edge), 6.3)
+        tint = mix(bright, tint, (*[min(1, x * 1.35 + 0.057) for x in hi], 1))
+        tint = mix(dark, tint, (0.021, 0.013, 0.008, 1))
+        rough = math(
+            "MAXIMUM", 0.175, math("SUBTRACT", rough, math("MULTIPLY", bright, 0.126))
+        )
+        scratches = []
+        for scale in ((1.2, 12.4, 0.51), (0.49, 1.61, 18.3)):
+            uv = node("VectorMath")
+            uv.operation = "MULTIPLY"
+            feed(uv, 0, tc.outputs["Object"])
+            feed(uv, 1, scale)
+            tool = node("TexNoise")
+            feed(tool, 0, uv.outputs[0])
+            feed(tool, "Scale", 1.58)
+            feed(tool, "Detail", 2.3)
+            scratches.append(
+                math("MAXIMUM", 0, math("SUBTRACT", tool.outputs[0], 0.695))
+            )
+        scratch = math("MULTIPLY", math("ADD", *scratches), 7.8)
+        relief = math("SUBTRACT", relief, scratch)
+        tint = mix(scratch, tint, (*hi, 1))
         feed(bs, "Anisotropic", 0.38)
         tint = mix(
             math("MULTIPLY", math("POWER", mid, 4), 0.84),
@@ -170,9 +239,27 @@ def finish(objs, layers, mats, out, flags, transform):
         "velvet",
     )
     mat("Linen", (0.28, 0.164, 0.081), (0.76, 0.64, 0.48), 0.82, 0, 4, 0.056, "linen")
-    mat("Gilt", (0.34, 0.138, 0.032), (0.786, 0.451, 0.122), 0.29, 0.92, 14, 0.009)
-    mat("Couching", (0.31, 0.103, 0.015), (0.94, 0.58, 0.21), 0.34, 0.71, 22, 0.022)
-    mat("Braid", (0.16, 0.047, 0.009), (0.78, 0.45, 0.127), 0.46, 0.65, 19, 0.028)
+    mat("Gilt", (0.34, 0.138, 0.032), (0.786, 0.451, 0.122), 0.285, 0.95, 14, 0.021)
+    mat(
+        "Couching",
+        (0.245, 0.122, 0.033),
+        (0.95, 0.686, 0.291),
+        0.465,
+        0.485,
+        22,
+        0.031,
+        "thread",
+    )
+    mat(
+        "Braid",
+        (0.063, 0.017, 0.007),
+        (0.395, 0.181, 0.052),
+        0.56,
+        0.092,
+        15,
+        0.041,
+        "trim",
+    )
     mat(
         "Hide",
         (0.026, 0.01, 0.004),
@@ -187,13 +274,12 @@ def finish(objs, layers, mats, out, flags, transform):
     mat("Brass", (0.075, 0.028, 0.004), (0.53, 0.257, 0.056), 0.345, 0.88, 7, 0.018)
     mat("Niello", (0.002, 0.003, 0.004), (0.029, 0.032, 0.029), 0.31, 0.51, 13, 0.007)
     mat("Clay", (0.093, 0.037, 0.021), (0.34, 0.155, 0.091), 0.48, 0, 14, 0.034, "skin")
-    mat("Nail", (0.186, 0.073, 0.042), (0.354, 0.197, 0.127), 0.41, 0, 24, 0.009)
     for k in ("Ovid_Sleeve_r", "Ovid_Sleeve_l"):
         o = objs[k]
         o.data.materials[o.data.materials.find(mats["Pearl"].name)] = mats["Linen"]
     high(objs["Ovid_Tools"], 2)
     objs["Ovid_Hand_r"].hide_render = True
-    hand(transform, mats["Clay"], mats["Nail"])
+    hand(transform, mats["Clay"])
     import stitch
 
     stitch.seams(objs, mats)

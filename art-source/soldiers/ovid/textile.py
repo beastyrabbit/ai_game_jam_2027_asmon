@@ -1,4 +1,4 @@
-"""Static right shoulder transfer test, isolated from the character export."""
+"""Static garment transfer test, isolated from the character export."""
 
 import math, json, struct, zlib
 import bpy
@@ -6,8 +6,9 @@ import numpy as np
 from mathutils.bvhtree import BVHTree
 from stitch import unit, normal, refine, sample
 from study import grid
-from audit_uv import measure
+from audit_uv import measure, overlaps
 from delivery import fbx
+from folds import contact
 
 
 def png(path, a):
@@ -54,8 +55,14 @@ def charts(layers, objs):
             [v.co[:] for v in objs["Ovid_" + k].data.vertices[start : start + w * h]]
         ).reshape(h, w, 3)
 
+    def body(name, h, w):
+        o = bpy.data.objects[name]
+        return np.array([v.co[:] for v in o.data.vertices]).reshape(h, w, 3)[:, ::-1]
+
     # Reverse the horizontal axis where the workshop winding is reversed.
     return [
+        ("Bodice", body("Bodice", 39, 113), 0.154, [221, 199, 164], 0.62),
+        ("Skirt", body("Skirt", 45, 145), 0.245, [220, 196, 159], 0.61),
         ("Damask", layers[0][1], 0.205, [213, 190, 154], 0.58),
         ("Yoke", layers[1][1], 0.205, [229, 208, 175], 0.52),
         ("Flax", patch("Sleeve_r", 23, 33)[:, ::-1], 0.132, [190, 158, 116], 0.81),
@@ -190,6 +197,13 @@ def transfer(out, layers, objs, mats):
                 values[:, 8:11],
             )
             hit = sample(fields, u, v)
+            dust, oil = contact(*sample(p, u, v).T)
+            wear = np.clip(
+                (dust * 0.58 + oil * 0.71)
+                * (0.87 + 0.16 * np.sin(u * 237) * np.cos(v * 541)),
+                0,
+                0.76,
+            )
             ao = sample(occ, u, v)[:, 0]
             N = unit(hit[:, :3])
             T = unit(t)
@@ -203,6 +217,8 @@ def transfer(out, layers, objs, mats):
             warp = 2 * math.pi * (v * len(p) * 1.41 + 0.14 * np.sin(u * 48))
             f = np.sin(weft) * np.cos(warp)
             tiles = {
+                "Bodice": (24.32, 9.12),
+                "Skirt": (31.92, 19.76),
                 "Stole": (3.65, 14.4),
                 "Cuff": (8.7, 1.9),
                 "Damask": (20.8, 5.17),
@@ -230,7 +246,9 @@ def transfer(out, layers, objs, mats):
                 (unit(normal_ts) * 0.5 + 0.5) * 255 + 0.5, 0, 255
             )
             buffers_out["ORM"][y, x] = np.clip(
-                np.stack([ao, rough + f * 0.054 - 0.19 * leaf, f * 0], 1) * 255 + 0.5,
+                np.stack([ao, rough + f * 0.054 - 0.19 * leaf - 0.13 * oil, f * 0], 1)
+                * 255
+                + 0.5,
                 0,
                 255,
             )
@@ -244,6 +262,7 @@ def transfer(out, layers, objs, mats):
             buffers_out["Base"][y, x] = np.clip(
                 (
                     0.97
+                    - wear
                     + 0.087 * leaf
                     + 0.052 * f
                     + 0.022 * np.sin(u * 37 + np.sin(29 * v))
@@ -293,14 +312,20 @@ def transfer(out, layers, objs, mats):
         bpy.data.materials.remove(bpy.data.materials[k])
     bpy.ops.import_scene.fbx(filepath=str(root / "Ovid_Textile.fbx"))
     tests = {}
+    atlas = []
     for o in bpy.context.selected_objects:
         if o.type == "MESH":
             actual = corners(o)
             assert np.allclose(expected[o.name], actual, atol=0.00001, rtol=0), o.name
+            atlas.append(actual[:, 3:].reshape(-1, 3, 2))
             tests.update(measure(o))
             bpy.data.objects.remove(o, do_unlink=True)
     assert set(tests) == set(recipe)
+    # Also test across material boundaries and below a single pixel.
+    collisions = int(overlaps(np.concatenate(atlas)).sum())
+    assert collisions == 0, collisions
     report = dict(
+        overlapping_triangles_in_atlas=collisions,
         sample_only=True,
         materials=recipe,
         sizes=[4096, 2048],
