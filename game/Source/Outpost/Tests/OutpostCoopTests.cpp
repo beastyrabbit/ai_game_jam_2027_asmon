@@ -1023,7 +1023,7 @@ bool FOutpostCoopSaveIsolationNightGuardAndBakTest::RunTest(const FString&)
 			World1.BeginPlayInTestWorld();
 			UWorld* W1 = World1.GetTestWorld();
 			UOutpostQuestSubsystem* Q1 = UOutpostQuestSubsystem::Find(W1);
-			UOutpostSaveSubsystem* S1 = UOutpostSaveSubsystem::Get(W1);
+			UOutpostSaveSubsystem* S1 = UOutpostSaveSubsystem::Find(W1);
 			if (TestNotNull(TEXT("Q1"), Q1) && TestNotNull(TEXT("S1"), S1))
 			{
 				S1->SetStorageDirectoryOverrideForTests(TempDir);
@@ -1084,7 +1084,7 @@ bool FOutpostCoopSaveIsolationNightGuardAndBakTest::RunTest(const FString&)
 			World2.BeginPlayInTestWorld();
 			UWorld* W2 = World2.GetTestWorld();
 			UOutpostQuestSubsystem* Q2 = UOutpostQuestSubsystem::Find(W2);
-			UOutpostSaveSubsystem* S2 = UOutpostSaveSubsystem::Get(W2);
+			UOutpostSaveSubsystem* S2 = UOutpostSaveSubsystem::Find(W2);
 			if (TestNotNull(TEXT("Q2"), Q2) && TestNotNull(TEXT("S2"), S2))
 			{
 				S2->SetStorageDirectoryOverrideForTests(TempDir);
