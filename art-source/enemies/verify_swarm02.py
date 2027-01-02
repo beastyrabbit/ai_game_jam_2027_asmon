@@ -16,9 +16,14 @@ name = root.name
 kind = name[:-2]
 stride = float(args[1]) if len(args) > 1 else 0.5
 meta = json.loads((root / (name + ".json")).read_text())
-ref = here.parent / "export" / ("beetle_" + kind.lower())
-old = json.loads((ref / ("Beetle_" + kind + ".json")).read_text())
-assert meta["clips"] == old["clips"]
+base = meta.get("shared", name)[:-2]
+ref = here.parent / "export" / ("beetle_" + base.lower())
+old = json.loads((ref / ("Beetle_" + base + ".json")).read_text())
+if base != kind:
+    assert set(meta["clips"]) == {"Hatch"}
+    meta["clips"].update(old["clips"])
+else:
+    assert meta["clips"] == old["clips"]
 
 
 def group(k):
@@ -50,6 +55,7 @@ def test(mesh, rig, takes, check_wings):
     scene = bpy.context.scene
     pts = np.empty((len(k), 3), "f")
     report = {}
+    hatch_end = None
     for clip, spec in meta["clips"].items():
         act = takes[clip]
         rig.animation_data.action = None
@@ -70,6 +76,12 @@ def test(mesh, rig, takes, check_wings):
             bottom.append(float(pts[:, 2].min()))
             if t == 0:
                 first = pts.copy()
+                if clip == "Idle" and hatch_end is not None:
+                    assert abs(first - hatch_end).max() < 0.01, abs(
+                        first - hatch_end
+                    ).max()
+            if clip == "Hatch" and t == end - start:
+                hatch_end = pts.copy()
             if t == end - start and spec["loop"]:
                 assert np.max(abs(pts - first)) < 0.035, clip
             boxes = {}
@@ -114,8 +126,11 @@ for lod, total in meta["lods"].items():
     if lod == "LOD0":
         xyz = np.array([v.co[:] for v in mesh.data.vertices])
         assert np.allclose([xyz.min(0), xyz.max(0)], meta["bounds_cm"], atol=0.002)
-    legacy, _ = import_fbx(ref / ("SK_Beetle_" + kind + ".fbx"))
+    legacy, _ = import_fbx(ref / ("SK_Beetle_" + base + ".fbx"))
     motion, _ = import_fbx(root / ("AS_" + name + ".fbx"))
+    if base != kind:
+        assert len(mesh.data.materials) == 2
+        import_fbx(here.parent / "export/enemies/Runner02/AS_Runner02.fbx")
     for ref_rig in [legacy, motion]:
         assert set(rig.data.bones.keys()) == set(ref_rig.data.bones.keys())
         for bone in rig.data.bones:

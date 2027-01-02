@@ -1,0 +1,46 @@
+{
+  "bones": 51,
+  "fps": 30,
+  "scale": 0.39,
+  "shared": "Runner02",
+  "tag": "Enemy.Boss.BroodHatchling",
+  "materials": {
+    "M_Brood_Milk": {
+      "map": "Ivory",
+      "coat": 0.31,
+      "coat_roughness": 0.17
+    },
+    "M_Husk_Resin": {
+      "map": "Resin",
+      "emission": 1.18
+    }
+  },
+  "lods": {
+    "LOD0": 4370,
+    "LOD1": 1348
+  },
+  "clips": {
+    "Hatch": {
+      "frames": 32,
+      "loop": false,
+      "speed_cm_s": 0
+    }
+  },
+  "bounds_cm": [
+    [
+      -137.44537353515625,
+      -130.5711669921875,
+      0.27501678466796875
+    ],
+    [
+      135.7523193359375,
+      130.5711669921875,
+      126.67733764648438
+    ]
+  ],
+  "fbx_bytes": {
+    "AS_Hatchling02.fbx": 164604,
+    "SK_Hatchling02.fbx": 342316,
+    "SK_Hatchling02_LOD1.fbx": 212348
+  }
+}
