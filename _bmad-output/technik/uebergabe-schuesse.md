@@ -1,6 +1,6 @@
 # Übergabe Teil B (Auftrag F2): Schüsse nach Waffenwechsel und Trucks
 
-**Stand:** 2. Januar 2027, auf Basis von `origin/jam/spiel` (`ad9f033`).
+**Stand:** 2. Januar 2027, auf Basis von `origin/jam/spiel` (`13e6d1bd`, ergänzt um Nachtrag N1/N2 und Hänger-Ratentest).
 **Bau-Status:** Statisch und zeilenweise gegen UE-5.9-Header/Signaturen sowie alle Prüfskripte aus `_bmad-output/technik/uebergabe-programmierung.md` (Abschnitt 3.4) geprüft, **noch nicht kompiliert oder im Editor/Spiel gelaufen** (Bau-PC belegt).
 
 ---
@@ -78,7 +78,7 @@ Alle Formeln für Gewehr (`assault_rifle`) und Pistole (`service_pistol`) in `ga
 
 ---
 
-## 5. Tests (gesamt 165 eindeutige Automation-Tests, +2 neue Tests durch Teil B)
+## 5. Tests (gesamt 168 eindeutige Automation-Tests, +5 neue Tests durch Teil B + Nachtrag)
 
 - **Neu (`OutpostWeaponTests.cpp`):** `Outpost.Weapons.SwapCreditResetNoLostOrDoubleShots`
   - Beide Rechenbeispiele aus Auftrag F2 B1 (Pistole→Gewehr 170 ms vs. 200 ms; Gewehr→Pistole 305 ms Doppelschuss), Patience-Spin-up nach Wechsel, Real-World-Test mit `ServerSelectWeaponForTest` / `ServerShootForTest` (inkl. Fake-Same-Slot-Wechsel und Pre-Tick-Flush-Reihenfolge gepufferter Schüsse).
@@ -88,3 +88,28 @@ Alle Formeln für Gewehr (`assault_rifle`) und Pistole (`service_pistol`) in `ga
   - `Outpost.Traffic.ConfigZufahrtOutlookVehicleAndRules`: prüft zusätzlich strikte Ablehnung bei fehlender `Zufahrt.json`, fehlender `core.json` und fehlenden 3D-Modellen (`HasRequiredVehicleModels`).
   - `Outpost.Traffic.TwoClientsSyncLateJoinAndPhaseGate`: prüft zusätzlich, dass ein lokaler `ECC_WorldStatic`-Klotz unter Client A die Höhe/Neigung aus der Strecke nicht verfälscht.
   - `Outpost.Traffic.ObstacleStopHornReverseGateCombatAndMissingFiles`: prüft zusätzlich, dass fehlende 3D-Modelle 0 Trucks und 0 Platzhalter spawnen.
+
+---
+
+## 6. Nachtrag nach Gegenprüfung von `13e6d1b` (N1, N2 & Hänger-Ratentest)
+
+### N1 — Direktstart ohne Hauptmenü stellt gespeicherte Position wieder her
+- **Dateien:** `game/Source/Outpost/OutpostGameMode.cpp`, `game/Source/Outpost/Tests/OutpostSaveSessionTests.cpp`
+- **Ursache:** Bei `outpost.StartInMenu 0` oder Autopilot spawnt `RestartPlayer` die Figur noch vor dem Laden des Offline-Profils am Standard-Startpunkt; `InitializeStandalonePlayerLoadoutIfReady` lud danach zwar das Profil, setzte die Figur aber nicht an die gespeicherte Position.
+- **Lösung:** `InitializeStandalonePlayerLoadoutIfReady` merkt sich `bJustLoadedProfile` (nur beim tatsächlichen Erstladen `!Save->HasLoadedAnyProfile()`) und ruft danach einmalig `TeleportPlayerToSafeSpawn(NewPlayer, 0)` auf — aber nur, wenn `bUseGraybox && !bDistributedSpawns && ActivePlayerSpawnIndex == INDEX_NONE && NewPlayer->GetPawn()`. Ein ausdrücklich gewählter `Spawn`, der Schießraum (`range`) oder verteilte Bots behalten Vorrang.
+- **Neuer Test (`OutpostSaveSessionTests.cpp`):** `Outpost.Session.DirectStartWithoutMenuRestoresSavedPosition` — prüft Direktstart (`outpost.StartInMenu 0`) in Graybox (stellt Position + Yaw wieder her), mit ausdrücklichem `SetActiveSpawnPoint("0")` (bleibt am gewählten Spawn) und im Schießraum (`SetRoomMode(false)`, bleibt im Schießraum).
+
+### N2 — Monotone Waffenwechsel-Sequenz auf Server & Client (zyklisch 1..65535)
+- **Dateien:** `game/Source/Outpost/OutpostCharacter.h`, `game/Source/Outpost/OutpostCharacter.cpp`, `game/Source/Outpost/Tests/OutpostWeaponTests.cpp`
+- **Ursache:** Bei zwei oder drei schnellen Wechseln unter 150 ms Laufzeit überschrieb `OnRep_ServerWeaponSwapSeq` die neuere lokale `ClientWeaponSwapSeq` mit der verspäteten Antwort eines früheren Wechsels, sodass ehrliche Schüsse abgelehnt wurden. Umgekehrt konnte `ApplyAuthoritativeWeaponSwap` auf dem Server bei gleichzeitigem Inventarwechsel auf eine ältere Client-`SwapSeq` zurückspringen, was zusammen mit einer reinen „nur neuere“-Prüfung am Client dauerhaft gesperrt hätte.
+- **Lösung (beide Seiten gemeinsam):**
+  - Zyklische Arithmetik auf `1..65535` (Überlauf `65535 -> 1`): `AdvanceWeaponSwapSeq`, `IsWeaponSwapSeqNewer` (Vorwärtsdistanz `1..32767` mod 65535).
+  - **Server (`ResolveNextServerWeaponSwapSeq`):** `ServerWeaponSwapSeq` geht niemals rückwärts — ist `RequestedSwapSeq` echt neuer als `CurrentServerSeq`, wird sie übernommen, sonst streng `+1` vorgerückt (auch wenn ein Inventarwechsel gleichzeitig hochgezählt hat).
+  - **Client (`ResolveClientWeaponSwapSeqOnRep`):** `OnRep_ServerWeaponSwapSeq` rückt `ClientWeaponSwapSeq` nur noch vorwärts; verspätete Antworten früherer Wechsel setzen sie nie zurück.
+  - **Abgelehnte Renn-Wechsel (`ClientSyncWeaponSwapSeq` / `ResolveClientWeaponSwapSeqOnRejection`):** Wird ein `ServerSelectWeapon`-RPC abgelehnt (z. B. weil der Server Slot 0 gleichzeitig per Inventar geleert hat), verändert der Server `ServerWeaponSwapSeq` und Schussguthaben nicht, sendet aber `ClientSyncWeaponSwapSeq(ServerWeaponSwapSeq, SwapSeq)`. Der Client gleicht sich genau dann auf `AuthoritativeSeq` ab, wenn er inzwischen keinen noch neueren Wechsel gesendet hat — so ist dauerhafte Sperre ausgeschlossen.
+- **Neuer Test (`OutpostWeaponTests.cpp`):** `Outpost.Weapons.RapidSwapSeqLagInventoryAndWrapAround` — prüft 2 und 3 schnelle Wechsel mit verspäteter Antwort, gleichzeitigen Client- + doppelten Server-Inventarwechsel, abgelehnten Renn-Wechsel und Überlauf `65535 -> 1 -> 2` (sowohl als reine Funktions- als auch als echte Welt-Tests).
+
+### Rückdatierung beim gepufferten Schuss (`OutpostCharacter.cpp:2969`, unverändert)
+- Die 0,15-s-Klammerung (`FMath::Min(Now, FMath::Max(ServerWeaponSwapReadyTime, Now - 0.15))`) blieb wie vorgegeben **unverändert**.
+- **Neuer Test (`OutpostWeaponTests.cpp`):** `Outpost.Weapons.BufferedSwapBackdateRateBoundWithHitches` — prüft über längere Folgen mit wiederholten Server-Hängern (150 ms, 250 ms, 380 ms) für Pistole und Gewehr (rein und im echten Welt-Test), dass zu jedem Zeitpunkt nie mehr Schüsse akzeptiert werden als `floor((ZeitSeitBereitschaft + 0,050) / Intervall) + 1`.
+- **7f5a804-Abgleich:** Streuung, Rückstoß, Handlage, Mündung, Kamera, Feuerrate und 0,12-s-Wechselzeit für Gewehr und Pistole unverändert.
