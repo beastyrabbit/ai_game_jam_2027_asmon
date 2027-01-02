@@ -2196,6 +2196,7 @@ int32 UOutpostBossComponent::SpawnBroodEggClusters(const FOutpostBossDef& Def, d
 			Entry.SpawnTime = Now;
 			Entry.HatchTime = Now + static_cast<double>(HatchSeconds);
 			Entry.HatchlingsOnTimeout = HatchlingsPerEgg;
+			Egg->ConfigureEggLifecycleOnServer(Entry.HatchTime);
 			ActiveEggs.Add(Entry);
 			SpawnedCount++;
 		}
@@ -2215,7 +2216,7 @@ int32 UOutpostBossComponent::ForceSpawnBroodEggsForTest(int32 ParticipantCountOv
 		return 0;
 	}
 	const int32 Players = ParticipantCountOverride > 0 ? ParticipantCountOverride : FMath::Max(1, ScaledParticipantCount);
-	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+	const double Now = GetSharedServerTime(GetWorld());
 	return SpawnBroodEggClusters(*Def, Now, Players);
 }
 
@@ -2279,26 +2280,38 @@ void UOutpostBossComponent::TickBroodEggs(const FOutpostBossDef& Def, double Now
 	}
 	LivingHatchlings += CachedLegacyBroodlingCount;
 
+	const int32 EggDefIdx = Data->FindEnemyIndex(TEXT("brood_egg"));
+	const float EggPulseWindowSec = (EggDefIdx != INDEX_NONE && Data->Enemies()[EggDefIdx].Model.EggPulseWindowSeconds > 0.f)
+		? Data->Enemies()[EggDefIdx].Model.EggPulseWindowSeconds : 2.4f;
+	const double EggRemainsLifeSec = (EggDefIdx != INDEX_NONE && Data->Enemies()[EggDefIdx].Model.EggRemainsLifetimeSeconds > 0.f)
+		? static_cast<double>(Data->Enemies()[EggDefIdx].Model.EggRemainsLifetimeSeconds) : 3.2;
+
 	for (int32 i = ActiveEggs.Num() - 1; i >= 0; --i)
 	{
 		FActiveBroodEgg& Entry = ActiveEggs[i];
 		AOutpostEnemy* Egg = Entry.EggActor.Get();
 		if (!Egg || !Egg->IsAlive())
 		{
-			// Destroyed by player before hatching: schedule corpse cleanup (Finding 4), zero hatchlings!
+			// Destroyed by player before hatching: stays in collision-free Broken state, fades out, ZERO hatchlings!
 			if (Egg && Egg->HasAuthority())
 			{
-				PendingDeadHelpers.Add({ Egg, Now + DeadHelperCleanupDelaySeconds });
+				PendingDeadHelpers.Add({ Egg, Now + EggRemainsLifeSec });
 			}
 			DestroyedEggCount++;
 			ActiveEggs.RemoveAtSwap(i);
 			continue;
 		}
+		if (Now >= Entry.HatchTime - static_cast<double>(EggPulseWindowSec) && Egg->GetEggState() == EOutpostEggState::Whole)
+		{
+			Egg->SetEggPulsingOnServer();
+		}
 		if (Now >= Entry.HatchTime)
 		{
 			const FVector HatchLoc = Egg->GetActorLocation();
 			const int32 ToSpawn = FMath::Min(Entry.HatchlingsOnTimeout, FMath::Max(0, OutpostBossRules::MaxActiveBroodHatchlings - LivingHatchlings));
-			Egg->Destroy();
+			// Transition egg into collision-free Open shell remains that fade out over a few seconds instead of instant deletion.
+			Egg->TransitionEggToOpenOnServer(Now);
+			PendingDeadHelpers.Add({ Egg, Now + EggRemainsLifeSec });
 			HatchedEggCount++;
 			ActiveEggs.RemoveAtSwap(i);
 

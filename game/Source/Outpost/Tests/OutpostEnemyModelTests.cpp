@@ -10,7 +10,9 @@
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Misc/AutomationTest.h"
+#include "OutpostBoss.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
 #include "OutpostEnemy.h"
@@ -463,20 +465,48 @@ bool FOutpostEnemyModelFallbackAndDataTest::RunTest(const FString& Parameters)
 		}
 	}
 
-	// Verify pure data-only variant entries on runner_old & spitter_caustic (zero C++ needed for new variants).
+	// Verify pure data-only variants on runner_old (Elder 1.45) & spitter_caustic (Caustic 1.2) from 661f8eb (zero C++ needed).
 	{
 		const int32 OldRunnerIdx = Data->FindEnemyIndex(TEXT("runner_old"));
 		if (TestTrue(TEXT("runner_old defined"), OldRunnerIdx != INDEX_NONE))
 		{
-			const FOutpostEnemyModelDef& OldModel = Data->Enemies()[OldRunnerIdx].Model;
-			TestEqual(TEXT("runner_old defines data-only OldRunner morph variant slot"), OldModel.MorphVariants.Num(), 1);
-			TestTrue(TEXT("runner_old loads scalarParams from JSON"),
-				OldModel.MorphVariants.Num() == 1 && OldModel.MorphVariants[0].ScalarParams.Num() >= 1);
+			const FOutpostEnemyDef& OldDef = Data->Enemies()[OldRunnerIdx];
+			const FOutpostEnemyModelDef& OldModel = OldDef.Model;
+			TestTrue(TEXT("runner_old scale == 1.45 (Elder 661f8eb)"),
+				FMath::IsNearlyEqual(OldDef.Scale, 1.45f, 0.005f) && FMath::IsNearlyEqual(OldModel.MeshScale, 1.45f, 0.005f));
+			TestEqual(TEXT("runner_old defines single Elder morph variant"), OldModel.MorphVariants.Num(), 1);
+			if (OldModel.MorphVariants.Num() == 1)
+			{
+				const FOutpostEnemyMorphVariantDef& V = OldModel.MorphVariants[0];
+				TestEqual(TEXT("runner_old morph target == Elder"), V.MorphTargetName, FString(TEXT("Elder")));
+				TestTrue(TEXT("runner_old morph weight == 1.0"), FMath::IsNearlyEqual(V.MorphWeight, 1.0f, 0.001f));
+				TestTrue(TEXT("runner_old Elder dye == (0.49, 0.288, 0.77)"),
+					V.DyeColor.Num() == 3 && FMath::IsNearlyEqual(V.DyeColor[0], 0.49f, 0.005f)
+					&& FMath::IsNearlyEqual(V.DyeColor[1], 0.288f, 0.005f)
+					&& FMath::IsNearlyEqual(V.DyeColor[2], 0.77f, 0.005f));
+				TestTrue(TEXT("runner_old Elder Emission == 2.3 and Scar/Growth/Resin vectors loaded"),
+					V.ScalarParams.Num() == 1 && FMath::IsNearlyEqual(V.ScalarParams[0].Value, 2.3f, 0.01f)
+					&& V.VectorParams.Num() == 3);
+			}
 		}
-		const FOutpostEnemyModelDef& CausticModel = Data->Enemies()[CausticIdx].Model;
-		TestEqual(TEXT("spitter_caustic defines data-only CausticSpitter morph variant slot"), CausticModel.MorphVariants.Num(), 1);
-		TestTrue(TEXT("spitter_caustic loads scalarParams from JSON"),
-			CausticModel.MorphVariants.Num() == 1 && CausticModel.MorphVariants[0].ScalarParams.Num() >= 1);
+		const FOutpostEnemyDef& CausticDef = Data->Enemies()[CausticIdx];
+		const FOutpostEnemyModelDef& CausticModel = CausticDef.Model;
+		TestTrue(TEXT("spitter_caustic scale == 1.2 (Caustic 661f8eb)"),
+			FMath::IsNearlyEqual(CausticDef.Scale, 1.2f, 0.005f) && FMath::IsNearlyEqual(CausticModel.MeshScale, 1.2f, 0.005f));
+		TestEqual(TEXT("spitter_caustic defines single Caustic morph variant"), CausticModel.MorphVariants.Num(), 1);
+		if (CausticModel.MorphVariants.Num() == 1)
+		{
+			const FOutpostEnemyMorphVariantDef& V = CausticModel.MorphVariants[0];
+			TestEqual(TEXT("spitter_caustic morph target == Caustic"), V.MorphTargetName, FString(TEXT("Caustic")));
+			TestTrue(TEXT("spitter_caustic morph weight == 1.0"), FMath::IsNearlyEqual(V.MorphWeight, 1.0f, 0.001f));
+			TestTrue(TEXT("spitter_caustic Caustic dye == (0.23, 0.61, 0.72)"),
+				V.DyeColor.Num() == 3 && FMath::IsNearlyEqual(V.DyeColor[0], 0.23f, 0.005f)
+				&& FMath::IsNearlyEqual(V.DyeColor[1], 0.61f, 0.005f)
+				&& FMath::IsNearlyEqual(V.DyeColor[2], 0.72f, 0.005f));
+			TestTrue(TEXT("spitter_caustic Caustic Emission == 2.64 and Scar/Growth/Resin vectors loaded"),
+				V.ScalarParams.Num() == 1 && FMath::IsNearlyEqual(V.ScalarParams[0].Value, 2.64f, 0.01f)
+				&& V.VectorParams.Num() == 3);
+		}
 	}
 
 	// 3. Spawn an enemy whose model hitZones are empty (brood_egg): must NEVER switch to invulnerable real-model mode (A2).
@@ -926,6 +956,183 @@ bool FOutpostBroodHatchlingScaleHatchAndVulnerabilityTest::RunTest(const FString
 		KilledMidHatch->ApplyHit(0, 200.f, FVector::ForwardVector, 0.f);
 		TestFalse(TEXT("Hatchling can be killed mid-Hatch"), KilledMidHatch->IsAlive());
 		TestFalse(TEXT("Killed hatchling clears Hatch state"), KilledMidHatch->IsHatching());
+	}
+
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostBroodEggStatesPulseWeakspotAndCleanupTest,
+	"Outpost.Model.BroodEggStatesPulseWeakspotLateJoinAndReset",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostBroodEggStatesPulseWeakspotAndCleanupTest::RunTest(const FString& Parameters)
+{
+	FModelTestWorld Harness;
+	if (!TestTrue(TEXT("BroodEgg test world created"), Harness.Create()))
+	{
+		return false;
+	}
+	const UOutpostData* Data = UOutpostData::Find(Harness.World);
+	const int32 EggIdx = Data ? Data->FindEnemyIndex(TEXT("brood_egg")) : INDEX_NONE;
+	const int32 BroodIdx = Data ? Data->FindEnemyIndex(TEXT("broodmother")) : INDEX_NONE;
+	if (!TestTrue(TEXT("brood_egg defined"), EggIdx != INDEX_NONE)
+		|| !TestTrue(TEXT("broodmother defined"), BroodIdx != INDEX_NONE))
+	{
+		return false;
+	}
+
+	const FOutpostEnemyDef& EggDef = Data->Enemies()[EggIdx];
+	const FOutpostEnemyModelDef& EggModel = EggDef.Model;
+	TestTrue(TEXT("BroodEgg02 scale == 1.5"), FMath::IsNearlyEqual(EggDef.Scale, 1.5f, 0.005f));
+	TestEqual(TEXT("BroodEgg02 Whole mesh path"), EggModel.EggMeshWholePath, FString(TEXT("/Game/Enemies/BroodEgg/SM_BroodEgg_Whole.SM_BroodEgg_Whole")));
+	TestEqual(TEXT("BroodEgg02 Open mesh path"), EggModel.EggMeshOpenPath, FString(TEXT("/Game/Enemies/BroodEgg/SM_BroodEgg_Open.SM_BroodEgg_Open")));
+	TestEqual(TEXT("BroodEgg02 Broken mesh path"), EggModel.EggMeshBrokenPath, FString(TEXT("/Game/Enemies/BroodEgg/SM_BroodEgg_Broken.SM_BroodEgg_Broken")));
+	TestTrue(TEXT("BroodEgg02 weakspot local pos == (0, 0, 73), radius == 13 before 1.5x scale"),
+		EggModel.EggWeakspotLocalPos.Num() == 3
+		&& FMath::IsNearlyEqual(EggModel.EggWeakspotLocalPos[2], 73.f, 0.1f)
+		&& FMath::IsNearlyEqual(EggModel.EggWeakspotRadiusCm, 13.f, 0.1f));
+	TestEqual(TEXT("BroodEgg02 loads all 25 JSON pulse keyframes (0..24 @ 30 Hz = 0.8 s)"), EggModel.EggPulseKeys.Num(), 25);
+
+	// 1. Pulse evaluation accelerates as hatch approaches and hits authored JSON peak (~1.021 / ~1.082 / ~7.0).
+	float SxyIdle = 0.f, SzIdle = 0.f, EmIdle = 0.f, SpdIdle = 0.f;
+	OutpostEnemyAnimRules::EvaluateEggPulse(EggModel.EggPulseKeys, 30.f, 5.0f, 2.4f, SxyIdle, SzIdle, EmIdle, SpdIdle);
+	TestTrue(TEXT("Outside pulse window egg stays at rest (1.0 / 1.0 / 1.6)"),
+		FMath::IsNearlyEqual(SxyIdle, 1.f, 0.001f) && FMath::IsNearlyEqual(SzIdle, 1.f, 0.001f) && FMath::IsNearlyEqual(EmIdle, 1.6f, 0.01f));
+
+	float SxyEarly = 0.f, SzEarly = 0.f, EmEarly = 0.f, SpdEarly = 0.f;
+	float SxyLate = 0.f, SzLate = 0.f, EmLate = 0.f, SpdLate = 0.f;
+	OutpostEnemyAnimRules::EvaluateEggPulse(EggModel.EggPulseKeys, 30.f, 2.0f, 2.4f, SxyEarly, SzEarly, EmEarly, SpdEarly);
+	OutpostEnemyAnimRules::EvaluateEggPulse(EggModel.EggPulseKeys, 30.f, 0.2f, 2.4f, SxyLate, SzLate, EmLate, SpdLate);
+	TestTrue(TEXT("Pulse accelerates significantly right before hatching (SpdLate > SpdEarly + 0.5)"), SpdLate > SpdEarly + 0.5f);
+
+	float PeakZ = 1.f, PeakEm = 0.f;
+	for (int32 Step = 0; Step < 240; ++Step)
+	{
+		float Xy = 1.f, Z = 1.f, Em = 0.f, Sp = 1.f;
+		OutpostEnemyAnimRules::EvaluateEggPulse(EggModel.EggPulseKeys, 30.f, 2.4f - Step * 0.01f, 2.4f, Xy, Z, Em, Sp);
+		PeakZ = FMath::Max(PeakZ, Z);
+		PeakEm = FMath::Max(PeakEm, Em);
+	}
+	TestTrue(TEXT("Pulse hits BroodEgg02.json Z peak (~1.082)"), PeakZ >= 1.080f);
+	TestTrue(TEXT("Pulse hits BroodEgg02.json Germ emission peak (~7.0)"), PeakEm >= 6.9f);
+
+	// 2. Spawn live egg via Brood Mother: verify Whole -> Pulsing (with scaling weakspot!) -> Open (NoCollision + fading + Hatchling in Hatch!).
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostEnemy* Brood = Harness.World->SpawnActor<AOutpostEnemy>(FVector(-2200.f, 1800.f, -2600.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("BroodMother spawned"), Brood))
+	{
+		return false;
+	}
+	Brood->Activate(BroodIdx, FVector(-2200.f, 1800.f, -2600.f));
+	Brood->SetQuestEnemyTag(FName(TEXT("Enemy.Boss.Broodmother")));
+	UOutpostBossComponent* Boss = Brood->GetBossComponent();
+	if (!TestNotNull(TEXT("Brood BossComponent active"), Boss))
+	{
+		return false;
+	}
+
+	TestEqual(TEXT("Solo BroodMother spawns 1 egg cluster"), Boss->ForceSpawnBroodEggsForTest(1), 1);
+	AOutpostEnemy* Egg = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(Harness.World); It; ++It)
+	{
+		if (*It != Brood && It->IsBroodEgg())
+		{
+			Egg = *It;
+			break;
+		}
+	}
+	if (!TestNotNull(TEXT("BroodEgg actor spawned"), Egg))
+	{
+		return false;
+	}
+	TestEqual(TEXT("Fresh egg starts in Whole state"), static_cast<int32>(Egg->GetEggState()), static_cast<int32>(EOutpostEggState::Whole));
+	UCapsuleComponent* WeakZone = Egg->GetEggWeakspotZone();
+	if (TestNotNull(TEXT("BroodEgg weakspot zone created"), WeakZone))
+	{
+		TestEqual(TEXT("Weakspot zone resolves to HeadPart (weakspot)"), Egg->FindPart(WeakZone), 1);
+		TestTrue(TEXT("Part 1 is recognized as weakspot"), Egg->IsWeakspot(1));
+		TestTrue(TEXT("Weakspot radius at rest == 13 * 1.5 = 19.5 cm"),
+			FMath::IsNearlyEqual(WeakZone->GetUnscaledCapsuleRadius(), 19.5f, 0.25f));
+		// Floor is at -90 cm (60 * 1.5); weakspot at +73 * 1.5 = +109.5 cm above floor -> +19.5 cm relative Z!
+		TestTrue(TEXT("Weakspot rest Z sits at 73 * 1.5 cm above floor (+19.5 cm relative)"),
+			FMath::IsNearlyEqual(WeakZone->GetRelativeLocation().Z, 19.5f, 0.5f));
+	}
+
+	// Step into pulse danger window (1.5 s before HatchTime): server switches Whole -> Pulsing!
+	const double HatchAt = Egg->GetEggHatchServerTime();
+	Boss->TickBroodEggsAtTimeForTest(HatchAt - 1.5);
+	TestEqual(TEXT("Server transitions egg to Pulsing before hatch"), static_cast<int32>(Egg->GetEggState()), static_cast<int32>(EOutpostEggState::Pulsing));
+	Egg->UpdateEggVisuals(HatchAt - 0.35);
+	if (WeakZone)
+	{
+		TestTrue(TEXT("Pulsing egg scales weakspot Z upward along with the pulse"), WeakZone->GetRelativeLocation().Z >= 19.5f);
+	}
+
+	// Step past HatchTime: egg transitions to collision-free Open remains (NOT deleted instantly!) and spawns a Hatching broodling!
+	Boss->TickBroodEggsAtTimeForTest(HatchAt + 0.1);
+	TestTrue(TEXT("Hatched egg remains briefly as Open shell instead of instant deletion"), !Egg->IsActorBeingDestroyed());
+	TestEqual(TEXT("Hatched egg enters Open state"), static_cast<int32>(Egg->GetEggState()), static_cast<int32>(EOutpostEggState::Open));
+	TestTrue(TEXT("Open egg shell has strictly NoCollision on capsule & weakspot"),
+		Egg->GetCapsuleComponent()->GetCollisionEnabled() == ECollisionEnabled::NoCollision
+		&& (!WeakZone || WeakZone->GetCollisionEnabled() == ECollisionEnabled::NoCollision));
+	Egg->UpdateEggVisuals(HatchAt + 2.5);
+	TestTrue(TEXT("Open egg shell smoothly fades out over final 1.5 s"), Egg->GetEggCurrentFadeScale() < 0.75f);
+
+	AOutpostEnemy* SpawnedHatchling = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(Harness.World); It; ++It)
+	{
+		if (It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodHatchling")))
+		{
+			SpawnedHatchling = *It;
+			break;
+		}
+	}
+	TestTrue(TEXT("BroodHatchling spawned from Open egg starts in Hatch state"),
+		SpawnedHatchling && SpawnedHatchling->IsHatching());
+
+	// 3. Late joiner receiving replicated Open snapshot sees exact same Open state, NoCollision & fade!
+	AOutpostEnemy* LateJoinEgg = Harness.World->SpawnActor<AOutpostEnemy>(FVector(-2100.f, 1800.f, -2600.f), FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("Late-join egg replica spawned"), LateJoinEgg))
+	{
+		LateJoinEgg->ApplyReplicatedEggStateForLateJoinerForTest(Egg->GetEnemyState(), HatchAt + 2.5);
+		TestEqual(TEXT("Late joiner sees Open egg state"), static_cast<int32>(LateJoinEgg->GetEggState()), static_cast<int32>(EOutpostEggState::Open));
+		TestTrue(TEXT("Late joiner sees same faded scale & NoCollision"),
+			LateJoinEgg->GetEggCurrentFadeScale() < 0.75f
+			&& LateJoinEgg->GetCapsuleComponent()->GetCollisionEnabled() == ECollisionEnabled::NoCollision);
+	}
+
+	// 4. Shooting a fresh egg BEFORE hatch -> Broken state, NoCollision, ZERO hatchlings!
+	const int32 HatchedBefore = Boss->GetHatchedEggCount();
+	Boss->ForceSpawnBroodEggsForTest(1);
+	AOutpostEnemy* SecondEgg = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(Harness.World); It; ++It)
+	{
+		if (*It != Brood && *It != Egg && *It != LateJoinEgg && It->IsBroodEgg() && It->IsAlive())
+		{
+			SecondEgg = *It;
+			break;
+		}
+	}
+	if (TestNotNull(TEXT("Second egg spawned for early-destroy check"), SecondEgg))
+	{
+		SecondEgg->ApplyHit(1, 500.f, FVector::ForwardVector, 0.f);
+		TestEqual(TEXT("Destroyed egg enters Broken state"), static_cast<int32>(SecondEgg->GetEggState()), static_cast<int32>(EOutpostEggState::Broken));
+		TestTrue(TEXT("Broken egg has strictly NoCollision"),
+			SecondEgg->GetCapsuleComponent()->GetCollisionEnabled() == ECollisionEnabled::NoCollision
+			&& (!SecondEgg->GetEggWeakspotZone() || SecondEgg->GetEggWeakspotZone()->GetCollisionEnabled() == ECollisionEnabled::NoCollision));
+		Boss->TickBroodEggsAtTimeForTest(HatchAt + 0.2);
+		TestEqual(TEXT("Destroyed egg produces ZERO hatchlings"), Boss->GetHatchedEggCount(), HatchedBefore);
+
+		// 5. Boss reset wipes ALL eggs (active + Open/Broken remains) & hatchlings immediately!
+		TWeakObjectPtr<AOutpostEnemy> WeakOpenEgg = Egg;
+		TWeakObjectPtr<AOutpostEnemy> WeakBrokenEgg = SecondEgg;
+		TWeakObjectPtr<AOutpostEnemy> WeakHatchling = SpawnedHatchling;
+		Boss->ResetBossEncounter();
+		TestFalse(TEXT("Boss reset removes Open egg remains"), WeakOpenEgg.IsValid() && !WeakOpenEgg->IsActorBeingDestroyed());
+		TestFalse(TEXT("Boss reset removes Broken egg remains"), WeakBrokenEgg.IsValid() && !WeakBrokenEgg->IsActorBeingDestroyed());
+		TestFalse(TEXT("Boss reset removes spawned hatchling"), WeakHatchling.IsValid() && !WeakHatchling->IsActorBeingDestroyed());
 	}
 
 	return !HasAnyErrors();

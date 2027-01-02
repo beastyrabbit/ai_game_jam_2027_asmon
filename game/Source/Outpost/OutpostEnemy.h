@@ -15,6 +15,16 @@ class UPointLightComponent;
 class USkeletalMesh;
 class USkeletalMeshComponent;
 
+/** Server-authoritative lifecycle state for BroodEgg02 clusters (replicated to all clients & late joiners). */
+UENUM()
+enum class EOutpostEggState : uint8
+{
+	Whole = 0,
+	Pulsing = 1,
+	Open = 2,
+	Broken = 3
+};
+
 USTRUCT()
 struct FOutpostEnemyState
 {
@@ -27,6 +37,12 @@ struct FOutpostEnemyState
 	UPROPERTY() uint8 DefIndex = 0;
 	/** Replicated visual morph/dye variant index (e.g. Runner02: 0=Chalk, 1=Reed, 2=Flint) — identical on all clients! */
 	UPROPERTY() uint8 VisualVariantIndex = 0;
+	/** Server-authoritative brood egg state (Whole -> Pulsing -> Open / Broken). */
+	UPROPERTY() EOutpostEggState EggState = EOutpostEggState::Whole;
+	/** Shared server clock timestamp when a brood egg will hatch (drives pulsing speed across server & clients). */
+	UPROPERTY() double EggHatchServerTime = -1.0;
+	/** Shared server clock timestamp when a brood egg entered Open or Broken (drives synchronized fade-out). */
+	UPROPERTY() double EggTerminalServerTime = -1.0;
 	UPROPERTY() bool bDead = true;
 	/** True once a fallen body has been dismembered (cannot be revived by a Shepherd). */
 	UPROPERTY() bool bDismembered = false;
@@ -103,6 +119,25 @@ public:
 	bool IsHatching() const { return State.bHatching && !State.bDead; }
 	double GetHatchEndServerTime() const { return HatchEndServerTime; }
 	void TickHatchStateForTest(double SimulatedNow);
+	bool IsBroodEgg() const { return Def().Role.Equals(TEXT("boss_egg"), ESearchCase::IgnoreCase); }
+	EOutpostEggState GetEggState() const { return State.EggState; }
+	double GetEggHatchServerTime() const { return State.EggHatchServerTime; }
+	double GetEggTerminalServerTime() const { return State.EggTerminalServerTime; }
+	UCapsuleComponent* GetEggWeakspotZone() const { return EggWeakspotZone.Get(); }
+	UStaticMeshComponent* GetEggStaticMesh() const { return EggStaticMesh.Get(); }
+	float GetEggCurrentFadeScale() const { return LastEggFadeScale; }
+	float GetEggCurrentPulseEmission() const { return LastEggEmission; }
+	const FOutpostEnemyState& GetEnemyState() const { return State; }
+	/** Server: initializes brood egg Whole state and replicated hatch timestamp. */
+	void ConfigureEggLifecycleOnServer(double InHatchServerTime);
+	/** Server: transitions an intact egg into Pulsing during its pre-hatch danger window. */
+	void SetEggPulsingOnServer();
+	/** Server: transitions a hatched egg into collision-free Open remains (fades out instead of instant deletion). */
+	void TransitionEggToOpenOnServer(double ServerNow);
+	/** Updates static egg mesh, pulse scale/emission, pulsing weakspot collider and terminal fade-out. */
+	void UpdateEggVisuals(double ServerNowOverride = -1.0);
+	/** Test helper: simulates a late-joining client receiving a replicated brood egg state snapshot. */
+	void ApplyReplicatedEggStateForLateJoinerForTest(const FOutpostEnemyState& ServerSnapshot, double SimulatedServerNow);
 	FVector ComputeMuzzleWorldLocation() const;
 	void PlayShooterMuzzleEffects();
 	void PlaySpitterMuzzleEffects();
@@ -287,7 +322,19 @@ private:
 	TObjectPtr<USkeletalMeshComponent> RealMesh;
 
 	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> EggStaticMesh;
+
+	UPROPERTY()
+	TObjectPtr<UCapsuleComponent> EggWeakspotZone;
+
+	UPROPERTY()
 	TArray<TObjectPtr<UCapsuleComponent>> BoneHitZones;
+
+	EOutpostEggState LastAppliedEggVisualState = EOutpostEggState::Whole;
+	bool bEggVisualInitialized = false;
+	bool bEggUsingRealStaticMesh = false;
+	float LastEggFadeScale = 1.f;
+	float LastEggEmission = 1.6f;
 
 	bool bUsingRealModel = false;
 	bool bUsedFallbackRealMesh = false;

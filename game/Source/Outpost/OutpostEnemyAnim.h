@@ -67,6 +67,79 @@ namespace OutpostEnemyAnimRules
 		const float T = FMath::Clamp((AgeSeconds - FadeStart) / SafeFade, 0.f, 1.f);
 		return FMath::Max(0.01f, 1.f - (T * T * (3.f - 2.f * T)));
 	}
+
+	/**
+	 * Evaluates BroodEgg02's 24-frame (0.8 s @ 30 Hz) pulse curve from JSON keyframes, accelerating smoothly
+	 * as hatch approaches (1.0x -> 1.85x speed) so players clearly read imminent hatching danger.
+	 */
+	inline void EvaluateEggPulse(
+		const TArray<FOutpostEggPulseKeyDef>& Keys,
+		float Fps,
+		float TimeRemainingSec,
+		float PulseWindowSec,
+		float& OutScaleXY,
+		float& OutScaleZ,
+		float& OutEmission,
+		float& OutSpeedMultiplier)
+	{
+		const float BaseEmission = Keys.Num() > 0 ? Keys[0].Emission : 1.6f;
+		OutScaleXY = 1.f;
+		OutScaleZ = 1.f;
+		OutEmission = BaseEmission;
+		OutSpeedMultiplier = 1.f;
+
+		const float SafeWindow = FMath::Max(0.4f, PulseWindowSec);
+		if (TimeRemainingSec >= SafeWindow)
+		{
+			return;
+		}
+		const float ClampedRem = FMath::Clamp(TimeRemainingSec, 0.f, SafeWindow);
+		const float ElapsedInWindow = SafeWindow - ClampedRem;
+		const float Urgency01 = FMath::Clamp(ElapsedInWindow / SafeWindow, 0.f, 1.f);
+		// Monotonic integral of instantaneous speed (1 + 0.85 * u^2) -> never steps backward while accelerating!
+		OutSpeedMultiplier = 1.f + 0.85f * Urgency01 * Urgency01;
+		const float PhaseSeconds = ElapsedInWindow * (1.f + (0.85f / 3.f) * Urgency01 * Urgency01);
+
+		const float SafeFps = Fps > 1.f ? Fps : 30.f;
+		if (Keys.Num() >= 2)
+		{
+			const float MaxFrame = static_cast<float>(FMath::Max(1, Keys.Last().Frame));
+			const float CycleSec = MaxFrame / SafeFps;
+			const float CycleFrame = FMath::Fmod(PhaseSeconds, CycleSec) * SafeFps;
+
+			int32 Lo = 0;
+			int32 Hi = 1;
+			for (int32 i = 0; i + 1 < Keys.Num(); ++i)
+			{
+				if (CycleFrame >= static_cast<float>(Keys[i].Frame) && CycleFrame <= static_cast<float>(Keys[i + 1].Frame))
+				{
+					Lo = i;
+					Hi = i + 1;
+					break;
+				}
+			}
+			const float Span = FMath::Max(1e-4f, static_cast<float>(Keys[Hi].Frame - Keys[Lo].Frame));
+			const float Alpha = FMath::Clamp((CycleFrame - static_cast<float>(Keys[Lo].Frame)) / Span, 0.f, 1.f);
+			OutScaleXY = FMath::Lerp(Keys[Lo].ScaleXY, Keys[Hi].ScaleXY, Alpha);
+			OutScaleZ = FMath::Lerp(Keys[Lo].ScaleZ, Keys[Hi].ScaleZ, Alpha);
+			OutEmission = FMath::Lerp(Keys[Lo].Emission, Keys[Hi].Emission, Alpha);
+		}
+		else
+		{
+			const float CycleSec = 0.8f;
+			const float Phase01 = FMath::Fmod(PhaseSeconds, CycleSec) / CycleSec;
+			const float Wave = 0.5f - 0.5f * FMath::Cos(Phase01 * 2.f * PI);
+			OutScaleXY = 1.f + 0.021f * Wave;
+			OutScaleZ = 1.f + 0.082f * Wave;
+			OutEmission = 1.6f + 5.4f * Wave;
+		}
+	}
+
+	/** Smooth scale fade-out for collision-free Open/Broken brood egg remains. */
+	inline float ComputeEggRemainsFadeScale(float AgeSinceTerminalSec, float LifeSec = 3.2f, float FadeSec = 1.5f)
+	{
+		return ComputeDebrisFadeScaleFactor(FMath::Max(0.f, AgeSinceTerminalSec), LifeSec, FadeSec);
+	}
 	inline constexpr float FootIkTraceUpCm = 55.f;
 	inline constexpr float FootIkTraceDownCm = 75.f;
 

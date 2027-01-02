@@ -1,3 +1,25 @@
+# Eierhaufen `BroodEgg02` (`d30d56a`), Varianten `Elder` / `Caustic` (`661f8eb`) & Baukorrekturen (`cc7e512`)
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*`, `OutpostCharacter.*` und `OutpostScene.*` blieben hier unberührt.
+
+- **Baukorrekturen sofort gepusht (`cc7e512`):**
+  - `OutpostBossTests.cpp`: `#include "GameFramework/CharacterMovementComponent.h"` ergänzt, `QSys->JumpToQuest(FName(TEXT("h8_down_into_nest")), PKey, false)` statt privatem `StartQuestForPlayer`, `OutpostBossRules::BroodAbdomenPart` statt `BroodEggAbdomenPart`.
+  - `enemies.json`: Alle 11 Clip-Felder `animIdle..animBlink` für `spitter` und `spitter_caustic` auf `/Game/Enemies/Spitter/Animations/AS_Spitter02_*` korrigiert.
+- **Eierhaufen `BroodEgg02` (`d30d56a`, `OutpostData.h`, `OutpostEnemyAnim.h`, `OutpostEnemy.*`, `OutpostBoss.cpp`, `enemies.json`):**
+  - **Vier server-autoritative Zustände (`EOutpostEggState` in `FOutpostEnemyState`, repliziert inkl. `EggHatchServerTime` und `EggTerminalServerTime` auf gemeinsamer Serveruhr):**
+    - `Whole`: statisches Netz `/Game/Enemies/BroodEgg/SM_BroodEgg_Whole` (Skalierung `1,5`, `124,5 cm` Höhe; Platzhalter-Rückfall, solange `.uasset` fehlt).
+    - `Pulsing`: im Gefahrenfenster (`2,4 s`) vor dem Schlüpfen spielt `OutpostEnemyAnimRules::EvaluateEggPulse` die **25 Keyframes (`24 Bilder = 0,8 s @ 30 Hz`)** aus `BroodEgg02.json` ab (`scaleXY 1,0..1,021`, `scaleZ 1,0..1,082`, `M_Brood_Germ` `Emission 1,6..7,0`) und **beschleunigt kurz vor dem Schlüpfen bis `1,85x`**, damit man die Gefahr deutlich erkennt.
+    - `Open`: beim Schlüpfen wechselt der Server auf `SM_BroodEgg_Open` statt sofort zu löschen; der geschlüpfte Brutling startet im `Hatch`-Clip (90 cm Abstand), die offenen Schalen haben **keine Kollision** (`NoCollision` auf allen Komponenten) und blenden über `3,2 s` (`1,7 s` stehen + `1,5 s` weiches Ausblenden) aus, bevor der Server aufräumt.
+    - `Broken`: wird das Ei vorher zerstört, wechselt es auf `SM_BroodEgg_Broken` (**keine Kollision**, **kein Brutling**, gleiches Ausblenden).
+  - **Schwachstelle:** `EggWeakspotZone` an `(0, 0, 73)` cm, Radius `13 cm` vor Faktor `1,5` (`109,5 cm` über Boden, Radius `19,5 cm`), als `HeadPart`-Schwachstelle in `FindPart` / `ValidateReportedHitZone` verdrahtet und **skaliert mit jedem Puls mit**.
+  - **Spätbeitritt & Boss-Neustart:** Späte Clients sehen über `EggState` + `EggHatchServerTime` / `EggTerminalServerTime` exakt denselben Zustand/Puls/Ausblendgrad; `ResetBossEncounter()` räumt aktive Eier (`Whole`/`Pulsing`) sowie sämtliche `Open`/`Broken`-Reste und Brutlinge sofort weg.
+- **Varianten aus `661f8eb` (rein über Daten in `enemies.json`, `ApplyVisualMorphVariant` leitet Zusatzparameter auf alle Materialslots weiter):**
+  - `runner_old`: Formziel `Elder = 1,0` (alle anderen per `ClearMorphTargets()` auf `0`), Größe `1,45`, `dye = [0,49, 0,288, 0,77]` auf `Carapace/Ivory/Lining`, `Emission = 2,3`, `Scar`, `Growth`, `Resin` exakt aus `Runner02.json`.
+  - `spitter_caustic`: Formziel `Caustic = 1,0` (alle anderen auf `0`), Größe `1,2`, `dye = [0,23, 0,61, 0,72]` auf `Carapace/Ivory/Lining`, `Emission = 2,64`, `Scar`, `Growth`, `Resin` exakt aus `Spitter02.json`.
+- **Tests (`OutpostEnemyModelTests.cpp`):** `Outpost.Model.FallbackWhenAssetsMissing` (prüft `Elder 1,45` und `Caustic 1,2` mit allen Materialwerten) und neu `Outpost.Model.BroodEggStatesPulseWeakspotLateJoinAndReset` (25 Puls-Frames, Beschleunigung vor dem Schlüpfen, Schwachstelle `(0,0,73)` r=13 × 1,5 inkl. Puls-Skalierung, `Whole -> Pulsing -> Open` + `Hatchling` in `Hatch`, `Broken` ohne Brutling, `NoCollision` + Ausblenden, Spätbeitritt, Boss-Neustart).
+
+---
+
 # Gegenprüfung `28441c8` — 3 Funde behoben (Sturz-Abbruch, Client-Sturz, Munitionskisten)
 
 **Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben unberührt; `OutpostScene.cpp` wurde ausschließlich für Fund 2 in einem eigenen kleinen Commit (`aca746e`) geändert.

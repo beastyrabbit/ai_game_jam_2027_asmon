@@ -169,6 +169,18 @@ struct FOutpostMorphWeightDef
 	UPROPERTY() float Weight = 1.f;
 };
 
+/** Single pulse keyframe from BroodEgg02.json (30 Hz, 24 frames = 0.8 s): XY scale, Z scale and Germ emission. */
+USTRUCT()
+struct FOutpostEggPulseKeyDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY() int32 Frame = 0;
+	UPROPERTY() float ScaleXY = 1.f;
+	UPROPERTY() float ScaleZ = 1.f;
+	UPROPERTY() float Emission = 1.6f;
+};
+
 /** Visual morph-target, scale and material-parameter variant inside a shared skeletal mesh (e.g. Runner02 Chalk/Reed/Flint, OldRunner, CausticSpitter, Hatchling). */
 USTRUCT()
 struct FOutpostEnemyMorphVariantDef
@@ -258,6 +270,19 @@ struct FOutpostEnemyModelDef
 	UPROPERTY() TArray<float> MuzzleLocalPos;
 	UPROPERTY() int32 ShotFrame = 0;
 	UPROPERTY() float ReloadSeconds = 0.f;
+	/** Optional static egg-cluster state meshes, weakspot & pulse curve (BroodEgg02.json: Whole/Open/Broken, weak (0,0,73) r=13 before 1.5x). */
+	UPROPERTY() FString EggMeshWholePath;
+	UPROPERTY() FString EggMeshOpenPath;
+	UPROPERTY() FString EggMeshBrokenPath;
+	UPROPERTY() TArray<float> EggWeakspotLocalPos;
+	UPROPERTY() float EggWeakspotRadiusCm = 0.f;
+	UPROPERTY() float EggPulseFps = 30.f;
+	UPROPERTY() float EggPulseWindowSeconds = 2.4f;
+	UPROPERTY() float EggRemainsLifetimeSeconds = 3.2f;
+	UPROPERTY() float EggRemainsFadeSeconds = 1.5f;
+	UPROPERTY() FString EggGermMaterialSlot = TEXT("M_Brood_Germ");
+	UPROPERTY() FString EggEmissionParamName = TEXT("Emission");
+	UPROPERTY() TArray<FOutpostEggPulseKeyDef> EggPulseKeys;
 	/** C11: Expected number of authored bone hit zones for this model (0 when placeholder-only). */
 	UPROPERTY() int32 ExpectedPartCount = 0;
 	UPROPERTY() TArray<FOutpostEnemyNamedClipDef> NamedClips;
