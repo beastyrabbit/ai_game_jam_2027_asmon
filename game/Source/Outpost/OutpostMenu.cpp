@@ -2080,6 +2080,7 @@ private:
 				Loc(TEXT("HintInterfaceSize"), TEXT("Scales the combat HUD elements larger or smaller on screen.")));
 			AddToggle(TEXT("StreamMode"), Loc(TEXT("SetStreamMode"), TEXT("Stream mode")), D.bStreamMode, Loc(TEXT("HintStreamMode"), TEXT("Hides the names and chat of other players")));
 			AddToggle(TEXT("ControlHints"), Loc(TEXT("SetControlHints"), TEXT("Control hints")), D.bShowControlHints, Loc(TEXT("HintControlHints"), TEXT("Shows brief one-time control prompts for new actions.")));
+			AddToggle(TEXT("DeclinePartyInvites"), Loc(TEXT("SetDeclinePartyInvites"), TEXT("Decline party invites")), D.bDeclinePartyInvites, Loc(TEXT("HintDeclinePartyInvites"), TEXT("Automatically rejects incoming party invitations.")));
 			break;
 		}
 		case EOutpostSettingsTab::Comfort:
@@ -2608,6 +2609,7 @@ private:
 		else if (Id == TEXT("HudScale")) { D.InterfaceSizePercent = FMath::Clamp(D.InterfaceSizePercent + Delta * 5, 75, 150); }
 		else if (Id == TEXT("StreamMode")) { D.bStreamMode = !D.bStreamMode; }
 		else if (Id == TEXT("ControlHints")) { D.bShowControlHints = !D.bShowControlHints; }
+		else if (Id == TEXT("DeclinePartyInvites")) { D.bDeclinePartyInvites = !D.bDeclinePartyInvites; }
 		else if (Id == TEXT("CameraShake")) { D.CameraShake = FMath::Clamp(D.CameraShake + Delta * 5, 0, 100); }
 		else if (Id == TEXT("FewerFlashes")) { D.bFewerFlashes = !D.bFewerFlashes; }
 		else if (Id == TEXT("HitEffects")) { D.bReducedHitEffects = !D.bReducedHitEffects; }

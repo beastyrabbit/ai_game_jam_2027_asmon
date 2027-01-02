@@ -128,20 +128,34 @@ bool FOutpostCoopPartyLifecycleTest::RunTest(const FString&)
 	TestEqual(TEXT("Reject reason is too_far"), RejectReason, FString(TEXT("too_far")));
 
 	TestTrue(TEXT("A invites nearby B (3 m)"), QuestSys->InvitePlayerToParty(KeyA, KeyB));
-	TestTrue(TEXT("B has pending invite"), QuestSys->HasPendingPartyInvite(KeyB));
+	uint32 InviteIdB1 = 0;
+	TestTrue(TEXT("B has pending invite with valid InviteId"), QuestSys->HasPendingPartyInvite(KeyB, nullptr, &InviteIdB1) && InviteIdB1 != 0);
 	FOutpostReplicatedQuestSummary SumB;
 	TestTrue(TEXT("Summary B shows pending invite"), QuestSys->GetPlayerSummary(KeyB, SumB) && SumB.bHasPendingPartyInvite);
+	TestEqual(TEXT("Summary B carries matching PendingInviteId"), SumB.PendingInviteId, InviteIdB1);
 	TestEqual(TEXT("Pending invite shows safe display name Alpha (never key/hash)"), SumB.PendingInviteFromName, FString(TEXT("Alpha")));
 	TestFalse(TEXT("Pending invite name never leaks hash"), SumB.PendingInviteFromName.Contains(KeyA));
 
-	TestTrue(TEXT("B declines invite"), QuestSys->RespondToPartyInvite(KeyB, false));
+	// KO1-N4: Existing pending invite is never overwritten by another player, and wrong InviteId is rejected.
+	TestFalse(TEXT("Solo cannot overwrite B's pending invite"), QuestSys->InvitePlayerToParty(KeySolo, KeyB, &RejectReason));
+	TestEqual(TEXT("Overwrite rejected with target_has_pending_invite"), RejectReason, FString(TEXT("target_has_pending_invite")));
+	TestFalse(TEXT("Stale/wrong InviteId cannot accept"), QuestSys->RespondToPartyInvite(KeyB, InviteIdB1 + 999u, true));
+
+	TestTrue(TEXT("B declines invite by exact InviteId"), QuestSys->RespondToPartyInvite(KeyB, InviteIdB1, false));
 	TestFalse(TEXT("Pending invite cleared after decline"), QuestSys->HasPendingPartyInvite(KeyB));
 	TestEqual(TEXT("A remains solo after decline"), QuestSys->GetPlayerParty(KeyA), 0);
 	TestEqual(TEXT("B remains solo after decline"), QuestSys->GetPlayerParty(KeyB), 0);
 
-	// 3. Re-invite & accept: inviter leads party, both share PartyId > 0, safe names + live HP replicated.
-	TestTrue(TEXT("A invites B again"), QuestSys->InvitePlayerToParty(KeyA, KeyB));
-	TestTrue(TEXT("B accepts invite"), QuestSys->RespondToPartyInvite(KeyB, true));
+	// KO1-N4: 60-second cooldown blocks immediate re-invite from same inviter, then expires cleanly.
+	TestFalse(TEXT("Immediate re-invite from A blocked by 60 s cooldown"), QuestSys->InvitePlayerToParty(KeyA, KeyB, &RejectReason));
+	TestEqual(TEXT("Cooldown reject reason is invite_cooldown"), RejectReason, FString(TEXT("invite_cooldown")));
+	QuestSys->Tick(61.0f);
+
+	// 3. Re-invite & accept after cooldown: inviter leads party, both share PartyId > 0, safe names + live HP replicated.
+	TestTrue(TEXT("A invites B again after cooldown"), QuestSys->InvitePlayerToParty(KeyA, KeyB));
+	uint32 InviteIdB2 = 0;
+	TestTrue(TEXT("B received new InviteId"), QuestSys->HasPendingPartyInvite(KeyB, nullptr, &InviteIdB2) && InviteIdB2 != InviteIdB1);
+	TestTrue(TEXT("B accepts invite"), QuestSys->RespondToPartyInvite(KeyB, InviteIdB2, true));
 	const int32 PartyId = QuestSys->GetPlayerParty(KeyA);
 	TestTrue(TEXT("Party created with PartyId > 0"), PartyId > 0);
 	TestEqual(TEXT("B joined A's party"), QuestSys->GetPlayerParty(KeyB), PartyId);
@@ -154,20 +168,32 @@ bool FOutpostCoopPartyLifecycleTest::RunTest(const FString&)
 	TestFalse(TEXT("Non-leader B cannot invite C"), QuestSys->InvitePlayerToParty(KeyB, KeyC, &RejectReason));
 	TestEqual(TEXT("Non-leader rejected with not_leader"), RejectReason, FString(TEXT("not_leader")));
 	TestTrue(TEXT("Leader A invites C"), QuestSys->InvitePlayerToParty(KeyA, KeyC));
-	TestTrue(TEXT("C accepts"), QuestSys->RespondToPartyInvite(KeyC, true));
+	uint32 InviteIdC = 0;
+	TestTrue(TEXT("C has pending invite"), QuestSys->HasPendingPartyInvite(KeyC, nullptr, &InviteIdC));
+	TestTrue(TEXT("C accepts"), QuestSys->RespondToPartyInvite(KeyC, InviteIdC, true));
 	TestEqual(TEXT("Party size is now 3"), QuestSys->GetPartyMemberCount(PartyId), 3);
 
-	// Verify max party size = 5 (4th and 5th join, 6th rejected as party_full).
+	// Verify max party size = 5 (4th and 5th join with live nearby pawns, 6th rejected as party_full).
 	const FString KeyD = TEXT("CoopMemberD");
 	const FString KeyE = TEXT("CoopMemberE");
 	const FString KeyF = TEXT("CoopMemberF");
+	APlayerController* PCD = nullptr;
+	APlayerController* PCE = nullptr;
+	APlayerController* PCF = nullptr;
+	SpawnCoopTestPlayer(World, KeyD, TEXT("Echo"), FVector(-1900.f, -3450.f, 100.f), PCD);
+	SpawnCoopTestPlayer(World, KeyE, TEXT("Foxtrot"), FVector(-1950.f, -3450.f, 100.f), PCE);
+	SpawnCoopTestPlayer(World, KeyF, TEXT("Golf"), FVector(-1850.f, -3450.f, 100.f), PCF);
 	QuestSys->RegisterOrRestorePlayer(KeyD);
 	QuestSys->RegisterOrRestorePlayer(KeyE);
 	QuestSys->RegisterOrRestorePlayer(KeyF);
 	TestTrue(TEXT("Leader invites 4th member D"), QuestSys->InvitePlayerToParty(KeyA, KeyD));
-	TestTrue(TEXT("D accepts"), QuestSys->RespondToPartyInvite(KeyD, true));
+	uint32 InviteIdD = 0;
+	TestTrue(TEXT("D has pending invite"), QuestSys->HasPendingPartyInvite(KeyD, nullptr, &InviteIdD));
+	TestTrue(TEXT("D accepts"), QuestSys->RespondToPartyInvite(KeyD, InviteIdD, true));
 	TestTrue(TEXT("Leader invites 5th member E"), QuestSys->InvitePlayerToParty(KeyA, KeyE));
-	TestTrue(TEXT("E accepts"), QuestSys->RespondToPartyInvite(KeyE, true));
+	uint32 InviteIdE = 0;
+	TestTrue(TEXT("E has pending invite"), QuestSys->HasPendingPartyInvite(KeyE, nullptr, &InviteIdE));
+	TestTrue(TEXT("E accepts"), QuestSys->RespondToPartyInvite(KeyE, InviteIdE, true));
 	TestEqual(TEXT("Party reaches max size 5"), QuestSys->GetPartyMemberCount(PartyId), 5);
 	TestFalse(TEXT("6th member invite rejected when party is full"), QuestSys->InvitePlayerToParty(KeyA, KeyF, &RejectReason));
 	TestEqual(TEXT("Full party rejected with party_full"), RejectReason, FString(TEXT("party_full")));

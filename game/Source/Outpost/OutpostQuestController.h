@@ -43,6 +43,11 @@ public:
 	/** Clean router target for skipping the active dialog subtitle line for this player only. */
 	void TriggerSkipDialogAction() { RequestSkipDialog(); }
 
+	/** Clean router targets for dedicated party actions (KO1-N5: never bound to E, blocked while UI/dialog open). */
+	void TriggerPartyInviteAction();
+	void TriggerPartyAcceptAction();
+	void TriggerPartyDeclineAction();
+
 	/** Local/Client entry point triggered by player input ('Use' via UOutpostInputRouter). */
 	void RequestInteract();
 
@@ -66,10 +71,11 @@ public:
 	/** Local/Client entry point for I6a conversation UI to toggle server-side damage protection in safe zones. */
 	void RequestSetConversationProtected(bool bProtected);
 
-	// --- KO1-1: Simple 2-5 player party RPC entry points ---
+	// --- KO1-1 & KO1-N4/N5: Simple 2-5 player party RPC entry points ---
 	void RequestInvitePlayerToParty(APlayerState* TargetPlayerState);
-	void RequestRespondToPartyInvite(bool bAccept);
+	void RequestRespondToPartyInvite(uint32 InviteId, bool bAccept);
 	void RequestLeaveParty();
+	void RequestSetDeclinePartyInvites(bool bDecline);
 
 	/** Authoritative server RPC: checks living pawn & server-side distance before advancing quest interaction. */
 	UFUNCTION(Server, Reliable)
@@ -113,20 +119,30 @@ public:
 	UFUNCTION(Server, Reliable)
 	void ServerInvitePlayerToParty(APlayerState* TargetPlayerState);
 
-	/** Authoritative server RPC accepting or declining a pending party invite for the calling player. */
+	/** Authoritative server RPC accepting or declining a specific pending party invite by InviteId. */
 	UFUNCTION(Server, Reliable)
-	void ServerRespondToPartyInvite(bool bAccept);
+	void ServerRespondToPartyInvite(uint32 InviteId, bool bAccept);
 
 	/** Authoritative server RPC removing the calling player from their current party. */
 	UFUNCTION(Server, Reliable)
 	void ServerLeaveParty();
 
+	/** Authoritative server RPC syncing the player's "Decline party invites" preference. */
+	UFUNCTION(Server, Reliable)
+	void ServerSetDeclinePartyInvites(bool bDecline);
+
 	/** Direct server-side helper callable by tests without needing a live net connection. */
 	bool ExecuteInteractOnServer();
 
 private:
+	void SyncDeclinePartyInvitesSettingToServer();
+
 	bool bDirectInputBindingEnabled = false;
 	FDelegateHandle UseActionHandle;
+	FDelegateHandle PartyInviteActionHandle;
+	FDelegateHandle PartyAcceptActionHandle;
+	FDelegateHandle PartyDeclineActionHandle;
+	FDelegateHandle SettingsChangedHandle;
 };
 
 /**

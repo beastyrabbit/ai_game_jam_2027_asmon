@@ -2405,7 +2405,7 @@ int32 UOutpostQuestSubsystem::GetPlayerParty(const FString& PlayerKey) const
 	return Found ? Found->PartyId : 0;
 }
 
-FString UOutpostQuestSubsystem::ResolveSafePlayerDisplayName(const UWorld* World, const FString& PlayerKey, int32 FallbackIndex)
+FString UOutpostQuestSubsystem::SanitizePlayerDisplayName(const FString& RawName, int32 FallbackIndex)
 {
 	auto IsLikelySecretOrHash = [](const FString& Candidate) -> bool
 	{
@@ -2428,6 +2428,16 @@ FString UOutpostQuestSubsystem::ResolveSafePlayerDisplayName(const UWorld* World
 		return Trimmed.Contains(TEXT("://")) || Trimmed.Contains(TEXT(":"));
 	};
 
+	const FString Trimmed = RawName.TrimStartAndEnd();
+	if (!Trimmed.IsEmpty() && !IsLikelySecretOrHash(Trimmed))
+	{
+		return Trimmed.Left(20);
+	}
+	return FString::Printf(TEXT("Spare %d"), FMath::Max(1, FallbackIndex));
+}
+
+FString UOutpostQuestSubsystem::ResolveSafePlayerDisplayName(const UWorld* World, const FString& PlayerKey, int32 FallbackIndex)
+{
 	if (World && !PlayerKey.IsEmpty())
 	{
 		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
@@ -2438,15 +2448,8 @@ FString UOutpostQuestSubsystem::ResolveSafePlayerDisplayName(const UWorld* World
 				{
 					if (const APlayerState* PS = PC->PlayerState)
 					{
-						const FString Name = PS->GetPlayerName().TrimStartAndEnd();
-						if (!Name.IsEmpty() && !IsLikelySecretOrHash(Name))
-						{
-							return Name.Left(20);
-						}
-						if (PS->GetPlayerId() > 0)
-						{
-							return FString::Printf(TEXT("Spare %d"), PS->GetPlayerId());
-						}
+						const int32 FallbackId = PS->GetPlayerId() > 0 ? PS->GetPlayerId() : FallbackIndex;
+						return SanitizePlayerDisplayName(PS->GetPlayerName(), FallbackId);
 					}
 					break;
 				}
@@ -2495,6 +2498,31 @@ bool UOutpostQuestSubsystem::InvitePlayerToParty(const FString& InviterKey, cons
 		if (OutReason) { *OutReason = TEXT("target_in_party"); }
 		return false;
 	}
+	if (Target->bDeclinePartyInvites)
+	{
+		if (OutReason) { *OutReason = TEXT("target_declines_invites"); }
+		return false;
+	}
+	// KO1-N4: Never overwrite an existing pending invite for TargetKey.
+	if (PendingPartyInvites.ContainsByPredicate([&TargetKey](const FPendingPartyInvite& Existing)
+	{
+		return Existing.TargetKey.Equals(TargetKey, ESearchCase::IgnoreCase);
+	}))
+	{
+		if (OutReason) { *OutReason = TEXT("target_has_pending_invite"); }
+		return false;
+	}
+	// KO1-N4: Enforce 60-second cooldown after a decline for the same inviter -> target pair.
+	if (PartyInviteCooldowns.ContainsByPredicate([&InviterKey, &TargetKey](const FPartyInviteCooldown& Cd)
+	{
+		return Cd.RemainingSeconds > 0.f
+			&& Cd.InviterKey.Equals(InviterKey, ESearchCase::IgnoreCase)
+			&& Cd.TargetKey.Equals(TargetKey, ESearchCase::IgnoreCase);
+	}))
+	{
+		if (OutReason) { *OutReason = TEXT("invite_cooldown"); }
+		return false;
+	}
 	if (Inviter->PartyId > 0)
 	{
 		const FPartyRecord* Rec = PartiesById.Find(Inviter->PartyId);
@@ -2509,27 +2537,48 @@ bool UOutpostQuestSubsystem::InvitePlayerToParty(const FString& InviterKey, cons
 			return false;
 		}
 	}
-	// If both players have pawns in the world, enforce invite proximity (8 m).
-	if (const AOutpostCharacter* InviterChar = FindCharacterForPlayerKey(GetWorld(), InviterKey))
+	// KO1-N4: Both inviter and target must have living pawns, be within 8 m, and have clear line of sight.
+	UWorld* World = GetWorld();
+	const AOutpostCharacter* InviterChar = FindCharacterForPlayerKey(World, InviterKey);
+	const AOutpostCharacter* TargetChar = FindCharacterForPlayerKey(World, TargetKey);
+	if (!World || !InviterChar || !TargetChar)
 	{
-		if (const AOutpostCharacter* TargetChar = FindCharacterForPlayerKey(GetWorld(), TargetKey))
+		if (OutReason) { *OutReason = TEXT("no_pawn"); }
+		return false;
+	}
+	if (!InviterChar->IsAlive() || !TargetChar->IsAlive())
+	{
+		if (OutReason) { *OutReason = TEXT("not_alive"); }
+		return false;
+	}
+	if (FVector::DistSquared(InviterChar->GetActorLocation(), TargetChar->GetActorLocation())
+		> FMath::Square(OutpostQuestRules::PartyInviteRangeCm))
+	{
+		if (OutReason) { *OutReason = TEXT("too_far"); }
+		return false;
+	}
+	{
+		const FVector StartEye = InviterChar->GetActorLocation() + FVector(0.f, 0.f, 60.f);
+		const FVector EndEye = TargetChar->GetActorLocation() + FVector(0.f, 0.f, 60.f);
+		FCollisionQueryParams LosParams(SCENE_QUERY_STAT(OutpostPartyInviteLOS), false);
+		LosParams.AddIgnoredActor(InviterChar);
+		LosParams.AddIgnoredActor(TargetChar);
+		FHitResult LosHit;
+		if (World->LineTraceSingleByChannel(LosHit, StartEye, EndEye, ECC_Visibility, LosParams))
 		{
-			if (FVector::DistSquared(InviterChar->GetActorLocation(), TargetChar->GetActorLocation())
-				> FMath::Square(OutpostQuestRules::PartyInviteRangeCm))
-			{
-				if (OutReason) { *OutReason = TEXT("too_far"); }
-				return false;
-			}
+			if (OutReason) { *OutReason = TEXT("no_line_of_sight"); }
+			return false;
 		}
 	}
 
-	PendingPartyInvites.RemoveAll([&TargetKey](const FPendingPartyInvite& Existing)
+	if (NextPartyInviteId == 0)
 	{
-		return Existing.TargetKey.Equals(TargetKey, ESearchCase::IgnoreCase);
-	});
+		NextPartyInviteId = 1;
+	}
 	FPendingPartyInvite Inv;
+	Inv.InviteId = NextPartyInviteId++;
 	Inv.InviterKey = InviterKey;
-	Inv.InviterDisplayName = ResolveSafePlayerDisplayName(GetWorld(), InviterKey, 1);
+	Inv.InviterDisplayName = ResolveSafePlayerDisplayName(World, InviterKey, 1);
 	Inv.TargetKey = TargetKey;
 	Inv.PartyId = Inviter->PartyId;
 	Inv.RemainingSeconds = OutpostQuestRules::PartyInviteTimeoutSeconds;
@@ -2539,15 +2588,15 @@ bool UOutpostQuestSubsystem::InvitePlayerToParty(const FString& InviterKey, cons
 	return true;
 }
 
-bool UOutpostQuestSubsystem::RespondToPartyInvite(const FString& TargetKey, bool bAccept)
+bool UOutpostQuestSubsystem::RespondToPartyInvite(const FString& TargetKey, uint32 InviteId, bool bAccept)
 {
-	if (!IsServerWorld() || TargetKey.IsEmpty())
+	if (!IsServerWorld() || TargetKey.IsEmpty() || InviteId == 0)
 	{
 		return false;
 	}
-	const int32 Idx = PendingPartyInvites.IndexOfByPredicate([&TargetKey](const FPendingPartyInvite& Inv)
+	const int32 Idx = PendingPartyInvites.IndexOfByPredicate([&TargetKey, InviteId](const FPendingPartyInvite& Inv)
 	{
-		return Inv.TargetKey.Equals(TargetKey, ESearchCase::IgnoreCase);
+		return Inv.InviteId == InviteId && Inv.TargetKey.Equals(TargetKey, ESearchCase::IgnoreCase);
 	});
 	if (Idx == INDEX_NONE)
 	{
@@ -2558,6 +2607,26 @@ bool UOutpostQuestSubsystem::RespondToPartyInvite(const FString& TargetKey, bool
 
 	if (!bAccept)
 	{
+		// KO1-N4: Record 60-second cooldown for the same (Inviter -> Target) pair after declining.
+		bool bUpdatedCooldown = false;
+		for (FPartyInviteCooldown& Cd : PartyInviteCooldowns)
+		{
+			if (Cd.InviterKey.Equals(Invite.InviterKey, ESearchCase::IgnoreCase)
+				&& Cd.TargetKey.Equals(TargetKey, ESearchCase::IgnoreCase))
+			{
+				Cd.RemainingSeconds = OutpostQuestRules::PartyInviteDeclineCooldownSeconds;
+				bUpdatedCooldown = true;
+				break;
+			}
+		}
+		if (!bUpdatedCooldown)
+		{
+			FPartyInviteCooldown Cd;
+			Cd.InviterKey = Invite.InviterKey;
+			Cd.TargetKey = TargetKey;
+			Cd.RemainingSeconds = OutpostQuestRules::PartyInviteDeclineCooldownSeconds;
+			PartyInviteCooldowns.Add(MoveTemp(Cd));
+		}
 		bStateDirty = true;
 		SyncReplicatedState();
 		return true;
@@ -2684,13 +2753,46 @@ int32 UOutpostQuestSubsystem::GetPartyMemberCount(int32 PartyId) const
 	return 0;
 }
 
-bool UOutpostQuestSubsystem::HasPendingPartyInvite(const FString& TargetKey, FString* OutInviterKey) const
+void UOutpostQuestSubsystem::SetPlayerDeclinePartyInvites(const FString& PlayerKey, bool bDecline)
+{
+	if (!IsServerWorld() || PlayerKey.IsEmpty())
+	{
+		return;
+	}
+	FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey);
+	if (!Progress)
+	{
+		return;
+	}
+	Progress->bDeclinePartyInvites = bDecline;
+	if (bDecline)
+	{
+		const int32 Removed = PendingPartyInvites.RemoveAll([&PlayerKey](const FPendingPartyInvite& Inv)
+		{
+			return Inv.TargetKey.Equals(PlayerKey, ESearchCase::IgnoreCase);
+		});
+		if (Removed > 0)
+		{
+			bStateDirty = true;
+			SyncReplicatedState();
+		}
+	}
+}
+
+bool UOutpostQuestSubsystem::IsPlayerDecliningPartyInvites(const FString& PlayerKey) const
+{
+	const FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey);
+	return Progress && Progress->bDeclinePartyInvites;
+}
+
+bool UOutpostQuestSubsystem::HasPendingPartyInvite(const FString& TargetKey, FString* OutInviterKey, uint32* OutInviteId) const
 {
 	for (const FPendingPartyInvite& Inv : PendingPartyInvites)
 	{
 		if (Inv.TargetKey.Equals(TargetKey, ESearchCase::IgnoreCase))
 		{
 			if (OutInviterKey) { *OutInviterKey = Inv.InviterKey; }
+			if (OutInviteId) { *OutInviteId = Inv.InviteId; }
 			return true;
 		}
 	}
@@ -7692,7 +7794,18 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 	ResetBossEncountersOnWipe();
 	ProcessPendingItemGrants();
 
-	// KO1-1: Expire pending party invites and periodically refresh party member health snapshots (~4 Hz) when any party is active.
+	// KO1-1 & KO1-N4: Expire pending party invites and decline cooldowns.
+	if (!PartyInviteCooldowns.IsEmpty())
+	{
+		for (int32 i = PartyInviteCooldowns.Num() - 1; i >= 0; --i)
+		{
+			PartyInviteCooldowns[i].RemainingSeconds -= Dt;
+			if (PartyInviteCooldowns[i].RemainingSeconds <= 0.f)
+			{
+				PartyInviteCooldowns.RemoveAt(i);
+			}
+		}
+	}
 	if (!PendingPartyInvites.IsEmpty())
 	{
 		const int32 BeforeCount = PendingPartyInvites.Num();
@@ -8279,6 +8392,7 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 		if (Inv.TargetKey.Equals(Progress.PlayerKey, ESearchCase::IgnoreCase))
 		{
 			Out.bHasPendingPartyInvite = true;
+			Out.PendingInviteId = Inv.InviteId;
 			Out.PendingInviteFromName = Inv.InviterDisplayName;
 			Out.PendingInviteRemainingSeconds = FMath::Max(0.f, Inv.RemainingSeconds);
 			break;
@@ -8655,6 +8769,9 @@ void UOutpostQuestSubsystem::ResetAllProgress()
 	ExecutedWorldEffectKeys.Reset();
 	TriggeredWorldEvents.Reset();
 	AppliedCoreWorldEvents.Reset();
+	PendingPartyInvites.Reset();
+	PartyInviteCooldowns.Reset();
+	PartiesById.Reset();
 	if (AOutpostQuestState* State = QuestStateActor.Get())
 	{
 		State->SetWorldTags(WorldTags);

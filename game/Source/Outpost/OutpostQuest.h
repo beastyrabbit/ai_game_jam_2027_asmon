@@ -546,6 +546,7 @@ struct FOutpostReplicatedQuestSummary
 	UPROPERTY() bool bIsPartyLeader = false;
 	UPROPERTY() TArray<FOutpostReplicatedPartyMember> PartyMembers;
 	UPROPERTY() bool bHasPendingPartyInvite = false;
+	UPROPERTY() uint32 PendingInviteId = 0;
 	UPROPERTY() FString PendingInviteFromName;
 	UPROPERTY() float PendingInviteRemainingSeconds = 0.f;
 	UPROPERTY() FName PrimaryQuestId = NAME_None;
@@ -659,6 +660,8 @@ namespace OutpostQuestRules
 	inline constexpr int32 MaxPartySize = 5;
 	inline constexpr float PartyInviteRangeCm = 800.f;
 	inline constexpr float PartyInviteTimeoutSeconds = 30.f;
+	inline constexpr float PartyInviteDeclineCooldownSeconds = 60.f;
+	inline constexpr float PartyInviteLookAtSeconds = 0.5f;
 	inline constexpr float PartyShareProximityRadiusCm = 6000.f;
 	inline constexpr float PartyShareMaxDeltaZCm = 1500.f;
 
@@ -911,11 +914,14 @@ public:
 
 	// --- KO1-1: Simple 2-5 player party system (invite, accept/decline, leave, leader, reconnect persistence) ---
 	bool InvitePlayerToParty(const FString& InviterKey, const FString& TargetKey, FString* OutReason = nullptr);
-	bool RespondToPartyInvite(const FString& TargetKey, bool bAccept);
+	bool RespondToPartyInvite(const FString& TargetKey, uint32 InviteId, bool bAccept);
 	bool LeaveParty(const FString& PlayerKey);
+	void SetPlayerDeclinePartyInvites(const FString& PlayerKey, bool bDecline);
+	bool IsPlayerDecliningPartyInvites(const FString& PlayerKey) const;
 	FString GetPartyLeader(int32 PartyId) const;
 	int32 GetPartyMemberCount(int32 PartyId) const;
-	bool HasPendingPartyInvite(const FString& TargetKey, FString* OutInviterKey = nullptr) const;
+	bool HasPendingPartyInvite(const FString& TargetKey, FString* OutInviterKey = nullptr, uint32* OutInviteId = nullptr) const;
+	static FString SanitizePlayerDisplayName(const FString& RawName, int32 FallbackIndex = 1);
 	static FString ResolveSafePlayerDisplayName(const UWorld* World, const FString& PlayerKey, int32 FallbackIndex = 1);
 
 	// --- Save/load integration with UOutpostSaveSubsystem (Offline & Online separated by UOutpostSaveSubsystem) ---
@@ -1091,6 +1097,7 @@ private:
 		FString PlayerKey;
 		int32 PartyId = 0;
 		bool bConnected = true;
+		bool bDeclinePartyInvites = false;
 		TArray<FActiveQuestInstance> ActiveQuests;
 		TSet<FName> CompletedQuests;
 		TArray<FName> TrackedEntryIds;
@@ -1173,11 +1180,19 @@ private:
 
 	struct FPendingPartyInvite
 	{
+		uint32 InviteId = 0;
 		FString InviterKey;
 		FString InviterDisplayName;
 		FString TargetKey;
 		int32 PartyId = 0;
 		float RemainingSeconds = OutpostQuestRules::PartyInviteTimeoutSeconds;
+	};
+
+	struct FPartyInviteCooldown
+	{
+		FString InviterKey;
+		FString TargetKey;
+		float RemainingSeconds = OutpostQuestRules::PartyInviteDeclineCooldownSeconds;
 	};
 
 	void SyncPlayerStatePartyIds() const;
@@ -1268,7 +1283,9 @@ private:
 	TMap<FString, FPlayerProgress> PlayersByKey;
 	TMap<int32, FPartyRecord> PartiesById;
 	TArray<FPendingPartyInvite> PendingPartyInvites;
+	TArray<FPartyInviteCooldown> PartyInviteCooldowns;
 	int32 NextPartyId = 100;
+	uint32 NextPartyInviteId = 1;
 	float PartyHudRefreshTimer = 0.f;
 	FGameplayTagContainer WorldTags;
 	TSet<FName> ExecutedWorldEffectKeys;

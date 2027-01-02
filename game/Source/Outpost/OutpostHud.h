@@ -337,13 +337,19 @@ struct FOutpostHudSnapshot
 	FString InteractKeyLabel;
 	FString InteractActionText;
 
-	// KO1-1: Simple 2-5 player party readout ("Linie" style, top-left, zero images) & pending invite banner
+	// KO1-1 & KO1-N4/N5: Simple 2-5 player party readout ("Linie" style, top-left, zero images), pending invite banner & dedicated look-at invite prompt
 	int32 PartyId = 0;
 	bool bIsPartyLeader = false;
 	TArray<FOutpostHudPartyMemberSnapshot> PartyMembers;
 	bool bHasPendingPartyInvite = false;
+	uint32 PendingInviteId = 0;
 	FString PendingInviteFromName;
 	float PendingInviteRemainingSeconds = 0.f;
+	FString PartyAcceptKeyLabel;
+	FString PartyDeclineKeyLabel;
+	bool bHasPartyInvitePrompt = false;
+	FString PartyInviteKeyLabel;
+	FString PartyInviteTargetName;
 
 	// Top-center Boss bar (H2 The Porter, H8 Brood Mother) + bright paper attack announcement card
 	bool bHasBoss = false;
@@ -624,6 +630,8 @@ public:
 	bool TryHandleHudClick(const FVector2f& LocalPos, const FVector2f& ViewSize);
 	void ToggleGoggles();
 	void TriggerDevice();
+	/** Returns the nearby looked-at player ready for a dedicated PartyInvite action (after >= 0.5 s continuous unobstructed gaze). */
+	class APlayerState* GetReadyPartyInviteTarget() const { return ReadyInviteTargetPS.Get(); }
 
 private:
 	void LoadMapResources();
@@ -687,6 +695,9 @@ private:
 	int32 LastObservedWeaponIndex = INDEX_NONE;
 	bool bHasObservedInitialMove = false;
 	FOutpostOnboardingHintController OnboardingHints;
+	TWeakObjectPtr<class APlayerState> LookedAtInviteTargetPS;
+	float LookedAtInviteSeconds = 0.f;
+	TWeakObjectPtr<class APlayerState> ReadyInviteTargetPS;
 	double NextShotTime = 3.0;
 	FString LastAppliedCulture;
 };

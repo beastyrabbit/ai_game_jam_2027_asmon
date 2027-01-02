@@ -30,6 +30,7 @@
 #include "Misc/Paths.h"
 #include "OutpostCharacter.h"
 #include "OutpostBoss.h"
+#include "OutpostConversationUi.h"
 #include "OutpostData.h"
 #include "OutpostDialog.h"
 #include "OutpostEndingUi.h"
@@ -1931,9 +1932,9 @@ public:
 		{
 			DrawBossAndWaveGeometry(RenderTransform, ViewSize, M, Snap, Ink, Accent, Danger, Shadow);
 		}
-		if ((!Snap.PartyMembers.IsEmpty() || Snap.bHasPendingPartyInvite) && !Snap.bWorldMapOpen && !Snap.bEndingScreenOpen)
+		if ((!Snap.PartyMembers.IsEmpty() || Snap.bHasPendingPartyInvite || Snap.bHasPartyInvitePrompt) && !Snap.bWorldMapOpen && !Snap.bEndingScreenOpen)
 		{
-			DrawPartyGeometry(RenderTransform, M, Snap, Ink, Accent, Danger, Shadow);
+			DrawPartyGeometry(RenderTransform, ViewSize, M, Snap, Ink, Accent, Danger, Shadow);
 		}
 #if !UE_BUILD_SHIPPING
 		if (Snap.bShowPerfOverlay)
@@ -1977,9 +1978,9 @@ public:
 		{
 			DrawBossAndWaveText(AllottedGeometry, OutDrawElements, LayerId, ViewSize, M, Snap, Ink, Accent, Danger);
 		}
-		if ((!Snap.PartyMembers.IsEmpty() || Snap.bHasPendingPartyInvite) && !Snap.bWorldMapOpen && !Snap.bEndingScreenOpen)
+		if ((!Snap.PartyMembers.IsEmpty() || Snap.bHasPendingPartyInvite || Snap.bHasPartyInvitePrompt) && !Snap.bWorldMapOpen && !Snap.bEndingScreenOpen)
 		{
-			DrawPartyText(AllottedGeometry, OutDrawElements, LayerId, M, Snap, Ink, Accent, Danger);
+			DrawPartyText(AllottedGeometry, OutDrawElements, LayerId, ViewSize, M, Snap, Ink, Accent, Danger);
 		}
 #if !UE_BUILD_SHIPPING
 		if (Snap.bShowPerfOverlay)
@@ -3649,8 +3650,46 @@ private:
 		return TEXT("v");
 	}
 
+	void ComputePartyInvitePromptLayout(
+		const FVector2f& ViewSize,
+		const FOutpostHudLayoutMetrics& M,
+		const FOutpostHudSnapshot& Snap,
+		bool bGerman,
+		FOutpostHudRect& OutOuterRect,
+		FOutpostHudRect& OutKeyRect,
+		float& OutTextX,
+		FString& OutActionText) const
+	{
+		const float S = M.Scale;
+		const TSharedRef<FSlateFontMeasure> Measure = FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
+		const FString KeyTxt = Snap.PartyInviteKeyLabel.IsEmpty() ? TEXT("P") : Snap.PartyInviteKeyLabel;
+		const FString TargetName = Snap.PartyInviteTargetName.IsEmpty() ? TEXT("Spare") : Snap.PartyInviteTargetName;
+		OutActionText = bGerman
+			? FString::Printf(TEXT("%s in Gruppe einladen"), *TargetName)
+			: FString::Printf(TEXT("Invite %s to party"), *TargetName);
+		const float KeyTextW = static_cast<float>(Measure->Measure(KeyTxt, FontKey).X);
+		const float ActionTextW = static_cast<float>(Measure->Measure(OutActionText, FontQuestMain).X);
+
+		const float KeyBoxW = FMath::Max(32.f * S, KeyTextW + 18.f * S);
+		const float KeyBoxH = 30.f * S;
+		const float Gap = 14.f * S;
+		const float PadX = 16.f * S;
+		const float PadY = 8.f * S;
+		const float TotalW = PadX * 2.f + KeyBoxW + Gap + ActionTextW;
+		const float TotalH = KeyBoxH + PadY * 2.f;
+
+		const float Left = (ViewSize.X - TotalW) * 0.5f;
+		const float BaseTop = FMath::Clamp(ViewSize.Y * 0.635f, ViewSize.Y * 0.56f, M.SkillsBlock.Top - 110.f * S);
+		const float Top = Snap.bHasInteractPrompt ? (BaseTop + TotalH + 8.f * S) : BaseTop;
+
+		OutOuterRect = { Left, Top, TotalW, TotalH };
+		OutKeyRect = { Left + PadX, Top + PadY, KeyBoxW, KeyBoxH };
+		OutTextX = OutKeyRect.Right() + Gap;
+	}
+
 	void DrawPartyGeometry(
 		const FSlateRenderTransform& Transform,
+		const FVector2f& ViewSize,
 		const FOutpostHudLayoutMetrics& M,
 		const FOutpostHudSnapshot& Snap,
 		const FLinearColor& Ink,
@@ -3694,10 +3733,25 @@ private:
 
 		if (Snap.bHasPendingPartyInvite)
 		{
-			const float BoxW = 304.f * S;
+			const float BoxW = 340.f * S;
 			const float BoxH = 54.f * S;
 			AppendRectVerts(Transform, X, Y, BoxW, BoxH, Shadow, 0.78f);
 			AppendRectVerts(Transform, X, Y, 3.5f * S, BoxH, Accent, 1.f);
+		}
+
+		if (Snap.bHasPartyInvitePrompt)
+		{
+			const bool bGerman = UOutpostDialogSubsystem::GetActiveLanguageCode().StartsWith(TEXT("de"));
+			FOutpostHudRect Outer, KeyRect;
+			float TextX = 0.f;
+			FString ActionText;
+			ComputePartyInvitePromptLayout(ViewSize, M, Snap, bGerman, Outer, KeyRect, TextX, ActionText);
+
+			AppendRectVerts(Transform, Outer.Left, Outer.Top, Outer.Width, Outer.Height, Shadow, 0.72f);
+			AppendRectVerts(Transform, Outer.Left, Outer.Top, Outer.Width, 1.5f * S, Ink, 0.25f);
+			AppendRectVerts(Transform, Outer.Left, Outer.Bottom() - 1.5f * S, Outer.Width, 1.5f * S, Ink, 0.25f);
+			AppendRectVerts(Transform, KeyRect.Left - 1.5f * S, KeyRect.Top - 1.5f * S, KeyRect.Width + 3.f * S, KeyRect.Height + 3.f * S, Accent, 0.92f);
+			AppendRectVerts(Transform, KeyRect.Left, KeyRect.Top, KeyRect.Width, KeyRect.Height, FLinearColor(0.08f, 0.075f, 0.068f, 1.f), 0.96f);
 		}
 	}
 
@@ -3705,6 +3759,7 @@ private:
 		const FGeometry& Geom,
 		FSlateWindowElementList& OutDrawElements,
 		int32 LayerId,
+		const FVector2f& ViewSize,
 		const FOutpostHudLayoutMetrics& M,
 		const FOutpostHudSnapshot& Snap,
 		const FLinearColor& Ink,
@@ -3762,14 +3817,29 @@ private:
 		{
 			const int32 Secs = FMath::Max(1, FMath::CeilToInt(Snap.PendingInviteRemainingSeconds));
 			const FString FromName = Snap.PendingInviteFromName.IsEmpty() ? TEXT("Spare") : Snap.PendingInviteFromName;
+			const FString AcceptKey = Snap.PartyAcceptKeyLabel.IsEmpty() ? TEXT("J") : Snap.PartyAcceptKeyLabel;
+			const FString DeclineKey = Snap.PartyDeclineKeyLabel.IsEmpty() ? TEXT("K") : Snap.PartyDeclineKeyLabel;
 			const FString Line1 = bGerman
 				? FString::Printf(TEXT("%s lädt dich ein (%ds)"), *FromName, Secs)
 				: FString::Printf(TEXT("%s invites you (%ds)"), *FromName, Secs);
 			const FString Line2 = bGerman
-				? TEXT("[J] Annehmen   [K] Ablehnen")
-				: TEXT("[J] Accept   [K] Decline");
+				? FString::Printf(TEXT("[%s] Annehmen   [%s] Ablehnen"), *AcceptKey, *DeclineKey)
+				: FString::Printf(TEXT("[%s] Accept   [%s] Decline"), *AcceptKey, *DeclineKey);
 			DrawTextAligned(Geom, OutDrawElements, LayerId, Line1, FontSmall, FVector2f(X + 12.f * S, Y + 16.f * S), 0.f, 0.5f, Ink, 0.96f);
 			DrawTextAligned(Geom, OutDrawElements, LayerId, Line2, FontKey, FVector2f(X + 12.f * S, Y + 38.f * S), 0.f, 0.5f, Accent, 0.95f);
+		}
+
+		if (Snap.bHasPartyInvitePrompt)
+		{
+			FOutpostHudRect Outer, KeyRect;
+			float TextX = 0.f;
+			FString ActionText;
+			ComputePartyInvitePromptLayout(ViewSize, M, Snap, bGerman, Outer, KeyRect, TextX, ActionText);
+
+			const FString KeyTxt = Snap.PartyInviteKeyLabel.IsEmpty() ? TEXT("P") : Snap.PartyInviteKeyLabel;
+			const float MidY = Outer.Top + Outer.Height * 0.5f;
+			DrawTextAligned(Geom, OutDrawElements, LayerId, KeyTxt, FontKey, FVector2f(KeyRect.Left + KeyRect.Width * 0.5f, MidY), 0.5f, 0.5f, Accent, 1.f);
+			DrawTextAligned(Geom, OutDrawElements, LayerId, ActionText, FontQuestMain, FVector2f(TextX, MidY), 0.f, 0.5f, Ink, 1.f);
 		}
 	}
 
@@ -5660,16 +5730,44 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 		}
 	}
 
-	// KO1-1: Populate party HUD ("Linie", names & health of teammates), pending invite banner & look-at-player invite prompt.
+	// KO1-1 & KO1-N4/N5/N9: Populate party HUD ("Linie", safe filtered names & health), pending invite banner & 0.5s gaze invite prompt.
 	Snapshot.PartyId = bHasLocalSummary ? LocalSummary.PartyId : 0;
 	Snapshot.bIsPartyLeader = bHasLocalSummary && LocalSummary.bIsPartyLeader;
 	Snapshot.PartyMembers.Reset();
 	Snapshot.bHasPendingPartyInvite = bHasLocalSummary && LocalSummary.bHasPendingPartyInvite;
-	Snapshot.PendingInviteFromName = bHasLocalSummary ? LocalSummary.PendingInviteFromName : FString();
+	Snapshot.PendingInviteId = bHasLocalSummary ? LocalSummary.PendingInviteId : 0;
+	Snapshot.PendingInviteFromName = bHasLocalSummary
+		? UOutpostQuestSubsystem::SanitizePlayerDisplayName(LocalSummary.PendingInviteFromName, 1)
+		: FString();
 	Snapshot.PendingInviteRemainingSeconds = bHasLocalSummary ? LocalSummary.PendingInviteRemainingSeconds : 0.f;
+	Snapshot.bHasPartyInvitePrompt = false;
+	Snapshot.PartyInviteKeyLabel.Empty();
+	Snapshot.PartyInviteTargetName.Empty();
+	ReadyInviteTargetPS.Reset();
 	{
 		const UOutpostSettings* PartySettings = UOutpostSettings::Get(this);
 		const bool bStreamHideNames = PartySettings && PartySettings->GetData().bStreamMode;
+		const EOutpostInputDevice PartyDev = Snapshot.bUsingGamepad ? EOutpostInputDevice::Controller : EOutpostInputDevice::KeyboardMouse;
+		const EOutpostButtonLabelStyle LabelStyle = PartySettings ? PartySettings->GetData().ButtonLabels : EOutpostButtonLabelStyle::Automatic;
+		auto FormatPartyKey = [PartySettings, PartyDev, bPad = Snapshot.bUsingGamepad, LabelStyle](const TCHAR* ActionId, const TCHAR* KbFallback, const TCHAR* PadFallback) -> FString
+		{
+			if (PartySettings)
+			{
+				FOutpostActionBinding B;
+				if (PartySettings->FindBinding(PartyDev, ActionId, B) && B.IsBound())
+				{
+					const FString Formatted = OutpostSettingsRules::FormatActionBindingLabel(B, bPad, LabelStyle);
+					if (!Formatted.IsEmpty())
+					{
+						return Formatted;
+					}
+				}
+			}
+			return bPad ? PadFallback : KbFallback;
+		};
+		Snapshot.PartyAcceptKeyLabel = FormatPartyKey(TEXT("PartyAccept"), TEXT("J"), TEXT("LB + Right"));
+		Snapshot.PartyDeclineKeyLabel = FormatPartyKey(TEXT("PartyDecline"), TEXT("K"), TEXT("LB + Left"));
+
 		if (bHasLocalSummary)
 		{
 			int32 StreamSlot = 1;
@@ -5682,7 +5780,7 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 				FOutpostHudPartyMemberSnapshot Row;
 				Row.DisplayName = bStreamHideNames
 					? FString::Printf(TEXT("Spare %d"), StreamSlot++)
-					: RepM.DisplayName;
+					: UOutpostQuestSubsystem::SanitizePlayerDisplayName(RepM.DisplayName, StreamSlot++);
 				Row.Health = RepM.Health;
 				Row.MaxHealth = RepM.MaxHealth;
 				Row.bIsLeader = RepM.bIsLeader;
@@ -5697,29 +5795,19 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			}
 		}
 
+		// Look at a nearby solo player with unobstructed line of sight for >= 0.5 s to show dedicated PartyInvite prompt (never on E).
 		APlayerController* LocalPC = GetOwningPlayerController();
-		UOutpostQuestControllerComponent* QuestCtrl = LocalPC ? LocalPC->FindComponentByClass<UOutpostQuestControllerComponent>() : nullptr;
-		if (LocalPC && QuestCtrl && Snapshot.bHasPendingPartyInvite && !bEndingScreenOpen && !bWorldMapOpen && !bInMainMenu)
-		{
-			if (LocalPC->WasInputKeyJustPressed(EKeys::J))
-			{
-				QuestCtrl->RequestRespondToPartyInvite(true);
-			}
-			else if (LocalPC->WasInputKeyJustPressed(EKeys::K))
-			{
-				QuestCtrl->RequestRespondToPartyInvite(false);
-			}
-		}
-
-		// Look at a nearby solo player to invite (only when alive, and solo or party leader with room < 5).
+		const UOutpostConversationUiSubsystem* ConvUi = UOutpostConversationUiSubsystem::Get(GetWorld());
+		const bool bUiOrDialogOpen = bEndingScreenOpen || bWorldMapOpen || bInMainMenu
+			|| (ConvUi && ConvUi->IsConversationOpen())
+			|| (MenuSub && (MenuSub->IsMenuOpen() || MenuSub->GetTopUiLayer() != EOutpostUiLayer::None));
 		const int32 TotalPartySize = Snapshot.PartyId > 0 ? (Snapshot.PartyMembers.Num() + 1) : 1;
 		const bool bCanInvite = (Snapshot.PartyId == 0) || (Snapshot.bIsPartyLeader && TotalPartySize < OutpostQuestRules::MaxPartySize);
-		if (Snapshot.bAlive && !bEndingScreenOpen && !bWorldMapOpen && !bInMainMenu && bCanInvite && LocalPC && Player && GetWorld())
+		AOutpostPlayerState* BestOtherPS = nullptr;
+		if (Snapshot.bAlive && !bUiOrDialogOpen && bCanInvite && LocalPC && Player && GetWorld())
 		{
 			const FVector EyeLoc = PlayerPos + FVector(0.f, 0.f, 60.f);
 			const FVector ViewDir = LocalPC->GetControlRotation().Vector().GetSafeNormal();
-			const AOutpostCharacter* BestOther = nullptr;
-			AOutpostPlayerState* BestOtherPS = nullptr;
 			float BestDot = 0.90f;
 			for (TActorIterator<AOutpostCharacter> It(GetWorld()); It; ++It)
 			{
@@ -5733,6 +5821,7 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 				{
 					continue;
 				}
+				const FVector TargetEye = Other->GetActorLocation() + FVector(0.f, 0.f, 60.f);
 				const FVector Delta = (Other->GetActorLocation() + FVector(0.f, 0.f, 40.f)) - EyeLoc;
 				const float Dist = Delta.Size();
 				if (Dist < 10.f || Dist > OutpostQuestRules::PartyInviteRangeCm)
@@ -5740,44 +5829,50 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 					continue;
 				}
 				const float Dot = FVector::DotProduct(ViewDir, Delta / Dist);
-				if (Dot >= BestDot)
+				if (Dot < BestDot)
 				{
-					BestDot = Dot;
-					BestOther = Other;
-					BestOtherPS = OtherPS;
+					continue;
 				}
+				FCollisionQueryParams LosParams(SCENE_QUERY_STAT(OutpostHudPartyInviteLOS), false);
+				LosParams.AddIgnoredActor(Player);
+				LosParams.AddIgnoredActor(Other);
+				FHitResult LosHit;
+				if (GetWorld()->LineTraceSingleByChannel(LosHit, EyeLoc, TargetEye, ECC_Visibility, LosParams))
+				{
+					continue;
+				}
+				BestDot = Dot;
+				BestOtherPS = OtherPS;
 			}
-			if (BestOther && BestOtherPS)
+		}
+
+		if (BestOtherPS)
+		{
+			if (LookedAtInviteTargetPS.Get() == BestOtherPS)
 			{
-				const FString TargetLabel = bStreamHideNames
-					? TEXT("Spare")
-					: (!BestOtherPS->GetPlayerName().IsEmpty() ? BestOtherPS->GetPlayerName().Left(20) : FString::Printf(TEXT("Spare %d"), FMath::Max(1, BestOtherPS->GetPlayerId())));
-				if (!Snapshot.bHasInteractPrompt)
-				{
-					FString UseKeyLabel = Snapshot.bUsingGamepad ? (bGerman ? TEXT("X halten") : TEXT("Hold X")) : TEXT("E");
-					if (PartySettings)
-					{
-						FOutpostActionBinding B;
-						const EOutpostInputDevice Dev = Snapshot.bUsingGamepad ? EOutpostInputDevice::Controller : EOutpostInputDevice::KeyboardMouse;
-						if (PartySettings->FindBinding(Dev, TEXT("Use"), B) && B.IsBound())
-						{
-							const FString Raw = OutpostSettingsRules::FormatKeyLabel(B.PrimaryKey, Snapshot.bUsingGamepad, PartySettings->GetData().ButtonLabels);
-							UseKeyLabel = Snapshot.bUsingGamepad
-								? (bGerman ? FString::Printf(TEXT("%s halten"), *Raw) : FString::Printf(TEXT("Hold %s"), *Raw))
-								: Raw;
-						}
-					}
-					Snapshot.bHasInteractPrompt = true;
-					Snapshot.InteractKeyLabel = UseKeyLabel;
-					Snapshot.InteractActionText = bGerman
-						? FString::Printf(TEXT("%s in Gruppe einladen"), *TargetLabel)
-						: FString::Printf(TEXT("Invite %s to party"), *TargetLabel);
-				}
-				if (QuestCtrl && LocalPC->WasInputKeyJustPressed(EKeys::H))
-				{
-					QuestCtrl->RequestInvitePlayerToParty(BestOtherPS);
-				}
+				LookedAtInviteSeconds += FMath::Max(0.f, DeltaSeconds);
 			}
+			else
+			{
+				LookedAtInviteTargetPS = BestOtherPS;
+				LookedAtInviteSeconds = 0.f;
+			}
+			if (LookedAtInviteSeconds >= OutpostQuestRules::PartyInviteLookAtSeconds)
+			{
+				ReadyInviteTargetPS = BestOtherPS;
+				Snapshot.bHasPartyInvitePrompt = true;
+				Snapshot.PartyInviteKeyLabel = FormatPartyKey(TEXT("PartyInvite"), TEXT("P"), TEXT("LB + Up"));
+				Snapshot.PartyInviteTargetName = bStreamHideNames
+					? TEXT("Spare")
+					: UOutpostQuestSubsystem::SanitizePlayerDisplayName(
+						BestOtherPS->GetPlayerName(),
+						FMath::Max(1, BestOtherPS->GetPlayerId()));
+			}
+		}
+		else
+		{
+			LookedAtInviteTargetPS.Reset();
+			LookedAtInviteSeconds = 0.f;
 		}
 	}
 
