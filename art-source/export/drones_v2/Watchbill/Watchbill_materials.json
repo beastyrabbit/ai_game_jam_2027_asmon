@@ -2,7 +2,7 @@
   "schema": 1,
   "model": "D12_Watchbill_v2",
   "uv_channel": "Stock",
-  "vertex_color_wear": "Wear (R=soot_boost, G=paint_fade, B=chip_boost per drive pod)",
+  "vertex_color_wear": "Wear (R=soot_oil_boost, G=primer_grey_replacement_hood_override, B=paint_abrasion_fade per drive pod)",
   "normal_convention": "DirectX (-Y green inverted once from Blender OpenGL tangent normal)",
   "channel_packing": {
     "ORM": {
@@ -10,17 +10,13 @@
       "G": "Roughness",
       "B": "Metallic"
     },
-    "CT": {
-      "R": "Curvature (baked high-poly pointiness)",
-      "G": "Thickness (ray-traced inverted-normal AO)",
-      "B": "EdgeChipMask"
-    }
+    "note": "Curvature and ray-traced Thickness were baked from high-poly during synthesis and folded into BaseColor/ORM to keep Watchbill <= 4.5 MB packed within the 10 MB drone fleet budget."
   },
   "bake_measurement_notes": {
-    "Normal": "measured (Cycles high-poly to LOD0 cage bake, isolated per sub-assembly)",
+    "Normal": "measured (Cycles high-poly to LOD0 cage bake, isolated per sub-assembly, cage 3.5 mm)",
     "AO": "measured (Cycles high-poly 24 spp)",
-    "Curvature": "measured (high-poly geometric pointiness)",
-    "Thickness": "measured (Cycles high-poly inverted-normal interior AO 16 spp)"
+    "Curvature": "measured (high-poly geometric pointiness, folded into paint chipping & wear)",
+    "Thickness": "measured (Cycles high-poly inverted-normal interior AO 16 spp, archived locally)"
   },
   "atlases": {
     "Body": {
@@ -30,7 +26,7 @@
         "Antenna",
         "Mount"
       ],
-      "resolution": 2048,
+      "resolution": 1024,
       "maps": {
         "BaseColor": {
           "file": "textures/T_WB_Body_BaseColor.png",
@@ -43,10 +39,6 @@
         },
         "ORM": {
           "file": "textures/T_WB_Body_ORM.png",
-          "colorspace": "Linear"
-        },
-        "CT": {
-          "file": "textures/T_WB_Body_CT.png",
           "colorspace": "Linear"
         }
       }
@@ -69,10 +61,6 @@
         },
         "ORM": {
           "file": "textures/T_WB_Drive_ORM.png",
-          "colorspace": "Linear"
-        },
-        "CT": {
-          "file": "textures/T_WB_Drive_CT.png",
           "colorspace": "Linear"
         }
       }
@@ -104,8 +92,8 @@
       "detail_roughness": "../shared_details/T_DroneDetail_Ceramic_R.png",
       "detail_tiling": 14.0,
       "roughness_range": [
-        0.64,
-        0.9
+        0.72,
+        0.95
       ],
       "metallic_chips_only": true,
       "emission": 0.0
@@ -116,10 +104,10 @@
       "detail_roughness": "../shared_details/T_DroneDetail_Steel_R.png",
       "detail_tiling": 12.0,
       "roughness_range": [
-        0.26,
-        0.86
+        0.4,
+        0.92
       ],
-      "metallic": 1.0,
+      "metallic": 0.88,
       "emission": 0.0
     },
     "M_WB_HeatMetal": {
@@ -128,12 +116,12 @@
       "detail_roughness": "../shared_details/T_DroneDetail_WearRust_R.png",
       "detail_tiling": 10.0,
       "roughness_range": [
-        0.16,
-        0.9
+        0.13,
+        0.92
       ],
       "metallic_range": [
-        0.05,
-        0.95
+        0.04,
+        1.0
       ],
       "emission": 0.0
     },
@@ -143,8 +131,8 @@
       "detail_roughness": "../shared_details/T_DroneDetail_Steel_R.png",
       "detail_tiling": 16.0,
       "roughness_range": [
-        0.14,
-        0.42
+        0.12,
+        0.34
       ],
       "metallic": 1.0,
       "emission": 0.0
@@ -167,17 +155,17 @@
       "detail_roughness": "../shared_details/T_DroneDetail_Ceramic_R.png",
       "detail_tiling": 18.0,
       "roughness_range": [
-        0.7,
-        0.94
+        0.74,
+        0.96
       ],
       "metallic": 0.0,
       "emission": 0.0
     },
     "M_WB_OpticsGlass": {
       "type": "ar_optical_glass",
-      "roughness": 0.06,
-      "metallic": 0.0,
-      "ior": 1.52,
+      "roughness": 0.03,
+      "metallic": 0.08,
+      "ior": 1.65,
       "emission": 0.0
     },
     "M_WB_AmberLight": {

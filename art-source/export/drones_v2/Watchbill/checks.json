@@ -2,42 +2,42 @@
   "fbx_audit": {
     "LOD0": {
       "Frame": {
-        "triangles": 33860,
+        "triangles": 21740,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
         "materials": 6
       },
       "Face": {
-        "triangles": 10848,
+        "triangles": 5344,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
-        "materials": 7
+        "materials": 8
       },
       "Antenna": {
-        "triangles": 1592,
+        "triangles": 632,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
         "materials": 3
       },
       "Drive": {
-        "triangles": 60156,
+        "triangles": 25892,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
-        "materials": 6
+        "materials": 5
       },
       "Mount": {
-        "triangles": 6760,
+        "triangles": 3924,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
         "materials": 5
       },
       "Weapon": {
-        "triangles": 268,
+        "triangles": 212,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
@@ -46,42 +46,42 @@
     },
     "LOD1": {
       "Frame": {
-        "triangles": 12188,
+        "triangles": 7813,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
         "materials": 6
       },
       "Face": {
-        "triangles": 3905,
+        "triangles": 1922,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
-        "materials": 7
+        "materials": 8
       },
       "Antenna": {
-        "triangles": 572,
+        "triangles": 226,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
         "materials": 3
       },
       "Drive": {
-        "triangles": 21656,
+        "triangles": 9213,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
-        "materials": 6
+        "materials": 5
       },
       "Mount": {
-        "triangles": 2432,
+        "triangles": 1411,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
         "materials": 5
       },
       "Weapon": {
-        "triangles": 96,
+        "triangles": 76,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
@@ -90,42 +90,42 @@
     },
     "LOD2": {
       "Frame": {
-        "triangles": 3951,
+        "triangles": 2440,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
         "materials": 6
       },
       "Face": {
-        "triangles": 1266,
+        "triangles": 604,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
-        "materials": 7
+        "materials": 8
       },
       "Antenna": {
-        "triangles": 186,
+        "triangles": 64,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
         "materials": 3
       },
       "Drive": {
-        "triangles": 6968,
+        "triangles": 2617,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
-        "materials": 6
+        "materials": 5
       },
       "Mount": {
-        "triangles": 771,
+        "triangles": 437,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
         "materials": 5
       },
       "Weapon": {
-        "triangles": 32,
+        "triangles": 23,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
@@ -153,11 +153,12 @@
     "overlap_count": 0
   },
   "size_measurement": {
-    "fbx_raw_bytes": 7809348,
-    "textures_raw_bytes": 15969444,
-    "shared_details_raw_bytes": 985545,
-    "deflate_zip_bytes": 22152696,
-    "deflate_zip_mb": 22.153,
-    "unreal_bc_deflate_estimate_mb": 10.19
+    "fbx_raw_bytes": 5434932,
+    "textures_raw_bytes": 8034820,
+    "shared_details_raw_bytes": 1222296,
+    "deflate_zip_bytes": 12248436,
+    "deflate_zip_mb": 12.248,
+    "unreal_bc_deflate_estimate_mb": 4.53,
+    "unreal_bc_deflate_estimate_body2048_mb": 8.05
   }
 }

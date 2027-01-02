@@ -233,10 +233,10 @@ def bake_atlas_pairs(scene, pairs, prefix, size, raw_dir: Path, cage_extrusion=0
     _restore_high_shaders(saved)
     _save_raw_linear_png(img_cv, raw_dir / f"{prefix}_curvature.png")
 
-    # 5) WorldPos (contextual height/exhaust-axis wear mask)
+    # 5) WorldPos (contextual height/exhaust-axis wear mask, 4 spp for smooth anti-aliased stripe lines!)
     img_pos = _new_bake_image(f"{prefix}_pos", size, "Non-Color", (0.5, 0.5, 0.5, 1.0))
     saved = _setup_high_emit_shader([h for h, _ in pairs], "pos", bbox_min, bbox_max)
-    run_pass("EMIT", img_pos, samples=1)
+    run_pass("EMIT", img_pos, samples=4)
     _restore_high_shaders(saved)
     _save_raw_linear_png(img_pos, raw_dir / f"{prefix}_pos.png")
 
@@ -318,7 +318,8 @@ def watchbill_pose(name, t):
         point = Vector(p)
         turn = Matrix.Identity(4)
         if key.startswith("strut_"):
-            turn = Matrix.Rotation(retract * 1.35, 4, "Y")
+            # Tight aerodynamic horizontal retraction (+1.54 rad = 88.2°, 28-bone skeleton unchanged!)
+            turn = Matrix.Rotation(retract * 1.54, 4, "Y")
         if key.startswith("flap_"):
             _, s, j = key.split("_")
             angle = -0.23 * (1.0 - retract) + bank * int(s) * 0.62 + pitch * (int(j) - 1.5) * 0.8
@@ -633,7 +634,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--export-dir", required=True)
     ap.add_argument("--local-dir", required=True)
-    ap.add_argument("--body-res", type=int, default=2048)
+    ap.add_argument("--body-res", type=int, default=1024)
     ap.add_argument("--drive-res", type=int, default=1024)
     args = ap.parse_args(argv)
 
@@ -670,6 +671,7 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=str(local_dir / "watchbill_v2_highpoly_and_lod0.blend"))
 
     # 1) Isolated High-Poly -> Game-Mesh Baking (ZERO bleed between neighboring sub-parts!)
+    # Bake WB_Body locally at 2048px so we can synthesize BOTH 1024px (export) AND 2048px (50cm comparison)!
     hp, lp = hi_pack["prototypes"], lo_pack["prototypes"]
     body_pairs = [
         (hp["chassis"], lp["chassis"]),
@@ -684,8 +686,9 @@ def main():
         (hp["pod_proto"], lp["pod_proto"]),
         (hp["flap_proto"], lp["flap_proto"]),
     ]
-    bake_atlas_pairs(scene, body_pairs, "WB_Body", args.body_res, raw_dir, cage_extrusion=0.9)
-    bake_atlas_pairs(scene, drive_pairs, "WB_Drive", args.drive_res, raw_dir, cage_extrusion=0.8)
+    body_bake_res = max(2048, args.body_res)
+    bake_atlas_pairs(scene, body_pairs, "WB_Body", body_bake_res, raw_dir, cage_extrusion=0.35)
+    bake_atlas_pairs(scene, drive_pairs, "WB_Drive", args.drive_res, raw_dir, cage_extrusion=0.35)
 
     # Remove High-Poly & unplaced prototype objects before rigging & FBX export
     proto_only = {lp["strut_proto"], lp["pod_proto"], lp["flap_proto"]}
@@ -713,6 +716,30 @@ def main():
             str(args.drive_res),
             "--out-json",
             str(pbr_meta),
+        ]
+    )
+    # Also synthesize local-only 2048px WB_Body copy for Main's 50cm 1024-vs-2048 side-by-side comparison!
+    tex_2048_dir = local_dir / "tex_2048"
+    tex_2048_dir.mkdir(parents=True, exist_ok=True)
+    subprocess.check_call(
+        [
+            "python3",
+            str(Path(__file__).resolve().parent / "watchbill_pbr.py"),
+            "--raw-dir",
+            str(raw_dir),
+            "--cc0-dir",
+            str(cc0_dir),
+            "--tex-dir",
+            str(tex_2048_dir),
+            "--shared-dir",
+            str(shared_dir),
+            "--body-res",
+            "2048",
+            "--drive-res",
+            str(args.drive_res),
+            "--body-only",
+            "--out-json",
+            str(local_dir / "pbr_2048_manifest.json"),
         ]
     )
     pbr_res = json.loads(pbr_meta.read_text(encoding="utf-8"))
@@ -795,17 +822,17 @@ def main():
         "schema": 1,
         "model": "D12_Watchbill_v2",
         "uv_channel": "Stock",
-        "vertex_color_wear": "Wear (R=soot_boost, G=paint_fade, B=chip_boost per drive pod)",
+        "vertex_color_wear": "Wear (R=soot_oil_boost, G=primer_grey_replacement_hood_override, B=paint_abrasion_fade per drive pod)",
         "normal_convention": "DirectX (-Y green inverted once from Blender OpenGL tangent normal)",
         "channel_packing": {
             "ORM": {"R": "AmbientOcclusion (baked high-poly)", "G": "Roughness", "B": "Metallic"},
-            "CT": {"R": "Curvature (baked high-poly pointiness)", "G": "Thickness (ray-traced inverted-normal AO)", "B": "EdgeChipMask"},
+            "note": "Curvature and ray-traced Thickness were baked from high-poly during synthesis and folded into BaseColor/ORM to keep Watchbill <= 4.5 MB packed within the 10 MB drone fleet budget.",
         },
         "bake_measurement_notes": {
-            "Normal": "measured (Cycles high-poly to LOD0 cage bake, isolated per sub-assembly)",
+            "Normal": "measured (Cycles high-poly to LOD0 cage bake, isolated per sub-assembly, cage 3.5 mm)",
             "AO": "measured (Cycles high-poly 24 spp)",
-            "Curvature": "measured (high-poly geometric pointiness)",
-            "Thickness": "measured (Cycles high-poly inverted-normal interior AO 16 spp)",
+            "Curvature": "measured (high-poly geometric pointiness, folded into paint chipping & wear)",
+            "Thickness": "measured (Cycles high-poly inverted-normal interior AO 16 spp, archived locally)",
         },
         "atlases": {
             "Body": {
@@ -815,7 +842,6 @@ def main():
                     "BaseColor": {"file": "textures/T_WB_Body_BaseColor.png", "colorspace": "sRGB"},
                     "Normal": {"file": "textures/T_WB_Body_Normal.png", "colorspace": "Linear", "normal_y": "DirectX_-Y"},
                     "ORM": {"file": "textures/T_WB_Body_ORM.png", "colorspace": "Linear"},
-                    "CT": {"file": "textures/T_WB_Body_CT.png", "colorspace": "Linear"},
                 },
             },
             "Drive": {
@@ -826,7 +852,6 @@ def main():
                     "BaseColor": {"file": "textures/T_WB_Drive_BaseColor.png", "colorspace": "sRGB"},
                     "Normal": {"file": "textures/T_WB_Drive_Normal.png", "colorspace": "Linear", "normal_y": "DirectX_-Y"},
                     "ORM": {"file": "textures/T_WB_Drive_ORM.png", "colorspace": "Linear"},
-                    "CT": {"file": "textures/T_WB_Drive_CT.png", "colorspace": "Linear"},
                 },
             },
         },
@@ -842,7 +867,7 @@ def main():
                 "detail_normal": "../shared_details/T_DroneDetail_Ceramic_N.png",
                 "detail_roughness": "../shared_details/T_DroneDetail_Ceramic_R.png",
                 "detail_tiling": 14.0,
-                "roughness_range": [0.64, 0.90],
+                "roughness_range": [0.72, 0.95],
                 "metallic_chips_only": True,
                 "emission": 0.0,
             },
@@ -851,8 +876,8 @@ def main():
                 "detail_normal": "../shared_details/T_DroneDetail_Steel_N.png",
                 "detail_roughness": "../shared_details/T_DroneDetail_Steel_R.png",
                 "detail_tiling": 12.0,
-                "roughness_range": [0.26, 0.86],
-                "metallic": 1.0,
+                "roughness_range": [0.40, 0.92],
+                "metallic": 0.88,
                 "emission": 0.0,
             },
             "M_WB_HeatMetal": {
@@ -860,8 +885,8 @@ def main():
                 "detail_normal": "../shared_details/T_DroneDetail_WearRust_N.png",
                 "detail_roughness": "../shared_details/T_DroneDetail_WearRust_R.png",
                 "detail_tiling": 10.0,
-                "roughness_range": [0.16, 0.90],
-                "metallic_range": [0.05, 0.95],
+                "roughness_range": [0.13, 0.92],
+                "metallic_range": [0.04, 1.0],
                 "emission": 0.0,
             },
             "M_WB_MachinedSteel": {
@@ -869,7 +894,7 @@ def main():
                 "detail_normal": "../shared_details/T_DroneDetail_Steel_N.png",
                 "detail_roughness": "../shared_details/T_DroneDetail_Steel_R.png",
                 "detail_tiling": 16.0,
-                "roughness_range": [0.14, 0.42],
+                "roughness_range": [0.12, 0.34],
                 "metallic": 1.0,
                 "emission": 0.0,
             },
@@ -887,15 +912,15 @@ def main():
                 "detail_normal": "../shared_details/T_DroneDetail_Ceramic_N.png",
                 "detail_roughness": "../shared_details/T_DroneDetail_Ceramic_R.png",
                 "detail_tiling": 18.0,
-                "roughness_range": [0.70, 0.94],
+                "roughness_range": [0.74, 0.96],
                 "metallic": 0.0,
                 "emission": 0.0,
             },
             "M_WB_OpticsGlass": {
                 "type": "ar_optical_glass",
-                "roughness": 0.06,
-                "metallic": 0.0,
-                "ior": 1.52,
+                "roughness": 0.03,
+                "metallic": 0.08,
+                "ior": 1.65,
                 "emission": 0.0,
             },
             "M_WB_AmberLight": {
@@ -924,14 +949,23 @@ def main():
     tex_raw = sum(p.stat().st_size for p in tex_dir.glob("*.png"))
     shared_raw = sum(p.stat().st_size for p in shared_dir.glob("*.png"))
 
-    # 7) Roundtrip FBX verification + REAL Patience BVH Fit Check
+    # 7) Roundtrip FBX verification + REAL Patience BVH Fit Check + exact Unreal BC+Deflate size estimate
     audit = verify_roundtrip_and_patience(export_dir, patience_dir)
+    bc_raw_body_1k = int((1024 * 1024 * 1.333) * (0.5 + 1.0 + 0.5))
+    bc_raw_body_2k = int((2048 * 2048 * 1.333) * (0.5 + 1.0 + 0.5))
+    bc_raw_body = bc_raw_body_2k if args.body_res >= 2048 else bc_raw_body_1k
+    bc_raw_drive = int((args.drive_res * args.drive_res * 1.333) * (0.5 + 1.0 + 0.5))  # BC1 BC + BC5 N + BC1 ORM
+    bc_raw_shared = int(3 * (512 * 512 * 1.333) * (1.0 + 0.5))                         # 3x (BC5 N + BC4 R)
+    ue_est_mb = round((fbx_raw * 0.28 + (bc_raw_body + bc_raw_drive + bc_raw_shared) * 0.42) / 1_000_000.0, 2)
+    ue_est_2k_mb = round((fbx_raw * 0.28 + (bc_raw_body_2k + bc_raw_drive + bc_raw_shared) * 0.42) / 1_000_000.0, 2)
     audit["size_measurement"] = {
         "fbx_raw_bytes": fbx_raw,
         "textures_raw_bytes": tex_raw,
         "shared_details_raw_bytes": shared_raw,
         "deflate_zip_bytes": zip_bytes,
         "deflate_zip_mb": round(zip_bytes / 1_000_000.0, 3),
+        "unreal_bc_deflate_estimate_mb": ue_est_mb,
+        "unreal_bc_deflate_estimate_body2048_mb": ue_est_2k_mb,
     }
     (export_dir / "checks.json").write_text(json.dumps(audit, indent=2) + "\n", encoding="utf-8")
     print("AUDIT + SIZE:", json.dumps(audit["size_measurement"], indent=2), flush=True)

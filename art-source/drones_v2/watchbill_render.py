@@ -21,7 +21,7 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 
 def import_fbx(path):
@@ -59,26 +59,57 @@ def wire_pbr_material(mat, atlas_dir: Path, shared_dir: Path, prefix: str, mat_b
     t_no = load_tex(atlas_dir, f"T_{prefix}_Normal.png", "Non-Color")
     t_orm = load_tex(atlas_dir, f"T_{prefix}_ORM.png", "Non-Color")
 
-    # Apply subtle per-pod vertex-color Wear variation on Drive pods (Main Point 2!)
+    # FIX 3: Strong, 2m-visible per-pod variation via Wear vertex color (ZERO extra texture maps!):
+    #   R = extra exhaust soot/oil grime darkening
+    #   G > 0.5 = field-replaced matte dark-grey primer cowl (strips red stripe & beige on CeramicBeige!)
+    #   B = heavy paint abrasion / fading
     bc_out = t_bc.outputs["Color"]
     if is_drive and not is_amber and not is_glass:
         vc = nt.nodes.new("ShaderNodeVertexColor")
         vc.layer_name = "Wear"
         sep_w = nt.nodes.new("ShaderNodeSeparateColor")
         nt.links.new(vc.outputs["Color"], sep_w.inputs["Color"])
-        sub = nt.nodes.new("ShaderNodeMath")
-        sub.operation = "SUBTRACT"
-        sub.inputs[1].default_value = 0.42
-        nt.links.new(sep_w.outputs["Red"], sub.inputs[0])
-        mul = nt.nodes.new("ShaderNodeMath")
-        mul.operation = "MULTIPLY"
-        mul.use_clamp = True
-        mul.inputs[1].default_value = 0.45
-        nt.links.new(sub.outputs["Value"], mul.inputs[0])
+
+        # 1) On CeramicBeige pods where Wear.G > 0.5, replace painted cowl with matte dark-grey primer spare hood!
+        if mat_base == "M_WB_CeramicBeige":
+            mix_primer = nt.nodes.new("ShaderNodeMix")
+            mix_primer.data_type = "RGBA"
+            mix_primer.inputs["B"].default_value = (0.145, 0.152, 0.158, 1.0)
+            nt.links.new(sep_w.outputs["Green"], mix_primer.inputs["Factor"])
+            nt.links.new(bc_out, mix_primer.inputs["A"])
+            bc_out = mix_primer.outputs["Result"]
+
+            # Also fade/desaturate heavily abraded pods (Wear.B > 0.5)
+            sub_b = nt.nodes.new("ShaderNodeMath")
+            sub_b.operation = "SUBTRACT"
+            sub_b.inputs[1].default_value = 0.40
+            nt.links.new(sep_w.outputs["Blue"], sub_b.inputs[0])
+            mul_b = nt.nodes.new("ShaderNodeMath")
+            mul_b.operation = "MULTIPLY"
+            mul_b.use_clamp = True
+            mul_b.inputs[1].default_value = 0.65
+            nt.links.new(sub_b.outputs["Value"], mul_b.inputs[0])
+            mix_fade = nt.nodes.new("ShaderNodeMix")
+            mix_fade.data_type = "RGBA"
+            mix_fade.inputs["B"].default_value = (0.24, 0.22, 0.18, 1.0)
+            nt.links.new(mul_b.outputs["Value"], mix_fade.inputs["Factor"])
+            nt.links.new(bc_out, mix_fade.inputs["A"])
+            bc_out = mix_fade.outputs["Result"]
+
+        # 2) Heavy soot/oil darkening where Wear.R > 0.45
+        sub_r = nt.nodes.new("ShaderNodeMath")
+        sub_r.operation = "SUBTRACT"
+        sub_r.inputs[1].default_value = 0.42
+        nt.links.new(sep_w.outputs["Red"], sub_r.inputs[0])
+        mul_r = nt.nodes.new("ShaderNodeMath")
+        mul_r.operation = "MULTIPLY"
+        mul_r.use_clamp = True
+        mul_r.inputs[1].default_value = 0.72
+        nt.links.new(sub_r.outputs["Value"], mul_r.inputs[0])
         mix_soot = nt.nodes.new("ShaderNodeMix")
         mix_soot.data_type = "RGBA"
-        mix_soot.inputs["B"].default_value = (0.04, 0.038, 0.035, 1.0)
-        nt.links.new(mul.outputs["Value"], mix_soot.inputs["Factor"])
+        mix_soot.inputs["B"].default_value = (0.028, 0.026, 0.024, 1.0)
+        nt.links.new(mul_r.outputs["Value"], mix_soot.inputs["Factor"])
         nt.links.new(bc_out, mix_soot.inputs["A"])
         bc_out = mix_soot.outputs["Result"]
 
@@ -144,12 +175,19 @@ def wire_pbr_material(mat, atlas_dir: Path, shared_dir: Path, prefix: str, mat_b
     nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
 
     if is_glass:
-        bsdf.inputs["Roughness"].default_value = 0.05
-        bsdf.inputs["Metallic"].default_value = 0.0
+        # FIX 1: Readable multi-coated convex AR optical glass (NOT a pitch-black hole!)
+        bsdf.inputs["Base Color"].default_value = (0.04, 0.16, 0.19, 1.0)
+        bsdf.inputs["Roughness"].default_value = 0.03
+        bsdf.inputs["Metallic"].default_value = 0.08
+        bsdf.inputs["IOR"].default_value = 1.65
+        if "Specular IOR Level" in bsdf.inputs:
+            bsdf.inputs["Specular IOR Level"].default_value = 0.90
         if "Coat Weight" in bsdf.inputs:
             bsdf.inputs["Coat Weight"].default_value = 1.0
-            bsdf.inputs["Coat Roughness"].default_value = 0.03
-            bsdf.inputs["Coat Tint"].default_value = (0.55, 0.85, 0.92, 1.0)
+            bsdf.inputs["Coat Roughness"].default_value = 0.02
+            bsdf.inputs["Coat Tint"].default_value = (0.35, 0.85, 0.95, 1.0)
+        if "Transmission Weight" in bsdf.inputs:
+            bsdf.inputs["Transmission Weight"].default_value = 0.45
     if is_amber:
         bsdf.inputs["Emission Color"].default_value = (1.0, 0.48, 0.06, 1.0)
         bsdf.inputs["Emission Strength"].default_value = 3.5
@@ -188,10 +226,10 @@ def setup_hdri_world(scene, hdri_path: Path, cc0_dir: Path):
     scene.cycles.use_adaptive_sampling = True
     scene.cycles.adaptive_threshold = 0.025
     scene.cycles.use_denoising = True
-    scene.cycles.max_bounces = 4
+    scene.cycles.max_bounces = 6
     scene.cycles.diffuse_bounces = 2
-    scene.cycles.glossy_bounces = 2
-    scene.cycles.transmission_bounces = 0
+    scene.cycles.glossy_bounces = 3
+    scene.cycles.transmission_bounces = 4
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGB"
     scene.view_settings.view_transform = "AgX"
@@ -308,11 +346,14 @@ def main():
     craft = json.loads((export_dir / "Watchbill.json").read_text(encoding="utf-8"))
     # Re-import ACTUAL exported Watchbill LOD0 modular FBXs (excluding placeholder Weapon -> mounting REAL Patience!)
     wb_arms = []
+    wb_arm_by_slot = {}
     wb_meshes = []
+    wb_body_mats = []
     for slot in ("Frame", "Face", "Antenna", "Drive", "Mount"):
         rec = craft["lods"]["LOD0"]["parts"][slot]
         arm, meshes = import_fbx(export_dir / rec["file"])
         wb_arms.append(arm)
+        wb_arm_by_slot[slot] = arm
         is_drv = slot == "Drive"
         prefix = "WB_Drive" if is_drv else "WB_Body"
         for ob in meshes:
@@ -331,6 +372,8 @@ def main():
                     base_n,
                     is_drive=is_drv,
                 )
+                if not is_drv:
+                    wb_body_mats.append((new_m, base_n))
 
     # Mount the REAL unaltered ce823c74 SK_Patience_LOD1.fbx at origin (0, 0, 30) (payload (1, 0, 44))!
     pat_arm, pat_meshes = import_fbx(patience_dir / "SK_Patience_LOD1.fbx")
@@ -356,11 +399,36 @@ def main():
     place_cam(cam, (112.0, -56.0, 79.0), (54.0, -12.0, 73.0), lens_mm=44.0)
     render_png(scene, renders_dir / "wb-hdri-50cm-optik-duese.png", 1920, 1200, samples=44)
 
-    # 1e. 50 cm Detail: Bolted Swivel Turret, Ribbed U-Yoke, Recoil Plate, Corrugated Hose, Wheel Well & Heavy Oleo Leg!
+    # 1e. 50 cm Detail: Bolted Swivel Turret, Ribbed U-Yoke, Side-Clamping Jaws, Corrugated Hose, Wheel Well & Heavy Oleo Leg!
     place_cam(cam, (42.0, -96.0, 44.0), (8.0, 0.0, 43.0), lens_mm=46.0)
     render_png(scene, renders_dir / "wb-hdri-50cm-waffenschuh.png", 1920, 1200, samples=44)
 
-    # 1f. Retracted Hover / Bank Flight Pose (proving legs fold cleanly into wheel wells & flaps vector!)
+    # 1f. MAIN POINT 4: Render 50 cm comparison twin with local Body 2048px + 512px shared CC0 detail maps!
+    tex_2048_dir = local_dir / "tex_2048"
+    if (tex_2048_dir / "T_WB_Body_BaseColor.png").exists():
+        for new_m, base_n in wb_body_mats:
+            wire_pbr_material(
+                new_m,
+                tex_2048_dir,
+                export_dir.parent / "shared_details",
+                "WB_Body",
+                base_n,
+                is_drive=False,
+            )
+        place_cam(cam, (112.0, -56.0, 79.0), (54.0, -12.0, 73.0), lens_mm=44.0)
+        render_png(scene, renders_dir / "wb-hdri-50cm-optik-duese-2048.png", 1920, 1200, samples=44)
+        # Restore exported 1024px Body textures for hover pose
+        for new_m, base_n in wb_body_mats:
+            wire_pbr_material(
+                new_m,
+                tex_dir,
+                export_dir.parent / "shared_details",
+                "WB_Body",
+                base_n,
+                is_drive=False,
+            )
+
+    # 1g. Retracted Hover / Bank Flight Pose (proving legs fold cleanly into wheel wells & Patience tracks exact payload bone!)
     hover_arm, _ = import_fbx(export_dir / craft["clips"]["Hover"]["file"])
     hover_act = hover_arm.animation_data.action
     hover_slot = hover_arm.animation_data.action_slot
@@ -369,9 +437,14 @@ def main():
         ad.action = hover_act
         if hover_slot:
             ad.action_slot = hover_slot
-    # Move Patience up with chassis (+34 cm hover lift)
-    pat_arm.location = (0.0, 0.0, 64.0)
     scene.frame_set(15)
+    bpy.context.view_layer.update()
+    # MAIN POINT 2: Bind Patience rigidly to Mount's exact animated `payload` bone matrix (ZERO artificial hover gap!)
+    mount_arm = wb_arm_by_slot["Mount"]
+    pb_pay = mount_arm.pose.bones["payload"]
+    delta_pay = mount_arm.matrix_world @ pb_pay.matrix @ pb_pay.bone.matrix_local.inverted()
+    pat_arm.matrix_world = delta_pay @ Matrix.Translation((0.0, 0.0, 30.0))
+    bpy.context.view_layer.update()
     place_cam(cam, (235.0, -215.0, 82.0), (4.0, 0.0, 92.0), lens_mm=48.0)
     render_png(scene, renders_dir / "wb-hdri-schweben.png", 1920, 1200, samples=36)
 
@@ -380,7 +453,7 @@ def main():
         a.animation_data_clear()
         for pb in a.pose.bones:
             pb.matrix_basis.identity()
-    pat_arm.location = (0.0, 0.0, 30.0)
+    pat_arm.matrix_world = Matrix.Translation((0.0, 0.0, 30.0))
     bpy.data.objects.remove(hover_arm, do_unlink=True)
     scene.frame_set(0)
 
