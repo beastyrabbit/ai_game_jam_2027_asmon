@@ -2739,11 +2739,11 @@
       },
       "offer": {
         "location": [
-          1326.5,
-          1326.5,
-          0.0
+          2150.0,
+          950.0,
+          200.0
         ],
-        "radiusCm": 500.0,
+        "radiusCm": 360.0,
         "interactTag": "Interact.Side.N4.Offer",
         "dialogTrigger": "Dialog.Side.N4.Offer",
         "mapLayer": "hall"
@@ -2767,13 +2767,12 @@
           "labelEn": "Recover rifles and tags",
           "labelDe": "Gewehre und Marken bergen",
           "hideInHud": false,
-          "markerName": "Schrein",
           "location": [
-            1400.0,
-            1400.0,
+            2150.0,
+            950.0,
             200.0
           ],
-          "radiusCm": 500.0,
+          "radiusCm": 360.0,
           "interactTag": "Interact.Side.N4.TurnIn",
           "targetKind": "point",
           "mapLayer": "hall",
@@ -3033,7 +3032,8 @@
                 -4600.0,
                 0.0
               ],
-              "spreadRadiusCm": 450.0
+              "spreadRadiusCm": 450.0,
+              "suppressLootAndSoul": true
             },
             {
               "type": "spawn_enemies",
@@ -3046,7 +3046,8 @@
                 -4200.0,
                 0.0
               ],
-              "spreadRadiusCm": 250.0
+              "spreadRadiusCm": 250.0,
+              "suppressLootAndSoul": true
             }
           ]
         },

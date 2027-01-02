@@ -221,6 +221,7 @@ namespace
 			if ((*Obj)->TryGetNumberField(TEXT("eliteReviveSeconds"), Num)) Eff.EliteReviveSeconds = static_cast<float>(Num);
 			if ((*Obj)->TryGetNumberField(TEXT("eliteReviveCooldown"), Num)) Eff.EliteReviveCooldown = static_cast<float>(Num);
 			if ((*Obj)->TryGetNumberField(TEXT("eliteMaxFleeCount"), Num)) Eff.EliteMaxFleeCount = FMath::Max(0, FMath::RoundToInt(Num));
+			(*Obj)->TryGetBoolField(TEXT("suppressLootAndSoul"), Eff.bSuppressLootAndSoul);
 			(*Obj)->TryGetBoolField(TEXT("suppressLootAndSoulOnRepeat"), Eff.bSuppressLootAndSoulOnRepeat);
 			Eff.bHasGoalLocation = ReadJsonVec3Field(**Obj, TEXT("goalLocation"), Eff.GoalLocation);
 			OutEffects.Add(MoveTemp(Eff));
@@ -2257,6 +2258,7 @@ void UOutpostQuestSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		{
 			DialogFinishedHandle = Dialog->OnLineFinished().AddUObject(this, &UOutpostQuestSubsystem::HandleDialogLineFinished);
 			PlayerDialogFinishedHandle = Dialog->OnPlayerLineFinished().AddUObject(this, &UOutpostQuestSubsystem::HandlePlayerDialogLineFinished);
+			PlayerDialogGestureHandle = Dialog->OnPlayerDialogGesture().AddUObject(this, &UOutpostQuestSubsystem::HandlePlayerDialogGesture);
 		}
 		bArenaGatesReady = AOutpostGate::FindGate(&InWorld, TEXT("sperre_osttor")) != nullptr;
 		if (InWorld.GetNetMode() != NM_DedicatedServer)
@@ -2297,9 +2299,11 @@ void UOutpostQuestSubsystem::Deinitialize()
 	{
 		Dialog->OnLineFinished().Remove(DialogFinishedHandle);
 		Dialog->OnPlayerLineFinished().Remove(PlayerDialogFinishedHandle);
+		Dialog->OnPlayerDialogGesture().Remove(PlayerDialogGestureHandle);
 	}
 	DialogFinishedHandle.Reset();
 	PlayerDialogFinishedHandle.Reset();
+	PlayerDialogGestureHandle.Reset();
 	FGameModeEvents::OnGameModePostLoginEvent().Remove(PostLoginHandle);
 	FGameModeEvents::OnGameModeLogoutEvent().Remove(LogoutHandle);
 	PostLoginHandle.Reset();
@@ -2531,6 +2535,7 @@ void UOutpostQuestSubsystem::RegisterOrRestorePlayer(const FString& PlayerKey, i
 
 void UOutpostQuestSubsystem::NotifyPlayerDisconnected(const FString& PlayerKey)
 {
+	CancelShootingRangeForPlayer(PlayerKey, true);
 	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
 	{
 		// I6a rule: disconnect cleanly ends any active conversation without hanging or losing quest consequences.
@@ -2667,7 +2672,7 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 	for (const FOutpostActiveQuestSaveData& QSave : InSave.ActiveQuests)
 	{
 		const FOutpostQuestDef* Def = Data->FindQuest(QSave.QuestId);
-		if (!Def || Progress.CompletedQuests.Contains(QSave.QuestId))
+		if (!Def || Progress.CompletedQuests.Contains(QSave.QuestId) || IsQuestBlockedByMissingAssets(*Def))
 		{
 			continue;
 		}
@@ -2751,6 +2756,18 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 					{
 						if ((E.Type == EOutpostEffectType::GrantItem || E.Type == EOutpostEffectType::GrantWeaponSoul)
 							&& MakeGrantItemKey(Q.Id, Obj.Id, E) == PendingKey)
+						{
+							Progress.PendingItemGrants.Add({ PendingKey, E });
+						}
+					}
+				}
+				for (const FOutpostShootingRangeDifficultyDef& Diff : Obj.RangeDifficulties)
+				{
+					const FName DiffCtx(*FString::Printf(TEXT("%s_diff%d"), *Obj.Id.ToString(), Diff.DifficultyIndex));
+					for (const FOutpostQuestEffectDef& E : Diff.FirstClearRewards)
+					{
+						if ((E.Type == EOutpostEffectType::GrantItem || E.Type == EOutpostEffectType::GrantWeaponSoul)
+							&& MakeGrantItemKey(Q.Id, DiffCtx, E) == PendingKey)
 						{
 							Progress.PendingItemGrants.Add({ PendingKey, E });
 						}
@@ -3797,6 +3814,23 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 								}
 							}
 						}
+						for (const FOutpostShootingRangeDifficultyDef& Diff : Obj.RangeDifficulties)
+						{
+							const FName DiffCtx(*FString::Printf(TEXT("%s_diff%d"), *Obj.Id.ToString(), Diff.DifficultyIndex));
+							for (const FOutpostQuestEffectDef& E : Diff.FirstClearRewards)
+							{
+								if ((E.Type == EOutpostEffectType::GrantItem || E.Type == EOutpostEffectType::GrantWeaponSoul)
+									&& MakeGrantItemKey(Q.Id, DiffCtx, E) == PendingKey)
+								{
+									const bool bExists = Progress.PendingItemGrants.ContainsByPredicate(
+										[PendingKey](const FPendingQuestItemGrant& P) { return P.GrantKey == PendingKey; });
+									if (!bExists)
+									{
+										Progress.PendingItemGrants.Add({ PendingKey, E });
+									}
+								}
+							}
+						}
 					}
 					for (const FOutpostQuestEffectDef& E : Q.OnComplete)
 					{
@@ -4579,19 +4613,19 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 			Effect.PerExtraPlayer,
 			ScaledPlayers);
 		const FVector BaseLoc = UOutpostQuestData::ResolveLocation(this, Effect.MarkerName, Effect.Location);
-		bool bSuppressRepeatLoot = false;
-		if (Effect.bSuppressLootAndSoulOnRepeat && !ContextQuestId.IsNone())
+		bool bSuppressLoot = Effect.bSuppressLootAndSoul;
+		if (!bSuppressLoot && Effect.bSuppressLootAndSoulOnRepeat && !ContextQuestId.IsNone())
 		{
 			if (const FPlayerProgress* CtxProg = PlayersByKey.Find(ContextPlayerKey))
 			{
-				bSuppressRepeatLoot = CtxProg->RepeatLootSuppressedQuests.Contains(ContextQuestId)
+				bSuppressLoot = CtxProg->RepeatLootSuppressedQuests.Contains(ContextQuestId)
 					|| CtxProg->QuestCompletionCounts.FindRef(ContextQuestId) > 0;
 			}
 		}
 		for (int32 i = 0; i < Total; ++i)
 		{
 			const FVector SpawnLoc = FindFreeSpawnPoint(BaseLoc, Effect.SpreadRadiusCm, i);
-			if (AOutpostEnemy* Spawned = SpawnQuestEnemy(Effect, SpawnLoc); Spawned && bSuppressRepeatLoot)
+			if (AOutpostEnemy* Spawned = SpawnQuestEnemy(Effect, SpawnLoc); Spawned && bSuppressLoot)
 			{
 				Spawned->SetSuppressLootAndSoul(true);
 			}
@@ -5502,141 +5536,195 @@ bool UOutpostQuestSubsystem::NotifyPlayerInteractByKey(const FString& PlayerKey,
 	CollectPartyMembers(PlayerKey, Party);
 
 	bool bAnyProgressed = false;
-	for (FPlayerProgress* Member : Party)
+	const bool bSideSuppressed = IsSideQuestContextSuppressedForPlayer(PlayerKey);
+	// Pass 0 checks ALL active main quests first; Pass 1 checks active side quests only when no main quest matched
+	// and side quests are not suppressed (wave/nest/boss). Stop immediately after the first matched interaction.
+	for (int32 Pass = 0; Pass < 2 && !bAnyProgressed; ++Pass)
 	{
-		for (int32 qIdx = Member->ActiveQuests.Num() - 1; qIdx >= 0; --qIdx)
+		const bool bWantMain = (Pass == 0);
+		if (!bWantMain && bSideSuppressed)
 		{
-			FActiveQuestInstance& Inst = Member->ActiveQuests[qIdx];
-			const FOutpostQuestDef* Def = Data->FindQuest(Inst.QuestId);
-			if (!Def)
+			break;
+		}
+		for (FPlayerProgress* Member : Party)
+		{
+			for (int32 qIdx = Member->ActiveQuests.Num() - 1; qIdx >= 0; --qIdx)
 			{
-				continue;
-			}
-			TArray<int32> Actionable;
-			GetCurrentActionableObjectiveIndices(Inst, *Def, Actionable);
-			bool bQuestProgressed = false;
-
-			for (int32 ObjIdx : Actionable)
-			{
-				const FOutpostQuestObjectiveDef& ObjDef = Def->Objectives[ObjIdx];
-				FObjectiveProgress& ObjProg = Inst.Objectives[ObjIdx];
-
-				if (ObjDef.Type == EOutpostObjectiveType::Interact || ObjDef.Type == EOutpostObjectiveType::TalkTo)
+				FActiveQuestInstance& Inst = Member->ActiveQuests[qIdx];
+				const FOutpostQuestDef* Def = Data->FindQuest(Inst.QuestId);
+				if (!Def || IsQuestMainCategory(*Def) != bWantMain)
 				{
-					const FVector TargetLoc = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
-					const bool bTagMatch = !OptionalInteractTag.IsNone() && OptionalInteractTag == FName(*ObjDef.InteractTag);
-					const bool bInPrimaryRange = OptionalInteractTag.IsNone()
-						&& FVector::DistSquared(Location, TargetLoc) <= FMath::Square(ObjDef.RadiusCm);
-					const bool bInFallbackRange = OptionalInteractTag.IsNone()
-						&& IsFallbackLocationActiveForHud(ObjDef)
-						&& FVector::DistSquared(Location, ObjDef.FallbackLocation) <= FMath::Square(ObjDef.FallbackRadiusCm);
-					if (bTagMatch || bInPrimaryRange || bInFallbackRange)
-					{
-						ObjProg.Count = ObjDef.RequiredCount;
-						CompleteObjective(*Member, Inst, *Def, ObjIdx, true);
-						bQuestProgressed = true;
-						bAnyProgressed = true;
-					}
+					continue;
 				}
-				else if (ObjDef.Type == EOutpostObjectiveType::CollectAndInstall)
-				{
-					// First check if player is at an uncollected part.
-					bool bCollectedPart = false;
-					for (const FOutpostQuestPartDef& Part : ObjDef.Parts)
-					{
-						if (ObjProg.CollectedParts.Contains(Part.Id))
-						{
-							continue;
-						}
-						const FVector PartLoc = UOutpostQuestData::ResolveLocation(this, Part.MarkerName, Part.Location);
-						const bool bTagMatch = !OptionalInteractTag.IsNone() && OptionalInteractTag == Part.Id;
-						const bool bInRange = OptionalInteractTag.IsNone()
-							&& FVector::DistSquared(Location, PartLoc) <= FMath::Square(Part.RadiusCm);
-						if (bTagMatch || bInRange)
-						{
-							ObjProg.CollectedParts.Add(Part.Id);
-							ObjProg.Count = ObjProg.CollectedParts.Num();
-							bCollectedPart = true;
-							bStateDirty = true;
-							bAnyProgressed = true;
-							if (!Part.CoreEvent.IsNone())
-							{
-								TriggerCoreWorldEvent(Part.CoreEvent, false);
-							}
-							UE_LOG(LogTemp, Display, TEXT("outpost.Quest: [%s] collected part '%s' (%d/%d)"),
-								*Member->PlayerKey, *Part.Id.ToString(), ObjProg.CollectedParts.Num(), ObjDef.Parts.Num());
-							break;
-						}
-					}
+				TArray<int32> Actionable;
+				GetCurrentActionableObjectiveIndices(Inst, *Def, Actionable);
+				bool bQuestProgressed = false;
+				bool bBranchHandledExternally = false;
 
-					// Once all parts are collected, check install location (primary upper location or explicitly enabled fallbackCm).
-					if (!bCollectedPart && ObjProg.CollectedParts.Num() >= ObjDef.Parts.Num())
+				for (int32 ObjIdx : Actionable)
+				{
+					const FOutpostQuestObjectiveDef& ObjDef = Def->Objectives[ObjIdx];
+					FObjectiveProgress& ObjProg = Inst.Objectives[ObjIdx];
+
+					if (ObjDef.Type == EOutpostObjectiveType::Interact || ObjDef.Type == EOutpostObjectiveType::TalkTo)
 					{
-						const FVector InstallLoc = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
+						const FVector TargetLoc = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
 						const bool bTagMatch = !OptionalInteractTag.IsNone() && OptionalInteractTag == FName(*ObjDef.InteractTag);
 						const bool bInPrimaryRange = OptionalInteractTag.IsNone()
-							&& FVector::DistSquared(Location, InstallLoc) <= FMath::Square(ObjDef.RadiusCm);
+							&& FVector::DistSquared(Location, TargetLoc) <= FMath::Square(ObjDef.RadiusCm);
 						const bool bInFallbackRange = OptionalInteractTag.IsNone()
 							&& IsFallbackLocationActiveForHud(ObjDef)
 							&& FVector::DistSquared(Location, ObjDef.FallbackLocation) <= FMath::Square(ObjDef.FallbackRadiusCm);
 						if (bTagMatch || bInPrimaryRange || bInFallbackRange)
 						{
+							ObjProg.Count = ObjDef.RequiredCount;
 							CompleteObjective(*Member, Inst, *Def, ObjIdx, true);
 							bQuestProgressed = true;
-							bAnyProgressed = true;
-						}
-					}
-				}
-				else if (ObjDef.Type == EOutpostObjectiveType::BranchChoice && Member->PlayerKey == PlayerKey)
-				{
-					for (const FOutpostQuestBranchDef& Branch : ObjDef.Branches)
-					{
-						if (!Branch.Kind.Equals(TEXT("interact"), ESearchCase::IgnoreCase))
-						{
-							continue;
-						}
-						const FVector BranchLoc = UOutpostQuestData::ResolveLocation(this, Branch.MarkerName, Branch.Location);
-						const bool bTagMatch = !OptionalInteractTag.IsNone() && OptionalInteractTag == FName(*Branch.InteractTag);
-						const bool bInRange = OptionalInteractTag.IsNone()
-							&& FVector::DistSquared(Location, BranchLoc) <= FMath::Square(Branch.RadiusCm);
-						if (bTagMatch || bInRange)
-						{
-							CompleteBranchChoiceForParty(PlayerKey, Def->Id, ObjIdx, Branch);
-							bQuestProgressed = false; // Handled inside CompleteBranchChoiceForParty
 							bAnyProgressed = true;
 							break;
 						}
 					}
-				}
-				else if (ObjDef.Type == EOutpostObjectiveType::ShootingRange && Member->PlayerKey == PlayerKey)
-				{
-					const FVector TargetLoc = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
-					const bool bTagMatch = !OptionalInteractTag.IsNone() && OptionalInteractTag == FName(*ObjDef.InteractTag);
-					const bool bInRange = OptionalInteractTag.IsNone()
-						&& FVector::DistSquared(Location, TargetLoc) <= FMath::Square(ObjDef.RadiusCm);
-					if ((bTagMatch || bInRange) && !IsShootingRangeActiveForPlayer(PlayerKey))
+					else if (ObjDef.Type == EOutpostObjectiveType::CollectAndInstall)
 					{
-						int32 PickedDiff = 0;
-						for (const FOutpostShootingRangeDifficultyDef& D : ObjDef.RangeDifficulties)
+						// First check if player is at an uncollected part.
+						bool bCollectedPart = false;
+						for (const FOutpostQuestPartDef& Part : ObjDef.Parts)
 						{
-							if (GetShootingRangeBestScore(PlayerKey, Def->Id, D.DifficultyIndex) < D.ScoreToBeat)
+							if (ObjProg.CollectedParts.Contains(Part.Id))
 							{
-								PickedDiff = D.DifficultyIndex;
+								continue;
+							}
+							const FVector PartLoc = UOutpostQuestData::ResolveLocation(this, Part.MarkerName, Part.Location);
+							const bool bTagMatch = !OptionalInteractTag.IsNone() && OptionalInteractTag == Part.Id;
+							const bool bInRange = OptionalInteractTag.IsNone()
+								&& FVector::DistSquared(Location, PartLoc) <= FMath::Square(Part.RadiusCm);
+							if (bTagMatch || bInRange)
+							{
+								ObjProg.CollectedParts.Add(Part.Id);
+								ObjProg.Count = ObjProg.CollectedParts.Num();
+								bCollectedPart = true;
+								bStateDirty = true;
+								bAnyProgressed = true;
+								if (!Part.CoreEvent.IsNone())
+								{
+									TriggerCoreWorldEvent(Part.CoreEvent, false);
+								}
+								UE_LOG(LogTemp, Display, TEXT("outpost.Quest: [%s] collected part '%s' (%d/%d)"),
+									*Member->PlayerKey, *Part.Id.ToString(), ObjProg.CollectedParts.Num(), ObjDef.Parts.Num());
 								break;
 							}
-							PickedDiff = D.DifficultyIndex;
 						}
-						if (StartShootingRangeForPlayer(PlayerKey, Def->Id, PickedDiff))
+						if (bCollectedPart)
 						{
-							bAnyProgressed = true;
+							break;
+						}
+
+						// Once all parts are collected, check install location (primary upper location or explicitly enabled fallbackCm).
+						if (ObjProg.CollectedParts.Num() >= ObjDef.Parts.Num())
+						{
+							const FVector InstallLoc = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
+							const bool bTagMatch = !OptionalInteractTag.IsNone() && OptionalInteractTag == FName(*ObjDef.InteractTag);
+							const bool bInPrimaryRange = OptionalInteractTag.IsNone()
+								&& FVector::DistSquared(Location, InstallLoc) <= FMath::Square(ObjDef.RadiusCm);
+							const bool bInFallbackRange = OptionalInteractTag.IsNone()
+								&& IsFallbackLocationActiveForHud(ObjDef)
+								&& FVector::DistSquared(Location, ObjDef.FallbackLocation) <= FMath::Square(ObjDef.FallbackRadiusCm);
+							if (bTagMatch || bInPrimaryRange || bInFallbackRange)
+							{
+								CompleteObjective(*Member, Inst, *Def, ObjIdx, true);
+								bQuestProgressed = true;
+								bAnyProgressed = true;
+								break;
+							}
+						}
+					}
+					else if (ObjDef.Type == EOutpostObjectiveType::BranchChoice && Member->PlayerKey == PlayerKey)
+					{
+						for (const FOutpostQuestBranchDef& Branch : ObjDef.Branches)
+						{
+							if (!Branch.Kind.Equals(TEXT("interact"), ESearchCase::IgnoreCase))
+							{
+								continue;
+							}
+							const FVector BranchLoc = UOutpostQuestData::ResolveLocation(this, Branch.MarkerName, Branch.Location);
+							const bool bTagMatch = !OptionalInteractTag.IsNone() && OptionalInteractTag == FName(*Branch.InteractTag);
+							const bool bInRange = OptionalInteractTag.IsNone()
+								&& FVector::DistSquared(Location, BranchLoc) <= FMath::Square(Branch.RadiusCm);
+							if (bTagMatch || bInRange)
+							{
+								CompleteBranchChoiceForParty(PlayerKey, Def->Id, ObjIdx, Branch);
+								bBranchHandledExternally = true;
+								bAnyProgressed = true;
+								break;
+							}
+						}
+						if (bBranchHandledExternally)
+						{
+							break;
+						}
+					}
+					else if (ObjDef.Type == EOutpostObjectiveType::ShootingRange && Member->PlayerKey == PlayerKey)
+					{
+						const FVector TargetLoc = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
+						const FString TagStr = OptionalInteractTag.ToString();
+						int32 ExplicitDiff = INDEX_NONE;
+						if (!OptionalInteractTag.IsNone())
+						{
+							for (const FOutpostShootingRangeDifficultyDef& D : ObjDef.RangeDifficulties)
+							{
+								if (TagStr.EndsWith(FString::Printf(TEXT(".Diff%d"), D.DifficultyIndex), ESearchCase::IgnoreCase))
+								{
+									ExplicitDiff = D.DifficultyIndex;
+									break;
+								}
+							}
+						}
+						const bool bTagMatch = ExplicitDiff != INDEX_NONE
+							|| (!OptionalInteractTag.IsNone() && (OptionalInteractTag == FName(*ObjDef.InteractTag) || OptionalInteractTag == FName(*Def->OfferInteractTag)));
+						const bool bInRange = OptionalInteractTag.IsNone()
+							&& FVector::DistSquared(Location, TargetLoc) <= FMath::Square(ObjDef.RadiusCm);
+						if ((bTagMatch || bInRange) && !IsShootingRangeActiveForPlayer(PlayerKey))
+						{
+							if (ExplicitDiff != INDEX_NONE)
+							{
+								if (StartShootingRangeForPlayer(PlayerKey, Def->Id, ExplicitDiff))
+								{
+									bAnyProgressed = true;
+								}
+							}
+							else if (!Def->OfferDialogTrigger.IsEmpty())
+							{
+								// Open Dunmore's conversation so all 3 difficulties remain freely selectable every time.
+								if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+								{
+									Dialog->TriggerDialogForPlayer(PlayerKey, Def->OfferDialogTrigger);
+									bAnyProgressed = true;
+								}
+							}
+							else if (StartShootingRangeForPlayer(PlayerKey, Def->Id, 0))
+							{
+								bAnyProgressed = true;
+							}
+							if (bAnyProgressed)
+							{
+								break;
+							}
 						}
 					}
 				}
-			}
 
-			if (bQuestProgressed)
+				if (bQuestProgressed && !bBranchHandledExternally)
+				{
+					TryCompleteQuest(*Member, qIdx, true);
+				}
+				if (bAnyProgressed)
+				{
+					break;
+				}
+			}
+			if (bAnyProgressed)
 			{
-				TryCompleteQuest(*Member, qIdx, true);
+				break;
 			}
 		}
 	}
@@ -5766,7 +5854,20 @@ bool UOutpostQuestSubsystem::GetPlayerEndingInfo(const FString& PlayerKey, FOutp
 {
 	OutInfo = FOutpostPlayerEndingInfo();
 	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
-	OutInfo.TotalQuestCount = Data ? Data->Quests().Num() : 0;
+	if (Data && Data->IsLoaded())
+	{
+		for (const FOutpostQuestDef& Def : Data->Quests())
+		{
+			if (IsQuestMainCategory(Def))
+			{
+				OutInfo.TotalQuestCount++;
+			}
+			else if (!IsQuestBlockedByMissingAssets(Def))
+			{
+				OutInfo.TotalSideQuestCount++;
+			}
+		}
+	}
 
 	if (const FPlayerProgress* Found = PlayersByKey.Find(PlayerKey))
 	{
@@ -5778,7 +5879,22 @@ bool UOutpostQuestSubsystem::GetPlayerEndingInfo(const FString& PlayerKey, FOutp
 		OutInfo.PlaytimeSeconds = Found->PlaytimeSeconds;
 		OutInfo.CompletedQuestIds = Found->CompletedQuests.Array();
 		OutInfo.CompletedQuestIds.Sort([](FName A, FName B) { return A.ToString() < B.ToString(); });
-		OutInfo.CompletedQuestCount = OutInfo.CompletedQuestIds.Num();
+		int32 MainDone = 0;
+		int32 SideDone = 0;
+		for (FName DoneId : OutInfo.CompletedQuestIds)
+		{
+			const FOutpostQuestDef* Def = (Data && Data->IsLoaded()) ? Data->FindQuest(DoneId) : nullptr;
+			if (!Def || IsQuestMainCategory(*Def))
+			{
+				MainDone++;
+			}
+			else if (!IsQuestBlockedByMissingAssets(*Def))
+			{
+				SideDone++;
+			}
+		}
+		OutInfo.CompletedQuestCount = MainDone;
+		OutInfo.CompletedSideQuestCount = SideDone;
 		return true;
 	}
 	if (const AOutpostQuestState* State = AOutpostQuestState::Find(GetWorld()))
@@ -5793,6 +5909,8 @@ bool UOutpostQuestSubsystem::GetPlayerEndingInfo(const FString& PlayerKey, FOutp
 			OutInfo.PlaytimeSeconds = Rep->PlaytimeSeconds;
 			OutInfo.CompletedQuestCount = Rep->CompletedQuestCount;
 			OutInfo.TotalQuestCount = Rep->TotalQuestCount;
+			OutInfo.CompletedSideQuestCount = Rep->CompletedSideQuestCount;
+			OutInfo.TotalSideQuestCount = Rep->TotalSideQuestCount;
 			return true;
 		}
 	}
@@ -6863,6 +6981,7 @@ void UOutpostQuestSubsystem::TickPlayersProximityAndTimers(float DeltaSeconds)
 
 		TArray<FPlayerProgress*> Party;
 		CollectPartyMembers(PlayerKey, Party);
+		const bool bSideSuppressed = IsSideQuestContextSuppressedForPlayer(PlayerKey);
 
 		for (FPlayerProgress* Member : Party)
 		{
@@ -6871,10 +6990,16 @@ void UOutpostQuestSubsystem::TickPlayersProximityAndTimers(float DeltaSeconds)
 				FActiveQuestInstance& Inst = Member->ActiveQuests[qIdx];
 				const FOutpostQuestDef* Def = Data->FindQuest(Inst.QuestId);
 				if (!Def) continue;
+				if (!IsQuestMainCategory(*Def) && bSideSuppressed)
+				{
+					// Already-active side quests rest completely during wave, nest, or boss (e.g. N2 never auto-decides).
+					continue;
+				}
 
 				TArray<int32> Actionable;
 				GetCurrentActionableObjectiveIndices(Inst, *Def, Actionable);
 				bool bQuestChanged = false;
+				bool bQuestRemovedByBranch = false;
 
 				for (int32 ObjIdx : Actionable)
 				{
@@ -6924,8 +7049,13 @@ void UOutpostQuestSubsystem::TickPlayersProximityAndTimers(float DeltaSeconds)
 							{
 								CompleteBranchChoiceForParty(PlayerKey, Def->Id, ObjIdx, Branch);
 								bQuestChanged = false;
+								bQuestRemovedByBranch = true;
 								break;
 							}
+						}
+						if (bQuestRemovedByBranch)
+						{
+							break;
 						}
 					}
 					else if (ObjDef.Type == EOutpostObjectiveType::SurviveTime && Member->PlayerKey == PlayerKey)
@@ -6961,6 +7091,10 @@ void UOutpostQuestSubsystem::TickPlayersProximityAndTimers(float DeltaSeconds)
 					}
 				}
 
+				if (bQuestRemovedByBranch)
+				{
+					break;
+				}
 				if (bQuestChanged)
 				{
 					TryCompleteQuest(*Member, qIdx, true);
@@ -7623,7 +7757,7 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 	ResetBossEncountersOnWipe();
 	ProcessPendingItemGrants();
 	TickPlayersProximityAndTimers(Dt);
-	TickSideQuestSightingOffers();
+	TickSideQuestSightingOffers(Dt);
 	TickShootingRanges(Dt);
 	TickEncounterRespawns(Dt);
 	TickBossHealthTriggers();
@@ -8171,7 +8305,6 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 	FOutpostReplicatedQuestSummary Out;
 	Out.PlayerKey = Progress.PlayerKey;
 	Out.PartyId = Progress.PartyId;
-	Out.CompletedQuestCount = Progress.CompletedQuests.Num();
 	Out.PlaytimeSeconds = Progress.PlaytimeSeconds;
 	Out.ActiveDialog = Progress.ActiveDialog;
 	if (const UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
@@ -8188,7 +8321,36 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 	BuildTrackedQuestRefs(Progress, Out.TrackedQuests);
 
 	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
-	Out.TotalQuestCount = Data ? Data->Quests().Num() : 0;
+	if (Data && Data->IsLoaded())
+	{
+		for (const FOutpostQuestDef& Def : Data->Quests())
+		{
+			if (IsQuestMainCategory(Def))
+			{
+				Out.TotalQuestCount++;
+			}
+			else if (!IsQuestBlockedByMissingAssets(Def))
+			{
+				Out.TotalSideQuestCount++;
+			}
+		}
+		for (FName DoneId : Progress.CompletedQuests)
+		{
+			const FOutpostQuestDef* DoneDef = Data->FindQuest(DoneId);
+			if (!DoneDef || IsQuestMainCategory(*DoneDef))
+			{
+				Out.CompletedQuestCount++;
+			}
+			else if (!IsQuestBlockedByMissingAssets(*DoneDef))
+			{
+				Out.CompletedSideQuestCount++;
+			}
+		}
+	}
+	else
+	{
+		Out.CompletedQuestCount = Progress.CompletedQuests.Num();
+	}
 	// Count distinct Questbook entries (so H2b trio counts as 1 active entry — Finding 13).
 	TSet<FName> DistinctActiveEntries;
 	if (Data && Data->IsLoaded())
@@ -8507,7 +8669,9 @@ void UOutpostQuestSubsystem::ResetAllProgress()
 	ExecutedWorldEffectKeys.Reset();
 	TriggeredWorldEvents.Reset();
 	AppliedCoreWorldEvents.Reset();
+	CachedRequiredAssetExists.Reset();
 	WarnedMissingAssetQuests.Reset();
+	SightingCheckTimer = 0.f;
 	if (AOutpostQuestState* State = QuestStateActor.Get())
 	{
 		State->SetWorldTags(WorldTags);
@@ -9225,11 +9389,20 @@ bool UOutpostQuestSubsystem::AreQuestRequiredAssetsPresent(const FOutpostQuestDe
 	bool bAllPresent = true;
 	for (const FString& AssetPath : Def.RequiredAssets)
 	{
-		const bool bExists =
+		bool bExists = false;
+		if (const bool* Cached = CachedRequiredAssetExists.Find(AssetPath))
+		{
+			bExists = *Cached;
+		}
+		else
+		{
+			bExists =
 #if !UE_BUILD_SHIPPING
-			TestAssetExistsOverride ? TestAssetExistsOverride(AssetPath) :
+				TestAssetExistsOverride ? TestAssetExistsOverride(AssetPath) :
 #endif
-			OutpostQuestRules::DoesRequiredAssetExist(AssetPath);
+				OutpostQuestRules::DoesRequiredAssetExist(AssetPath);
+			CachedRequiredAssetExists.Add(AssetPath, bExists);
+		}
 		if (!bExists)
 		{
 			bAllPresent = false;
@@ -9281,10 +9454,55 @@ void UOutpostQuestSubsystem::SetAssetExistsOverrideForTests(TFunction<bool(const
 {
 #if !UE_BUILD_SHIPPING
 	TestAssetExistsOverride = MoveTemp(InPredicate);
+	CachedRequiredAssetExists.Reset();
 	WarnedMissingAssetQuests.Reset();
 #else
 	(void)InPredicate;
 #endif
+}
+
+bool UOutpostQuestSubsystem::FindNearbySideQuestOfferPrompt(
+	const FString& PlayerKey,
+	const FVector& PlayerLocation,
+	bool bGerman,
+	FString& OutLabel) const
+{
+	OutLabel.Empty();
+	if (PlayerKey.IsEmpty() || IsSideQuestContextSuppressedForPlayer(PlayerKey))
+	{
+		return false;
+	}
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	if (!Data || !Data->IsLoaded())
+	{
+		return false;
+	}
+	float BestDistSq = TNumericLimits<float>::Max();
+	bool bFound = false;
+	for (const FOutpostQuestDef& Def : Data->Quests())
+	{
+		if (IsQuestMainCategory(Def) || !Def.bHasOffer)
+		{
+			continue;
+		}
+		if (!IsQuestAvailableToAcceptForPlayer(PlayerKey, Def.Id))
+		{
+			continue;
+		}
+		const float DistSq = static_cast<float>(FVector::DistSquared(PlayerLocation, Def.OfferLocation));
+		if (DistSq <= FMath::Square(FMath::Max(1.f, Def.OfferRadiusCm)) && DistSq < BestDistSq)
+		{
+			const FString& Giver = (bGerman && !Def.GiverDe.IsEmpty()) ? Def.GiverDe : Def.GiverEn;
+			const FString& Title = (bGerman && !Def.TitleDe.IsEmpty()) ? Def.TitleDe : Def.TitleEn;
+			OutLabel = !Giver.IsEmpty() ? Giver : Title;
+			if (!OutLabel.IsEmpty())
+			{
+				BestDistSq = DistSq;
+				bFound = true;
+			}
+		}
+	}
+	return bFound;
 }
 
 bool UOutpostQuestSubsystem::IsQuestAvailableToAcceptForPlayer(const FString& PlayerKey, FName QuestId) const
@@ -9430,18 +9648,42 @@ bool UOutpostQuestSubsystem::TryAcceptSideQuestOfferByInteract(const FString& Pl
 		{
 			continue;
 		}
-		const bool bTagMatch = !OptionalInteractTag.IsNone() && OptionalInteractTag == FName(*Def.OfferInteractTag);
+		int32 ExplicitRangeDiff = INDEX_NONE;
+		if (!OptionalInteractTag.IsNone())
+		{
+			const FString TagStr = OptionalInteractTag.ToString();
+			for (const FOutpostQuestObjectiveDef& Obj : Def.Objectives)
+			{
+				if (Obj.Type == EOutpostObjectiveType::ShootingRange)
+				{
+					for (const FOutpostShootingRangeDifficultyDef& D : Obj.RangeDifficulties)
+					{
+						if (TagStr.EndsWith(FString::Printf(TEXT(".Diff%d"), D.DifficultyIndex), ESearchCase::IgnoreCase))
+						{
+							ExplicitRangeDiff = D.DifficultyIndex;
+							break;
+						}
+					}
+				}
+			}
+		}
+		const bool bTagMatch = ExplicitRangeDiff != INDEX_NONE
+			|| (!OptionalInteractTag.IsNone() && OptionalInteractTag == FName(*Def.OfferInteractTag));
 		const bool bInRange = OptionalInteractTag.IsNone()
 			&& FVector::DistSquared(Location, Def.OfferLocation) <= FMath::Square(Def.OfferRadiusCm);
 		if (bTagMatch || bInRange)
 		{
+			if (ExplicitRangeDiff != INDEX_NONE)
+			{
+				return StartShootingRangeForPlayer(PlayerKey, Def.Id, ExplicitRangeDiff);
+			}
 			return AcceptSideQuestForPlayer(PlayerKey, Def.Id, true);
 		}
 	}
 	return false;
 }
 
-void UOutpostQuestSubsystem::TickSideQuestSightingOffers()
+void UOutpostQuestSubsystem::TickSideQuestSightingOffers(float DeltaSeconds)
 {
 	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
 	UWorld* World = GetWorld();
@@ -9449,6 +9691,16 @@ void UOutpostQuestSubsystem::TickSideQuestSightingOffers()
 	{
 		return;
 	}
+	// Throttle sighting & ambient-spawn checks to at most 2 Hz (every 0.5 s; runs immediately on first tick).
+	if (SightingCheckTimer > 0.f)
+	{
+		SightingCheckTimer -= DeltaSeconds;
+		if (SightingCheckTimer > 0.f)
+		{
+			return;
+		}
+	}
+	SightingCheckTimer = 0.5f;
 
 	for (const FOutpostQuestDef& Def : Data->Quests())
 	{
@@ -9456,7 +9708,8 @@ void UOutpostQuestSubsystem::TickSideQuestSightingOffers()
 		{
 			continue;
 		}
-		// Check if any connected player has prerequisites met and is not suppressed (wave/boss/nest).
+		// Check if any connected player has prerequisites met, has NOT completed this quest yet (after first clear,
+		// repeatable hunts like N39 start only at the notice board), and is not suppressed (wave/boss/nest).
 		TArray<AOutpostCharacter*> EligibleChars;
 		for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
 		{
@@ -9464,6 +9717,8 @@ void UOutpostQuestSubsystem::TickSideQuestSightingOffers()
 			if (!Char || !Char->IsAlive()) continue;
 			const FString Key = ResolvePlayerKeyForCharacter(Char);
 			if (IsSideQuestContextSuppressedForPlayer(Key)) continue;
+			if (GetQuestCompletionCountForPlayer(Key, Def.Id) > 0) continue;
+			if (const FPlayerProgress* Prog = PlayersByKey.Find(Key); Prog && Prog->CompletedQuests.Contains(Def.Id)) continue;
 			if (IsQuestAvailableToAcceptForPlayer(Key, Def.Id))
 			{
 				EligibleChars.Add(Char);
@@ -9499,7 +9754,7 @@ void UOutpostQuestSubsystem::TickSideQuestSightingOffers()
 			}
 		}
 
-		// Reveal & start the quest as soon as an eligible player spots any of the quest's targets.
+		// Reveal & start the quest as soon as an eligible player spots any of the quest's managed targets.
 		TSet<FName> SightingTags;
 		for (const FOutpostQuestEffectDef& SpawnEff : Def.WorldAmbientSpawns)
 		{
@@ -9525,9 +9780,9 @@ void UOutpostQuestSubsystem::TickSideQuestSightingOffers()
 		{
 			const FVector Eye = Char->GetActorLocation() + FVector(0.f, 0.f, 65.f);
 			bool bSpotted = false;
-			for (TActorIterator<AOutpostEnemy> EIt(World); EIt; ++EIt)
+			for (const TWeakObjectPtr<AOutpostEnemy>& WeakEnemy : ManagedQuestEnemies)
 			{
-				const AOutpostEnemy* Enemy = *EIt;
+				const AOutpostEnemy* Enemy = WeakEnemy.Get();
 				if (!Enemy || Enemy->IsStateDead() || !SightingTags.Contains(Enemy->GetQuestEnemyTag()))
 				{
 					continue;
@@ -9548,6 +9803,41 @@ void UOutpostQuestSubsystem::TickSideQuestSightingOffers()
 			if (bSpotted)
 			{
 				AcceptSideQuestForPlayer(ResolvePlayerKeyForCharacter(Char), Def.Id, true);
+			}
+		}
+	}
+}
+
+void UOutpostQuestSubsystem::HandlePlayerDialogGesture(const FString& PlayerKey, FName LineId, FName ChoiceId, FName GestureAnim)
+{
+	(void)LineId;
+	(void)GestureAnim;
+	if (!IsServerWorld() || PlayerKey.IsEmpty() || ChoiceId.IsNone())
+	{
+		return;
+	}
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	if (!Data || !Data->IsLoaded())
+	{
+		return;
+	}
+	const FString ChoiceStr = ChoiceId.ToString();
+	for (const FOutpostQuestDef& Def : Data->Quests())
+	{
+		for (const FOutpostQuestObjectiveDef& Obj : Def.Objectives)
+		{
+			if (Obj.Type != EOutpostObjectiveType::ShootingRange)
+			{
+				continue;
+			}
+			for (const FOutpostShootingRangeDifficultyDef& Diff : Obj.RangeDifficulties)
+			{
+				if (ChoiceStr.Equals(FString::Printf(TEXT("n17_diff_%d"), Diff.DifficultyIndex), ESearchCase::IgnoreCase)
+					|| ChoiceStr.Equals(FString::Printf(TEXT("%s_diff_%d"), *Def.Id.ToString(), Diff.DifficultyIndex), ESearchCase::IgnoreCase))
+				{
+					StartShootingRangeForPlayer(PlayerKey, Def.Id, Diff.DifficultyIndex);
+					return;
+				}
 			}
 		}
 	}

@@ -110,6 +110,7 @@ struct FOutpostQuestEffectDef
 	float EliteReviveCooldown = 0.f;
 	int32 EliteMaxFleeCount = 0;
 	/** When true on repeatable quests, repeat spawns suppress soul & personal loot to prevent farming exploits. */
+	bool bSuppressLootAndSoul = false;
 	bool bSuppressLootAndSoulOnRepeat = false;
 	FVector GoalLocation = FVector::ZeroVector;
 	bool bHasGoalLocation = false;
@@ -575,6 +576,8 @@ struct FOutpostPlayerEndingInfo
 	UPROPERTY() float PlaytimeSeconds = 0.f;
 	UPROPERTY() int32 CompletedQuestCount = 0;
 	UPROPERTY() int32 TotalQuestCount = 0;
+	UPROPERTY() int32 CompletedSideQuestCount = 0;
+	UPROPERTY() int32 TotalSideQuestCount = 0;
 	UPROPERTY() TArray<FName> CompletedQuestIds;
 };
 
@@ -603,6 +606,8 @@ struct FOutpostReplicatedQuestSummary
 	UPROPERTY() int32 ActiveQuestCount = 0;
 	UPROPERTY() int32 CompletedQuestCount = 0;
 	UPROPERTY() int32 TotalQuestCount = 0;
+	UPROPERTY() int32 CompletedSideQuestCount = 0;
+	UPROPERTY() int32 TotalSideQuestCount = 0;
 	UPROPERTY() float PlaytimeSeconds = 0.f;
 	UPROPERTY() TArray<FOutpostTrackedQuestRef> TrackedQuests;
 	UPROPERTY() FOutpostReplicatedDialogState ActiveDialog;
@@ -1064,6 +1069,8 @@ public:
 	FName GetRecordedBranchChoiceForPlayer(const FString& PlayerKey, FName QuestId, FName ObjectiveId) const;
 	/** True while the Great Wave is active, or PlayerKey is inside the Nest or an active Boss encounter. */
 	bool IsSideQuestContextSuppressedForPlayer(const FString& PlayerKey) const;
+	/** Finds the closest available (and non-blocked/non-suppressed) side-quest offer prompt for the HUD "E" hint. */
+	bool FindNearbySideQuestOfferPrompt(const FString& PlayerKey, const FVector& PlayerLocation, bool bGerman, FString& OutLabel) const;
 
 	/** True when Shipping asset gating is active (always true in UE_BUILD_SHIPPING; overridable in non-Shipping tests). */
 	bool IsShippingAssetGateActive() const;
@@ -1263,9 +1270,10 @@ private:
 	void TickShootingRanges(float DeltaSeconds);
 	void SpawnShootingRangeTargetsIfNeeded(FShootingRangeRuntime& Range, const FOutpostQuestObjectiveDef& ObjDef);
 	void CompleteShootingRangeRun(FShootingRangeRuntime& Range, bool bBeatScore);
-	void TickSideQuestSightingOffers();
+	void TickSideQuestSightingOffers(float DeltaSeconds);
 	bool TryAcceptSideQuestOfferByInteract(const FString& PlayerKey, const FVector& Location, FName OptionalInteractTag);
 	void CompleteBranchChoiceForParty(const FString& SourcePlayerKey, FName QuestId, int32 ObjIdx, const FOutpostQuestBranchDef& Branch);
+	void HandlePlayerDialogGesture(const FString& PlayerKey, FName LineId, FName ChoiceId, FName GestureAnim);
 	FVector FindFreeSpawnPoint(const FVector& BaseLoc, float SpreadRadiusCm, int32 SpawnIndex) const;
 	AOutpostEnemy* SpawnQuestEnemy(const FOutpostQuestEffectDef& Effect, const FVector& SpawnLoc);
 	int32 ResolveEnemyDefIndex(const FString& EnemyId) const;
@@ -1325,6 +1333,7 @@ private:
 	FDelegateHandle LogoutHandle;
 	FDelegateHandle DialogFinishedHandle;
 	FDelegateHandle PlayerDialogFinishedHandle;
+	FDelegateHandle PlayerDialogGestureHandle;
 	FDelegateHandle BeforeSaveHandle;
 	FOnOutpostQuestbookChanged QuestbookChangedEvent;
 
@@ -1352,7 +1361,9 @@ private:
 	TMap<FString, FShootingRangeRuntime> ActiveShootingRanges;
 	TOptional<bool> TestShippingAssetGateOverride;
 	TFunction<bool(const FString&)> TestAssetExistsOverride;
+	mutable TMap<FString, bool> CachedRequiredAssetExists;
 	mutable TSet<FName> WarnedMissingAssetQuests;
+	float SightingCheckTimer = 0.f;
 	FString PrimarySavedPlayerKey;
 	bool bAutoSaveEnabled = true;
 	bool bInitialSaveChecked = false;

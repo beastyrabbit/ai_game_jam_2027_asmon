@@ -2389,7 +2389,31 @@
       "cooldownSeconds": 0.0,
       "radio": false,
       "callout": false,
-      "sound": ""
+      "sceneMode": "safe_conversation",
+      "sound": "",
+      "choices": [
+        {
+          "id": "n17_diff_0",
+          "icon": "confirm",
+          "labelEn": "Standard (15 targets)",
+          "labelDe": "Standard (15 Ziele)",
+          "gestureAnim": "nod"
+        },
+        {
+          "id": "n17_diff_1",
+          "icon": "confirm",
+          "labelEn": "Veteran (22 targets)",
+          "labelDe": "Veteran (22 Ziele)",
+          "gestureAnim": "nod"
+        },
+        {
+          "id": "n17_diff_2",
+          "icon": "confirm",
+          "labelEn": "Expert (27 targets)",
+          "labelDe": "Experte (27 Ziele)",
+          "gestureAnim": "nod"
+        }
+      ]
     },
     {
       "id": "N17-02",
