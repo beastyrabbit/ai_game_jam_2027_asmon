@@ -192,3 +192,7 @@ OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python, NumPy und Pillow für die T
 ### Bodenprobe mit Wegstein
 
 OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1 und Python für die Anbindung der internen Bodenmischung aus f7165081. Die vorhandene T_Wegstein.png bleibt im Pflanzenpaket. Keine neue Fremdquelle und keine zusätzlichen Spielbytes.
+
+### Gewölbe, Werkbank und Dachweg
+
+OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python, NumPy und Pillow für Wurzeln, eigene Borkenkarten, Licht, Dachrisse, Kontaktprüfung und Vergleichsbilder. Die Form der Rindenschuppen orientiert sich am teaminternen Rinde.hlsl und Schirmbaum aus f7165081. Die vorherigen Griffprofile stammen aus f4f777c1. Teaminterne Brutmutter aus 3ef47a3 mit den Werkzeugen aus d4efeef1 geprüft. Die Prüfbilder nutzen außerdem die bereits aufgeführten CC0-Oberflächen. Keine neuen fremden Daten und kein Gegner im Weltexport.

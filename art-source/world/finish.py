@@ -7,6 +7,10 @@ import common
 
 # Four metres per UV unit. 'repeat' is the size of one photographic tile in metres.
 RECIPES = {
+    "Borke": ("Borke", 4, (0.53, 0.63, 0.71)),
+    "Bast": ("Borke", 4, (0.79, 0.64, 0.55)),
+    "Einschnitt": ("Borke", 1, (0.12, 0.074, 0.049)),
+    "Altbein": ("Beton", 1.66, (0.33, 0.44, 0.48)),
     "Schreinblech": ("Email", 3.32, (1.01, 0.98, 0.87)),
     "Hubwerk": ("Email", 1.94, (1.51, 0.84, 0.142)),
     "Altweiss": ("Email", 1.2, (1, 0.98, 0.92)),
@@ -125,6 +129,8 @@ def bump_distance(key):
         return 0.0008
     if key in ("Gummi", "Leinen", "Bohle", "Leder", "Altmetall", "Blank"):
         return 0.003
+    if key in ("Borke", "Bast", "Einschnitt"):
+        return 0.023
     if key == "Elfenbein":
         return 0.004
     if key in ("Wurzelholz", "Nassstein", "Schiefer"):

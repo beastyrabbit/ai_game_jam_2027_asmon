@@ -5564,292 +5564,123 @@
  "lights": [
   {
    "cm": [
-    -2200.0,
-    1800.0,
-    -628.0
+    -1908.911,
+    1727.423,
+    -828.0
    ],
    "aimCm": [
-    -2200.0,
+    -2800.0,
     1800.0,
-    -2565.0
+    -2000.0
    ],
-   "powerW": 6400,
+   "powerW": 3880,
    "colorLinear": [
-    0.36,
-    0.86,
+    0.37,
+    0.74,
     1
    ],
-   "diameterCm": 300,
-   "rangeCm": 2402
+   "diameterCm": 380.0,
+   "rangeCm": 1828
   },
   {
    "cm": [
-    -2117.309,
-    1511.621,
-    -855.0
+    -3287.569,
+    1292.858,
+    -1258.0
    ],
    "aimCm": [
-    -2134.674,
-    1572.181,
-    -2565.0
+    -2800.0,
+    1800.0,
+    -1520.0
    ],
-   "powerW": 1220,
+   "powerW": 3520,
    "colorLinear": [
-    1,
-    0.83,
-    0.64
-   ],
-   "diameterCm": 200,
-   "rangeCm": 2122
-  },
-  {
-   "cm": [
-    -2200.0,
-    2400.0,
-    -1965.0
-   ],
-   "aimCm": [
-    -2200.0,
-    2274.0,
-    -2565.0
-   ],
-   "powerW": 310,
-   "colorLinear": [
-    1,
-    0.67,
-    0.37
-   ],
-   "diameterCm": 300,
-   "rangeCm": 760
-  },
-  {
-   "cm": [
-    -2539.919,
-    2846.162,
-    -1700.0
-   ],
-   "aimCm": [
-    -2468.536,
-    2626.468,
-    -2565.0
-   ],
-   "powerW": 880,
-   "colorLinear": [
-    0.46,
-    0.84,
-    1
-   ],
-   "diameterCm": 600,
-   "rangeCm": 1110
-  },
-  {
-   "cm": [
-    -2200.0,
-    900.0,
-    -1200.0
-   ],
-   "aimCm": [
-    -2200.0,
-    1089.0,
-    -2565.0
-   ],
-   "powerW": 2440,
-   "colorLinear": [
-    0.21,
-    0.87,
+    0.73,
+    0.89,
     1
    ],
    "diameterCm": 500,
-   "rangeCm": 1709
+   "rangeCm": 931
   },
   {
    "cm": [
-    -2200.0,
-    500.0,
-    -1650.0
+    -3105.651,
+    2587.271,
+    -1504.0
    ],
    "aimCm": [
-    -2200.0,
-    773.0,
-    -2565.0
+    -2700.0,
+    1800.0,
+    -1470.0
    ],
-   "powerW": 970,
+   "powerW": 1910,
    "colorLinear": [
     0.26,
-    0.91,
+    0.61,
     1
    ],
    "diameterCm": 400,
-   "rangeCm": 1184
+   "rangeCm": 1099
   },
   {
    "cm": [
-    100.0,
+    -2799.909,
+    1789.529,
+    -935.0
+   ],
+   "aimCm": [
+    -2200.0,
     1800.0,
-    -2200.0
+    -2548.0
    ],
-   "aimCm": [
-    -383.0,
-    1800.0,
-    -2565.0
-   ],
-   "powerW": 920,
+   "powerW": 2450,
    "colorLinear": [
-    1,
-    0.62,
-    0.35
-   ],
-   "diameterCm": 200,
-   "rangeCm": 751
-  },
-  {
-   "cm": [
-    -986.605,
-    586.605,
-    -2407.0
-   ],
-   "aimCm": [
-    -1241.418,
-    841.418,
-    -2565.0
-   ],
-   "powerW": 154,
-   "colorLinear": [
-    1,
-    0.61,
-    0.26
-   ],
-   "diameterCm": 115.99999999999999,
-   "rangeCm": 488
-  },
-  {
-   "cm": [
-    -3413.395,
-    586.605,
-    -2407.0
-   ],
-   "aimCm": [
-    -3158.582,
-    841.418,
-    -2565.0
-   ],
-   "powerW": 154,
-   "colorLinear": [
-    1,
-    0.61,
-    0.26
-   ],
-   "diameterCm": 115.99999999999999,
-   "rangeCm": 488
-  },
-  {
-   "cm": [
-    -3413.395,
-    3013.395,
-    -2407.0
-   ],
-   "aimCm": [
-    -3158.582,
-    2758.582,
-    -2565.0
-   ],
-   "powerW": 154,
-   "colorLinear": [
-    1,
-    0.61,
-    0.26
-   ],
-   "diameterCm": 115.99999999999999,
-   "rangeCm": 488
-  },
-  {
-   "cm": [
-    -986.605,
-    3013.395,
-    -2407.0
-   ],
-   "aimCm": [
-    -1241.418,
-    2758.582,
-    -2565.0
-   ],
-   "powerW": 154,
-   "colorLinear": [
-    1,
-    0.61,
-    0.26
-   ],
-   "diameterCm": 115.99999999999999,
-   "rangeCm": 488
-  },
-  {
-   "cm": [
-    -2101.273,
-    1743.0,
-    -890.0
-   ],
-   "aimCm": [
-    -2303.238,
-    1696.762,
-    -2600.0
-   ],
-   "powerW": 28400,
-   "diameterCm": 50,
-   "colorLinear": [
-    0.49,
-    0.89,
+    0.43,
+    0.76,
     1
    ],
-   "kind": "spot",
-   "coneRadians": 0.42,
-   "blend": 0.71,
-   "rangeCm": 2136
+   "diameterCm": 330.0,
+   "rangeCm": 2134
   },
   {
    "cm": [
-    -2304.144,
-    1753.632,
-    -890.0
+    -1723.073,
+    1036.757,
+    -1250.0
    ],
    "aimCm": [
-    -2222.839,
-    1944.202,
-    -2600.0
+    -1907.564,
+    533.319,
+    -2500.0
    ],
-   "powerW": 28400,
-   "diameterCm": 50,
+   "powerW": 1550,
    "colorLinear": [
-    0.49,
-    0.89,
-    1
+    0.19,
+    0.52,
+    0.83
    ],
-   "kind": "spot",
-   "coneRadians": 0.42,
-   "blend": 0.71,
-   "rangeCm": 2136
+   "diameterCm": 470.0,
+   "rangeCm": 1687
   },
   {
    "cm": [
-    -2249.974,
-    1902.463,
-    -890.0
+    -2121.56,
+    2696.575,
+    -1400.0
    ],
    "aimCm": [
-    -2056.682,
-    1827.858,
-    -2600.0
+    -2095.413,
+    2995.434,
+    -2500.0
    ],
-   "powerW": 28400,
-   "diameterCm": 50,
+   "powerW": 1350,
    "colorLinear": [
-    0.49,
-    0.89,
-    1
+    0.21,
+    0.54,
+    0.81
    ],
-   "kind": "spot",
-   "coneRadians": 0.42,
-   "blend": 0.71,
-   "rangeCm": 2136
+   "diameterCm": 470.0,
+   "rangeCm": 1414
   },
   {
    "source": "Gewölbelicht",
@@ -5861,14 +5692,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -5880,14 +5711,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -5899,14 +5730,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -5918,14 +5749,33 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
+  },
+  {
+   "source": "Harz",
+   "kind": "point",
+   "ownerIndex": 10,
+   "cm": [
+    -568.693,
+    1206.253,
+    -1933.0
+   ],
+   "colorLinear": [
+    1,
+    0.31,
+    0.091
+   ],
+   "intensityCd": 186,
+   "diameterCm": 46,
+   "rangeCm": 482,
+   "maxDrawCm": 3200
   },
   {
    "source": "Gewölbelicht",
@@ -5937,14 +5787,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -5956,14 +5806,33 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
+  },
+  {
+   "source": "Harz",
+   "kind": "point",
+   "ownerIndex": 19,
+   "cm": [
+    -870.147,
+    684.121,
+    -1933.0
+   ],
+   "colorLinear": [
+    1,
+    0.31,
+    0.091
+   ],
+   "intensityCd": 186,
+   "diameterCm": 46,
+   "rangeCm": 482,
+   "maxDrawCm": 3200
   },
   {
    "source": "Gewölbelicht",
@@ -5975,14 +5844,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -5994,14 +5863,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6013,14 +5882,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6032,14 +5901,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6051,14 +5920,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6070,14 +5939,33 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
+  },
+  {
+   "source": "Harz",
+   "kind": "point",
+   "ownerIndex": 41,
+   "cm": [
+    -2501.453,
+    90.374,
+    -1933.0
+   ],
+   "colorLinear": [
+    1,
+    0.31,
+    0.091
+   ],
+   "intensityCd": 186,
+   "diameterCm": 46,
+   "rangeCm": 482,
+   "maxDrawCm": 3200
   },
   {
    "source": "Gewölbelicht",
@@ -6089,14 +5977,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6108,14 +5996,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6127,14 +6015,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6146,14 +6034,33 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
+  },
+  {
+   "source": "Harz",
+   "kind": "point",
+   "ownerIndex": 55,
+   "cm": [
+    -3529.853,
+    684.121,
+    -1933.0
+   ],
+   "colorLinear": [
+    1,
+    0.31,
+    0.091
+   ],
+   "intensityCd": 186,
+   "diameterCm": 46,
+   "rangeCm": 482,
+   "maxDrawCm": 3200
   },
   {
    "source": "Gewölbelicht",
@@ -6165,14 +6072,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6184,14 +6091,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6203,14 +6110,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6222,14 +6129,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6241,14 +6148,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6260,14 +6167,33 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
+  },
+  {
+   "source": "Harz",
+   "kind": "point",
+   "ownerIndex": 75,
+   "cm": [
+    -3831.307,
+    2393.747,
+    -1933.0
+   ],
+   "colorLinear": [
+    1,
+    0.31,
+    0.091
+   ],
+   "intensityCd": 186,
+   "diameterCm": 46,
+   "rangeCm": 482,
+   "maxDrawCm": 3200
   },
   {
    "source": "Gewölbelicht",
@@ -6279,14 +6205,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6298,14 +6224,33 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
+  },
+  {
+   "source": "Harz",
+   "kind": "point",
+   "ownerIndex": 84,
+   "cm": [
+    -3529.853,
+    2915.879,
+    -1933.0
+   ],
+   "colorLinear": [
+    1,
+    0.31,
+    0.091
+   ],
+   "intensityCd": 186,
+   "diameterCm": 46,
+   "rangeCm": 482,
+   "maxDrawCm": 3200
   },
   {
    "source": "Gewölbelicht",
@@ -6317,14 +6262,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6336,14 +6281,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6355,14 +6300,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6374,14 +6319,33 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
+  },
+  {
+   "source": "Harz",
+   "kind": "point",
+   "ownerIndex": 98,
+   "cm": [
+    -2501.453,
+    3509.626,
+    -1933.0
+   ],
+   "colorLinear": [
+    1,
+    0.31,
+    0.091
+   ],
+   "intensityCd": 186,
+   "diameterCm": 46,
+   "rangeCm": 482,
+   "maxDrawCm": 3200
   },
   {
    "source": "Gewölbelicht",
@@ -6393,14 +6357,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6412,14 +6376,33 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
+  },
+  {
+   "source": "Harz",
+   "kind": "point",
+   "ownerIndex": 107,
+   "cm": [
+    -1898.547,
+    3509.626,
+    -1933.0
+   ],
+   "colorLinear": [
+    1,
+    0.31,
+    0.091
+   ],
+   "intensityCd": 186,
+   "diameterCm": 46,
+   "rangeCm": 482,
+   "maxDrawCm": 3200
   },
   {
    "source": "Gewölbelicht",
@@ -6431,14 +6414,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6450,14 +6433,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6469,14 +6452,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6488,14 +6471,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6507,14 +6490,14 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
   },
   {
    "source": "Gewölbelicht",
@@ -6526,14 +6509,33 @@
     -2118.0
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.34,
+    0.68,
+    1
    ],
-   "intensityCd": 5,
-   "diameterCm": 14,
-   "rangeCm": 94,
-   "maxDrawCm": 1240
+   "intensityCd": 42,
+   "diameterCm": 27,
+   "rangeCm": 375,
+   "maxDrawCm": 2100
+  },
+  {
+   "source": "Harz",
+   "kind": "point",
+   "ownerIndex": 129,
+   "cm": [
+    -568.693,
+    2393.747,
+    -1933.0
+   ],
+   "colorLinear": [
+    1,
+    0.31,
+    0.091
+   ],
+   "intensityCd": 186,
+   "diameterCm": 46,
+   "rangeCm": 482,
+   "maxDrawCm": 3200
   },
   {
    "source": "Ringrest",
@@ -6545,14 +6547,14 @@
     -1574.435
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6564,14 +6566,14 @@
     -1574.466
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6583,14 +6585,14 @@
     -1575.435
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6602,14 +6604,14 @@
     -1577.316
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6621,14 +6623,14 @@
     -1580.06
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6640,14 +6642,14 @@
     -1583.594
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6659,14 +6661,14 @@
     -1585.59
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6678,14 +6680,14 @@
     -1582.364
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6697,14 +6699,14 @@
     -1579.524
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6716,14 +6718,14 @@
     -1577.146
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6735,14 +6737,14 @@
     -1575.291
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6754,14 +6756,14 @@
     -1574.011
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6773,14 +6775,14 @@
     -1644.499
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6792,14 +6794,14 @@
     -1644.165
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6811,14 +6813,14 @@
     -1642.899
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6830,14 +6832,14 @@
     -1640.734
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6849,14 +6851,14 @@
     -1637.727
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6868,14 +6870,14 @@
     -1633.958
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6887,14 +6889,14 @@
     -1610.864
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6906,14 +6908,14 @@
     -1617.386
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6925,14 +6927,14 @@
     -1623.152
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6944,14 +6946,14 @@
     -1628.012
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6963,14 +6965,14 @@
     -1631.835
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
   },
   {
    "source": "Ringrest",
@@ -6982,14 +6984,223 @@
     -1634.521
    ],
    "colorLinear": [
-    0.63,
-    0.74,
-    0.62
+    0.39,
+    0.83,
+    1
    ],
-   "intensityCd": 3,
-   "diameterCm": 12,
-   "rangeCm": 63,
-   "maxDrawCm": 1250
+   "intensityCd": 81,
+   "diameterCm": 23,
+   "rangeCm": 415,
+   "maxDrawCm": 3050
+  },
+  {
+   "source": "Gelege",
+   "kind": "point",
+   "ownerIndex": 434,
+   "cm": [
+    -1004.282,
+    583.069,
+    -2449.0
+   ],
+   "colorLinear": [
+    1,
+    0.4,
+    0.072
+   ],
+   "intensityCd": 245,
+   "diameterCm": 58,
+   "rangeCm": 510,
+   "maxDrawCm": 3900
+  },
+  {
+   "source": "Gelege",
+   "kind": "point",
+   "ownerIndex": 434,
+   "cm": [
+    -1065.801,
+    691.256,
+    -2538.0
+   ],
+   "colorLinear": [
+    1,
+    0.225,
+    0.043
+   ],
+   "intensityCd": 65,
+   "diameterCm": 24,
+   "rangeCm": 255,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Gelege",
+   "kind": "point",
+   "ownerIndex": 435,
+   "cm": [
+    -3416.931,
+    604.282,
+    -2449.0
+   ],
+   "colorLinear": [
+    1,
+    0.4,
+    0.072
+   ],
+   "intensityCd": 245,
+   "diameterCm": 58,
+   "rangeCm": 510,
+   "maxDrawCm": 3900
+  },
+  {
+   "source": "Gelege",
+   "kind": "point",
+   "ownerIndex": 435,
+   "cm": [
+    -3308.744,
+    665.801,
+    -2538.0
+   ],
+   "colorLinear": [
+    1,
+    0.225,
+    0.043
+   ],
+   "intensityCd": 65,
+   "diameterCm": 24,
+   "rangeCm": 255,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Gelege",
+   "kind": "point",
+   "ownerIndex": 436,
+   "cm": [
+    -3395.718,
+    3016.931,
+    -2449.0
+   ],
+   "colorLinear": [
+    1,
+    0.4,
+    0.072
+   ],
+   "intensityCd": 245,
+   "diameterCm": 58,
+   "rangeCm": 510,
+   "maxDrawCm": 3900
+  },
+  {
+   "source": "Gelege",
+   "kind": "point",
+   "ownerIndex": 436,
+   "cm": [
+    -3334.199,
+    2908.744,
+    -2538.0
+   ],
+   "colorLinear": [
+    1,
+    0.225,
+    0.043
+   ],
+   "intensityCd": 65,
+   "diameterCm": 24,
+   "rangeCm": 255,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Gelege",
+   "kind": "point",
+   "ownerIndex": 437,
+   "cm": [
+    -983.069,
+    2995.718,
+    -2449.0
+   ],
+   "colorLinear": [
+    1,
+    0.4,
+    0.072
+   ],
+   "intensityCd": 245,
+   "diameterCm": 58,
+   "rangeCm": 510,
+   "maxDrawCm": 3900
+  },
+  {
+   "source": "Gelege",
+   "kind": "point",
+   "ownerIndex": 437,
+   "cm": [
+    -1091.256,
+    2934.199,
+    -2538.0
+   ],
+   "colorLinear": [
+    1,
+    0.225,
+    0.043
+   ],
+   "intensityCd": 65,
+   "diameterCm": 24,
+   "rangeCm": 255,
+   "maxDrawCm": 1900
+  },
+  {
+   "source": "Eilicht",
+   "kind": "point",
+   "ownerIndex": 438,
+   "cm": [
+    155.0,
+    1980.0,
+    -2503.0
+   ],
+   "colorLinear": [
+    1,
+    0.4,
+    0.072
+   ],
+   "intensityCd": 91,
+   "diameterCm": 33,
+   "rangeCm": 330,
+   "maxDrawCm": 2300
+  },
+  {
+   "source": "Eilicht",
+   "kind": "point",
+   "ownerIndex": 439,
+   "cm": [
+    155.0,
+    1800.0,
+    -2503.0
+   ],
+   "colorLinear": [
+    1,
+    0.4,
+    0.072
+   ],
+   "intensityCd": 91,
+   "diameterCm": 33,
+   "rangeCm": 330,
+   "maxDrawCm": 2300
+  },
+  {
+   "source": "Eilicht",
+   "kind": "point",
+   "ownerIndex": 440,
+   "cm": [
+    155.0,
+    1620.0,
+    -2503.0
+   ],
+   "colorLinear": [
+    1,
+    0.4,
+    0.072
+   ],
+   "intensityCd": 91,
+   "diameterCm": 33,
+   "rangeCm": 330,
+   "maxDrawCm": 2300
   }
  ],
  "nonBlocking": [

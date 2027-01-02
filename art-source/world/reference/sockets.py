@@ -30,14 +30,20 @@ def check():
     exceptions.add("SM_Descent_Deckenkranz")
     # These are glowing organic materials and road markings, not lamp lenses.
     excluded = {"M_Blase", "M_Nesthaut", "M_Harzfaden", "M_Eihaut", "M_Markierung"}
+    organic = {"SM_Brut_Ei": "M_Eihaut", "SM_Brut_Eigruppe": "M_Eihaut", "SM_Brut_Harzfaeden": "M_Harzfaden"}
     samples = 0
     for path in sorted(ART.glob("*/*.json")):
         data = read(path)
         if not isinstance(data, dict) or "instances" not in data:
             continue
-        for row in data["instances"]:
+        nest = path.stem == "hoehle"
+        extra = {}
+        for light in data.get("lights", []):
+            if light.get("kind") == "point" and light["source"].startswith("SM_"):
+                extra.setdefault(light["ownerIndex"], []).append(light)
+        for index, row in enumerate(data["instances"]):
             key = row["mesh"]
-            if key in exceptions:
+            if key in exceptions or (key in organic and not nest):
                 continue
             if key not in surfaces:
                 files = list(ART.glob("*/" + key + ".fbx"))
@@ -47,6 +53,8 @@ def check():
                     file = files[0]
                     recipes = read(file.parent / "material.json")
                     names = {m for m, spec in recipes.items() if spec.get("emission")} - excluded
+                    if key in organic:
+                        names.add(organic[key])
                     raw = file.read_bytes()
                     surfaces[key] = (
                         luminous_surface(file, names)
@@ -54,14 +62,18 @@ def check():
                         else None
                     )
             tree = surfaces[key]
-            lamps = list(fixtures.sockets(row))
-            assert bool(tree) == bool(lamps), (key, len(lamps))
-            if not lamps:
+            lamps = list(fixtures.sockets(row, in_nest=nest))
+            if not tree and not lamps and index not in extra:
                 continue
             angles = Euler(tuple(math.radians(v) for v in (row["roll"], -row["pitch"], -row["yaw"])))
             x, y, z = row["cm"]
             scale = Vector(row.get("scale", (1, 1, 1)))
             matrix = Matrix.LocRotScale(Vector((x, -y, z)) / 100, angles, scale)
+            for light in extra.get(index, []):
+                x, y, z = light["cm"]
+                assert key == light["source"]
+                lamps.append((key, matrix.inverted() @ (Vector((x, -y, z)) / 100)))
+            assert tree and lamps, (key, len(lamps))
             for name, pos, *_ in lamps:
                 x, y, z = fixtures.world_cm(row, pos)
                 # Blender matrices use float32. At 7 km the next representable step is about 0.5 mm.
@@ -69,6 +81,9 @@ def check():
                 assert (matrix @ Vector(pos) - Vector((x, -y, z)) / 100).length < tolerance, name
                 hit, _, _, distance = tree.find_nearest(pos)
                 limit = {"Kerze": 0.026, "Treppenlicht": 0.07, "Flutlicht": 0.43}.get(name, 0.21)
+                if key in organic:
+                    # Organic light spreads through the shell or the hanging resin.
+                    limit = {"Gelege": 0.41, "Harz": 0.46, "Eilicht": 0.32}[name]
                 if key.startswith("SM_Horizon_"):
                     # Giant lanterns in the distant skyline, measured in metres.
                     limit = {"Stadtlicht": 4.1, "Grubenschein": 14}.get(name, 4.2)

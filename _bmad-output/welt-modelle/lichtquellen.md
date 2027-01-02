@@ -21,7 +21,7 @@
 | Quartier | 3 × 491 W, 1 × 52 W und 3 × 48 W | Drei Hängelampen und 28 Flammen |
 | Landung | 2 × 6.900 W und 1 × 475 W | Zwei Strahlerköpfe je Mast mit je sechs Linsen, 14 Kabinenstreifen und fünf Lukenlichter |
 
-Die bisherigen Quellen an Lichtrippen, schwebender Maschine und Deckenkranz bleiben erhalten. Die leuchtenden organischen Oberflächen, die Honigfarbe der Gelege und die Flüssigkeiten bleiben unverändert.
+Die bisherigen Quellen an Lichtrippen, schwebender Maschine und Deckenkranz bleiben erhalten. Im [Nest](nest.md) beleuchten jetzt auch die Eier und das frische Harz ihre Umgebung. Die Tabelle erfasst die Grundaufstellung. Die zusätzlich schaltbaren Gruppen für den [Spielkern](kern-einbau.md) werden getrennt gezählt.
 
 ## Anzahl und räumliche Überlappung
 
@@ -37,7 +37,7 @@ Die Tabelle zählt die Lichtlisten einschließlich ausgeschalteter Lampen. Die b
 | Spitzen | 2 | 2 | 1 | 1 |
 | Uhrturm | 9 | 8 | 2 | 2 |
 | Hof fertig | 198 | 184 | 12 | 14 |
-| Bosshöhle | 74 | 60 | 2 | 10 |
+| Bosshöhle | 86 | 80 | 8 | 14 |
 | Schleuse | 108 | 106 | 5 | 6 |
 | Wurzelschacht | 249 | 216 | 2 | 5 |
 | Räumer | 10 | 10 | 10 | 10 |
@@ -47,15 +47,15 @@ Die Tabelle zählt die Lichtlisten einschließlich ausgeschalteter Lampen. Die b
 | Rückweg | 80 | 76 | 1 | 3 |
 | Hof Ruine | 113 | 99 | 2 | 11 |
 | Hof Vorposten | 113 | 99 | 2 | 11 |
-| Welt mit Ruine | 1281 | 1192 | 10 | 11 |
-| Welt mit Vorposten | 1281 | 1192 | 10 | 11 |
-| Welt mit fertigem Hof | 1366 | 1277 | 12 | 14 |
+| Welt mit Ruine | 1293 | 1212 | 10 | 15 |
+| Welt mit Vorposten | 1293 | 1212 | 10 | 15 |
+| Welt mit fertigem Hof | 1378 | 1297 | 12 | 15 |
 
 Die separate [Schlusskulisse H9](dach.md) ergänzt bei Aktivierung fünf weitere, weit entfernte Punktlichter. Sie ist in den obigen Zahlen aus dem normalen Spielbetrieb ausgenommen. Das Maximum im fertigen Hof liegt am Schrein. Die Zahlen sagen nichts über die Anzahl sichtbarer Lichter pro Bild oder die Bildrate aus. In Unreal bei 1920 × 1080 im Hof und am Schrein Bildzeiten von Prozessor und Grafikkarte mit und ohne Einzellichter messen. Ziel sind 60 Bilder pro Sekunde.
 
 ## Nachweis
 
-Blender liest die höchste Detailstufe aus den FBX zurück. Der Test prüft die Lage an der leuchtenden Fläche und die Umrechnung von 1.579 Positionen auf 33 Modelltypen über alle Listen einschließlich der Vergleichsaufstellung. Die Mehrfachzählung der drei Hofzustände entfällt in den Weltzeilen.
+Blender liest die höchste Detailstufe aus den FBX zurück. Der Test prüft die Lage an der leuchtenden Fläche und die Umrechnung von 1.744 Positionen auf 47 Modelltypen über alle Listen einschließlich der Vergleichsaufstellung. Die Mehrfachzählung der drei Hofzustände entfällt in den Weltzeilen.
 
 ```sh
 art-source/world/reference/run.sh sockets

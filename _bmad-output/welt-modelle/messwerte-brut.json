@@ -2,57 +2,57 @@
  "teile": {
   "Strang1": {
    "dreiecke": [
-    3400,
-    596,
-    116
+    4502,
+    840,
+    208
    ],
    "kollision": 1,
-   "bytes": 171868
+   "bytes": 186316
   },
   "Strang2": {
    "dreiecke": [
-    3400,
-    596,
-    116
+    4502,
+    840,
+    208
    ],
    "kollision": 1,
-   "bytes": 171324
+   "bytes": 186140
   },
   "Strang3": {
    "dreiecke": [
-    3400,
-    596,
-    116
+    4502,
+    840,
+    208
    ],
    "kollision": 1,
-   "bytes": 171852
+   "bytes": 186172
   },
   "Strang4": {
    "dreiecke": [
-    3400,
-    596,
-    116
+    4502,
+    840,
+    208
    ],
    "kollision": 1,
-   "bytes": 171756
+   "bytes": 185324
   },
   "Strang5": {
    "dreiecke": [
-    3400,
-    596,
-    116
+    4502,
+    840,
+    208
    ],
    "kollision": 1,
-   "bytes": 171660
+   "bytes": 185852
   },
   "Strang6": {
    "dreiecke": [
-    3400,
-    596,
-    116
+    4502,
+    840,
+    208
    ],
    "kollision": 1,
-   "bytes": 171996
+   "bytes": 185996
   },
   "Blattpilz": {
    "dreiecke": [
@@ -65,12 +65,12 @@
   },
   "Wurzelbogen": {
    "dreiecke": [
-    5018,
-    1000,
-    420
+    5498,
+    1240,
+    500
    ],
    "kollision": 3,
-   "bytes": 236140
+   "bytes": 237740
   },
   "Eigruppe": {
    "dreiecke": [
@@ -151,7 +151,7 @@
     56
    ],
    "kollision": 2,
-   "bytes": 226636
+   "bytes": 188028
   },
   "Durchlass": {
    "dreiecke": [
@@ -160,16 +160,16 @@
     80
    ],
    "kollision": 4,
-   "bytes": 239580
+   "bytes": 195916
   },
   "Gewoelberippe": {
    "dreiecke": [
-    3912,
-    1712,
-    816
+    4932,
+    1820,
+    756
    ],
    "kollision": 1,
-   "bytes": 207596
+   "bytes": 212204
   },
   "Ringbruch": {
    "dreiecke": [
@@ -196,7 +196,7 @@
     132
    ],
    "kollision": 1,
-   "bytes": 92908
+   "bytes": 88204
   },
   "Bruchsaum": {
    "dreiecke": [
@@ -223,7 +223,7 @@
     676
    ],
    "kollision": 18,
-   "bytes": 409580
+   "bytes": 357068
   },
   "Nische": {
    "dreiecke": [
@@ -235,11 +235,11 @@
    "bytes": 35228
   }
  },
- "bytes": 7281208,
+ "bytes": 7233272,
  "instanzen": 442,
  "hof_dreiecke": [
-  1615630,
-  404162,
-  124496
+  1714916,
+  424158,
+  130212
  ]
 }

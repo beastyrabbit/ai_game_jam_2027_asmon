@@ -1,5 +1,5 @@
 {
-  "exportBytes": 132733691,
+  "exportBytes": 133513632,
   "kits": {
     "altar": {
       "bytes": 597137,
@@ -32,15 +32,15 @@
       }
     },
     "brut": {
-      "bytes": 7452171,
+      "bytes": 7408187,
       "files": {
-        ".fbx": 7281208,
-        ".json": 170963
+        ".fbx": 7233272,
+        ".json": 174915
       },
       "triangles": [
-        147790,
-        37508,
-        13580
+        155902,
+        39320,
+        14152
       ]
     },
     "cult": {
@@ -69,9 +69,9 @@
       ]
     },
     "fotos": {
-      "bytes": 29777667,
+      "bytes": 30560789,
       "files": {
-        ".png": 29777667
+        ".png": 30560789
       }
     },
     "graybox": {
@@ -144,28 +144,28 @@
       ]
     },
     "passage": {
-      "bytes": 3110601,
+      "bytes": 3119589,
       "files": {
-        ".fbx": 2208444,
-        ".json": 154908,
+        ".fbx": 2217180,
+        ".json": 155160,
         ".png": 747249
       },
       "triangles": [
-        53652,
-        24368,
-        5052
+        53784,
+        24436,
+        5088
       ]
     },
     "props": {
-      "bytes": 1461487,
+      "bytes": 1493302,
       "files": {
-        ".fbx": 1393352,
-        ".json": 68135
+        ".fbx": 1424856,
+        ".json": 68446
       },
       "triangles": [
-        27888,
-        13666,
-        5004
+        28948,
+        14182,
+        5096
       ]
     },
     "quartier": {
@@ -296,20 +296,20 @@
     },
     "descent/szene": {
       "placements": 789,
-      "uniqueWorldFbxBytes": 7953072,
+      "uniqueWorldFbxBytes": 7954672,
       "triangles": [
-        1748492,
-        596624,
-        213084
+        1765292,
+        605024,
+        215884
       ]
     },
     "brut/hoehle": {
       "placements": 442,
-      "uniqueWorldFbxBytes": 7281208,
+      "uniqueWorldFbxBytes": 7233272,
       "triangles": [
-        1615630,
-        404162,
-        124496
+        1714916,
+        424158,
+        130212
       ]
     },
     "horizon/ende": {

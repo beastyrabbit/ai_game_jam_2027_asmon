@@ -4,6 +4,7 @@ import math
 import random
 from math import cos, pi, sin
 
+import cortex
 import fixtures
 import kit
 from build_graybox import FACES
@@ -14,6 +15,10 @@ from metal import pipe
 
 D, B, E, F, H = "Erde", "Rinde", "Eihaut", "Nesthaut", "Harzfaden"
 PALETTE = {
+    "Borke": ((0.048, 0.037, 0.03), 0.79, 0, 0),
+    "Bast": ((0.071, 0.05, 0.036), 0.77, 0, 0),
+    "Einschnitt": ((0.013, 0.007, 0.005), 0.79, 0, 0),
+    "Altbein": ((0.091, 0.104, 0.125), 0.76, 0, 0),
     "Wurzelholz": ((0.03, 0.024, 0.021), 0.71, 0, 0),
     "Elfenbein": ((0.54, 0.43, 0.32), 0.58, 0.08, 0),
     "Restlicht": ((0.63, 0.74, 0.62), 0.4, 0.09, 0.49),
@@ -224,10 +229,12 @@ def root(p):
                     for radius in [r * (1 + 0.132 * sin(5 * b + phase * 1.43) + 0.055 * cos(7 * b - 4 * t))]
                 ]
             )
-        p.solid(rows, "Wurzelholz" if strand % 3 != 1 else B)
+        first, face = len(p.v), len(p.f)
+        p.solid(rows, "Borke" if strand % 3 != 1 else "Bast")
+        cortex.chart(p, first, face, n, len(rows))
         if not strand and not p.lod:
             for k in (0, 4, 7, 11):
-                pipe(
+                cortex.sweep(
                     p,
                     B if k else "Polster",
                     [row[k] for row in rows],
@@ -237,18 +244,21 @@ def root(p):
     for sign in (-1, 1):
         for i in range(4):
             x = -0.17 + 0.19 * i
-            p.solid(
+            cortex.sweep(
+                p,
+                "Bast",
                 [
-                    [(x + dx + off, sign * (y + dy), z) for dx, dy in rect(-r, r, -r, r)]
-                    for off, y, z, r in (
-                        (-0.86, 2.38, 0.01, 0.05),
-                        (-0.57, 2.58, 0.16, 0.12),
-                        (-0.17, 2.73, 0.63, 0.17),
-                        (0, 2.81, 1.45, 0.09),
-                        (0.17, 2.61, 2.77, 0.035),
-                    )
+                    (x + off, sign * y, z)
+                    for off, y, z in [
+                        (-0.86, 2.38, -0.06),
+                        (-0.57, 2.58, 0.16),
+                        (-0.17, 2.73, 0.63),
+                        (0, 2.81, 1.45),
+                        (0.17, 2.61, 2.77),
+                    ]
                 ],
-                B,
+                [0.05, 0.12, 0.17, 0.09, 0.035],
+                (10, 7, 5)[p.lod],
             )
     for y in (-2.71, 2.71):
         p.hulls.append(
@@ -584,7 +594,7 @@ def crag(p):
 
 def strand(p, index):
     # One continuous buttress from the gallery foot to the crushed roof.
-    p.smooth_angle = 67
+    p.smooth_angle = 83
     phase = index * 2.39
 
     def path(t):
@@ -609,29 +619,38 @@ def strand(p, index):
         line = []
         sizes = []
         for t in q:
-            w = 0.324 + 0.084 * sin(t * 17 + phase) + 0.129 * sin(32 * t + phase) + 0.31 * t**1.3
-            w *= 1 + 0.21 * sin(9 * t + phase) ** 2
+            # Keep the full transported frame and profile from the creature's grip rig.
+            w = 0.23 + 0.088 * sin(t * 17 + phase) + 0.12 * sin(32 * t + phase) + 0.37 * t**1.7
             a = j * 1.57 + t * (3 + index) + 0.39 * sin(t * 13 + j)
             off = Vector((cos(a) * (1 - t), sin(a), cos(a) * t))
             line.append(path(t) + off * (w * (0.77 + 0.34 * sin(t * 8 + j)) if j else 0))
             sizes.append(w * (1 if not j else (0.34 if j < 3 else 0.166)) + 0.018)
         before = len(p.v)
-        sides = (17, 8, 5)[p.lod] if not j else (5, 4, 3)[p.lod]
-        pipe(p, ("Wurzelholz", B, "Wurzelholz", "Polster", B)[j], line, sizes, sides)
+        sides = (10, 7, 5)[p.lod] if not j else (5, 4, 3)[p.lod]
+        cortex.sweep(p, ("Wurzelholz", B, "Wurzelholz", "Polster", B)[j], line, sizes, sides)
         # Ridges are grown along each strand, breaking both silhouette and highlights.
         for i in range(len(line)):
             for k in range(sides):
                 v = before + i * sides + k
                 gain = 1 + 0.17 * sin(phase + k * 2.7 + 0.3 * i) + 0.092 * cos(i * 1.72 + k)
+                # Widen and round the foot only after transporting the original axes.
+                base = max(0, 1 - line[i].z / 9)
+                gain = (1 + (gain - 1) * (1 - 0.74 * base)) * (1 + 0.68 * base**2)
                 p.v[v] = line[i].lerp(p.v[v], gain)
+                if i == 0:
+                    p.v[v].z -= 0.35
+        if j == 0:
+            cortex.runners(p, line, phase)
+            if not p.lod:
+                cortex.scar(p, line, sizes, sides, before, index)
         if j == 0 and not p.lod:
             for k in (0, 3, 7):
-                pipe(
+                cortex.sweep(
                     p,
                     B if k else "Wurzelholz",
                     [p.v[before + i * sides + k] for i in range(len(line))],
-                    [w * 0.138 for w in sizes],
-                    5,
+                    [w * 0.105 for w in sizes],
+                    3,
                 )
     p.hulls.append(([(x, y, z) for z in (0, 6) for x, y in rect(-0.24, 0.24, -0.26, 0.26)], FACES))
 
@@ -641,9 +660,9 @@ def wall(p, gate=False):
     if gate:
         for y in (-3.28, 3.28):
             p.box("Stein", (20.21, y, 3), (0.91, 0.56, 6), collision=True)
-    p.smooth_angle = 46
-    p.arc("Wurzelholz", 20.51, 20.65, base, 12.16, -10, 10)
-    p.lathe("Wurzelholz", [(20.14, 12), (8.44, 20), (8.44, 20.49), (20.65, 12.21)], -10, 10)
+    p.smooth_angle = 76
+    p.arc("Borke", 20.51, 20.65, base, 12.16, -10, 10)
+    p.lathe("Borke", [(20.14, 12), (8.44, 20), (8.44, 20.49), (20.65, 12.21)], -10, 10)
     if p.lod < 2:
         # Fold the bark around deep furrows. Entire profile stays outside the play radius.
         for j in range(7):
@@ -658,7 +677,7 @@ def wall(p, gate=False):
                 radii.append(r)
             n = (15, 8)[p.lod]
             start = len(p.v)
-            pipe(p, B if j % 3 else "Wurzelholz", line, radii, n)
+            cortex.sweep(p, B if j % 3 else "Wurzelholz", line, radii, n)
             for i, v in enumerate(line):
                 for k in range(n):
                     ix = start + i * n + k
@@ -680,13 +699,24 @@ def wall(p, gate=False):
 
 
 def rib(p):
+    p.smooth_angle = 68
+
+    def section(w, d, t, off):
+        if off:
+            return chamfer(w, d, min(0.025, w * 0.39))
+        n = (18, 10, 6)[p.lod]
+        return [
+            (w * cos(a) * (1 + 0.084 * sin(4 * a + 5 * t)), d * sin(a) * (1 + 0.117 * cos(3 * a + 9 * t)))
+            for a in [math.tau * i / n for i in range(n)]
+        ]
+
     for side in (-1, 1):
 
         def foot(t, x=0, y=0, side=side):
             return (18.73 - 0.82 * t + x, side * (3.25 * (1 - cos(t * pi / 2)) + y), 6.82 * sin(t * pi / 2))
 
         for mat, off, w in (
-            ("Elfenbein", 0, 0.44),
+            ("Altbein", 0, 0.44),
             ("Altmetall", -0.45, 0.045),
             ("Restlicht", -0.504, 0.012),
         ):
@@ -694,18 +724,18 @@ def rib(p):
                 [
                     [
                         foot(t, x + off, y * (0.74 + 0.81 * t**4 + 0.91 * (1 - t) ** 4))
-                        for x, y in chamfer(w, 0.43 if not off else 0.035, min(0.025, w * 0.4))
+                        for x, y in section(w, 0.43 if not off else 0.035, t, off)
                     ]
                     for t in steps(p.N)
                 ],
                 mat,
             )
-    for mat, off, w in (("Elfenbein", 0, 0.54), ("Altmetall", -0.55, 0.052), ("Altmetall", -0.607, 0.016)):
+    for mat, off, w in (("Altbein", 0, 0.54), ("Altmetall", -0.55, 0.052), ("Altmetall", -0.607, 0.016)):
         p.solid(
             [
                 [
                     (18.35 - 11.2 * t**2 + x + off, y, 3.68 + 15.91 * (1 - (1 - t) ** 1.11) + t * (x + off))
-                    for x, y in chamfer(w, 0.64 - 0.38 * t if not off else 0.045, min(0.031, w * 0.39))
+                    for x, y in section(w, 0.64 - 0.38 * t if not off else 0.045, t, off)
                 ]
                 for t in steps(2 * p.N)
             ],
@@ -726,7 +756,7 @@ def rib(p):
         for i in range(9 if not p.lod else 4):
             q = steps(p.N)
             a = i * 2.399
-            pipe(
+            cortex.sweep(
                 p,
                 B if i % 2 else "Wurzelholz",
                 [
@@ -747,7 +777,7 @@ def infestation(p):
     for i in range((8, 4, 2)[p.lod]):
         a = i * 2.39
         q = steps(p.N + 3)
-        pipe(
+        cortex.sweep(
             p,
             ("Polster", B, "Wurzelholz", "Faser")[i % 4],
             [
@@ -977,14 +1007,14 @@ def cap(p):
         for t in q:
             angle = a + 41 * t + 11 * sin(5 * t + i)
             r = 9.56 - 6.64 * sin(t * pi * 0.56) + 0.65 * cos(10 * t + i)
-            z = 18.97 - 3.68 * sin(t * pi) + 0.67 * sin(t * 7 + a)
+            z = 19.99 - 0.091 * sin(t * pi) + 0.065 * sin(t * 7 + a)
             line.append(Vector(polar(r, angle, z)))
             radii.append(
-                0.084 + (0.35 + 0.19 * cos(t * 15 + i) + 0.16 * sin(19 * t) ** 2) * (1 - 0.83 * t**4)
+                0.038 + (0.104 + 0.054 * cos(t * 15 + i) + 0.048 * sin(19 * t) ** 2) * (1 - 0.83 * t**4)
             )
-        pipe(p, "Wurzelholz" if i % 3 else B, line, radii, (10, 6, 4)[p.lod])
+        cortex.sweep(p, "Wurzelholz" if i % 3 else B, line, radii, (10, 6, 4)[p.lod])
         if not p.lod:
-            pipe(
+            cortex.sweep(
                 p,
                 B,
                 [
@@ -1188,24 +1218,23 @@ def assemble(scene, parts, layout, mats, folder):
     common.write_json(folder / "material.json", materials)
     for obj in scene.objects:
         key = obj.name.split(".")[0]
-        if key in MOTION:
+        if obj.type == "MESH" and key in MOTION:
             axis, period, amp = MOTION[key]
             phase = round(0.11 * obj.location.x + 0.31 * obj.location.y, 5)
             obj.driver_add(
                 "scale", axis
             ).driver.expression = f"1+{amp}*sin((frame-1)*{math.tau / 24 / period}+({phase}))"
     lamps = []
-    for a, r, h, power, col, size in [
-        (0, 0, 19.72, 6400, (0.36, 0.86, 1), 3),
-        (74, 3, 17.45, 1220, (1, 0.83, 0.64), 2),
-        (270, 6, 6.35, 310, (1, 0.67, 0.37), 3),
-        (252, 11, 9, 880, (0.46, 0.84, 1), 6),
-        (90, 9, 14, 2440, (0.21, 0.87, 1), 5),
-        (90, 13, 9.5, 970, (0.26, 0.91, 1), 4),
-        (0, 23, 4, 920, (1, 0.62, 0.35), 2),
-    ] + [(a, 17.16, 1.93, 154, (1, 0.61, 0.26), 1.16) for a in (45, 135, 225, 315)]:
+    # Grazing light through the broken upper shaft. Keep the walls below the figure.
+    for a, r, h, power, col, size, target in [
+        (14, 3, 17.72, 3880, (0.37, 0.74, 1), 3.8, at(180, 6, 6)),
+        (155, 12, 13.42, 3520, (0.73, 0.89, 1), 5, at(180, 6, 10.8)),
+        (221, 12, 10.96, 1910, (0.26, 0.61, 1), 4, at(180, 5, 11.3)),
+        (179, 6, 16.65, 2450, (0.43, 0.76, 1), 3.3, at(0, 0, 0.52)),
+        (58, 9, 13.5, 1550, (0.19, 0.52, 0.83), 4.7, at(77, 13, 1)),
+        (275, 9, 12, 1350, (0.21, 0.54, 0.81), 4.7, at(275, 12, 1)),
+    ]:
         pos = at(a, r, h)
-        target = at(a, r * 0.79, 0.35)
         light("AREA", pos, target, col, power, size)
         lamps.append(
             {
@@ -1214,29 +1243,6 @@ def assemble(scene, parts, layout, mats, folder):
                 "powerW": power,
                 "colorLinear": col,
                 "diameterCm": size * 100,
-            }
-        )
-    shaft_power, shaft_color = 28400, (0.49, 0.89, 1)
-    for angle in (30, 156, 244):
-        pos = Vector(at(angle, 1.14, 17.1))
-        target = Vector(at(angle + 105, 1.46, 0))
-        data = bpy.data.lights.new("Lichtschacht", "SPOT")
-        data.energy, data.color = shaft_power, shaft_color
-        data.spot_size, data.spot_blend = 0.42, 0.71
-        shaft = bpy.data.objects.new("Lichtschacht", data)
-        scene.collection.objects.link(shaft)
-        shaft.location = pos
-        shaft.rotation_euler = (target - pos).to_track_quat("-Z", "Y").to_euler()
-        lamps.append(
-            {
-                "cm": [round(v * 100, 3) for v in (pos.x, -pos.y, pos.z)],
-                "aimCm": [round(v * 100, 3) for v in (target.x, -target.y, target.z)],
-                "powerW": shaft_power,
-                "diameterCm": 50,
-                "colorLinear": shaft_color,
-                "kind": "spot",
-                "coneRadians": 0.42,
-                "blend": 0.71,
             }
         )
     data = fixtures.update(
@@ -1275,7 +1281,7 @@ def verify(scene):
         scene.frame_set(frame)
         for obj in scene.objects:
             key = obj.name.split(".")[0]
-            if key in MOTION:
+            if obj.type == "MESH" and key in MOTION:
                 axis, period, amp = MOTION[key]
                 expected = 1 + amp * sin(
                     (frame - 1) * math.tau / 24 / period + 0.11 * obj.location.x + 0.31 * obj.location.y

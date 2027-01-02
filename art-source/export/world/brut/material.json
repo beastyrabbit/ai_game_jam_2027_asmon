@@ -1,4 +1,52 @@
 {
+ "M_Borke": {
+  "base": "../fotos/C_Borke.png",
+  "control": "../fotos/H_Borke.png",
+  "repeatM": 4,
+  "tintLinear": [
+   0.53,
+   0.63,
+   0.71
+  ],
+  "bumpM": 0.023,
+  "bumpStrength": 0.54
+ },
+ "M_Bast": {
+  "base": "../fotos/C_Borke.png",
+  "control": "../fotos/H_Borke.png",
+  "repeatM": 4,
+  "tintLinear": [
+   0.79,
+   0.64,
+   0.55
+  ],
+  "bumpM": 0.023,
+  "bumpStrength": 0.54
+ },
+ "M_Einschnitt": {
+  "base": "../fotos/C_Borke.png",
+  "control": "../fotos/H_Borke.png",
+  "repeatM": 1,
+  "tintLinear": [
+   0.12,
+   0.074,
+   0.049
+  ],
+  "bumpM": 0.023,
+  "bumpStrength": 0.54
+ },
+ "M_Altbein": {
+  "base": "../fotos/C_Beton.png",
+  "control": "../fotos/H_Beton.png",
+  "repeatM": 1.66,
+  "tintLinear": [
+   0.33,
+   0.44,
+   0.48
+  ],
+  "bumpM": 0.019,
+  "bumpStrength": 0.54
+ },
  "M_Wurzelholz": {
   "base": "../fotos/C_Bohle.png",
   "control": "../fotos/H_Bohle.png",

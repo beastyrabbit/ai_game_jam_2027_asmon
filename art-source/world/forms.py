@@ -130,7 +130,11 @@ class Part:
         for face in mesh.polygons:
             axis = max(range(3), key=lambda i: abs(face.normal[i]))
             u, v = ((1, 2), (0, 2), (0, 1))[axis]
+            chart = getattr(self, "flow_uv", {}).get(face.index)
             for i in face.vertices:
+                if chart:
+                    coords.extend(chart[i])
+                    continue
                 p = mesh.vertices[i].co
                 coords.extend((p[u] / 4, p[v] / 4))
         mesh.uv_layers.new(name="UVMap").data.foreach_set("uv", coords)

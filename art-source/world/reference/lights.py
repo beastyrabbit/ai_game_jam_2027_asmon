@@ -135,6 +135,13 @@ def report():
     assert all(result[key]["sources"]["Kerze"] == 28 for key in ("fertig", "raum6_quartier"))
     assert result["fertig"]["sources"]["Feldlicht"] == 39
     assert result["aussen_uhrturm"]["hidden"] == 8
+    assert result["hoehle"]["sources"] == {
+        "Eilicht": 3,
+        "Gelege": 8,
+        "Gewölbelicht": 36,
+        "Harz": 9,
+        "Ringrest": 24,
+    }
     # Compare coordinates in the combined scene too, with the vehicle at its start marker.
     marker = next(
         m for m in read(ART / "landing/szene.json")["assemblies"] if m["source"].endswith("raeumer.json")

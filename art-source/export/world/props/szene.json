@@ -4637,10 +4637,31 @@
     0.45,
     0.12
    ],
-   "intensityCd": 24,
+   "intensityCd": 20,
    "diameterCm": 44,
    "rangeCm": 214,
    "maxDrawCm": 1284,
+   "hidden": true,
+   "switch": "stores"
+  },
+  {
+   "ownerIndex": 6,
+   "cm": [
+    1257.812,
+    662.602,
+    213.4
+   ],
+   "source": "SM_Props_Brett",
+   "kind": "point",
+   "colorLinear": [
+    1,
+    0.45,
+    0.12
+   ],
+   "intensityCd": 96,
+   "diameterCm": 71,
+   "rangeCm": 238,
+   "maxDrawCm": 1428,
    "hidden": true,
    "switch": "stores"
   },

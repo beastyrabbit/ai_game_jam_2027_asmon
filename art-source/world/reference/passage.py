@@ -166,7 +166,7 @@ def split(p):
         t = j / 32
         x = 0.55 * sin(5 * t) + 0.18 * sin(16 * t) + rng.uniform(-0.135, 0.135)
         spine.append(
-            (x, 3.986 * (t - 0.5), rng.uniform(0.018, 0.046), rng.uniform(0.009, 0.076))
+            (x, 3.986 * (t - 0.5), rng.uniform(0.011, 0.031), rng.uniform(0.011, 0.058))
         )
     for sign in (-1, 1):
         rows = []
@@ -175,18 +175,15 @@ def split(p):
             row = [
                 (sign * 1.993, y, -0.086),
                 (edge, y, -0.086),
-                (edge, y, -0.031),
-                (edge + sign * chip, y, -0.006),
-                (edge + sign * (chip + 0.013), y, 0),
+                (edge, y, -0.054),
+                (edge + sign * chip, y, -0.017),
+                (edge + sign * (chip + 0.013), y, -0.006),
+                (edge + sign * (chip + 0.014 + chip * 0.48), y, 0),
                 (sign * 1.993, y, 0),
             ]
             rows.append(row if sign == 1 else row[::-1])
-        p.solid(
-            rows,
-            ["Slate", "Slate", "Ivory", "Inlay", "Slate", "Slate"]
-            if sign == 1
-            else ["Slate", "Inlay", "Ivory", "Slate", "Slate", "Slate"],
-        )
+        surfaces = ["Slate", U, "Burnt", "Silt", "Dust", "Slate"]
+        p.solid(rows, (surfaces if sign == 1 else surfaces[::-1]) + ["Slate"])
 
 
 def patch(p):
@@ -499,6 +496,8 @@ def mural(p):
 
 def materials(bank, specs, root):
     for key, color, rough, metal, glow in [
+        ("Silt", (0.031, 0.025, 0.021), 0.96, 0, 0),
+        ("Dust", (0.083, 0.082, 0.074), 0.92, 0, 0),
         ("Ivory", (0.58, 0.68, 0.67), 0.72, 0, 0),
         ("Slate", (0.15, 0.223, 0.261), 0.78, 0, 0),
         ("Inlay", (0.29, 0.375, 0.348), 0.55, 0.56, 0),

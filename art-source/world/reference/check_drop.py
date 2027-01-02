@@ -57,6 +57,34 @@ def tree(xyz, faces):
     return BVHTree.FromPolygons(xyz.tolist(), faces.tolist(), all_triangles=True)
 
 
+def check_grips(world, cave, placement):
+    """Match the eight authored claw tips to the actual high-detail FBX surfaces."""
+    targets = placement["targets"]
+    assert len(targets) == 8
+    roots = {}
+    seen = defaultdict(int)
+    for row in cave["instances"]:
+        name = row["mesh"]
+        if not name.startswith("SM_Brut_Strang"):
+            continue
+        index = seen[name]
+        seen[name] += 1
+        key = name.removeprefix("SM_Brut_") + (f".{index:03d}" if index else "")
+        roots[key] = row
+    parts = {}
+    for leg, target in targets.items():
+        row = roots[target["mesh"]]
+        name = row["mesh"]
+        if name not in parts:
+            parts[name] = rigid(world / "brut", name)[0]
+        xyz, faces = parts[name]
+        surface = tree(pose(xyz * row["scale"], row), faces)
+        spot = np.array(target["cm"]) * [-1, 1, 1] + placement["origin_cm_ue"]
+        error = surface.find_nearest(spot)[3]
+        print("Grip", leg, target["mesh"], "offset cm", error, flush=True)
+        assert error < 0.1, (leg, target["mesh"], error)
+
+
 def check_landings(folder, group, event, drop):
     assert event["releaseClipSec"] == drop["release_seconds"]
     assert event["bodyContactClipSec"] == drop["impact_seconds"]
@@ -94,6 +122,7 @@ def check(folder, levels):
     cave = read(world / "brut/hoehle.json")
     group = read(world / "ringfall/szene.json")
     event = group["events"][drop["event"]]
+    check_grips(world, cave, m["placement"])
     check_landings(folder, group, event, drop)
     old = rigid(world / "brut", "SM_Brut_Ringbruch")
     assert 770 < np.max(old[0][0][:, 0]) < 800

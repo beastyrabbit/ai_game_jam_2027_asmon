@@ -26,7 +26,7 @@ def stair_post(j):
     return t, 45 * t, 6 * (1 - t)
 
 
-def sockets(row):
+def sockets(row, *, in_nest=False):
     """Yield source, local centre, linear RGB, candela, diameter, reach and draw distance in cm."""
     mesh = row["mesh"]
     if mesh == "SM_Horizon_Forbearance":
@@ -122,10 +122,17 @@ def sockets(row):
                 yield "Säulenlicht", radial(1.31, a, 5.94, 0.179 * side), MINT, 12, 19, 110, 1610
     elif mesh == "SM_Brut_Gewoelberippe":
         for side in (-1, 1):
-            yield "Gewölbelicht", (17.73, side * 0.95, 4.82), PALE, 5, 14, 94, 1240
+            yield "Gewölbelicht", (17.73, side * 0.95, 4.82), (0.34, 0.68, 1), 42, 27, 375, 2100
+    elif mesh == "SM_Brut_Eigruppe":
+        yield "Gelege", (-0.15, 0.31, 1.51), AMBER, 245, 58, 510, 3900
+        yield "Gelege", (0.18, -0.89, 0.62), (1, 0.225, 0.043), 65, 24, 255, 1900
+    elif mesh == "SM_Brut_Ei":
+        yield "Eilicht", (-0.55, 0, 0.97), AMBER, 91, 33, 330, 2300
+    elif mesh == "SM_Brut_Harzfaeden" and in_nest:
+        yield "Harz", (-0.38, 0, -0.33), (1, 0.31, 0.091), 186, 46, 482, 3200
     elif mesh == "SM_Brut_Ringbruch":
         for j in range(6):
-            yield "Ringrest", radial(6.8, -23.36 + j * 9.33, -0.58), PALE, 3, 12, 63, 1250
+            yield "Ringrest", radial(6.8, -23.36 + j * 9.33, -0.58), (0.39, 0.83, 1), 81, 23, 415, 3050
     elif mesh in ("SM_Landing_Spitze", "SM_Landing_Bruchspitze"):
         yield "Spitzenlicht", (0, -1.73 if mesh.endswith("Bruchspitze") else 1.73, 20), MINT, 19, 23, 156, 2500
     elif mesh == "SM_Landing_Schale":
@@ -160,8 +167,10 @@ def update(data):
         # Keep older area lights local too. An omitted radius defaults to 20 m in game.
         if "rangeCm" not in lamp:
             lamp["rangeCm"] = max(125, round(1.24 * dist(lamp["cm"], lamp["aimCm"])))
+    # The dry resin in the courtyard and shaft shares the mesh, but only the nest glows.
+    in_nest = any(row["mesh"] == "SM_Brut_Deckenkappe" for row in data["instances"])
     for index, row in enumerate(data["instances"]):
-        for name, pos, color, cd, diameter, reach, draw in sockets(row):
+        for name, pos, color, cd, diameter, reach, draw in sockets(row, in_nest=in_nest):
             lamp = {
                 "source": name,
                 "kind": "point",

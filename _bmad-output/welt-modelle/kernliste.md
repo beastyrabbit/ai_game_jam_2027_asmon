@@ -2,6 +2,8 @@
 
 ## Nachtrag zum Bestand
 
+- [Nest in dritter Fassung](nest.md) mit geprüften Griffstellen, eigenen Borkenkarten und Licht an Eiern, Harz und Ring. Die Werkbank hat eine zweite Lampe und die Risse am Dachweg sind tiefer. Welt gesamt 133.513.632 Bytes vor dem Packen.
+
 - [Fahrzeug mit getrennten Rädern](kern-einbau.md) ersetzt die starren Trucks aus outlook und props. Welt gesamt 132.733.691 Bytes vor dem Packen.
 
 - [Werkstatt, Sanität, Schalen und Ferne](kern-einbau.md) ergänzen den Hof und das Nest. Die unbegehbare Kulisse reicht bis zur gebrochenen Brücke. 1.457.797 Bytes in props, Welt gesamt 133.148.816 Bytes vor dem Packen. Rauch und Bewegung der Lichtspuren bleiben beim Spiel.

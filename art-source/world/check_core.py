@@ -421,14 +421,17 @@ def check(kits):
             assert all(rows[i]["minLOD"] == 2 and owners[i] == 4 for i in remote)
             for i, r in enumerate(rows):
                 if r.get("switch") in {"stores", "a2_gear", "streaks"}:
-                    assert owners[i] == int(
-                        r["mesh"]
-                        in {
-                            "SM_Landing_Bodenlicht",
-                            "SM_Lager_Feldlicht",
-                            "SM_Props_Brett",
-                            "SM_Props_Spur",
-                        }
+                    assert owners[i] == (
+                        2
+                        if r["mesh"] == "SM_Props_Brett"
+                        else int(
+                            r["mesh"]
+                            in {
+                                "SM_Landing_Bodenlicht",
+                                "SM_Lager_Feldlicht",
+                                "SM_Props_Spur",
+                            }
+                        )
                     )
             # The same candle sockets exist in the early and final shrine.
             # Check only active lamps, including the phase-dependent field gear.
@@ -453,9 +456,9 @@ def check(kits):
                 assert sources["Treppenlicht"] == 14
                 if phase != "ruine" and "altar" in kits:
                     assert sources["Kerze"] == 28
-                assert sources["SM_Props_Brett"] == int(phase == "fertig")
+                assert sources["SM_Props_Brett"] == 2 * int(phase == "fertig")
                 assert sum(lamp.get("switch") == "stores" for lamp in active) == (
-                    19 if phase == "fertig" else 0
+                    20 if phase == "fertig" else 0
                 )
         from daylight import setup
 
