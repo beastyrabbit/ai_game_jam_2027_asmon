@@ -159,7 +159,11 @@ bool FOutpostCoopPartyLifecycleTest::RunTest(const FString&)
 	// KO1-N4: 60-second cooldown blocks immediate re-invite from same inviter, then expires cleanly.
 	TestFalse(TEXT("Immediate re-invite from A blocked by 60 s cooldown"), QuestSys->InvitePlayerToParty(KeyA, KeyB, &RejectReason));
 	TestEqual(TEXT("Cooldown reject reason is invite_cooldown"), RejectReason, FString(TEXT("invite_cooldown")));
-	QuestSys->Tick(61.0f);
+	// UOutpostQuestSubsystem::Tick clamps each step to 0.25 s; step 61.25 s cleanly.
+	for (int32 t = 0; t < 245; ++t)
+	{
+		QuestSys->Tick(0.25f);
+	}
 
 	// 3. Re-invite & accept after cooldown: inviter leads party, both share PartyId > 0, safe names + live HP replicated.
 	TestTrue(TEXT("A invites B again after cooldown"), QuestSys->InvitePlayerToParty(KeyA, KeyB));
@@ -634,6 +638,16 @@ bool FOutpostCoopDialogAndEndingSyncTest::RunTest(const FString&)
 	const FString KeyH9 = TEXT("CoopEndingMate");
 	TestTrue(TEXT("Jump to h9_report"), QuestSys->JumpToQuest(FName(TEXT("h9_report")), KeyH9, false));
 	TestTrue(TEXT("Complete h9_walk_outpost"), QuestSys->CompleteCurrentObjectiveForPlayer(KeyH9));
+	// Drain H9-01..H9-02 (Dialog.H9.CourtyardWalk) before talking to Garrity on the roof so H9-03 starts immediately.
+	for (int32 i = 0; i < 4; ++i)
+	{
+		FOutpostDialogActiveSubtitle WalkSub;
+		if (!Dialog->GetCurrentSubtitleForPlayer(KeyH9, WalkSub))
+		{
+			break;
+		}
+		Dialog->AdvanceLineForPlayer(KeyH9, WalkSub.LineId, WalkSub.Serial);
+	}
 	TestTrue(TEXT("Complete h9_report_foreman"), QuestSys->CompleteCurrentObjectiveForPlayer(KeyH9));
 
 	// Advance H9-03..H9-10 -> H9-11
@@ -737,12 +751,19 @@ bool FOutpostCoopH9RoofPartyScopeTest::RunTest(const FString&)
 		return false;
 	}
 
+	// Jump RoofA to h9_report once (JumpToQuest resets all progress), then clone H9 state to RoofB and GroundC.
+	TestTrue(TEXT("Jump RoofA to h9_report"), QuestSys->JumpToQuest(FName(TEXT("h9_report")), RoofAKey, false));
+	TestTrue(TEXT("Complete h9_walk_outpost for RoofA"), QuestSys->CompleteCurrentObjectiveForPlayer(RoofAKey));
+	FOutpostPlayerQuestSaveData H9Template;
+	TestTrue(TEXT("Export H9 template from RoofA"), QuestSys->ExportPlayerQuestSave(RoofAKey, H9Template));
+	for (const FString& K : { RoofBKey, GroundCKey })
+	{
+		H9Template.PlayerKey = K;
+		TestTrue(TEXT("Import H9 state for teammate"), QuestSys->ImportPlayerQuestSave(H9Template, false));
+	}
 	for (const FString& K : { RoofAKey, RoofBKey, GroundCKey })
 	{
-		QuestSys->RegisterOrRestorePlayer(K);
 		QuestSys->SetPlayerParty(K, 42);
-		TestTrue(TEXT("Jump player to h9_report"), QuestSys->JumpToQuest(FName(TEXT("h9_report")), K, false));
-		TestTrue(TEXT("Complete h9_walk_outpost"), QuestSys->CompleteCurrentObjectiveForPlayer(K));
 	}
 
 	// RoofA talks to Garrity on the roof (0, 2100, 2400).
@@ -951,8 +972,8 @@ bool FOutpostCoopLogEscapeHorizonAndH9SubtitlesTest::RunTest(const FString&)
 	QuestSys->RegisterOrRestorePlayer(KeyA);
 	QuestSys->RegisterOrRestorePlayer(KeyB);
 
-	TestTrue(TEXT("Player A starts Dialog.H9.Report"), Dialog->TriggerDialogForPlayer(KeyA, TEXT("Dialog.H9.Report")) >= 8);
-	TestTrue(TEXT("Player B starts Dialog.H9.Report at H9-07"), Dialog->TriggerDialogForPlayer(KeyB, TEXT("Dialog.H9.Report")) >= 8);
+	TestTrue(TEXT("Player A starts Dialog.H9.RoofEnding"), Dialog->TriggerDialogForPlayer(KeyA, TEXT("Dialog.H9.RoofEnding")) >= 8);
+	TestTrue(TEXT("Player B starts Dialog.H9.RoofEnding at H9-07"), Dialog->TriggerDialogForPlayer(KeyB, TEXT("Dialog.H9.RoofEnding")) >= 8);
 
 	// Advance Player A past H9-11 so all 3 of Player A's horizon beacons light up.
 	for (int32 Step = 0; Step < 20; ++Step)
@@ -985,7 +1006,7 @@ bool FOutpostCoopLogEscapeHorizonAndH9SubtitlesTest::RunTest(const FString&)
 	FOutpostDialogActiveSubtitle H912Start;
 	if (Dialog->GetCurrentSubtitleForPlayer(KeyA, H912Start) && H912Start.LineId != FName(TEXT("H9-12")))
 	{
-		Dialog->RestartDialogFromLineForPlayer(KeyA, TEXT("Dialog.H9.Report"), FName(TEXT("H9-12")), false);
+		Dialog->RestartDialogFromLineForPlayer(KeyA, TEXT("Dialog.H9.RoofEnding"), FName(TEXT("H9-12")), false);
 	}
 	TestTrue(TEXT("Player A is on H9-12"), Dialog->GetCurrentSubtitleForPlayer(KeyA, H912Start) && H912Start.LineId == FName(TEXT("H9-12")));
 	// Tick just past H9-12 speaking duration so it enters the 0.5 s Auto post-line hold.
@@ -1348,13 +1369,14 @@ bool FOutpostCoopWaveFilterOwnerOnlyAndPrivacyTest::RunTest(const FString&)
 		return false;
 	}
 
-	QuestSys->RegisterOrRestorePlayer(KeyActive);
-	QuestSys->RegisterOrRestorePlayer(KeyBystander);
-	QuestSys->RegisterOrRestorePlayer(KeyFarH7);
-
 	// Active & Far are on h7_great_wave; Bystander stays on h1_impact right next to the breach!
+	// JumpToQuest resets all progress, so jump Active once, clone H7 state to Far, then register Bystander on H1.
 	TestTrue(TEXT("Active jumps to h7_great_wave"), QuestSys->JumpToQuest(FName(TEXT("h7_great_wave")), KeyActive, false));
-	TestTrue(TEXT("Far jumps to h7_great_wave"), QuestSys->JumpToQuest(FName(TEXT("h7_great_wave")), KeyFarH7, false));
+	FOutpostPlayerQuestSaveData H7Snap;
+	TestTrue(TEXT("Export Active H7 state"), QuestSys->ExportPlayerQuestSave(KeyActive, H7Snap));
+	H7Snap.PlayerKey = KeyFarH7;
+	TestTrue(TEXT("Import H7 state for Far"), QuestSys->ImportPlayerQuestSave(H7Snap, false));
+	QuestSys->RegisterOrRestorePlayer(KeyBystander);
 	QuestSys->Tick(0.05f);
 
 	// --- Punkt 8 & 9: Owner-only personal summaries on server; broadcast PlayerSummaries array stays EMPTY ---
@@ -1577,8 +1599,12 @@ bool FOutpostCoopRealAuthDeclineLightAndWaveDialogsTest::RunTest(const FString&)
 	TestTrue(TEXT("Import H7 state for A alongside B2"), QuestSys->ImportPlayerQuestSave(H7Template, false));
 
 	// Restart wave warning by advancing past warning phase so Stage 0 OnStartEffects (Dialog.H7.Stage1) fires to BOTH participants!
+	// UOutpostQuestSubsystem::Tick clamps each step to 0.25 s; step 12.0 s cleanly.
 	Dialog->ResetDialogState();
-	QuestSys->Tick(12.0f); // exits warning timer -> fires Stage.OnStartEffects (Dialog.H7.Stage1)
+	for (int32 t = 0; t < 48; ++t)
+	{
+		QuestSys->Tick(0.25f); // exits warning timer -> fires Stage.OnStartEffects (Dialog.H7.Stage1)
+	}
 	FOutpostDialogActiveSubtitle SubWaveA, SubWaveB;
 	TestTrue(TEXT("Wave participant A received Stage 1 dialog"), Dialog->GetCurrentSubtitleForPlayer(HashA, SubWaveA) && SubWaveA.IsActive());
 	TestTrue(TEXT("Wave participant B2 ALSO received Stage 1 dialog"), Dialog->GetCurrentSubtitleForPlayer(HashB, SubWaveB) && SubWaveB.IsActive());
@@ -1597,7 +1623,7 @@ bool FOutpostCoopRealAuthDeclineLightAndWaveDialogsTest::RunTest(const FString&)
 			}
 		}
 	};
-	for (int32 Step = 0; Step < 80 && QuestSys->GetWaveState().bActive; ++Step)
+	for (int32 Step = 0; Step < 400 && QuestSys->GetWaveState().bActive; ++Step)
 	{
 		if (QuestSys->GetWaveState().bWaitingForResume)
 		{
@@ -1605,7 +1631,7 @@ bool FOutpostCoopRealAuthDeclineLightAndWaveDialogsTest::RunTest(const FString&)
 			QuestSys->CompleteCurrentObjectiveForPlayer(HashB);
 		}
 		ClearWaveEnemies();
-		QuestSys->Tick(2.0f);
+		QuestSys->Tick(0.25f);
 		ClearWaveEnemies();
 		QuestSys->Tick(0.25f);
 	}
