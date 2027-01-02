@@ -77,7 +77,7 @@ Vorgabe des Users vom 2027-01-01: Claude sparsam einsetzen und die Arbeit auf me
 
 - Gegenprüfungen macht ein frischer Neon-Thread, nie der Autor. Main prüft jeden Fund am Code nach.
 - Ist das Limit von Neon erreicht, pausieren die Threads und laufen später von selbst weiter. Dringendes geht dann an Astra. [Main]
-- **2. Januar, 06:24 Uhr: Limit von Neon erreicht, öffnet gegen 09:19 Uhr wieder.** Ein Versuch, vier Threads in der Pause mit Astra weiterlaufen zu lassen, scheiterte: Astra lehnt ebenfalls wegen zu vieler Anfragen ab. Alle warten und machen ab 09:20 Uhr mit Neon weiter. [Main]
+- **2. Januar, 06:24 Uhr: Limit von Neon erreicht, öffnet gegen 09:19 Uhr wieder.** Ein Versuch, vier Threads in der Pause mit Astra weiterlaufen zu lassen, scheiterte: Astra lehnt ebenfalls wegen zu vieler Anfragen ab. Alle Threads warteten und laufen seit 09:27 Uhr wieder mit Neon. T3 setzt nur fehlgeschlagene Läufe selbst fort. Endet ein Lauf trotz Limit als "fertig", muss Main ihn anstoßen. [Main]
 - Der Qualitätsmaßstab bleibt. Besteht ein 3D-Modell mit Neon auch nach einer Korrekturrunde nicht, legt Main dem User den Vergleich vor und schlägt für dieses Modell Astra vor. [Main]
 
 - **Rote Tests:** Der Code muss besser werden, nicht der Test leichter. Gelockerte Grenzen, entfernte Zähler oder umgangene Abläufe gelten nicht als Korrektur. Jede Gegenprüfung sieht gezielt danach. [Main, 2027-01-01, nach einem entfernten Zähler bei den NPC-Wegen]
