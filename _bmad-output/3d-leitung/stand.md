@@ -30,7 +30,11 @@ Neue Vorgabe des Users über Main: **Erst einmal nur Gemini Neon, und davon so v
 - **Zwei Pflicht-Prüffragen vor jeder Abnahme** (auch bei Waffen, Drohnen und Gegnern, Vorgabe Main): (1) *Woran erinnert das auf den ersten Blick?* Fällt ein bekanntes Spiel, ein Film oder eine Marke ein, geht es zurück! (2) *Ist der bestätigte Entwurf ohne Erklärung wiederzuerkennen?*
 - Bei jeder Abnahme jedes Bild einzeln öffnen, gegen echte Fotos und Helldivers 2 halten und **mindestens drei konkrete Schwächen** nennen, bevor etwas durchgeht. Main sieht sich jede Abnahme zusätzlich an.
 - Besteht ein Modell auch nach einer Korrekturrunde nicht, nicht endlos nachbessern, sondern mit Bildern an Main melden.
-- **Reihenfolge an der Render-Sperre (bei Stau, Vorgabe Main 14:21):** (1) Läufer, (2) Ovid, (3) Patience, (4) Schrotflinte, (5) Spare 01, (6) Watchbill, (7) Putz, (8) Pflanzen. Jeder Blender-Lauf läuft über `flock /tmp/jam-blender-render.lock` (`nice -n 19`, `ionice -c 3`, max. 6–8 Threads).
+- **Zwei-Spur-Render-Sperre (ab 15:10, Vorgabe Main):** Gemeinsames Startskript [jam-blender-run.sh](../../art-source/tools/jam-blender-run.sh) (lokal auch unter `/tmp/jam-blender-run.sh`):
+  - `fast` (`/tmp/jam-blender-render-fast.lock`): kurze Läufe (Blockmodelle, einzelne Prüfbilder).
+  - `heavy` (`/tmp/jam-blender-render.lock`): längere Bildserien und normales Backen.
+  - `solo` (sperrt `heavy` → `fast` in fester Reihenfolge): schwere Backläufe mit großem Hochmodell immer allein.
+  - **Grenzen:** nie mehr als 2 Läufe gleichzeitig, max. **6 Threads** je Lauf (automatisch gedeckelt), immer `nice -n 19` und `ionice -c 3`, Start nur ab **`>= 14 GiB MemAvailable`**, sonst warten ohne Sperre zu halten. Serien auf höchstens ~10 Min. je Aufruf aufteilen; Pflanzen rendern erst 2 Prüfbilder, Rest nach Abnahme. Reihenfolge bei Stau: (1) Läufer, (2) Patience, (3) Schrotflinte, (4) Spare 01, (5) Spucker, (6) Watchbill, (7) Putz, (8) Pflanzen (Ovid rendert auf dem zweiten Rechner).
 - **Noch kein Hochmodell** aus den Vorbereitungsthreads starten, bevor Aufbauplan und Blockmodell abgenommen sind.
 - **Drohnen-Anschlüsse:** Bei Mote und Watchbill alle Anschlüsse und Drehpunkte im Aufbauplan wie in `baukasten.md` benennen (Code-Thread baut Mote, Gleaner, Watchbill; Gleaner wartet weiter auf das Ja des Users).
 
