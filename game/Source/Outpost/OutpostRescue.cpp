@@ -1096,26 +1096,36 @@ void UOutpostRescueSubsystem::FlushPendingBossResets()
 		const UOutpostBossComponent* ReqBossComp = ReqBoss ? ReqBoss->GetBossComponent() : nullptr;
 		const FOutpostBossDef* ReqBossDef = ReqBossComp ? ReqBossComp->GetBossDef() : nullptr;
 
-		const int32 ResetCount = UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(World, Req.ArenaCenter);
-		if (ResetCount == 0)
+		// HW1 Nachtrag P3: If the boss already died, entered CeilingFall, or is victory-locked
+		// (e.g. simultaneous last-player death and boss kill), NEVER reset the boss or the quest —
+		// only stand the downed players back up cleanly.
+		const bool bBossDefeatedOrLocked =
+			(ReqBoss && !ReqBoss->IsAlive())
+			|| (ReqBossComp && (ReqBossComp->IsFallingToDeath() || ReqBossComp->IsVictoryLocked()));
+
+		if (!bBossDefeatedOrLocked)
 		{
-			if (AOutpostEnemy* BossEnemy = Req.BossEnemy.Get())
+			const int32 ResetCount = UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(World, Req.ArenaCenter);
+			if (ResetCount == 0)
 			{
-				if (UOutpostBossComponent* BossComp = BossEnemy->GetBossComponent())
+				if (AOutpostEnemy* BossEnemy = Req.BossEnemy.Get())
 				{
-					BossComp->ResetBossEncounter();
+					if (UOutpostBossComponent* BossComp = BossEnemy->GetBossComponent(); BossComp && BossComp->CanResetOnPlayerWipe())
+					{
+						BossComp->ResetBossEncounter();
+					}
 				}
 			}
-		}
 
-		// HW1 P4: Reset the quest state for THIS boss arena (adds, eggs, health triggers, K1 events)
-		// strictly BEFORE standing up downed players, so quest reset never races against revive.
-		if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
-		{
-			const FName BossTag = (ReqBossDef && !ReqBossDef->QuestTag.IsEmpty())
-				? FName(*ReqBossDef->QuestTag)
-				: (ReqBoss ? ReqBoss->GetQuestEnemyTag() : NAME_None);
-			QuestSys->ResetBossEncounterForArena(BossTag, Req.ArenaCenter, /*bDestroyBossActor=*/false);
+			// HW1 P4: Reset the quest state for THIS boss arena (adds, eggs, health triggers, K1 events)
+			// strictly BEFORE standing up downed players, so quest reset never races against revive.
+			if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
+			{
+				const FName BossTag = (ReqBossDef && !ReqBossDef->QuestTag.IsEmpty())
+					? FName(*ReqBossDef->QuestTag)
+					: (ReqBoss ? ReqBoss->GetQuestEnemyTag() : NAME_None);
+				QuestSys->ResetBossEncounterForArena(BossTag, Req.ArenaCenter, /*bDestroyBossActor=*/false);
+			}
 		}
 
 		// A3 + Finding 9 + Arena filter: Collect ONLY downed players belonging to THIS boss arena

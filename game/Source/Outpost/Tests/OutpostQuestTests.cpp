@@ -4504,6 +4504,34 @@ bool FOutpostQuestHW1P4BossWipeOrderTest::RunTest(const FString& Parameters)
 	QuestSys->Tick(0.05f);
 	TestTrue(TEXT("70% HP quest healthTrigger H8-10 fires again on second attempt"), DrainDialogAndCheckLine(FName(TEXT("H8-10"))));
 
+	// HW1 Nachtrag P3: Simultaneous death race — player goes down in the exact same moment the boss dies.
+	// Neither the defeated boss nor the quest may reset, while the player MUST still stand back up!
+	Hero->SetActorLocation(FVector(-2200.f, 1800.f, -2504.f), false, nullptr, ETeleportType::TeleportPhysics);
+	Hero->SetConversationProtected(false);
+	for (int32 i = 0; i < 75 && Hero->IsSpawnProtected(); ++i)
+	{
+		WorldWrapper.TickTestWorld(0.05f);
+	}
+	WorldWrapper.TickTestWorld(0.1f);
+	// Queue PendingBossResets by downing Hero while Brood Mother is alive & engaged, then immediately kill Brood Mother BEFORE FlushPendingBossResets ticks!
+	Hero->TakeDamage(10000.f, FDamageEvent(), nullptr, Brood);
+	TestFalse(TEXT("Hero downed during simultaneous boss kill"), Hero->IsAlive());
+	Brood->RecordDamageContributor(Hero);
+	Brood->ApplyHit(0, Brood->GetMaxHealth() + 5000.f, FVector::ForwardVector, 0.f, Hero);
+	if (UOutpostBossComponent* BroodComp = Brood->GetBossComponent())
+	{
+		TestTrue(TEXT("Brood Mother entered CeilingFall or died before FlushPendingBossResets"),
+			!Brood->IsAlive() || BroodComp->IsFallingToDeath() || BroodComp->IsVictoryLocked());
+	}
+	// Flush PendingBossResets -> MUST NOT resurrect/reset Brood Mother, MUST still stand Hero back up!
+	RescueSys->Tick(0.05f);
+	TestTrue(TEXT("Hero still stood back up after simultaneous boss death"), Hero->IsAlive());
+	if (UOutpostBossComponent* BroodComp = Brood->GetBossComponent())
+	{
+		TestTrue(TEXT("Defeated/falling Brood Mother was NOT reset by simultaneous wipe"),
+			!Brood->IsAlive() || BroodComp->IsFallingToDeath() || BroodComp->IsVictoryLocked());
+	}
+
 	WorldWrapper.DestroyTestWorld(false);
 	return !HasAnyErrors();
 }
@@ -5066,6 +5094,20 @@ bool FOutpostPerfHW1P11BossListThrottledScansAndHudTest::RunTest(const FString& 
 						static_cast<uint8>(Hud->GetSnapshot().BossKind), static_cast<uint8>(EOutpostBossKind::Porter));
 				}
 			}
+
+			// HW1 Nachtrag P9: Killing the boss MUST remove it from the active boss list (and stay removed even on state rep),
+			// while an encounter restart re-registers it!
+			Porter->ApplyHit(0, Porter->GetMaxHealth() + 5000.f, FVector::ForwardVector, 0.f, Hero);
+			TestFalse(TEXT("Porter is dead after lethal hit"), Porter->IsAlive());
+			TestEqual(TEXT("Dead boss unregistered from active boss list"), UOutpostBossComponent::GetRegisteredBossCount(World), 0);
+			TestFalse(TEXT("HasAnyEngagedBoss false after boss dies"), UOutpostBossComponent::HasAnyEngagedBoss(World));
+			TArray<UOutpostBossComponent*> BossesWhileDead;
+			UOutpostBossComponent::GetActiveBosses(World, BossesWhileDead);
+			TestEqual(TEXT("GetActiveBosses omits dead boss"), BossesWhileDead.Num(), 0);
+
+			BossComp->ResetBossEncounter();
+			TestTrue(TEXT("ResetBossEncounter revives boss"), Porter->IsAlive());
+			TestEqual(TEXT("Restarted boss is re-registered in active boss list"), UOutpostBossComponent::GetRegisteredBossCount(World), 1);
 		}
 
 		Porter->Destroy();

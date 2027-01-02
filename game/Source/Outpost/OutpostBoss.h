@@ -1718,6 +1718,8 @@ public:
 	bool IsEncounterEngaged() const { return BossState.bEncounterEngaged; }
 	bool IsThroatWindowOpen() const { return BossState.bThroatWindowOpen || BossState.Action == EOutpostBossAction::ScreamWindup; }
 	bool IsFallingToDeath() const { return BossState.Action == EOutpostBossAction::CeilingFall; }
+	bool IsVictoryLocked() const { return BossState.bVictoryLocked; }
+	bool CanResetOnPlayerWipe() const;
 	/** Finding 1 (28441c8): true once Brood Mother has released at 0.400 s and the fall is locked to finish victory. */
 	bool IsCeilingFallVictoryLocked() const { return BossState.Action == EOutpostBossAction::CeilingFall && BossState.bVictoryLocked; }
 	/** True while Brood Mother is hanging from cave ceiling roots or executing her drop trajectory (must never be pulled to floor). */

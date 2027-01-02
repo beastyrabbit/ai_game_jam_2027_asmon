@@ -6743,20 +6743,21 @@ bool UOutpostQuestSubsystem::ResetBossEncounterForArena(FName BossQuestTag, cons
 				continue;
 			}
 
-			// Victory lock: never reset a boss encounter once the boss has released into its victory-locked ceiling fall.
-			bool bAnyVictoryLocked = false;
+			// Victory lock (HW1 Nachtrag P3): never reset a boss encounter once the boss died, entered CeilingFall, or is victory-locked.
+			bool bAnyVictoryLockedOrDead = false;
 			for (TActorIterator<AOutpostEnemy> VIt(World); VIt; ++VIt)
 			{
-				if (!VIt->IsStateDead() && VIt->GetQuestEnemyTag() == ObjBossTag)
+				if (VIt->GetQuestEnemyTag() == ObjBossTag)
 				{
-					if (const UOutpostBossComponent* BossComp = VIt->GetBossComponent(); BossComp && BossComp->IsCeilingFallVictoryLocked())
+					const UOutpostBossComponent* BossComp = VIt->GetBossComponent();
+					if (!VIt->IsAlive() || (BossComp && (BossComp->IsFallingToDeath() || BossComp->IsVictoryLocked())))
 					{
-						bAnyVictoryLocked = true;
+						bAnyVictoryLockedOrDead = true;
 						break;
 					}
 				}
 			}
-			if (bAnyVictoryLocked)
+			if (bAnyVictoryLockedOrDead)
 			{
 				continue;
 			}

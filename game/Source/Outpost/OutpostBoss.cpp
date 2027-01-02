@@ -1525,7 +1525,7 @@ int32 UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(UWorld* World, co
 			continue;
 		}
 		UOutpostBossComponent* Boss = Enemy->GetBossComponent();
-		if (!Boss || !Boss->IsActiveBoss() || !Boss->IsEncounterEngaged() || Boss->IsFallingToDeath())
+		if (!Boss || !Boss->IsActiveBoss() || !Boss->IsEncounterEngaged() || Boss->IsFallingToDeath() || Boss->IsVictoryLocked())
 		{
 			continue;
 		}
@@ -1567,14 +1567,20 @@ int32 UOutpostBossComponent::ResetAllEngagedBosses(UWorld* World)
 			continue;
 		}
 		UOutpostBossComponent* Boss = Enemy->GetBossComponent();
-		// A6: Never reset a boss that is already falling to its death (CeilingFall).
-		if (Boss && Boss->IsActiveBoss() && Boss->IsEncounterEngaged() && !Boss->IsFallingToDeath())
+		// A6 / HW1 Nachtrag P3: Never reset a boss that is already falling to its death or victory-locked.
+		if (Boss && Boss->IsActiveBoss() && Boss->IsEncounterEngaged() && !Boss->IsFallingToDeath() && !Boss->IsVictoryLocked())
 		{
 			Boss->ResetBossEncounter();
 			ResetCount++;
 		}
 	}
 	return ResetCount;
+}
+
+bool UOutpostBossComponent::CanResetOnPlayerWipe() const
+{
+	const AOutpostEnemy* OwnerEnemy = GetEnemyOwner();
+	return OwnerEnemy && OwnerEnemy->IsAlive() && IsActiveBoss() && !IsFallingToDeath() && !BossState.bVictoryLocked;
 }
 
 bool UOutpostBossComponent::IsActorIgnoredByEnemies(const AActor* Actor)
@@ -1624,7 +1630,14 @@ void UOutpostBossComponent::GetActiveBosses(const UWorld* World, TArray<UOutpost
 		}
 		if (Boss->GetWorld() == World && Boss->IsActiveBoss())
 		{
-			OutBosses.Add(Boss);
+			if (const AOutpostEnemy* OwnerEnemy = Boss->GetEnemyOwner(); OwnerEnemy && OwnerEnemy->IsAlive())
+			{
+				OutBosses.Add(Boss);
+			}
+			else
+			{
+				GRegisteredBossComponents.RemoveAtSwap(i);
+			}
 		}
 	}
 }
@@ -1646,7 +1659,14 @@ int32 UOutpostBossComponent::GetRegisteredBossCount(const UWorld* World)
 		}
 		if (Boss->GetWorld() == World && Boss->IsActiveBoss())
 		{
-			Count++;
+			if (const AOutpostEnemy* OwnerEnemy = Boss->GetEnemyOwner(); OwnerEnemy && OwnerEnemy->IsAlive())
+			{
+				Count++;
+			}
+			else
+			{
+				GRegisteredBossComponents.RemoveAtSwap(i);
+			}
 		}
 	}
 	return Count;
@@ -3160,6 +3180,8 @@ void UOutpostBossComponent::OnBossDeath()
 	BossState.StuckPillarIndex = -1;
 	BossState.bEncounterEngaged = false;
 	BossState.bThroatWindowOpen = false;
+	// HW1 Nachtrag P9: Unregister dead boss immediately so dead bosses never linger in the active boss list.
+	UnregisterActiveBossComponent(this);
 	OnRep_BossState(OldState);
 }
 
@@ -3756,7 +3778,8 @@ void UOutpostBossComponent::ClearPillarDamageVisuals()
 
 void UOutpostBossComponent::OnRep_BossState(const FOutpostBossState& OldState)
 {
-	if (IsActiveBoss())
+	const AOutpostEnemy* OwnerEnemy = GetEnemyOwner();
+	if (IsActiveBoss() && OwnerEnemy && OwnerEnemy->IsAlive())
 	{
 		RegisterActiveBossComponent(this);
 	}
