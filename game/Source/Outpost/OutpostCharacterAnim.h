@@ -101,6 +101,50 @@ struct FOutpostCharacterAppearanceConfig
 	TMap<FName, float> ReservedBodyMorphTargets;
 };
 
+/**
+ * Right-hand measured finger joint angles in rest-aligned hand_r UE space (+X fwd, +Y right, +Z up)
+ * from origin/jam/3d-sturmgewehr@7a702c7 (fingerwinkel-*.json):
+ * negative rx_deg curls fingers inward toward palm (flexion), negative ry_deg lifts index radially (+Z weapon).
+ * Stored compactly per weapon in weapons.json -> model (indexReadyRxDeg/RyDeg, indexFireRxDeg/RyDeg, pinkyGripRxDeg).
+ */
+struct FOutpostTriggerFingerPoseConfig
+{
+	/** Measured rx_deg [index_01_r, index_02_r, index_03_r] for ready_finger_off (trigger discipline). */
+	FVector StraightFlexionDeg = FVector(18.0, 12.0, 15.0);
+	/** Measured ry_deg radial lift on index_01_r for ready_finger_off (e.g. -8.5 deg Rifle/Pistol, 0 deg Schleuse/Patience). */
+	float StraightSpreadDeg = -8.5f;
+
+	/** Measured rx_deg [index_01_r, index_02_r, index_03_r] for fire_finger_on (aiming / firing). */
+	FVector TriggerFlexionDeg = FVector(12.0, -12.0, -8.5);
+	/** Measured ry_deg radial lift on index_01_r for fire_finger_on (e.g. -12.5 deg Rifle/Schleuse/Pistol, -10.0 deg Patience). */
+	float TriggerSpreadDeg = -12.5f;
+
+	/** Subtle additional flexion rx_deg [index_01_r, index_02_r, index_03_r] during active trigger pull while firing (negative = curl). */
+	FVector FirePullDeltaDeg = FVector(-1.5, -2.5, -1.5);
+
+	/** Measured grip flexion rx_deg [pinky_01_r, pinky_02_r, pinky_03_r] (flared slightly open on Pistol for magazine base). */
+	FVector PinkyGripFlexionDeg = FVector(-8.955, -39.414, -42.021);
+
+	/** True when angles come from measured weapon data (weapons.json / fingerwinkel-*.json). */
+	bool bFromWeaponExport = true;
+};
+
+/**
+ * Per-character anatomical reference points in SK_Spare rest component space (UE cm: +X fwd, +Y right, +Z up).
+ * Defaults use the approved A01 Mittel 190 cm pectoral-pocket Shoulder_R = (12, 6, 162) cm (Round 5 / 7a702c7)
+ * and Eye_R = (8.239, 3.135, 176.89) cm from schulterpunkte.md.
+ * Future Character Editor body-size tables populate this struct per character without changing solver math.
+ */
+struct FOutpostCharacterBodyMetrics
+{
+	/** Standing character height in cm (default 190 cm = A01 Mittel). */
+	float HeightCm = 190.0f;
+	/** Approved rest-pose Shoulder_R stock contact point on clavicle_r in component space (12, 6, 162 cm). */
+	FVector ShoulderRRefCS = FVector(12.0, 6.0, 162.0);
+	/** Rest-pose right-eye point on head in component space (schulterpunkte.md: (8.239, 3.135, h - 13.11)). */
+	FVector EyeRefCS = FVector(8.239, 3.135, 176.89);
+};
+
 /** Per-weapon socket, muzzle, clip timing and story-mark parameters resolved purely from weapons.json / export JSON. */
 struct FOutpostWeaponPoseParams
 {
@@ -108,7 +152,16 @@ struct FOutpostWeaponPoseParams
 	FTransform ForegripLocal = FTransform::Identity;
 	FName ForegripBone = FName(TEXT("root"));
 	float PumpTravelCm = 0.f;
+	/** Maximum rearward left-hand shift along weapon -X during aiming (data-driven from weapons.json: 6 cm Rifle/Shotgun, 2.5 cm Patience). */
+	float MaxForegripSlideRearCm = 6.0f;
+	/** True for long guns that shoulder a stock against Shoulder_R; false for sidearms (Pistol). */
+	bool bHasStock = true;
 	FTransform StockLocal = FTransform::Identity;
+	/** Sight aperture / alignment point in weapon local space (+X fwd, +Y right, +Z up, cm). */
+	FVector SightLocal = FVector(7.61, 0.0, 12.43);
+	bool bHasExplicitSight = false;
+	/** Trigger finger angles (straight beside trigger vs on trigger); uses clear placeholders until Rifle exports final angles. */
+	FOutpostTriggerFingerPoseConfig TriggerFinger;
 	/** Fixed receiver-side magazine insertion target on root bone (MagTarget). */
 	FTransform MagTargetLocal = FTransform::Identity;
 	/** Moving magazine socket on the magazine bone (Magazine). */
@@ -145,6 +198,14 @@ struct FOutpostCharacterAnimSnapshot
 	bool bHasWeapon = true;
 	bool bUsingSidearm = false;
 	bool bAiming = false;
+	/** Smooth hip-to-aim blend [0..1]; values < 0 fall back to bAiming ? 1 : 0 for direct/legacy snapshot callers. */
+	float AimBlend01 = -1.f;
+	/** Smooth straight-to-trigger finger blend [0..1]; values < 0 derive automatically from aiming/firing state. */
+	float TriggerFingerBlend01 = -1.f;
+	/** Per-character anatomical reference points (default: A01 Mittel 190 cm). */
+	FOutpostCharacterBodyMetrics BodyMetrics;
+	/** When true (default), applies a soft barrier near joint stops (HeadRoll / ClavicleL) trading up to ~2 cm lateral error for natural posture. */
+	bool bUseSoftJointLimitPenalty = true;
 	bool bReloading = false;
 	float ReloadProgress01 = 0.f;
 	float ReloadInsertAt = 0.55f;
@@ -190,6 +251,17 @@ struct FOutpostSolvedCharacterPose
 	FRotator SpineRot = FRotator::ZeroRotator;
 	FRotator HeadRot = FRotator::ZeroRotator;
 
+	// Exact component-space rest-relative delta rotations and joint positions along spine, clavicles, neck and head.
+	FQuat PelvisDeltaQuat = FQuat::Identity;
+	FVector SpinePos[5] = {};
+	FQuat SpineDeltaQuat[5] = { FQuat::Identity, FQuat::Identity, FQuat::Identity, FQuat::Identity, FQuat::Identity };
+	FVector ClaviclePos[2] = {};
+	FQuat ClavicleDeltaQuat[2] = { FQuat::Identity, FQuat::Identity };
+	FVector NeckPos[2] = {};
+	FQuat NeckDeltaQuat[2] = { FQuat::Identity, FQuat::Identity };
+	FVector HeadPos = FVector::ZeroVector;
+	FQuat HeadDeltaQuat = FQuat::Identity;
+
 	// Left (0) and right (1) leg joints in component space (sole is 15 cm below ankle).
 	FVector HipPos[2] = {};
 	FVector KneePos[2] = {};
@@ -212,6 +284,50 @@ struct FOutpostSolvedCharacterPose
 	FTransform WeaponMagazineCS;
 	FTransform PalmLCS;
 
+	// Aiming alignment geometry & diagnostics in component space.
+	FVector ShoulderRContactCS = FVector::ZeroVector;
+	FVector WeaponStockCS = FVector::ZeroVector;
+	FVector WeaponSightCS = FVector::ZeroVector;
+	FVector EyePosCS = FVector::ZeroVector;
+	float EffectiveAimBlend01 = 0.f;
+	/** Signed lateral eye offset relative to weapon sight line (+Y = right of sight, -Y = left of sight). */
+	float AimEyeLateralErrorCm = 0.f;
+	/** Signed vertical eye offset relative to weapon sight line (+Z = above sight, -Z = below sight). */
+	float AimEyeVerticalErrorCm = 0.f;
+	/** Signed eye offset along weapon +X (< 0 = eye behind sight). */
+	float AimEyeAlongSightXCm = 0.f;
+	/** True when |AimEyeLateralErrorCm| <= 1.5 cm and |AimEyeVerticalErrorCm| <= 1.5 cm. */
+	bool bAimEyeTargetReached = false;
+	float StockToShoulderErrorCm = 0.f;
+	float LeftArmReachCm = 0.f;
+	float LeftArmReachReservePct = 0.f;
+	float RightArmReachCm = 0.f;
+	float RightArmReachReservePct = 0.f;
+	float HeadRollDeg = 0.f;
+	float NeckHeadYawVsTorsoDeg = 0.f;
+	float GazeErrorDeg = 0.f;
+
+	// Right-hand measured finger state (15 joints: thumb_01..03, index_01..03, middle_01..03, ring_01..03, pinky_01..03).
+	float TriggerFingerBlend01 = 0.f;
+	FVector RightIndexFingerFlexionDeg = FVector(18.0, 12.0, 15.0);
+	float RightIndexFingerSpreadDeg = -8.5f;
+	/** Rest-aligned hand_r UE space delta quaternions (delta_rest_hand_ue) for all 15 right-hand finger bones. */
+	FQuat RightHandFingerDeltaQuats[15] = {
+		FQuat::Identity, FQuat::Identity, FQuat::Identity,
+		FQuat::Identity, FQuat::Identity, FQuat::Identity,
+		FQuat::Identity, FQuat::Identity, FQuat::Identity,
+		FQuat::Identity, FQuat::Identity, FQuat::Identity,
+		FQuat::Identity, FQuat::Identity, FQuat::Identity,
+	};
+
+	bool bUsedSimplifiedFarPose = false;
+	/** True when long-gun aiming parameters came from the thread-safe pitch LUT cache rather than running the multi-start search live. */
+	bool bUsedAimPoseLut = false;
+	/** Number of iterative aiming objective evaluations executed on this frame (0 on LUT cache hit). */
+	int32 AimSolverEvalCount = 0;
+
+	/** Rearward left-hand grip shift along weapon -X chosen by the aiming solver ([-10..0] cm). */
+	float ActiveForegripSlideXCm = 0.f;
 	float ActivePumpTravelOffsetCm = 0.f;
 	float RightHandToGripErrorCm = 0.f;
 	float LeftPalmToForegripErrorCm = 0.f;
@@ -237,6 +353,16 @@ namespace OutpostCharacterAnimRules
 	/** Upper leg + lower leg lengths on SK_Spare (spare.py: hip(0,12,97)->knee(3,17,59)->ankle(0,21,15)). */
 	inline constexpr float LegUpperLengthCm = 38.44f;
 	inline constexpr float LegLowerLengthCm = 44.28f;
+	/** Human anatomical aiming limits (auftrag-zielhaltung.md). */
+	inline constexpr float MaxAimHeadRollDeg = 25.0f;
+	inline constexpr float MaxAimNeckHeadYawDeg = 50.0f;
+	inline constexpr float MinLeftArmReserveFraction = 0.04f;
+	inline constexpr float AimEyeToleranceCm = 1.5f;
+	inline constexpr float AimEyeSurfaceLateralToleranceCm = 4.0f;
+	inline constexpr float MaxAimForegripSlideRearCm = 10.0f;
+	inline constexpr float RifleMaxAimForegripSlideRearCm = 6.0f;
+	inline constexpr float ShotgunMaxAimForegripSlideRearCm = 6.0f;
+	inline constexpr float PatienceMaxAimForegripSlideRearCm = 2.5f;
 
 	/** Asset content paths imported from origin/jam/modelle@f38c051 via import_manifest.json. */
 	inline const TCHAR* SpareMeshPath = TEXT("/Game/Characters/Spare/SK_Spare.SK_Spare");
@@ -252,10 +378,15 @@ namespace OutpostCharacterAnimRules
 	FTransform GetSpareWeaponRRefCS();
 	FTransform GetSparePalmLRefCS();
 	FTransform GetSpareShoulderRRefCS();
+	FOutpostCharacterBodyMetrics GetDefaultAimBodyMetrics();
 	FTransform GetSpareRestHandRCS();
 	FTransform GetSpareRestHandLCS();
 	FTransform GetWeaponForegripLocal(bool bSidearm);
 	FTransform GetWeaponStockLocal(bool bSidearm);
+	FVector GetWeaponSightLocal(const FString& WeaponId, bool bSidearm);
+	float GetDefaultMaxForegripSlideRearCm(const FString& WeaponId, float PumpTravelCm);
+	FOutpostTriggerFingerPoseConfig GetDefaultTriggerFingerConfig(bool bSidearm);
+	FOutpostTriggerFingerPoseConfig GetMeasuredFingerConfigForWeapon(const FString& WeaponId, bool bSidearm);
 	FTransform GetWeaponMagTargetLocal(bool bSidearm);
 	FVector GetWeaponMuzzleLocal(bool bSidearm);
 
@@ -313,15 +444,39 @@ namespace OutpostCharacterAnimRules
 		FVector& OutMidPos,
 		FVector& OutEndPos);
 
+	/** Thread-safe statistics for the per-(weapon, body, stance) aiming pitch LUT cache. */
+	struct FOutpostAimLutStats
+	{
+		int32 CachedTableCount = 0;
+		int64 CacheHits = 0;
+		int64 CacheMisses = 0;
+	};
+
 	/**
 	 * Evaluates complete procedural Spare pose (breathing, 360-deg non-sliding gait, crouch, prone, slide,
 	 * jump/land, dodge roll, climb, downed/standup, aim spine distribution, right-hand weapon mount,
 	 * stand.md left-hand foregrip/reload IK, and grounded foot IK).
+	 * Uses the thread-safe aiming pitch LUT cache for long guns (0 iterative solver evals per frame on cache hit).
 	 */
 	FOutpostSolvedCharacterPose SolveProceduralPose(
 		const FOutpostCharacterAnimSnapshot& Snapshot,
 		const FTransform& WeaponRLocalToHandR,
 		const FTransform& PalmLLocalToHandL);
+
+	/**
+	 * Evaluates the same procedural pose bypassing the aiming pitch LUT cache (runs the full 14x8 solver directly).
+	 * Used by automation tests to verify LUT interpolation stays within < 0.2 cm of the full solve.
+	 */
+	FOutpostSolvedCharacterPose SolveProceduralPoseUncached(
+		const FOutpostCharacterAnimSnapshot& Snapshot,
+		const FTransform& WeaponRLocalToHandR,
+		const FTransform& PalmLLocalToHandL);
+
+	/** Returns current thread-safe aim pitch LUT cache statistics. */
+	FOutpostAimLutStats GetAimPoseLutStats();
+
+	/** Clears the aiming pitch LUT cache and resets hit/miss counters (intended for unit tests). */
+	void ResetAimPoseLutCache();
 
 	/** Selects distance-based animation compute tier (0 on Dedicated Server, cheaper on distant players/NPCs). */
 	EOutpostCharacterAnimDetailTier ComputeAnimDetailTier(float DistanceToCameraCm, bool bIsLocalPlayer, bool bIsDedicatedServer);
@@ -417,6 +572,8 @@ private:
 
 	float GaitDistanceCm = 0.f;
 	float SmoothedFootDeltaZ[2] = { 0.f, 0.f };
+	float SmoothedAimBlend01 = 0.f;
+	float SmoothedTriggerFingerBlend01 = 0.f;
 	float StandUpTimer = 1.f;
 	bool bWasDowned = false;
 	bool bManualSnapshotMode = false;
