@@ -59,7 +59,7 @@ bool FOutpostQuestDataValidationTest::RunTest(const FString& Parameters)
 	int32 CoreDialogLineCount = 0;
 	for (const FOutpostDialogLineDef& Line : DialogFile.Lines)
 	{
-		if (Line.Part.Equals(TEXT("core"), ESearchCase::IgnoreCase))
+		if (!Line.Part.Equals(TEXT("side"), ESearchCase::IgnoreCase))
 		{
 			CoreDialogLineCount++;
 		}
@@ -1441,13 +1441,27 @@ bool FOutpostQuestSaveAndFreshReloadEveryStepTest::RunTest(const FString& Parame
 			}
 			else
 			{
+				// Visit any required proximity triggers (e.g. h2_prox_courtyard_fight, h2_prox_porter_door) first.
+				for (const FOutpostProximityTriggerDef& Prox : ObjDef->ProximityTriggers)
+				{
+					if (ObjDef->RequiredProximityTriggers.Contains(Prox.Id))
+					{
+						const FVector ProxLoc = UOutpostQuestData::ResolveLocation(World, Prox.MarkerName, Prox.Location);
+						MoveTo(ProxLoc);
+						WorldWrapper.TickTestWorld(0.25f);
+					}
+				}
+				MoveTo(Loc);
 				// Allow real encounter respawn and boss ceiling-drop transitions (~5s) to finish before killing!
 				for (int32 k = 0; k < 60; ++k)
 				{
 					WorldWrapper.TickTestWorld(0.25f);
 					for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
 					{
-						if (It->IsAlive() && (ObjDef->EnemyTag.IsEmpty() || It->GetQuestEnemyTag() == FName(*ObjDef->EnemyTag)))
+						const FName ETag = It->GetQuestEnemyTag();
+						const bool bMatchesObjTag = ObjDef->EnemyTag.IsEmpty() || ETag == FName(*ObjDef->EnemyTag);
+						const bool bMatchesClearTag = !ObjDef->RequiredClearEnemyTag.IsEmpty() && ETag == FName(*ObjDef->RequiredClearEnemyTag);
+						if (It->IsAlive() && (bMatchesObjTag || bMatchesClearTag))
 						{
 							It->RecordDamageContributor(Player);
 							It->ApplyHit(0, It->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Player);
@@ -1726,6 +1740,10 @@ bool FOutpostQuestReviewRound3Test::RunTest(const FString&)
 		for (const FOutpostQuestObjectiveDef& Obj : H2->Objectives)
 		{
 			for (const FOutpostQuestEffectDef& E : Obj.OnStart)
+			{
+				if (E.Type == EOutpostEffectType::SpawnEnemies) { H2LowerTotal += E.IntValue; }
+			}
+			for (const FOutpostQuestEffectDef& E : Obj.EncounterSpawns)
 			{
 				if (E.Type == EOutpostEffectType::SpawnEnemies) { H2LowerTotal += E.IntValue; }
 			}
