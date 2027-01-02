@@ -58,6 +58,14 @@ for row in road_rows:
     if row["mesh"].startswith("SM_Weg_Wild_"):
         row["zone"] = "pfad"
 write(plants / "Zufahrt.json", approach)
+hill_cover()
+for row in brush:
+    lod = brush_lod_index(row, camera, mode)
+    assert row["mesh"] in assets
+    if lod < 3:
+        rows.append(
+            dict(row, minLOD=min(lod, len(checks[row["mesh"]]["triangles"]) - 1))
+        )
 tufts = list(banks())
 for row in tufts:
     lod = bank_lod(row, camera, mode)
@@ -68,6 +76,8 @@ write(
     dict(
         instances=road_rows,
         verge=tufts,
+        shrubs=brush,
+        shrubLodM=brush_lod,
         vergeLodM=[[6, 14, 32], [9, 23, 48], [12, 32, 72]],
     ),
 )

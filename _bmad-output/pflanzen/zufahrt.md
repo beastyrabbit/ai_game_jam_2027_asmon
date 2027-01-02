@@ -20,3 +20,13 @@ Der [Installer](../../art-source/plants/plant_install.py) benötigt neben terrai
 ## Aufnahmen
 
 Für die Standproben zusätzlich die Weltgruppe art-source/export/world unter arrival im Ausgabeordner der Feldprobe verfügbar machen. Die Argumente nach field trail sind Zufahrt, Kolonne, Dienst oder Wild. Mit Kolonne fahrt entstehen 48 Einzelbilder für vier Sekunden bei 12 Bildern pro Sekunde. Die [Fahrprobe](../../art-source/plants/hain/drive.py) zeigt einen geraden Abschnitt mit drehenden Rädern und angehängten Lampen. Die Blender-Aufnahmen verwenden eine Auswahl der Weltkulisse und eine vereinfachte Materialübersetzung.
+
+## Vegetation im Wegkatalog
+
+[Pfad im Vergleich](bilder/Pfadvergleich-Wild.webp) · [Osthang im Vergleich](bilder/Pfadvergleich-Dienst.webp)
+
+Links steht der erste Ausbau aus c6d927a7, rechts der überarbeitete Wegsaum. In Wege.json enthält shrubs die einzelnen Instanzen für pfadsaum und hang. shrubLodM gibt je Qualitätsstufe die drei horizontalen Distanzen in Metern an. Bis zur ersten Grenze LOD0, dann LOD1, danach LOD2 und außerhalb der dritten Grenze ausblenden. Bei einem Modell mit nur einer Stufe immer LOD0 verwenden. Alle Pflanzen sind schon im Waldkatalog enthalten. Im festen Kameramodus ist die Auswahl in kern.json eingerechnet.
+
+Die Positionen am Tierpfad nutzen den nächsten Punkt der gewundenen Mittellinie in 12-cm-Schritten. Der Radius jeder Pflanze wird durch den verfügbaren Platz begrenzt. Die Wurzeln und der Laubfall im Wegmodell bleiben erhalten.
+
+Der Export enthält 869 Pflanzen am Pfad und 1.458 an den Hängen. Sie nutzen 15 bestehende Modelle. Gegenüber c6d927a7 entfallen 89.828 Dreiecke aus den lokalen Wegteilen und 5.012.304 Byte an FBX-Rohdaten. Die Dreiecke der separat instanzierten Pflanzen und deren Zeichenkosten hängen von den Detailstufen ab.

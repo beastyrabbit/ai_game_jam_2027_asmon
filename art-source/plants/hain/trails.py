@@ -685,7 +685,7 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
                     rand(0.085, 0.245),
                 )
     # Broken fans of low leaves extend into the reserved verge, below knee height.
-    for j in range(round((hi - lo) * 0.54)):
+    for j in range(0 if kind == "Wild" else round((hi - lo) * 0.54)):
         s = rand(lo, hi)
         side = rng.choice((-1, 1))
         x = side * rand(width(s) * 0.93, max(width(s) * 1.13, margin + 0.91))
@@ -824,7 +824,7 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
                 )
                 face((k, k + 1, k + 2))
     if kind == "Wild":
-        undergrowth(lo, hi, width, pos, vertex, face, vs, rng)
+        undergrowth(lo, hi, width, pos, rng)
     m = surface_mesh(key, vs, fs, track_material(False))
     if 1 in slots:
         m.materials.append(

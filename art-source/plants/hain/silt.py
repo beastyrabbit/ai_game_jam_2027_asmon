@@ -53,6 +53,10 @@ def silt(world_masks=False):
         setin(rock, 0, tile(172))
         earth = mix(gravel, earth, tint(rock.outputs[0], (0.46, 0.41, 0.35)))
     col = mix(moss, earth, tint(green, (0.63, 0.66, 0.54)) if world_masks else green)
+    if world_masks:
+        elevation = node("SeparateXYZ", geo.outputs["Position"]).outputs["Z"]
+        shade = mul(remap(elevation, 1600, 2600), remap(drift, 0.49, 0.72, 0.96, 0.47))
+        col = mix(shade, col, tint(col, (0.18, 0.35, 0.29)))
     setin(bs, 0, mix(wetness, col, tint(col, (0.48, 0.55, 0.57))))
     setin(bs, "Roughness", remap(wetness, 0, 1, 0.87, 0.54))
     setin(bs, "Coat Weight", mul(0.18, bankmask))

@@ -31,6 +31,11 @@ for patch_row in banks():
     lod = bank_lod(patch_row, (eye.x, -eye.y), tiers)
     if lod < 3:
         place(tuft(int(patch_row["mesh"][-1]), lod)).matrix_world = matrix(patch_row)
+hill_cover()
+for row in brush:
+    lod = brush_lod_index(row, (eye.x, -eye.y), tiers)
+    if lod < 3:
+        place(species(row["mesh"][9:], lod)[0]).matrix_world = matrix(row)
 from mathutils.geometry import tessellate_polygon
 
 water = backwater()

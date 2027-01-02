@@ -39,6 +39,7 @@ points = np.array([v["cm"][:2] for v in roads["verge"]]) / 100
 fixed = (
     parts
     + len(roads["instances"])
+    + len(roads["shrubs"])
     + 1
     + len(read(plants / "Zufahrt.json")["instances"])
 )
