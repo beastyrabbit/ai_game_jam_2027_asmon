@@ -334,3 +334,45 @@ Nachstellung in Blender 5.3.1 am unveränderten Exportstand `3595bb76` (komplett
    - **Stehen & Hocken:** Gesamtsilhouette und Waffenhaltung überzeugen; Schafteindringtiefe in `Chest` ist klein (`0,0–5,9 mm`, `0 mm` in `Torso`). Der alte breite A01-Helm-Kinnschutz streift weiterhin seitlich den Hinterschaft.
    - **Liegen (`Prone`):** Oberkörper, Waffe und Hände stimmen sauber zusammen (`7,39 mm` Schaft in `Chest`, `0` Fingerschnitte), allerdings schwebt der Körper auf den Fußspitzen deutlich über der Bodenebene (`Z = 0`), statt mit Ellbogen/Brust aufzuliegen (sichtbar in der Seitenansicht der zweiten Tafel).
 
+## 13. Nachprüfung `origin/jam/zielhaltung` (`f6a4f5f`, Liegen, Kriechen, Stulpe und Regression)
+
+Nachstellung in Blender 5.3.1 am unveränderten Exportstand `3595bb76` (kompletter modularer A01-Satz inkl. Rüstungsdicke + alle vier Waffen) gegen `origin/jam/zielhaltung@f6a4f5f:_bmad-output/technik/zielhaltung-referenz.json`. Maschinenlesbare Messwerte: [zielhaltung-f6a4f5f-messung.json](zielhaltung-f6a4f5f-messung.json). Vergleichstafeln (vorn, Seite rechts, schräg hinten mit 20-cm-Bodenraster auf `Z = 0`): [zielhaltung-f6a4f5f-liegen-4waffen.webp](bilder/zielhaltung-f6a4f5f-liegen-4waffen.webp) (4×3 Liegen alle 4 Waffen) und [zielhaltung-f6a4f5f-kriechen-und-stulpe.webp](bilder/zielhaltung-f6a4f5f-kriechen-und-stulpe.webp) (4×3 Kriechen + Stehen/Hocken Stulpenprüfung).
+
+### 13.1 Bodenkontakt im Liegen und Kriechen (echte A01-Rüstungsflächen gegen `Z = 0`, mm)
+
+Negative Werte bedeuten Eindringen in den Boden `Z = 0`, positive Werte Luft über dem Boden:
+
+| Fall (`f6a4f5f`) | Becken / Hüfte (`Hips`) | Bauch / Brust (`Chest`) | Oberschenkel (`Legs`) | Knie / Unterschenkel | Stiefel (`Boots`) | Ellbogen / Unterarm L | Ellbogen / Unterarm R | Waffe / Magazin (`Z_min`) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **`SK_Rifle` · Liegen** | **`-30,54`** (`34` Pkt.) | **`-33,90`** (`175` Pkt.) | **`-29,68`** (`49` Pkt.) | `-22,74` (`41` Pkt.) | `-11,17` (`93` Pkt.) | **`+19,56`** *(Luft)* | **`+14,31`** *(Luft)* | `+115,00` *(frei)* |
+| **`SK_Schleuse` · Liegen** | **`-30,54`** (`34` Pkt.) | **`-33,14`** (`173` Pkt.) | **`-29,68`** (`49` Pkt.) | `-22,74` (`41` Pkt.) | `-11,17` (`93` Pkt.) | **`+38,67`** *(Luft)* | **`+22,11`** *(Luft)* | `+265,18` *(frei)* |
+| **`SK_Patience` · Liegen** | **`-30,54`** (`34` Pkt.) | **`-33,14`** (`173` Pkt.) | **`-29,68`** (`49` Pkt.) | `-22,74` (`41` Pkt.) | `-11,17` (`93` Pkt.) | **`+36,05`** *(Luft)* | **`+17,78`** *(Luft)* | `+121,05` *(frei)* |
+| **`SK_Pistol` · Liegen** | **`-30,54`** (`34` Pkt.) | **`-44,76`** (`186` Pkt.) | **`-27,41`** (`52` Pkt.) | `-22,49` (`47` Pkt.) | `-11,17` (`92` Pkt.) | **`+15,67`** *(Luft)* | **`+16,75`** *(Luft)* | `+252,66` *(frei)* |
+| **`SK_Rifle` · Kriechen** | **`-30,46`** (`34` Pkt.) | **`-35,08`** (`188` Pkt.) | **`-29,51`** (`32` Pkt.) | `-23,48` (`44` Pkt.) | `-11,17` (`97` Pkt.) | **`+14,47`** *(Luft)* | **`+17,09`** *(Luft)* | `+53,93` *(frei)* |
+
+- **Befund Liegen & Kriechen:** Gegenüber `bbc0b49` ist die Silhouette eine große Verbesserung — der Soldat liegt jetzt flach auf dem Boden statt auf den Fußspitzen zu schweben, und keine Waffe bzw. kein Magazin berührt den Boden (`+53,9` bis `+265,2 mm`). **Mit echter A01-Rüstungsdicke ist die Höhe aber noch nicht sauber:**
+  1. **Rumpf, Becken, Beine und Stiefel schneiden in den Boden:** `pelvis` und `thigh_l` liegen auf `Z = 14,0 cm`, `spine_02` auf `14,8 cm`; die gepanzerte A01-Rüstung trägt darunter `~17,1–19,3 cm` auf. Dadurch sinken Becken (`-30,5 mm`), Oberschenkel (`-27,4..-29,7 mm`), Brust-/Bauchpanzer (`-33,1..-35,1 mm`, bei `SK_Pistol` sogar **`-44,8 mm`**), Knie (`-22,5..-23,5 mm`) und Stiefel (`-11,2 mm`) sichtbar ins Bodenraster ein. Anheben des liegenden Körpers um **`+3,1 bis +3,5 cm`** (bzw. `+4,5 cm` an der unteren Brustkante bei Pistole) legt die Rüstung plan auf `Z = 0`.
+  2. **Ellbogen stehen nicht auf dem Boden:** Bei Knochenhöhe `lowerarm_l/r = 10,0–12,45 cm` (realer Rüstungsradius am Ellbogen `~8,3–8,6 cm`) schweben beide Ellbogen **`+14,3 bis +38,7 mm`** über `Z = 0` (sichtbarer Spalt in den Seitenansichten). Ein Ellbogen-Knochenziel bei **`Z ≈ 8,4–8,5 cm`** setzt die Ellbogenkappe satt auf `Z = 0`.
+  3. **Nebenbefund Vertikal-Visier beim Liegen:** Laut `f6a4f5f` selbst liegt `eye_vert_cm` bei `SK_Patience` Liegen (`+2,91 cm`) und `SK_Pistol` Liegen (`+3,60 cm`) über `1,5 cm`.
+
+### 13.2 Linke Stulpe (`hand_l`) und Unterarm (`lowerarm_l`) gegen das Magazin
+
+| Fall (`f6a4f5f`) | Rückzug Hand L | Linke Finger → Magazin | Unterarm `lowerarm_l` → Magazin (Eindringtiefe / Pkt.) | Stulpe `hand_l` → Magazin (Eindringtiefe / Pkt.) | Rechte Finger (`index_03_r` → Abzug / Schnitte) |
+| --- | ---: | ---: | --- | --- | --- |
+| **`SK_Rifle` · Stehen** | `-6,0 cm` | **`1,994 mm`** frei | **`1,21 mm`** (`1` Pkt., Streifkontakt) | **`15,09 mm`** (`10` Pkt.) | `0,144 mm` / **`0`** |
+| **`SK_Rifle` · Hocken** | `-6,0 cm` | **`1,994 mm`** frei | **`0,95 mm`** (`1` Pkt., Streifkontakt) | **`15,09 mm`** (`10` Pkt.) | `0,144 mm` / **`0`** |
+| **`SK_Rifle` · Liegen** | `-6,0 cm` | **`1,993 mm`** frei | `11,54 mm` (`21` Pkt.) | **`15,09 mm`** (`10` Pkt.) | `0,142 mm` / **`0`** |
+| **`SK_Rifle` · Kriechen** | `0,0 cm` | **`55,440 mm`** frei | **`39,00 mm`** frei (`0` Pkt.) | **`34,63 mm`** frei (`0` Pkt.) | `31,333 mm` *(gestreckt)* / **`0`** |
+| **`SK_Patience` · Stehen** | `-2,5 cm` | **`1,801 mm`** frei | **`3,20 mm`** (`5` Pkt.) | **`10,62 mm`** (`2` Pkt.) | `0,131 mm` / **`0`** |
+| **`SK_Patience` · Hocken** | `-2,5 cm` | **`1,802 mm`** frei | **`2,99 mm`** (`5` Pkt.) | **`10,62 mm`** (`2` Pkt.) | `0,131 mm` / **`0`** |
+| **`SK_Patience` · Liegen** | `-2,5 cm` | **`1,801 mm`** frei | `6,32 mm` (`16` Pkt.) | **`10,62 mm`** (`2` Pkt.) | `0,130 mm` / **`0`** |
+| **`SK_Schleuse` · Liegen** | `-6,0 cm` | **`40,093 mm`** frei | **`41,06 mm`** frei (`0` Pkt.) | **`26,59 mm`** frei (`0` Pkt.) | `0,145 mm` / **`0`** |
+| **`SK_Pistol` · Liegen** | `0,0 cm` | **`5,754 mm`** frei | **`25,51 mm`** frei (`0` Pkt.) | `5,25 mm` (`1` Pkt., Magazinboden) | `0,143 mm` / **`0`** |
+
+- **Befund Stulpe / Unterarm:** Das Ausschwenken des linken Ellbogens (`lowerarm_l` um `4,06–4,73 cm`) reduziert die Unterarm-Durchdringung im Stehen und Hocken stark auf nur noch **`0,95–1,21 mm`** (`1` Punkt) bei `SK_Rifle` bzw. **`2,99–3,20 mm`** (`5` Punkte) bei `SK_Patience`. Die steife **Handgelenksstulpe (`hand_l`)** sitzt jedoch unverändert am festen `Palm_L`-Sockel bei `-6,0 cm` / `-2,5 cm` und schneidet weiterhin **`15,09 mm`** (`10` Punkte) in `Rifle_Magazine` bzw. **`10,62 mm`** (`2` Punkte) in `Patience_Magazine` (im Liegen schneidet dort zusätzlich `lowerarm_l` `11,54` / `6,32 mm`, weil der linke Ellbogen tiefer liegt). Im Kriechen und bei `SK_Schleuse` ist die linke Hand komplett frei.
+
+### 13.3 Regression Stehen & Hocken (`f6a4f5f` gegen `bbc0b49`) und Gesamturteil
+
+- **Regression Stehen & Hocken: bestanden.** Über alle 8 stehenden und hockenden Fälle aller vier Waffen sind sämtliche Kennzahlen (`metrics_identical = true`) und sämtliche Knochen (inkl. Kopf, Schaft, rechte Hand und alle 15 Finger mit `0,00000°` Abweichung und `0` Schnitten) **unverändert** geblieben. Einzige beabsichtigte Änderung ist der linke Ellbogenschwung (`upperarm_l` `12,8°–16,5°`, `lowerarm_l` `4,06–4,73 cm` / `17,0°–21,9°`) bei den drei Langwaffen (`0` Änderungen bei `SK_Pistol`).
+- **Gesamturteil `f6a4f5f`:** Stehen/Hocken-Regression, rechte Finger, `SK_Schleuse` und Kriechen-Handlage sind sauber; **nicht komplett abnahmefähig** bleiben (1) das Bodeneindringen der Rüstung im Liegen/Kriechen (`-30,5` bis `-44,8 mm`) bei gleichzeitig schwebenden Ellbogen (`+14,3` bis `+38,7 mm`) und (2) die unveränderte `hand_l`-Stulpenüberschneidung am Magazin (`15,09 mm` bei `SK_Rifle`, `10,62 mm` bei `SK_Patience`). Sobald Main entscheidet, ob der Code diese beiden Punkte nachzieht oder als bekannte Grenzen des alten A01-Modells belässt, ist der Auftrag abgeschlossen oder bereit für eine letzte kurze Nachprüfung.
+
