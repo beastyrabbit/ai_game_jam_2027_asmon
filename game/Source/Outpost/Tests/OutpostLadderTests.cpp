@@ -352,7 +352,7 @@ bool FOutpostLadderRealWorldTicksClimbUpAndDownViaInputTest::RunTest(const FStri
 		return false;
 	}
 
-	ULocalPlayer* LocalPlayer = NewObject<ULocalPlayer>(World->GetGameInstance());
+	ULocalPlayer* LocalPlayer = NewObject<ULocalPlayer>(GEngine);
 	PC->SetPlayer(LocalPlayer);
 	PC->SetControlRotation(FRotator::ZeroRotator);
 	PC->ResetIgnoreInputFlags();
