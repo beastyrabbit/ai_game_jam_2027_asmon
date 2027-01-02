@@ -1508,7 +1508,7 @@ bool FOutpostBossI6bDownedRestartAndDroneIgnoreTest::RunTest(const FString& Para
 	TestTrue(TEXT("BroodMother engaged with standing solo player"), BroodBoss->IsEncounterEngaged());
 
 	// Deal heavy mid-fight state: damage boss, break left scythe, spawn eggs, hatch adds, trigger pending Scream.
-	Brood->ApplyHit(OutpostBossRules::BroodScytheLeftPart, 1200.f, FVector::ForwardVector, 0.f, SoloPlayer);
+	Brood->ApplyHit(OutpostBossRules::BroodScytheLeftPart, 1500.f, FVector::ForwardVector, 0.f, SoloPlayer);
 	BroodBoss->ForceSpawnBroodEggsForTest(1);
 	BroodBoss->TriggerBroodAttackForTest(TEXT("brood_scream"), FVector::ForwardVector);
 	TestTrue(TEXT("Mid-fight state dirty before player goes down"),
@@ -1938,6 +1938,8 @@ bool FOutpostBossBroodReleaseEventResetReloadLateJoinTest::RunTest(const FString
 				{
 					const FString PKey = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(P);
 					QSys->JumpToQuest(FName(TEXT("h8_down_into_nest")), PKey, false);
+					QSys->CompleteCurrentObjectiveForPlayer(PKey);
+					QSys->CompleteCurrentObjectiveForPlayer(PKey);
 					BrdBoss->ServerTickBoss(0.05f);
 					Brd->ApplyHit(OutpostBossRules::BroodAbdomenPart, Brd->GetMaxHealth() * 2.f, FVector::ForwardVector, 0.f, P);
 					// Step past 0.400 s release (0.50 s)
