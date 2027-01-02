@@ -39,6 +39,8 @@ function Resolve-PythonCommand {
     if ($py3) { return @($py3.Source) }
     $pyLauncher = Get-Command py -ErrorAction SilentlyContinue
     if ($pyLauncher) { return @($pyLauncher.Source, '-3') }
+    $uePython313 = Join-Path $Engine 'Engine\Binaries\ThirdParty\Python3\3.13\Win64\python.exe'
+    if (Test-Path $uePython313) { return @($uePython313) }
     $uePython = Join-Path $Engine 'Engine\Binaries\ThirdParty\Python3\Win64\python.exe'
     if (Test-Path $uePython) { return @($uePython) }
     throw 'No Python 3 interpreter found (checked python, py -3, and Engine Python3).'

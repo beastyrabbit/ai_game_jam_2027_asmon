@@ -1,0 +1,281 @@
+{
+	"schemaVersion": 1,
+	"description": "Getrennte Qualitaets-Testkarte (/Game/QualityTest/L_QualityTest): 3 Staende nebeneinander, identische Studio-Lichter, 4er-Matrix Lumen (an/aus) x Nanite (an/aus). Kein 4096/, kein .blend, kein breach_ue.",
+	"mapPackage": "/Game/QualityTest/L_QualityTest",
+	"forbiddenPathParts": [
+		"4096",
+		"breach_ue"
+	],
+	"forbiddenSuffixes": [
+		".blend",
+		".blend1"
+	],
+	"assets": {
+		"runner_ue03": {
+			"label": "Laeufer UE03 (af7f689: 98.346 Tris, 4 LODs, 51 Knochen, 17 PNG, 13 JSON-Materialplaetze)",
+			"sourceBranch": "origin/jam/gegner-3d",
+			"sourceCommit": "af7f689",
+			"sourceDir": "art-source/export/enemies/RunnerUE03",
+			"metadataJson": "art-source/export/enemies/RunnerUE03/RunnerUE03.json",
+			"materialsJson": "art-source/export/enemies/RunnerUE03/materials.json",
+			"destContentPath": "/Game/QualityTest/RunnerUE03",
+			"destTexturePath": "/Game/QualityTest/RunnerUE03/Textures",
+			"destMaterialPath": "/Game/QualityTest/RunnerUE03/Materials",
+			"skeletalMesh": "SK_RunnerUE03.fbx",
+			"lodFiles": [
+				"SK_RunnerUE03_LOD1.fbx",
+				"SK_RunnerUE03_LOD2.fbx",
+				"SK_RunnerUE03_LOD3.fbx"
+			],
+			"sharedSkeletonAsset": "/Game/Enemies/Runner/SK_Runner02_Skeleton",
+			"fallbackAnimSource": {
+				"sourceBranch": "origin/jam/gegner-3d",
+				"sourceCommit": "661f8eb",
+				"sourceFile": "art-source/export/enemies/Runner02/AS_Runner02.fbx",
+				"destContentPath": "/Game/QualityTest/RunnerUE03/Animations",
+				"animPrefix": "AS_RunnerUE03_"
+			},
+			"expectedBones": 51,
+			"expectedLods": {
+				"LOD0": 98346,
+				"LOD1": 45940,
+				"LOD2": 15290,
+				"LOD3": 4220
+			},
+			"textures": [
+				"Runner_Body_Color.png",
+				"Runner_Body_Normal.png",
+				"Runner_Body_ARCT.png",
+				"Runner_Plate_Color.png",
+				"Runner_Plate_Normal.png",
+				"Runner_Plate_ARCT.png",
+				"Runner_Moss_Color.png",
+				"Runner_Moss_Normal.png",
+				"Runner_Moss_ARCT.png",
+				"Runner_Chitin_Detail.png",
+				"Runner_Skin_Relief.png",
+				"Runner_Joint_Relief.png",
+				"Runner_Horn_Relief.png",
+				"Runner_Membrane_Relief.png",
+				"Runner_Mouth_Relief.png",
+				"Runner_Tendon_Relief.png",
+				"Runner_Moss_Relief.png"
+			]
+		},
+		"ovid_still_2048": {
+			"label": "Tender Ovid Standprobe 2048 (259c523: 198.514 Tris, 12 JSON-Materialplaetze, NUR 2048/, Nanite-StaticMesh)",
+			"sourceBranch": "origin/jam/modelle",
+			"sourceCommit": "259c523",
+			"sourceDir": "art-source/export/ovid-still",
+			"checksJson": "art-source/export/ovid-still/Checks.json",
+			"materialsJson": "art-source/export/ovid-still/2048/Materials.json",
+			"variant": "2048",
+			"destContentPath": "/Game/QualityTest/Ovid2048",
+			"destTexturePath": "/Game/QualityTest/Ovid2048/Textures",
+			"destMaterialPath": "/Game/QualityTest/Ovid2048/Materials",
+			"staticMesh": "SM_Ovid_Study.fbx",
+			"enableNanite": true,
+			"expectedTriangles": 198514,
+			"expectedMaterialSlots": 12,
+			"textures": [
+				"2048/Ovid_Base.png",
+				"2048/Ovid_Normal.png",
+				"2048/Ovid_ORM.png",
+				"2048/Ovid_CT.png"
+			]
+		}
+	},
+	"stands": [
+		{
+			"id": "stand_a_placeholder",
+			"label": "Stand A: Spiel-Platzhalter (Runner02 + Ovid)",
+			"pedestalCm": [0.0, -360.0, 0.0],
+			"actors": [
+				{
+					"name": "StandA_Runner02",
+					"kind": "skeletal",
+					"assetPath": "/Game/Enemies/Runner/SK_Runner02",
+					"animPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Idle",
+					"locationCm": [0.0, -430.0, 0.0],
+					"rotationDeg": [0.0, 0.0, 0.0]
+				},
+				{
+					"name": "StandA_OvidPlaceholder",
+					"kind": "skeletal",
+					"assetPath": "/Game/Characters/Ovid/SK_Ovid",
+					"animPath": "/Game/Characters/Ovid/Animations/AS_Ovid_Idle",
+					"locationCm": [0.0, -290.0, 0.0],
+					"rotationDeg": [0.0, 0.0, 0.0]
+				}
+			]
+		},
+		{
+			"id": "stand_b_runner_ue03",
+			"label": "Stand B: Laeufer UE03 (98k Tris, 13 JSON-Slots)",
+			"pedestalCm": [0.0, 0.0, 0.0],
+			"actors": [
+				{
+					"name": "StandB_RunnerUE03",
+					"kind": "skeletal",
+					"assetPath": "/Game/QualityTest/RunnerUE03/SK_RunnerUE03",
+					"animPath": "/Game/QualityTest/RunnerUE03/Animations/AS_RunnerUE03_Idle",
+					"locationCm": [0.0, 0.0, 0.0],
+					"rotationDeg": [0.0, 0.0, 0.0]
+				}
+			]
+		},
+		{
+			"id": "stand_c_ovid_2048",
+			"label": "Stand C: Ovid Standprobe 2048 (198k Tris, 12 JSON-Slots, Nanite)",
+			"pedestalCm": [0.0, 360.0, 0.0],
+			"actors": [
+				{
+					"name": "StandC_Ovid2048",
+					"kind": "static",
+					"assetPath": "/Game/QualityTest/Ovid2048/SM_Ovid_Study",
+					"locationCm": [0.0, 360.0, 0.0],
+					"rotationDeg": [0.0, 0.0, 0.0]
+				}
+			]
+		}
+	],
+	"lodComparisonRow": {
+		"label": "RunnerUE03 LOD0..LOD3 Vergleichsreihe (6 m Abstand wie laeufer-ue.md)",
+		"assetPath": "/Game/QualityTest/RunnerUE03/SK_RunnerUE03",
+		"animPath": "/Game/QualityTest/RunnerUE03/Animations/AS_RunnerUE03_Idle",
+		"xCm": -360.0,
+		"yPositionsCm": [-330.0, -110.0, 110.0, 330.0],
+		"rotationDeg": [0.0, 0.0, 0.0]
+	},
+	"lighting": {
+		"keySun": {
+			"name": "QT_Sun_Key",
+			"rotationDeg": [0.0, -38.0, -35.0],
+			"intensityLux": 3.2,
+			"temperatureK": 6000.0,
+			"castShadows": true
+		},
+		"fillSun": {
+			"name": "QT_Sun_RimFill",
+			"rotationDeg": [0.0, -25.0, 145.0],
+			"intensityLux": 0.9,
+			"temperatureK": 7500.0,
+			"castShadows": false
+		},
+		"skyLight": {
+			"name": "QT_SkyLight",
+			"intensity": 0.85,
+			"realTimeCapture": true
+		},
+		"exposure": {
+			"manualEv100": 0.0,
+			"bloomIntensity": 0.15
+		}
+	},
+	"cameras": [
+		{
+			"id": "01_overview_3stands",
+			"label": "Alle 3 Staende nebeneinander",
+			"locationCm": [780.0, 0.0, 155.0],
+			"lookAtCm": [0.0, 0.0, 105.0],
+			"fovDeg": 55.0
+		},
+		{
+			"id": "02_runner_ue03_front",
+			"label": "Laeufer UE03 3/4-Ansicht (3,2 m)",
+			"locationCm": [275.0, 165.0, 125.0],
+			"lookAtCm": [0.0, 0.0, 82.0],
+			"fovDeg": 45.0
+		},
+		{
+			"id": "03_runner_ue03_close",
+			"label": "Laeufer UE03 Nahaufnahme Chitin/Haut/Auge (1,4 m)",
+			"locationCm": [125.0, 62.0, 118.0],
+			"lookAtCm": [18.0, 0.0, 96.0],
+			"fovDeg": 40.0
+		},
+		{
+			"id": "04_runner_lod_row",
+			"label": "Laeufer UE03 LOD0..LOD3 Vergleich (6 m)",
+			"locationCm": [240.0, 0.0, 130.0],
+			"lookAtCm": [-360.0, 0.0, 85.0],
+			"fovDeg": 68.0
+		},
+		{
+			"id": "05_ovid_2048_body",
+			"label": "Ovid 2048 Oberkoerper (2,0 m, wie ovid-standtest.md)",
+			"locationCm": [200.0, 360.0, 148.0],
+			"lookAtCm": [0.0, 360.0, 138.0],
+			"fovDeg": 40.0
+		},
+		{
+			"id": "06_ovid_2048_hand",
+			"label": "Ovid 2048 Hand & Manschette (50 cm)",
+			"locationCm": [58.0, 322.0, 102.0],
+			"lookAtCm": [8.0, 344.0, 96.0],
+			"fovDeg": 36.0
+		},
+		{
+			"id": "07_ovid_2048_shoulder",
+			"label": "Ovid 2048 Schulter & Brust (50 cm)",
+			"locationCm": [62.0, 355.0, 152.0],
+			"lookAtCm": [8.0, 360.0, 146.0],
+			"fovDeg": 36.0
+		},
+		{
+			"id": "08_compare_runner_ab",
+			"label": "Direktvergleich Stand A (Runner02) vs Stand B (RunnerUE03)",
+			"locationCm": [440.0, -215.0, 130.0],
+			"lookAtCm": [0.0, -215.0, 85.0],
+			"fovDeg": 55.0
+		}
+	],
+	"matrix": [
+		{
+			"id": "lumen_on_nanite_on",
+			"label": "Lumen AN / Nanite AN",
+			"lumen": true,
+			"nanite": true,
+			"cvars": {
+				"r.DynamicGlobalIlluminationMethod": 1,
+				"r.ReflectionMethod": 1,
+				"r.Nanite": 1,
+				"r.Lumen.HardwareRayTracing": 0
+			}
+		},
+		{
+			"id": "lumen_on_nanite_off",
+			"label": "Lumen AN / Nanite AUS",
+			"lumen": true,
+			"nanite": false,
+			"cvars": {
+				"r.DynamicGlobalIlluminationMethod": 1,
+				"r.ReflectionMethod": 1,
+				"r.Nanite": 0,
+				"r.Lumen.HardwareRayTracing": 0
+			}
+		},
+		{
+			"id": "lumen_off_nanite_on",
+			"label": "Lumen AUS / Nanite AN",
+			"lumen": false,
+			"nanite": true,
+			"cvars": {
+				"r.DynamicGlobalIlluminationMethod": 0,
+				"r.ReflectionMethod": 2,
+				"r.Nanite": 1
+			}
+		},
+		{
+			"id": "lumen_off_nanite_off",
+			"label": "Lumen AUS / Nanite AUS",
+			"lumen": false,
+			"nanite": false,
+			"cvars": {
+				"r.DynamicGlobalIlluminationMethod": 0,
+				"r.ReflectionMethod": 2,
+				"r.Nanite": 0
+			}
+		}
+	]
+}

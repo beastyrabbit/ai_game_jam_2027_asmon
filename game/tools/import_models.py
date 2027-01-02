@@ -2648,12 +2648,14 @@ def process_skeletal_character(
             changed_count += int(m_changed)
             mismatches.extend(m_errs)
 
-    # 2. Source byte verification from JSON files_bytes / fbx_bytes
+    # 2. Source byte verification from JSON files_bytes / fbx_bytes / bytes (e.g. Ovid.json)
     files_bytes: dict[str, Any] = {}
     if isinstance(meta.get("files_bytes"), dict):
         files_bytes.update(meta["files_bytes"])
     if isinstance(meta.get("fbx_bytes"), dict):
         files_bytes.update(meta["fbx_bytes"])
+    if isinstance(meta.get("bytes"), dict):
+        files_bytes.update(meta["bytes"])
     for fname, expected_b in sorted(files_bytes.items()):
         fpath = src_dir / fname
         if not fpath.is_file():
@@ -4074,7 +4076,29 @@ def render_markdown_report(results: list[dict[str, Any]], mode: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+FORBIDDEN_LFS_DIR_PARTS = frozenset({"breach_ue", "4096"})
+FORBIDDEN_LFS_SUFFIXES = (".blend", ".blend1")
+
+
+def is_forbidden_lfs_path(repo_rel: str) -> bool:
+    """Blocks heavy non-import source files (breach_ue, 4096 textures, .blend sources) to protect Git LFS bandwidth."""
+    norm = repo_rel.replace("\\", "/").strip("/")
+    low = norm.lower()
+    if low.endswith(FORBIDDEN_LFS_SUFFIXES):
+        return True
+    parts = [p.lower() for p in norm.split("/") if p]
+    if any(p in FORBIDDEN_LFS_DIR_PARTS for p in parts):
+        return True
+    return False
+
+
+def assert_allowed_lfs_path(repo_rel: str) -> None:
+    if is_forbidden_lfs_path(repo_rel):
+        raise ValueError(f"Gesperrter LFS-Pfad (LFS-Schutz: kein breach_ue, kein 4096/, kein .blend): {repo_rel}")
+
+
 def _export_git_file(repo_root: pathlib.Path, commit: str, repo_rel: str, dest: pathlib.Path, resolve_lfs: bool) -> None:
+    assert_allowed_lfs_path(repo_rel)
     dest.parent.mkdir(parents=True, exist_ok=True)
     res = subprocess.run(
         ["git", "-C", str(repo_root), "show", f"{commit}:{repo_rel}"],
@@ -4095,7 +4119,7 @@ def _export_git_file(repo_root: pathlib.Path, commit: str, repo_rel: str, dest: 
         dest.write_bytes(data)
 
 
-def stage_entry_from_git(entry: dict[str, Any], repo_root: pathlib.Path, staging_root: pathlib.Path, resolve_lfs: bool) -> int:
+def collect_entry_git_paths(entry: dict[str, Any], repo_root: pathlib.Path, staging_root: pathlib.Path) -> set[str]:
     commit = entry["sourceCommit"]
     entry_dir = staging_root / entry["id"]
     paths: set[str] = set()
@@ -4116,7 +4140,7 @@ def stage_entry_from_git(entry: dict[str, Any], repo_root: pathlib.Path, staging
         )
         for line in ls.stdout.splitlines():
             line = line.strip()
-            if line:
+            if line and not is_forbidden_lfs_path(line):
                 paths.add(line)
         if entry.get("metadataJson"):
             meta_dest = entry_dir / entry["metadataJson"]
@@ -4152,7 +4176,7 @@ def stage_entry_from_git(entry: dict[str, Any], repo_root: pathlib.Path, staging
             )
             for line in ls.stdout.splitlines():
                 line = line.strip()
-                if line.endswith((".fbx", "material.json", "cover.hlsl", "masks.json", "szene.json", "water.json")):
+                if line and not is_forbidden_lfs_path(line) and line.endswith((".fbx", "material.json", "cover.hlsl", "masks.json", "szene.json", "water.json")):
                     paths.add(line)
             if meta_dir:
                 paths.add(f"{meta_dir}/messwerte-{kit}.json")
@@ -4175,7 +4199,7 @@ def stage_entry_from_git(entry: dict[str, Any], repo_root: pathlib.Path, staging
             )
             for line in ls.stdout.splitlines():
                 line = line.strip()
-                if line.endswith(".png"):
+                if line and not is_forbidden_lfs_path(line) and line.endswith(".png"):
                     paths.add(line)
     elif etype == "static_mesh_set":
         ls = subprocess.run(
@@ -4186,7 +4210,7 @@ def stage_entry_from_git(entry: dict[str, Any], repo_root: pathlib.Path, staging
         )
         for line in ls.stdout.splitlines():
             line = line.strip()
-            if line:
+            if line and not is_forbidden_lfs_path(line):
                 paths.add(line)
     elif etype == "drone_sky_catalog":
         cat_dest = entry_dir / entry["catalogJson"]
@@ -4210,12 +4234,57 @@ def stage_entry_from_git(entry: dict[str, Any], repo_root: pathlib.Path, staging
             )
             for line in ls.stdout.splitlines():
                 line = line.strip()
-                if line.endswith(".fbx"):
+                if line and not is_forbidden_lfs_path(line) and line.endswith(".fbx"):
                     paths.add(line)
 
+    for rel in paths:
+        assert_allowed_lfs_path(rel)
+    return paths
+
+
+def stage_entry_from_git(entry: dict[str, Any], repo_root: pathlib.Path, staging_root: pathlib.Path, resolve_lfs: bool) -> int:
+    commit = entry["sourceCommit"]
+    entry_dir = staging_root / entry["id"]
+    paths = collect_entry_git_paths(entry, repo_root, staging_root)
     for rel in sorted(paths):
         _export_git_file(repo_root, commit, rel, entry_dir / rel, resolve_lfs=resolve_lfs)
     return len(paths)
+
+
+def print_selective_lfs_includes(entries: list[dict[str, Any]]) -> None:
+    """Prints minimal directory-level git lfs pull --include patterns per branch/commit, excluding forbidden heavy folders."""
+    by_ref: dict[tuple[str, str], set[str]] = {}
+    for entry in entries:
+        ref_key = (str(entry.get("sourceBranch", "")), str(entry.get("sourceCommit", "")))
+        dirs = by_ref.setdefault(ref_key, set())
+        etype = entry.get("type", "")
+        src_dir = str(entry.get("sourceDir", "")).rstrip("/")
+        if etype == "world_bundle":
+            for k in entry.get("kits", []):
+                dirs.add(f"{src_dir}/{k}/**")
+            for d in entry.get("textureDirs", []):
+                dirs.add(f"{src_dir}/{d}/**")
+        elif etype == "plant_library":
+            for sub in entry.get("subfolders", []):
+                dirs.add(f"{src_dir}/{sub['sourceSubdir']}/**")
+        elif etype == "drone_sky_catalog":
+            dirs.add(f"{src_dir}/Sky/**")
+        elif src_dir:
+            dirs.add(f"{src_dir}/**")
+        for tex in entry.get("textures", []):
+            sf = str(tex.get("sourceFile", ""))
+            if sf:
+                assert_allowed_lfs_path(sf)
+                dirs.add(sf)
+
+    exclude_glob = "*.blend,*.blend1,**/4096/**,art-source/export/plants/breach_ue/**"
+    print("# Selektive Git-LFS-Includes (niemals ganze Branches ziehen; ohne breach_ue, 4096/, .blend):")
+    for (branch, commit), patterns in sorted(by_ref.items()):
+        for p in patterns:
+            assert_allowed_lfs_path(p)
+        inc = ",".join(sorted(patterns))
+        print(f"# {branch}@{commit} ({len(patterns)} Muster):")
+        print(f'git lfs pull --include="{inc}" --exclude="{exclude_glob}"')
 
 
 def _collect_expected_import_targets(
@@ -4482,6 +4551,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--resolve-lfs", action="store_true", help="Run 'git lfs smudge' on LFS pointer files during staging")
     parser.add_argument("--audit-paths", action="store_true", help="Verify all /Game/... references in game JSONs & C++ against import targets")
     parser.add_argument("--audit-git-refs", default="", help="Comma-separated Git refs (base,overlay,...) to audit /Game/... paths against")
+    parser.add_argument("--print-lfs-includes", action="store_true", help="Print minimal selective git lfs pull --include commands and exit without pulling LFS")
     return parser.parse_args()
 
 
@@ -4504,6 +4574,10 @@ def main() -> int:
         if not entries:
             print(f"FEHLER: Unbekannter Manifest-Eintrag '{args.entry}'", file=sys.stderr)
             return 1
+
+    if args.print_lfs_includes:
+        print_selective_lfs_includes(entries)
+        return 0
 
     staging_errors: dict[str, str] = {}
     if args.stage_from_git or args.stage_only:
