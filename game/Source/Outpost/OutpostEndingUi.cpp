@@ -988,11 +988,18 @@ public:
 			*OutpostEndingUiRules::GetLocalizedText(TEXT("EndOfChapterOne"), TEXT("End of chapter one")).ToString());
 		DrawText(AllottedGeometry, OutDrawElements, LayerId, SubLine, FontSub, FVector2f(Cx, CardY + 132.f * S), 0.5f, 0.5f, Gold);
 
-		const FString StatsLine = FString::Printf(TEXT("%s: %s   ·   %s: %d"),
+		FString StatsLine = FString::Printf(TEXT("%s: %s   ·   %s: %d"),
 			*OutpostEndingUiRules::GetLocalizedText(TEXT("PlaytimeLabel"), TEXT("Playtime")).ToString(),
 			*Owner->GetFormattedPlaytime(),
 			*OutpostEndingUiRules::GetLocalizedText(TEXT("QuestsDoneLabel"), TEXT("Quests completed")).ToString(),
 			Owner->GetCompletedQuests());
+		if (Owner->GetTotalSideQuests() > 0)
+		{
+			StatsLine += FString::Printf(TEXT("   ·   %s: %d/%d"),
+				*OutpostEndingUiRules::GetLocalizedText(TEXT("SideQuestsDoneLabel"), TEXT("Side quests")).ToString(),
+				Owner->GetCompletedSideQuests(),
+				Owner->GetTotalSideQuests());
+		}
 		DrawText(AllottedGeometry, OutDrawElements, LayerId, StatsLine, FontBody, FVector2f(Cx, CardY + 190.f * S), 0.5f, 0.5f, Ink);
 
 		const FString BtnLabels[3] = {
@@ -1518,10 +1525,12 @@ void UOutpostEndingSubsystem::AcknowledgeEndingSeenOnQuestSubsystem()
 	}
 }
 
-void UOutpostEndingSubsystem::BeginRoofEnding(double PlaytimeSeconds, int32 CompletedQuests)
+void UOutpostEndingSubsystem::BeginRoofEnding(double PlaytimeSeconds, int32 CompletedQuests, int32 CompletedSideQuests, int32 TotalSideQuests)
 {
 	SavedPlaytimeSeconds = PlaytimeSeconds;
 	SavedCompletedQuests = FMath::Max(0, CompletedQuests);
+	SavedCompletedSideQuests = FMath::Max(0, CompletedSideQuests);
+	SavedTotalSideQuests = FMath::Max(0, TotalSideQuests);
 
 	if (UOutpostInventoryUiSubsystem* Inv = UOutpostInventoryUiSubsystem::Get(GetGameInstance())) { Inv->CloseAllWindows(); }
 	if (UOutpostQuestUiSubsystem* Q = UOutpostQuestUiSubsystem::Get(GetGameInstance())) { Q->CloseQuestbook(); }
@@ -1546,10 +1555,12 @@ void UOutpostEndingSubsystem::BeginRoofEnding(double PlaytimeSeconds, int32 Comp
 	UpdateEndingCamera(true);
 }
 
-void UOutpostEndingSubsystem::BeginEndingFromCampaignComplete(double PlaytimeSeconds, int32 CompletedQuests)
+void UOutpostEndingSubsystem::BeginEndingFromCampaignComplete(double PlaytimeSeconds, int32 CompletedQuests, int32 CompletedSideQuests, int32 TotalSideQuests)
 {
 	SavedPlaytimeSeconds = PlaytimeSeconds;
 	SavedCompletedQuests = FMath::Max(0, CompletedQuests);
+	SavedCompletedSideQuests = FMath::Max(0, CompletedSideQuests);
+	SavedTotalSideQuests = FMath::Max(0, TotalSideQuests);
 
 	if (UOutpostInventoryUiSubsystem* Inv = UOutpostInventoryUiSubsystem::Get(GetGameInstance())) { Inv->CloseAllWindows(); }
 	if (UOutpostQuestUiSubsystem* Q = UOutpostQuestUiSubsystem::Get(GetGameInstance())) { Q->CloseQuestbook(); }
@@ -1618,6 +1629,8 @@ void UOutpostEndingSubsystem::SyncLiveDialogAndQuest(UWorld* World, const FStrin
 	const FOutpostReplicatedQuestSummary* LocalSummary = QuestState ? QuestState->FindPlayerSummary(PlayerKey) : nullptr;
 	const double PlaytimeSec = LocalSummary ? static_cast<double>(LocalSummary->PlaytimeSeconds) : SavedPlaytimeSeconds;
 	const int32 DoneQuests = LocalSummary ? LocalSummary->CompletedQuestCount : SavedCompletedQuests;
+	const int32 DoneSideQuests = LocalSummary ? LocalSummary->CompletedSideQuestCount : SavedCompletedSideQuests;
+	const int32 TotalSideQuests = LocalSummary ? LocalSummary->TotalSideQuestCount : SavedTotalSideQuests;
 
 	// If quest progress was reset (e.g. new run / outpost.QuestReset), allow ending to trigger again.
 	if (LocalSummary && !LocalSummary->bCampaignEnded && !LocalSummary->bEndingSeen)
@@ -1670,7 +1683,7 @@ void UOutpostEndingSubsystem::SyncLiveDialogAndQuest(UWorld* World, const FStrin
 	{
 		if (bIsRoofIntroLine || bIsPostH911Line)
 		{
-			BeginRoofEnding(PlaytimeSec, DoneQuests);
+			BeginRoofEnding(PlaytimeSec, DoneQuests, DoneSideQuests, TotalSideQuests);
 		}
 	}
 
@@ -1702,7 +1715,7 @@ void UOutpostEndingSubsystem::SyncLiveDialogAndQuest(UWorld* World, const FStrin
 	{
 		if (Sequencer.Phase == EOutpostEndingPhase::None || Sequencer.Phase == EOutpostEndingPhase::RoofScene)
 		{
-			BeginEndingFromCampaignComplete(PlaytimeSec, DoneQuests);
+			BeginEndingFromCampaignComplete(PlaytimeSec, DoneQuests, DoneSideQuests, TotalSideQuests);
 		}
 	}
 
