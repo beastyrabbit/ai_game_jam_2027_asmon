@@ -294,12 +294,16 @@ namespace OutpostTrafficRules
 	inline constexpr int32 HardMaxHeadlightsPerTruck = 2;
 	inline constexpr int32 HardMaxTaillightsPerTruck = 2;
 	inline constexpr float GateCombatPauseSeconds = 1.5f;
+	inline constexpr float MidRouteSpawnPlayerExclusionRadiusCm = 2500.f;
 
 	/** Tag placed on every traffic truck (paired with RescueDroneTag so enemies/bosses strictly ignore it). */
 	inline const FName TrafficTruckTag(TEXT("Outpost.TrafficTruck"));
 
 	/** Resolves a world static mesh name (e.g. "SM_Outlook_Lastwagen") to its /Game/World/Meshes/ object path. */
 	FString ResolveWorldMeshAssetPath(const FString& MeshNameOrPath);
+
+	/** Verifies that both body and wheel 3D static mesh assets exist and load cleanly (no placeholder fallback). */
+	bool HasRequiredVehicleModels(const FOutpostTrafficVehicleDef& Vehicle, FString* OutWarning = nullptr);
 
 	/** Loads traffic.json (+ Plants/Zufahrt.json route + World/core.json outlook.vehicle when present). */
 	bool LoadConfigFromFile(const FString& FilePath, FOutpostTrafficConfig& OutConfig, FString* OutWarning = nullptr);
@@ -372,8 +376,50 @@ namespace OutpostTrafficRules
 	float ComputeWheelSteerAngleDegrees(float CurvatureRadPerCm, float WheelbaseCm, float WheelLateralYCm, float MaxSteerDeg);
 
 	/**
-	 * Checks whether an actor at ActorPosCm blocks the truck's travel corridor.
-	 * Ignores actors standing safely on top of the cargo bed.
+	 * Checks whether a character capsule at ActorLocationCm intersects the truck's body volume
+	 * with explicit lower and upper Z bounds (never matching actors under an elevated road or high above).
+	 */
+	bool IsActorInTruckVolume(
+		const FVector& TruckLocationCm,
+		const FRotator& TruckRotation,
+		const FVector& ActorLocationCm,
+		float ActorRadiusCm,
+		float ActorHalfHeightCm,
+		float SafetyMarginCm,
+		const FOutpostTrafficVehicleDef& Vehicle,
+		bool bIgnoreCargoBedRiders = true);
+
+	/**
+	 * Checks whether a character capsule intersects the swept volume of a truck moving from
+	 * StartLocationCm/StartRotation to EndLocationCm/EndRotation (with lower and upper Z bounds).
+	 */
+	bool IsActorInSweptTruckVolume(
+		const FVector& StartLocationCm,
+		const FRotator& StartRotation,
+		const FVector& EndLocationCm,
+		const FRotator& EndRotation,
+		const FVector& ActorLocationCm,
+		float ActorRadiusCm,
+		float ActorHalfHeightCm,
+		float SafetyMarginCm,
+		const FOutpostTrafficVehicleDef& Vehicle,
+		bool bIgnoreCargoBedRiders = true);
+
+	/**
+	 * True when a player is near a candidate mid-route spawn pose (preventing trucks from materializing
+	 * mid-route beside players while respecting lower and upper Z bounds).
+	 */
+	bool IsActorNearMidRouteSpawn(
+		const FVector& SpawnLocationCm,
+		const FRotator& SpawnRotation,
+		const FVector& ActorLocationCm,
+		float ActorHalfHeightCm,
+		float ExclusionRadiusCm,
+		const FOutpostTrafficVehicleDef& Vehicle);
+
+	/**
+	 * Checks whether an actor at ActorPosCm blocks the truck's travel corridor OR overlaps its side flank.
+	 * Enforces explicit lower and upper Z bounds and ignores actors standing safely on top of the cargo bed.
 	 */
 	bool IsActorInObstacleCorridor(
 		const FVector& TruckLocationCm,
@@ -383,7 +429,9 @@ namespace OutpostTrafficRules
 		float StopDistanceCm,
 		float CorridorHalfWidthCm,
 		float ChassisHalfLengthCm,
-		const FOutpostTrafficVehicleDef& Vehicle);
+		const FOutpostTrafficVehicleDef& Vehicle,
+		float ActorRadiusCm = 36.f,
+		float ActorHalfHeightCm = 92.f);
 
 	/** True when PointWorldCm is standing on the truck's cargo bed footprint (safe ride-along / never counted as bumper block). */
 	bool IsPointOnCargoBed(
@@ -424,7 +472,7 @@ private:
  * Kinematic military supply truck matching World/core.json -> outlook.vehicle (SM_Outlook_Lastwagen + 6x SM_Outlook_Rad),
  * <= 2 real headlight SpotLights (no distant shadows), <= 2 near-only red taillight PointLights (no shadows),
  * bullet-blocking chassis (0 damage, ignored by enemies) and walkable cargo bed.
- * Strictly NO physics simulation. Falls back to clean OutpostShapes placeholder when 3D meshes are not yet imported.
+ * Strictly NO physics simulation and NO placeholder geometry when 3D meshes are missing.
  */
 UCLASS()
 class AOutpostTrafficTruck : public AActor
@@ -440,9 +488,10 @@ public:
 		class AController* EventInstigator,
 		AActor* DamageCauser) override;
 
-	void ConfigureTruck(int32 InTruckId, const FOutpostTrafficVehicleDef& InVehicleDef);
+	/** Configures meshes, wheels and lights; returns false without spawning placeholders if any required 3D model is missing. */
+	bool ConfigureTruck(int32 InTruckId, const FOutpostTrafficVehicleDef& InVehicleDef);
 
-	/** Applies deterministic kinematic pose, ground pitch/roll conformity, 6-wheel spin, front-axle steering and light LOD. */
+	/** Applies deterministic route pose (Z/Yaw/Pitch from compiled route), 6-wheel spin, front-axle steering and light LOD. */
 	void ApplyTrafficSample(
 		const FOutpostTrafficTruckSample& Sample,
 		float DeltaSeconds,
@@ -454,7 +503,6 @@ public:
 	int32 GetWheelCount() const { return WheelRoots.Num(); }
 	int32 GetHeadlightCount() const { return Headlights.Num(); }
 	int32 GetTaillightCount() const { return Taillights.Num(); }
-	bool IsUsingPlaceholderBody() const { return bUsingPlaceholderBody; }
 	float GetAppliedFrontSteerDeg() const { return LastAppliedFrontSteerDeg; }
 	bool AreHeadlightShadowsEnabled() const;
 	bool AreTaillightsVisible() const;
@@ -466,19 +514,16 @@ public:
 
 private:
 	void ClearComponents();
-	void BuildTruckVisuals(const FOutpostTrafficVehicleDef& Def);
-	void BuildPlaceholderChassis(const FOutpostTrafficVehicleDef& Def);
-	void BuildWheels(const FOutpostTrafficVehicleDef& Def);
+	bool BuildTruckVisuals(const FOutpostTrafficVehicleDef& Def);
+	bool BuildWheels(const FOutpostTrafficVehicleDef& Def);
 	void BuildLights(const FOutpostTrafficVehicleDef& Def);
-	void EvaluateGroundPose(const FVector& TargetLoc, const FRotator& TargetRot, FVector& OutConformedLoc, FRotator& OutConformedRot) const;
-	void KeepPlayersSafeDuringMotion(const FTransform& PrevTransform, const FTransform& NewTransform);
 
 	UPROPERTY() TObjectPtr<USceneComponent> TruckRoot;
 	UPROPERTY() TObjectPtr<USceneComponent> ChassisTiltRoot;
 	UPROPERTY() TObjectPtr<UBoxComponent> ChassisCollider;
 	UPROPERTY() TObjectPtr<UBoxComponent> CargoBedCollider;
 	UPROPERTY() TObjectPtr<UStaticMeshComponent> ImportedBodyMesh;
-	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> PlaceholderMeshes;
+	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> WheelMeshes;
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> WheelRoots;
 	UPROPERTY() TArray<TObjectPtr<USceneComponent>> WheelSpinNodes;
 	UPROPERTY() TArray<TObjectPtr<USpotLightComponent>> Headlights;
@@ -489,11 +534,8 @@ private:
 
 	FOutpostTrafficVehicleDef CachedVehicleDef;
 	int32 BoundTruckId = 0;
-	bool bUsingPlaceholderBody = true;
-	bool bHasPreviousTransform = false;
 	bool bHasPreviousTravel = false;
 	float PreviousSignedTravelCm = 0.f;
-	FTransform PreviousActorTransform = FTransform::Identity;
 	float LastAppliedFrontSteerDeg = 0.f;
 };
 
@@ -547,9 +589,25 @@ private:
 	bool ResolveTrafficUnlockedOnServer() const;
 	bool ResolveGateCombatOnServer() const;
 	bool HasBlockingActorForTruck(const FOutpostTrafficTruckSample& Sample, bool bCheckBehind) const;
+	bool HasActorInSweptVolume(
+		const FVector& StartLocationCm,
+		const FRotator& StartRotation,
+		const FVector& EndLocationCm,
+		const FRotator& EndRotation,
+		float SafetyMarginCm,
+		bool bIgnoreCargoBedRiders) const;
+	bool IsSpawnBlockedForSample(const FOutpostTrafficTruckSample& CandidateSample, bool bIsMidRouteSpawn) const;
 	void UpdateServerPlan(double ServerNow, bool bUnlocked, bool bGateCombat);
 	void SyncTruckActors(double ServerNow, const FOutpostTrafficPlanSnapshot& Plan, float DeltaSeconds, int32 QualityTierIndex);
 	void DestroyAllTrucks();
+
+	struct FLastCommittedTruckPose
+	{
+		FVector LocationCm = FVector::ZeroVector;
+		FRotator Rotation = FRotator::ZeroRotator;
+		float PathDistanceCm = 0.f;
+		double ServerTimeSeconds = 0.0;
+	};
 
 	FOutpostTrafficConfig Config;
 	FOutpostTrafficCompiledPath CompiledPath;
@@ -561,7 +619,9 @@ private:
 
 	FOutpostTrafficPlanSnapshot ServerPlan;
 	TMap<int32, int32> LastPlayedHornCountByTruckId;
+	TMap<int32, FLastCommittedTruckPose> LastCommittedPoseByTruckId;
 	int32 LastScheduledSlotIndex = -1;
+	int32 PendingOriginSpawnSlotIndex = INDEX_NONE;
 	int32 TotalHornsPlayed = 0;
 	bool bTestOverrideActive = false;
 };

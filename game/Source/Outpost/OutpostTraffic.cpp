@@ -1,7 +1,7 @@
 #include "OutpostTraffic.h"
 
-#include "CollisionQueryParams.h"
 #include "Components/BoxComponent.h"
+#include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/PrimitiveComponent.h"
 #include "Components/SceneComponent.h"
@@ -14,13 +14,14 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
-#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/Character.h"
 #include "GameFramework/GameStateBase.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/Crc.h"
 #include "Misc/FileHelper.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Net/UnrealNetwork.h"
 #include "OutpostAudio.h"
@@ -35,6 +36,7 @@
 #include "OutpostShapes.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "UObject/SoftObjectPath.h"
 
 DEFINE_LOG_CATEGORY(LogOutpostTraffic);
 
@@ -45,10 +47,12 @@ namespace
 		1,
 		TEXT("1 (default): enable S1 single-lane military road truck traffic in phase Fertig; 0: disable all road traffic"));
 
+#if !UE_BUILD_SHIPPING
 	TAutoConsoleVariable<int32> CVarTrafficForceFertig(
 		TEXT("outpost.Traffic.ForceFertig"),
 		0,
 		TEXT("0 (default): require EOutpostCourtyardState::Fertig; 1: force Fertig unlock for visual inspection"));
+#endif
 
 	bool TryReadVector3(const TSharedPtr<FJsonObject>& Obj, const TCHAR* FieldName, FVector& OutVec)
 	{
@@ -431,7 +435,35 @@ namespace
 		return nullptr;
 	}
 
-	void ConfigureColliderResponses(UPrimitiveComponent* Prim, bool bWalkableTop)
+	UStaticMesh* TryLoadRequiredStaticMesh(const FString& AssetPath)
+	{
+		if (AssetPath.IsEmpty())
+		{
+			return nullptr;
+		}
+		const FString PackageName = FPackageName::ObjectPathToPackageName(AssetPath);
+		if (PackageName.IsEmpty() || !FPackageName::DoesPackageExist(PackageName))
+		{
+			return nullptr;
+		}
+		return Cast<UStaticMesh>(FSoftObjectPath(AssetPath).TryLoad());
+	}
+
+	void ReadCharacterCapsuleExtents(const ACharacter* Char, float& OutRadiusCm, float& OutHalfHeightCm)
+	{
+		OutRadiusCm = 36.f;
+		OutHalfHeightCm = 92.f;
+		if (Char)
+		{
+			if (const UCapsuleComponent* Cap = Char->GetCapsuleComponent())
+			{
+				OutRadiusCm = FMath::Max(15.f, Cap->GetScaledCapsuleRadius());
+				OutHalfHeightCm = FMath::Max(30.f, Cap->GetScaledCapsuleHalfHeight());
+			}
+		}
+	}
+
+	void ConfigureColliderResponses(UPrimitiveComponent* Prim, bool bWalkableTop, bool bBlockPawns = true)
 	{
 		if (!Prim)
 		{
@@ -445,7 +477,7 @@ namespace
 		Prim->SetCollisionObjectType(ECC_WorldDynamic);
 		Prim->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 		Prim->SetCollisionResponseToAllChannels(ECR_Ignore);
-		Prim->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+		Prim->SetCollisionResponseToChannel(ECC_Pawn, bBlockPawns ? ECR_Block : ECR_Ignore);
 		Prim->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 		Prim->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 		Prim->SetCollisionResponseToChannel(OUTPOST_WEAPON_TRACE, ECR_Block);
@@ -469,6 +501,31 @@ namespace OutpostTrafficRules
 			return MeshNameOrPath;
 		}
 		return FString::Printf(TEXT("/Game/World/Meshes/%s.%s"), *MeshNameOrPath, *MeshNameOrPath);
+	}
+
+	bool HasRequiredVehicleModels(const FOutpostTrafficVehicleDef& Vehicle, FString* OutWarning)
+	{
+		const FString BodyPath = ResolveWorldMeshAssetPath(Vehicle.BodyMeshName);
+		if (!TryLoadRequiredStaticMesh(BodyPath))
+		{
+			if (OutWarning)
+			{
+				*OutWarning = FString::Printf(TEXT("Required truck body mesh '%s' (%s) is missing; traffic disabled (no placeholder)."),
+					*Vehicle.BodyMeshName, *BodyPath);
+			}
+			return false;
+		}
+		const FString WheelPath = ResolveWorldMeshAssetPath(Vehicle.WheelMeshName);
+		if (!TryLoadRequiredStaticMesh(WheelPath))
+		{
+			if (OutWarning)
+			{
+				*OutWarning = FString::Printf(TEXT("Required truck wheel mesh '%s' (%s) is missing; traffic disabled (no placeholder)."),
+					*Vehicle.WheelMeshName, *WheelPath);
+			}
+			return false;
+		}
+		return true;
 	}
 
 	bool ShouldSkipPreviewInstance(const FOutpostTrafficRouteDef& Route, int32 InstanceIndex)
@@ -618,9 +675,8 @@ namespace OutpostTrafficRules
 		}
 
 		// 1. Load route (jam/pflanzen c6d927a Zufahrt.json format):
-		//    Priority A: explicit roadFile (fails with warning if explicitly set and missing)
-		//    Priority B: Content/Data/Plants/Zufahrt.json (installed by plant_install.py)
-		//    Priority C: inline "route" fallback in traffic.json
+		//    If roadFile or zufahrtFile is configured, that external route file MUST exist and parse
+		//    (missing route disables traffic cleanly with a warning — NEVER silently falls back to placeholders).
 		bool bRouteLoaded = false;
 		FOutpostTrafficVehicleDef EmbeddedRouteVehicle;
 		bool bHasEmbeddedRouteVehicle = false;
@@ -638,28 +694,20 @@ namespace OutpostTrafficRules
 			bRouteLoaded = true;
 			bHasEmbeddedRouteVehicle = !EmbeddedRouteVehicle.Wheels.IsEmpty();
 		}
-
-		if (!bRouteLoaded && !OutConfig.ZufahrtFile.IsEmpty())
+		else if (!OutConfig.ZufahrtFile.IsEmpty())
 		{
 			const FString ZufahrtPath = FPaths::IsRelative(OutConfig.ZufahrtFile)
 				? (FPaths::ProjectContentDir() / OutConfig.ZufahrtFile)
 				: OutConfig.ZufahrtFile;
-			if (IFileManager::Get().FileExists(*ZufahrtPath))
+			if (!LoadZufahrtRouteFromFile(ZufahrtPath, OutConfig.Route, &EmbeddedRouteVehicle, &Warn))
 			{
-				FString ZWarn;
-				if (LoadZufahrtRouteFromFile(ZufahrtPath, OutConfig.Route, &EmbeddedRouteVehicle, &ZWarn))
-				{
-					bRouteLoaded = true;
-					bHasEmbeddedRouteVehicle = !EmbeddedRouteVehicle.Wheels.IsEmpty();
-				}
-				else
-				{
-					UE_LOG(LogOutpostTraffic, Warning, TEXT("Zufahrt.json present but unreadable (%s); checking inline fallback."), *ZWarn);
-				}
+				if (OutWarning) { *OutWarning = Warn; }
+				return false;
 			}
+			bRouteLoaded = true;
+			bHasEmbeddedRouteVehicle = !EmbeddedRouteVehicle.Wheels.IsEmpty();
 		}
-
-		if (!bRouteLoaded)
+		else
 		{
 			const TSharedPtr<FJsonObject>* InlineRoute = nullptr;
 			if (Root->TryGetObjectField(TEXT("route"), InlineRoute) && InlineRoute && InlineRoute->IsValid())
@@ -686,10 +734,8 @@ namespace OutpostTrafficRules
 		}
 
 		// 2. Load vehicle (jam/welt 668e8f3 format):
-		//    Priority A: explicit vehicleFile
-		//    Priority B: Content/Data/World/core.json -> outlook.vehicle
-		//    Priority C: Zufahrt.json -> route.vehicle
-		//    Priority D: inline "vehicle" fallback in traffic.json
+		//    If vehicleFile or coreVehicleFile is configured, that external vehicle file MUST exist and parse
+		//    (missing vehicle disables traffic cleanly with a warning — NEVER silently falls back to placeholders).
 		bool bVehicleLoaded = false;
 		if (!OutConfig.VehicleFile.IsEmpty())
 		{
@@ -703,33 +749,24 @@ namespace OutpostTrafficRules
 			}
 			bVehicleLoaded = true;
 		}
-
-		if (!bVehicleLoaded && !OutConfig.CoreVehicleFile.IsEmpty())
+		else if (!OutConfig.CoreVehicleFile.IsEmpty())
 		{
 			const FString CorePath = FPaths::IsRelative(OutConfig.CoreVehicleFile)
 				? (FPaths::ProjectContentDir() / OutConfig.CoreVehicleFile)
 				: OutConfig.CoreVehicleFile;
-			if (IFileManager::Get().FileExists(*CorePath))
+			if (!LoadVehicleSpecFromFile(CorePath, OutConfig.Vehicle, &Warn))
 			{
-				FString CoreWarn;
-				if (LoadVehicleSpecFromFile(CorePath, OutConfig.Vehicle, &CoreWarn))
-				{
-					bVehicleLoaded = true;
-				}
-				else
-				{
-					UE_LOG(LogOutpostTraffic, Warning, TEXT("World/core.json present but outlook.vehicle unreadable (%s); checking fallbacks."), *CoreWarn);
-				}
+				if (OutWarning) { *OutWarning = Warn; }
+				return false;
 			}
+			bVehicleLoaded = true;
 		}
-
-		if (!bVehicleLoaded && bHasEmbeddedRouteVehicle)
+		else if (bHasEmbeddedRouteVehicle)
 		{
 			OutConfig.Vehicle = EmbeddedRouteVehicle;
 			bVehicleLoaded = true;
 		}
-
-		if (!bVehicleLoaded)
+		else
 		{
 			const TSharedPtr<FJsonObject>* InlineVeh = nullptr;
 			if (Root->TryGetObjectField(TEXT("vehicle"), InlineVeh) && InlineVeh && InlineVeh->IsValid())
@@ -1207,6 +1244,100 @@ namespace OutpostTrafficRules
 			&& Local.Z >= BedTopZ - 35.f && Local.Z <= BedTopZ + 220.f;
 	}
 
+	bool IsActorInTruckVolume(
+		const FVector& TruckLocationCm,
+		const FRotator& TruckRotation,
+		const FVector& ActorLocationCm,
+		float ActorRadiusCm,
+		float ActorHalfHeightCm,
+		float SafetyMarginCm,
+		const FOutpostTrafficVehicleDef& Vehicle,
+		bool bIgnoreCargoBedRiders)
+	{
+		if (bIgnoreCargoBedRiders && IsPointOnCargoBed(TruckLocationCm, TruckRotation, ActorLocationCm, Vehicle))
+		{
+			return false;
+		}
+		const FTransform TruckTransform(TruckRotation, TruckLocationCm);
+		const FVector Local = TruckTransform.InverseTransformPosition(ActorLocationCm);
+
+		const float SafeRadius = FMath::Max(0.f, ActorRadiusCm);
+		const float SafeHalfHeight = FMath::Max(0.f, ActorHalfHeightCm);
+		const float SafeMargin = FMath::Max(0.f, SafetyMarginCm);
+		constexpr float VerticalMarginCm = 10.f;
+
+		// Explicit lower and upper Z bounds: actors under an elevated road or high above never intersect the truck.
+		const float ActorBottomZ = Local.Z - SafeHalfHeight;
+		const float ActorTopZ = Local.Z + SafeHalfHeight;
+		if (ActorTopZ < -VerticalMarginCm || ActorBottomZ > Vehicle.ChassisHeightCm + VerticalMarginCm)
+		{
+			return false;
+		}
+
+		const float HalfLen = Vehicle.ChassisLengthCm * 0.5f + SafeRadius + SafeMargin;
+		const float HalfWidth = Vehicle.ChassisWidthCm * 0.5f + SafeRadius + SafeMargin;
+		return FMath::Abs(Local.X) <= HalfLen && FMath::Abs(Local.Y) <= HalfWidth;
+	}
+
+	bool IsActorInSweptTruckVolume(
+		const FVector& StartLocationCm,
+		const FRotator& StartRotation,
+		const FVector& EndLocationCm,
+		const FRotator& EndRotation,
+		const FVector& ActorLocationCm,
+		float ActorRadiusCm,
+		float ActorHalfHeightCm,
+		float SafetyMarginCm,
+		const FOutpostTrafficVehicleDef& Vehicle,
+		bool bIgnoreCargoBedRiders)
+	{
+		if (bIgnoreCargoBedRiders && IsPointOnCargoBed(StartLocationCm, StartRotation, ActorLocationCm, Vehicle))
+		{
+			return false;
+		}
+		const float MoveDist = FVector::Dist(StartLocationCm, EndLocationCm);
+		const float YawDelta = FMath::Abs(FMath::FindDeltaAngleDegrees(StartRotation.Yaw, EndRotation.Yaw));
+		const int32 Steps = FMath::Clamp(
+			FMath::Max(FMath::CeilToInt(MoveDist / 100.f), FMath::CeilToInt(YawDelta / 5.f)),
+			1, 64);
+
+		for (int32 Step = 0; Step <= Steps; ++Step)
+		{
+			const float Alpha = static_cast<float>(Step) / static_cast<float>(Steps);
+			const FVector Pos = FMath::Lerp(StartLocationCm, EndLocationCm, Alpha);
+			const float Yaw = StartRotation.Yaw + FMath::FindDeltaAngleDegrees(StartRotation.Yaw, EndRotation.Yaw) * Alpha;
+			const float Pitch = FMath::Lerp(StartRotation.Pitch, EndRotation.Pitch, Alpha);
+			const float Roll = FMath::Lerp(StartRotation.Roll, EndRotation.Roll, Alpha);
+			if (IsActorInTruckVolume(Pos, FRotator(Pitch, Yaw, Roll), ActorLocationCm, ActorRadiusCm, ActorHalfHeightCm, SafetyMarginCm, Vehicle, false))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	bool IsActorNearMidRouteSpawn(
+		const FVector& SpawnLocationCm,
+		const FRotator& SpawnRotation,
+		const FVector& ActorLocationCm,
+		float ActorHalfHeightCm,
+		float ExclusionRadiusCm,
+		const FOutpostTrafficVehicleDef& Vehicle)
+	{
+		const FTransform SpawnTransform(SpawnRotation, SpawnLocationCm);
+		const FVector Local = SpawnTransform.InverseTransformPosition(ActorLocationCm);
+		const float SafeHalfHeight = FMath::Max(0.f, ActorHalfHeightCm);
+		const float ActorBottomZ = Local.Z - SafeHalfHeight;
+		const float ActorTopZ = Local.Z + SafeHalfHeight;
+		// Respect lower & upper Z bounds so players underground (e.g. in Nest) do not block surface road spawns.
+		if (ActorTopZ < -10.f || ActorBottomZ > Vehicle.ChassisHeightCm + 250.f)
+		{
+			return false;
+		}
+		const float SafeRadius = FMath::Max(0.f, ExclusionRadiusCm);
+		return FVector::DistSquared2D(SpawnLocationCm, ActorLocationCm) <= FMath::Square(SafeRadius);
+	}
+
 	bool IsActorInObstacleCorridor(
 		const FVector& TruckLocationCm,
 		const FRotator& TruckRotation,
@@ -1215,7 +1346,9 @@ namespace OutpostTrafficRules
 		float StopDistanceCm,
 		float CorridorHalfWidthCm,
 		float ChassisHalfLengthCm,
-		const FOutpostTrafficVehicleDef& Vehicle)
+		const FOutpostTrafficVehicleDef& Vehicle,
+		float ActorRadiusCm,
+		float ActorHalfHeightCm)
 	{
 		if (IsPointOnCargoBed(TruckLocationCm, TruckRotation, ActorLocationCm, Vehicle))
 		{
@@ -1224,10 +1357,23 @@ namespace OutpostTrafficRules
 		const FTransform TruckTransform(TruckRotation, TruckLocationCm);
 		const FVector Local = TruckTransform.InverseTransformPosition(ActorLocationCm);
 
-		if (Local.Z < -120.f || Local.Z > Vehicle.ChassisHeightCm + 90.f)
+		const float SafeRadius = FMath::Max(0.f, ActorRadiusCm);
+		const float SafeHalfHeight = FMath::Max(0.f, ActorHalfHeightCm);
+		const float ActorBottomZ = Local.Z - SafeHalfHeight;
+		const float ActorTopZ = Local.Z + SafeHalfHeight;
+		// Explicit lower and upper Z bounds: never triggered by actors below an elevated ramp or high above.
+		if (ActorTopZ < -10.f || ActorBottomZ > Vehicle.ChassisHeightCm + 20.f)
 		{
 			return false;
 		}
+
+		// Check full lateral overlap along the entire chassis length (prevents brushing/pushing players beside the truck).
+		const float LateralHalfWidth = FMath::Max(CorridorHalfWidthCm, Vehicle.ChassisWidthCm * 0.5f + SafeRadius + 40.f);
+		if (FMath::Abs(Local.X) <= (ChassisHalfLengthCm + SafeRadius + 25.f) && FMath::Abs(Local.Y) <= LateralHalfWidth)
+		{
+			return true;
+		}
+
 		if (FMath::Abs(Local.Y) > CorridorHalfWidthCm)
 		{
 			return false;
@@ -1313,8 +1459,6 @@ AOutpostTrafficTruck::AOutpostTrafficTruck()
 	Tags.AddUnique(OutpostEnemyRules::RescueDroneTag);
 	Tags.AddUnique(OutpostTrafficRules::TrafficTruckTag);
 
-	OutpostShapes::RequireAssets();
-
 	TruckRoot = CreateDefaultSubobject<USceneComponent>(TEXT("TruckRoot"));
 	SetRootComponent(TruckRoot);
 
@@ -1354,11 +1498,11 @@ void AOutpostTrafficTruck::ClearComponents()
 		ImportedBodyMesh->DestroyComponent();
 		ImportedBodyMesh = nullptr;
 	}
-	for (UStaticMeshComponent* M : PlaceholderMeshes)
+	for (UStaticMeshComponent* M : WheelMeshes)
 	{
 		if (M) { M->DestroyComponent(); }
 	}
-	PlaceholderMeshes.Reset();
+	WheelMeshes.Reset();
 	for (USceneComponent* S : WheelSpinNodes)
 	{
 		if (S) { S->DestroyComponent(); }
@@ -1383,11 +1527,10 @@ void AOutpostTrafficTruck::ClearComponents()
 	PerWheelTravelCm.Reset();
 }
 
-void AOutpostTrafficTruck::ConfigureTruck(int32 InTruckId, const FOutpostTrafficVehicleDef& InVehicleDef)
+bool AOutpostTrafficTruck::ConfigureTruck(int32 InTruckId, const FOutpostTrafficVehicleDef& InVehicleDef)
 {
 	BoundTruckId = InTruckId;
 	CachedVehicleDef = InVehicleDef;
-	bHasPreviousTransform = false;
 	bHasPreviousTravel = false;
 	PreviousSignedTravelCm = 0.f;
 
@@ -1401,92 +1544,51 @@ void AOutpostTrafficTruck::ConfigureTruck(int32 InTruckId, const FOutpostTraffic
 		const float CabHalfHeight = FMath::Max(70.f, InVehicleDef.ChassisHeightCm * 0.40f);
 		ChassisCollider->SetBoxExtent(FVector(CabHalfLen, ChassisHalfWidth, CabHalfHeight), false);
 		ChassisCollider->SetRelativeLocation(FVector(InVehicleDef.ChassisLengthCm * 0.23f, 0.f, CabHalfHeight + 45.f));
-		ConfigureColliderResponses(ChassisCollider, false);
+		ConfigureColliderResponses(ChassisCollider, false, true);
 	}
 	if (CargoBedCollider)
 	{
 		CargoBedCollider->SetBoxExtent(InVehicleDef.CargoBedSizeCm * 0.5f, false);
 		CargoBedCollider->SetRelativeLocation(InVehicleDef.CargoBedCenterCm);
-		ConfigureColliderResponses(CargoBedCollider, true);
+		ConfigureColliderResponses(CargoBedCollider, true, true);
 	}
 
-	BuildTruckVisuals(InVehicleDef);
-	BuildWheels(InVehicleDef);
+	if (!BuildTruckVisuals(InVehicleDef) || !BuildWheels(InVehicleDef))
+	{
+		ClearComponents();
+		return false;
+	}
 	BuildLights(InVehicleDef);
+	return true;
 }
 
-void AOutpostTrafficTruck::BuildTruckVisuals(const FOutpostTrafficVehicleDef& Def)
+bool AOutpostTrafficTruck::BuildTruckVisuals(const FOutpostTrafficVehicleDef& Def)
 {
-	bUsingPlaceholderBody = true;
 	const FString BodyPath = OutpostTrafficRules::ResolveWorldMeshAssetPath(Def.BodyMeshName);
-	if (!BodyPath.IsEmpty())
+	UStaticMesh* BodyMesh = TryLoadRequiredStaticMesh(BodyPath);
+	if (!BodyMesh)
 	{
-		UStaticMesh* BodyMesh = LoadObject<UStaticMesh>(nullptr, *BodyPath);
-		if (BodyMesh)
-		{
-			ImportedBodyMesh = NewObject<UStaticMeshComponent>(this);
-			ImportedBodyMesh->SetStaticMesh(BodyMesh);
-			ImportedBodyMesh->SetupAttachment(ChassisTiltRoot);
-			ConfigureColliderResponses(ImportedBodyMesh, true);
-			ImportedBodyMesh->RegisterComponent();
-			bUsingPlaceholderBody = false;
-			return;
-		}
-		UE_LOG(LogOutpostTraffic, Warning, TEXT("Truck body mesh '%s' (%s) not found; using placeholder chassis."), *Def.BodyMeshName, *BodyPath);
+		UE_LOG(LogOutpostTraffic, Warning, TEXT("Truck body mesh '%s' (%s) not found; refusing placeholder truck."), *Def.BodyMeshName, *BodyPath);
+		return false;
 	}
-	BuildPlaceholderChassis(Def);
+	ImportedBodyMesh = NewObject<UStaticMeshComponent>(this);
+	ImportedBodyMesh->SetStaticMesh(BodyMesh);
+	ImportedBodyMesh->SetupAttachment(ChassisTiltRoot);
+	// Pawn collision is strictly owned by ChassisCollider & CargoBedCollider so mesh triangles never push players.
+	ConfigureColliderResponses(ImportedBodyMesh, false, false);
+	ImportedBodyMesh->RegisterComponent();
+	return true;
 }
 
-void AOutpostTrafficTruck::BuildPlaceholderChassis(const FOutpostTrafficVehicleDef& Def)
+bool AOutpostTrafficTruck::BuildWheels(const FOutpostTrafficVehicleDef& Def)
 {
-	const FLinearColor OliveFrame(0.18f, 0.21f, 0.16f, 1.f);
-	const FLinearColor CabOlive(0.24f, 0.27f, 0.20f, 1.f);
-	const FLinearColor DarkSteel(0.10f, 0.11f, 0.11f, 1.f);
-	const FLinearColor CanvasTarpaulin(0.35f, 0.31f, 0.24f, 1.f);
-	const FLinearColor DarkOpaqueGlass(0.03f, 0.04f, 0.045f, 1.f);
-
-	auto AddPart = [&](OutpostShapes::EShape Shape, const FVector& Loc, const FVector& Size, const FLinearColor& Col, const FRotator& Rot = FRotator::ZeroRotator)
-	{
-		if (UStaticMeshComponent* Comp = OutpostShapes::Add(this, ChassisTiltRoot, Shape, Loc, Size, Col, Rot))
-		{
-			Comp->SetSimulatePhysics(false);
-			Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			Comp->SetCanEverAffectNavigation(false);
-			PlaceholderMeshes.Add(Comp);
-		}
-	};
-
-	AddPart(OutpostShapes::EShape::Cube, FVector(0.f, 0.f, 108.f), FVector(Def.ChassisLengthCm * 0.96f, Def.ChassisWidthCm * 0.80f, 52.f), DarkSteel);
-	AddPart(OutpostShapes::EShape::Cube, FVector(Def.ChassisLengthCm * 0.49f, 0.f, 104.f), FVector(34.f, Def.ChassisWidthCm * 0.94f, 40.f), DarkSteel);
-	AddPart(OutpostShapes::EShape::Cube, FVector(215.f, 0.f, 225.f), FVector(230.f, Def.ChassisWidthCm * 0.86f, 180.f), CabOlive);
-	AddPart(OutpostShapes::EShape::Cube, FVector(375.f, 0.f, 172.f), FVector(125.f, Def.ChassisWidthCm * 0.78f, 96.f), OliveFrame);
-	AddPart(OutpostShapes::EShape::Cube, FVector(332.f, 0.f, 248.f), FVector(12.f, Def.ChassisWidthCm * 0.74f, 68.f), DarkOpaqueGlass);
-
-	const FVector BedC = Def.CargoBedCenterCm;
-	const FVector BedS = Def.CargoBedSizeCm;
-	AddPart(OutpostShapes::EShape::Cube, BedC, BedS, OliveFrame);
-	AddPart(OutpostShapes::EShape::Cube, BedC + FVector(0.f, -(BedS.Y * 0.5f - 8.f), 46.f), FVector(BedS.X, 16.f, 72.f), OliveFrame);
-	AddPart(OutpostShapes::EShape::Cube, BedC + FVector(0.f, (BedS.Y * 0.5f - 8.f), 46.f), FVector(BedS.X, 16.f, 72.f), OliveFrame);
-	AddPart(OutpostShapes::EShape::Cube, BedC + FVector(BedS.X * 0.5f - 8.f, 0.f, 46.f), FVector(16.f, BedS.Y, 72.f), OliveFrame);
-	AddPart(OutpostShapes::EShape::Cube, BedC + FVector(BedS.X * 0.24f, -50.f, 52.f), FVector(120.f, 96.f, 78.f), CanvasTarpaulin);
-	AddPart(OutpostShapes::EShape::Cube, BedC + FVector(BedS.X * 0.22f, 56.f, 42.f), FVector(105.f, 88.f, 60.f), DarkSteel);
-}
-
-void AOutpostTrafficTruck::BuildWheels(const FOutpostTrafficVehicleDef& Def)
-{
-	UStaticMesh* WheelMesh = nullptr;
 	const FString WheelPath = OutpostTrafficRules::ResolveWorldMeshAssetPath(Def.WheelMeshName);
-	if (!WheelPath.IsEmpty())
+	UStaticMesh* WheelMesh = TryLoadRequiredStaticMesh(WheelPath);
+	if (!WheelMesh)
 	{
-		WheelMesh = LoadObject<UStaticMesh>(nullptr, *WheelPath);
-		if (!WheelMesh)
-		{
-			UE_LOG(LogOutpostTraffic, Warning, TEXT("Truck wheel mesh '%s' (%s) not found; using placeholder wheels."), *Def.WheelMeshName, *WheelPath);
-		}
+		UE_LOG(LogOutpostTraffic, Warning, TEXT("Truck wheel mesh '%s' (%s) not found; refusing placeholder wheels."), *Def.WheelMeshName, *WheelPath);
+		return false;
 	}
-
-	const FLinearColor TireRubber(0.06f, 0.06f, 0.065f, 1.f);
-	const FLinearColor WheelRim(0.24f, 0.25f, 0.21f, 1.f);
 
 	for (int32 i = 0; i < Def.Wheels.Num(); ++i)
 	{
@@ -1504,40 +1606,16 @@ void AOutpostTrafficTruck::BuildWheels(const FOutpostTrafficVehicleDef& Def)
 		SpinNode->RegisterComponent();
 		WheelSpinNodes.Add(SpinNode);
 
-		if (WheelMesh)
-		{
-			UStaticMeshComponent* WM = NewObject<UStaticMeshComponent>(this);
-			WM->SetStaticMesh(WheelMesh);
-			WM->SetupAttachment(SpinNode);
-			WM->SetSimulatePhysics(false);
-			WM->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			WM->SetCanEverAffectNavigation(false);
-			WM->RegisterComponent();
-			PlaceholderMeshes.Add(WM);
-		}
-		else
-		{
-			const float Diam = FMath::Max(20.f, W.RadiusCm * 2.f);
-			if (UStaticMeshComponent* Tire = OutpostShapes::Add(
-				this, SpinNode, OutpostShapes::EShape::Cylinder,
-				FVector::ZeroVector, FVector(Diam, Diam, 46.f), TireRubber, FRotator(0.f, 0.f, 90.f)))
-			{
-				Tire->SetSimulatePhysics(false);
-				Tire->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-				Tire->SetCanEverAffectNavigation(false);
-				PlaceholderMeshes.Add(Tire);
-			}
-			if (UStaticMeshComponent* Hub = OutpostShapes::Add(
-				this, SpinNode, OutpostShapes::EShape::Cylinder,
-				FVector::ZeroVector, FVector(Diam * 0.52f, Diam * 0.52f, 50.f), WheelRim, FRotator(0.f, 0.f, 90.f)))
-			{
-				Hub->SetSimulatePhysics(false);
-				Hub->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-				Hub->SetCanEverAffectNavigation(false);
-				PlaceholderMeshes.Add(Hub);
-			}
-		}
+		UStaticMeshComponent* WM = NewObject<UStaticMeshComponent>(this);
+		WM->SetStaticMesh(WheelMesh);
+		WM->SetupAttachment(SpinNode);
+		WM->SetSimulatePhysics(false);
+		WM->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		WM->SetCanEverAffectNavigation(false);
+		WM->RegisterComponent();
+		WheelMeshes.Add(WM);
 	}
+	return true;
 }
 
 void AOutpostTrafficTruck::BuildLights(const FOutpostTrafficVehicleDef& Def)
@@ -1599,115 +1677,6 @@ void AOutpostTrafficTruck::BuildLights(const FOutpostTrafficVehicleDef& Def)
 	}
 }
 
-void AOutpostTrafficTruck::EvaluateGroundPose(
-	const FVector& TargetLoc,
-	const FRotator& TargetRot,
-	FVector& OutConformedLoc,
-	FRotator& OutConformedRot) const
-{
-	// Route samples from Zufahrt.json already carry exact vehicle-origin Z and ramp pitch;
-	// refine smoothly against ECC_WorldStatic ground when present (never snapping across cliffs).
-	OutConformedLoc = TargetLoc;
-	OutConformedRot = TargetRot;
-
-	const UWorld* World = GetWorld();
-	if (!World)
-	{
-		return;
-	}
-
-	const FVector Fwd = TargetRot.Vector().GetSafeNormal2D();
-	const FVector Right = FVector::CrossProduct(FVector::UpVector, Fwd).GetSafeNormal2D();
-	const float HalfWheelbase = FMath::Max(100.f, CachedVehicleDef.WheelbaseCm * 0.5f);
-	const float HalfTrack = FMath::Max(60.f, CachedVehicleDef.ChassisWidthCm * 0.40f);
-
-	FCollisionQueryParams Query(SCENE_QUERY_STAT(OutpostTrafficGround), false, this);
-	auto TraceGroundZ = [&](const FVector& XYPos, float& OutZ) -> bool
-	{
-		FHitResult Hit;
-		const FVector Start = XYPos + FVector(0.f, 0.f, 220.f);
-		const FVector End = XYPos - FVector(0.f, 0.f, 280.f);
-		if (World->LineTraceSingleByChannel(Hit, Start, End, ECC_WorldStatic, Query))
-		{
-			if (FMath::Abs(Hit.ImpactPoint.Z - TargetLoc.Z) <= 180.f)
-			{
-				OutZ = Hit.ImpactPoint.Z;
-				return true;
-			}
-		}
-		return false;
-	};
-
-	float FrontZ = 0.f, RearZ = 0.f, LeftZ = 0.f, RightZ = 0.f;
-	const bool bFront = TraceGroundZ(TargetLoc + Fwd * HalfWheelbase, FrontZ);
-	const bool bRear = TraceGroundZ(TargetLoc - Fwd * HalfWheelbase, RearZ);
-	const bool bLeft = TraceGroundZ(TargetLoc - Right * HalfTrack, LeftZ);
-	const bool bRight = TraceGroundZ(TargetLoc + Right * HalfTrack, RightZ);
-
-	if (bFront && bRear)
-	{
-		OutConformedLoc.Z = 0.5f * (FrontZ + RearZ);
-		OutConformedRot.Pitch = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(FrontZ - RearZ, HalfWheelbase * 2.f)), -20.f, 20.f);
-	}
-	if (bLeft && bRight)
-	{
-		OutConformedRot.Roll = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(LeftZ - RightZ, HalfTrack * 2.f)), -15.f, 15.f);
-	}
-}
-
-void AOutpostTrafficTruck::KeepPlayersSafeDuringMotion(const FTransform& PrevTransform, const FTransform& NewTransform)
-{
-	UWorld* World = GetWorld();
-	if (!World || !bHasPreviousTransform)
-	{
-		return;
-	}
-	for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
-	{
-		AOutpostCharacter* Char = *It;
-		if (!Char || !Char->IsAlive())
-		{
-			continue;
-		}
-		const FVector CharLoc = Char->GetActorLocation();
-		if (FVector::DistSquared2D(CharLoc, NewTransform.GetLocation()) > FMath::Square(CachedVehicleDef.ChassisLengthCm))
-		{
-			continue;
-		}
-
-		const bool bOnBed = OutpostTrafficRules::IsPointOnCargoBed(
-			PrevTransform.GetLocation(), PrevTransform.Rotator(), CharLoc, CachedVehicleDef);
-		if (bOnBed)
-		{
-			const UCharacterMovementComponent* MoveComp = Char->GetCharacterMovement();
-			const bool bAlreadyBasedOnTruck = MoveComp && MoveComp->GetMovementBase() == CargoBedCollider;
-			if (!bAlreadyBasedOnTruck)
-			{
-				const FVector LocalPrev = PrevTransform.InverseTransformPosition(CharLoc);
-				const FVector TargetWorld = NewTransform.TransformPosition(LocalPrev);
-				FHitResult SweepHit;
-				Char->SetActorLocation(TargetWorld, true, &SweepHit, ETeleportType::None);
-				if (SweepHit.bBlockingHit)
-				{
-					const FVector SafeRear = NewTransform.TransformPosition(FVector(-(CachedVehicleDef.ChassisLengthCm * 0.55f + 85.f), 0.f, 100.f));
-					Char->SetActorLocation(SafeRear, false, nullptr, ETeleportType::TeleportPhysics);
-				}
-			}
-			continue;
-		}
-
-		const FVector LocalNew = NewTransform.InverseTransformPosition(CharLoc);
-		const float HalfL = CachedVehicleDef.ChassisLengthCm * 0.5f + 35.f;
-		const float HalfW = CachedVehicleDef.ChassisWidthCm * 0.5f + 42.f;
-		if (FMath::Abs(LocalNew.X) < HalfL && FMath::Abs(LocalNew.Y) < HalfW && LocalNew.Z < CachedVehicleDef.ChassisHeightCm)
-		{
-			const float SideSign = LocalNew.Y >= 0.f ? 1.f : -1.f;
-			const FVector SafeSide = NewTransform.TransformPosition(FVector(LocalNew.X, SideSign * (HalfW + 30.f), FMath::Max(LocalNew.Z, 95.f)));
-			Char->SetActorLocation(SafeSide, false, nullptr, ETeleportType::TeleportPhysics);
-		}
-	}
-}
-
 void AOutpostTrafficTruck::ApplyTrafficSample(
 	const FOutpostTrafficTruckSample& Sample,
 	float DeltaSeconds,
@@ -1717,19 +1686,9 @@ void AOutpostTrafficTruck::ApplyTrafficSample(
 {
 	(void)DeltaSeconds;
 
-	FVector ConformedLoc;
-	FRotator ConformedRot;
-	EvaluateGroundPose(Sample.LocationCm, Sample.Rotation, ConformedLoc, ConformedRot);
-
-	const FTransform NewTransform(ConformedRot, ConformedLoc);
-	if (bHasPreviousTransform)
-	{
-		KeepPlayersSafeDuringMotion(PreviousActorTransform, NewTransform);
-	}
-
-	SetActorLocationAndRotation(ConformedLoc, ConformedRot, false, nullptr, ETeleportType::None);
-	PreviousActorTransform = NewTransform;
-	bHasPreviousTransform = true;
+	// Height (Z), yaw and pitch come strictly from the compiled route samples so server and all clients agree identically,
+	// without local ground line traces or player teleport/push hacks.
+	SetActorLocationAndRotation(Sample.LocationCm, Sample.Rotation, false, nullptr, ETeleportType::TeleportPhysics);
 
 	if (PerWheelTravelCm.Num() != CachedVehicleDef.Wheels.Num())
 	{
@@ -1871,6 +1830,8 @@ void UOutpostTrafficSubsystem::Deinitialize()
 	DestroyAllTrucks();
 	RelayActor.Reset();
 	LastPlayedHornCountByTruckId.Reset();
+	LastCommittedPoseByTruckId.Reset();
+	PendingOriginSpawnSlotIndex = INDEX_NONE;
 	Super::Deinitialize();
 }
 
@@ -1878,7 +1839,9 @@ bool UOutpostTrafficSubsystem::LoadTrafficConfig(const FString& ConfigPath)
 {
 	DestroyAllTrucks();
 	ServerPlan.ActiveTrucks.Reset();
+	LastCommittedPoseByTruckId.Reset();
 	LastScheduledSlotIndex = -1;
+	PendingOriginSpawnSlotIndex = INDEX_NONE;
 	LastMissingDataWarning.Empty();
 	bConfigValid = false;
 	CompiledPath = FOutpostTrafficCompiledPath();
@@ -1894,6 +1857,13 @@ bool UOutpostTrafficSubsystem::LoadTrafficConfig(const FString& ConfigPath)
 	{
 		LastMissingDataWarning = Warn;
 		UE_LOG(LogOutpostTraffic, Warning, TEXT("Military road traffic disabled (Zufahrt route invalid): %s"), *Warn);
+		return false;
+	}
+	if (!OutpostTrafficRules::HasRequiredVehicleModels(Config.Vehicle, &Warn))
+	{
+		LastMissingDataWarning = Warn;
+		CompiledPath = FOutpostTrafficCompiledPath();
+		UE_LOG(LogOutpostTraffic, Warning, TEXT("Military road traffic disabled (missing 3D model): %s"), *Warn);
 		return false;
 	}
 
@@ -1953,10 +1923,12 @@ double UOutpostTrafficSubsystem::ResolveServerTimeSeconds() const
 
 bool UOutpostTrafficSubsystem::ResolveTrafficUnlockedOnServer() const
 {
+#if !UE_BUILD_SHIPPING
 	if (CVarTrafficForceFertig.GetValueOnGameThread() > 0)
 	{
 		return true;
 	}
+#endif
 	const UWorld* World = GetWorld();
 	if (!World)
 	{
@@ -2054,9 +2026,11 @@ bool UOutpostTrafficSubsystem::HasBlockingActorForTruck(const FOutpostTrafficTru
 		{
 			continue;
 		}
+		float RadiusCm = 36.f, HalfHeightCm = 92.f;
+		ReadCharacterCapsuleExtents(Player, RadiusCm, HalfHeightCm);
 		if (OutpostTrafficRules::IsActorInObstacleCorridor(
 			Sample.LocationCm, Sample.Rotation, Player->GetActorLocation(),
-			bCheckBehind, StopDist, HalfWidth, HalfLen, Config.Vehicle))
+			bCheckBehind, StopDist, HalfWidth, HalfLen, Config.Vehicle, RadiusCm, HalfHeightCm))
 		{
 			return true;
 		}
@@ -2069,11 +2043,112 @@ bool UOutpostTrafficSubsystem::HasBlockingActorForTruck(const FOutpostTrafficTru
 		{
 			continue;
 		}
+		float RadiusCm = 36.f, HalfHeightCm = 92.f;
+		ReadCharacterCapsuleExtents(Npc, RadiusCm, HalfHeightCm);
 		if (OutpostTrafficRules::IsActorInObstacleCorridor(
 			Sample.LocationCm, Sample.Rotation, Npc->GetActorLocation(),
-			bCheckBehind, StopDist, HalfWidth, HalfLen, Config.Vehicle))
+			bCheckBehind, StopDist, HalfWidth, HalfLen, Config.Vehicle, RadiusCm, HalfHeightCm))
 		{
 			return true;
+		}
+	}
+
+	return false;
+}
+
+bool UOutpostTrafficSubsystem::HasActorInSweptVolume(
+	const FVector& StartLocationCm,
+	const FRotator& StartRotation,
+	const FVector& EndLocationCm,
+	const FRotator& EndRotation,
+	float SafetyMarginCm,
+	bool bIgnoreCargoBedRiders) const
+{
+	const UWorld* World = GetWorld();
+	if (!World)
+	{
+		return false;
+	}
+
+	for (TActorIterator<AOutpostCharacter> It(const_cast<UWorld*>(World)); It; ++It)
+	{
+		const AOutpostCharacter* Player = *It;
+		if (!IsValid(Player) || !Player->IsAlive())
+		{
+			continue;
+		}
+		float RadiusCm = 36.f, HalfHeightCm = 92.f;
+		ReadCharacterCapsuleExtents(Player, RadiusCm, HalfHeightCm);
+		if (OutpostTrafficRules::IsActorInSweptTruckVolume(
+			StartLocationCm, StartRotation, EndLocationCm, EndRotation,
+			Player->GetActorLocation(), RadiusCm, HalfHeightCm, SafetyMarginCm, Config.Vehicle, bIgnoreCargoBedRiders))
+		{
+			return true;
+		}
+	}
+
+	for (TActorIterator<AOutpostNpc> It(const_cast<UWorld*>(World)); It; ++It)
+	{
+		const AOutpostNpc* Npc = *It;
+		if (!IsValid(Npc) || !Npc->IsAlive())
+		{
+			continue;
+		}
+		float RadiusCm = 36.f, HalfHeightCm = 92.f;
+		ReadCharacterCapsuleExtents(Npc, RadiusCm, HalfHeightCm);
+		if (OutpostTrafficRules::IsActorInSweptTruckVolume(
+			StartLocationCm, StartRotation, EndLocationCm, EndRotation,
+			Npc->GetActorLocation(), RadiusCm, HalfHeightCm, SafetyMarginCm, Config.Vehicle, bIgnoreCargoBedRiders))
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
+bool UOutpostTrafficSubsystem::IsSpawnBlockedForSample(const FOutpostTrafficTruckSample& CandidateSample, bool bIsMidRouteSpawn) const
+{
+	const UWorld* World = GetWorld();
+	if (!World || !CandidateSample.bActive || CandidateSample.bFinished)
+	{
+		return true;
+	}
+
+	// Never materialize inside or overlapping any player or NPC (strict lower & upper Z bounds, never ignoring cargo bed).
+	if (HasActorInSweptVolume(
+		CandidateSample.LocationCm, CandidateSample.Rotation,
+		CandidateSample.LocationCm, CandidateSample.Rotation,
+		60.f, /*bIgnoreCargoBedRiders=*/false))
+	{
+		return true;
+	}
+
+	// Also ensure the immediate forward departure corridor is clear so a newly spawned truck never spawns bumping someone.
+	if (HasBlockingActorForTruck(CandidateSample, /*bCheckBehind=*/false))
+	{
+		return true;
+	}
+
+	// Never pop a truck into existence mid-route beside players.
+	if (bIsMidRouteSpawn)
+	{
+		for (TActorIterator<AOutpostCharacter> It(const_cast<UWorld*>(World)); It; ++It)
+		{
+			const AOutpostCharacter* Player = *It;
+			if (!IsValid(Player) || !Player->IsAlive())
+			{
+				continue;
+			}
+			float RadiusCm = 36.f, HalfHeightCm = 92.f;
+			ReadCharacterCapsuleExtents(Player, RadiusCm, HalfHeightCm);
+			if (OutpostTrafficRules::IsActorNearMidRouteSpawn(
+				CandidateSample.LocationCm, CandidateSample.Rotation,
+				Player->GetActorLocation(), HalfHeightCm,
+				OutpostTrafficRules::MidRouteSpawnPlayerExclusionRadiusCm, Config.Vehicle))
+			{
+				return true;
+			}
 		}
 	}
 
@@ -2104,7 +2179,9 @@ void UOutpostTrafficSubsystem::UpdateServerPlan(double ServerNow, bool bUnlocked
 		if (!ServerPlan.ActiveTrucks.IsEmpty())
 		{
 			ServerPlan.ActiveTrucks.Reset();
+			LastCommittedPoseByTruckId.Reset();
 			LastScheduledSlotIndex = -1;
+			PendingOriginSpawnSlotIndex = INDEX_NONE;
 			bChanged = true;
 		}
 	}
@@ -2120,9 +2197,29 @@ void UOutpostTrafficSubsystem::UpdateServerPlan(double ServerNow, bool bUnlocked
 			FOutpostTrafficTruckState& Truck = ServerPlan.ActiveTrucks[i];
 			const FOutpostTrafficTruckSample Sample = OutpostTrafficRules::EvaluateTruckAtServerTime(
 				Truck, CompiledPath, Config.Schedule, Config.Vehicle, ServerNow);
+			const FLastCommittedTruckPose* PrevPose = LastCommittedPoseByTruckId.Find(Truck.TruckId);
 
 			if (Sample.bFinished)
 			{
+				// Even on the final tick to trip completion, check swept volume so no player on the final segment is crossed.
+				if (PrevPose && !Truck.bStoppedForObstacle)
+				{
+					const float FinalDist = Truck.bAbortingForGateCombat
+						? CompiledPath.ReturnLegStartDistanceCm
+						: (Truck.bReversingOut ? 0.f : CompiledPath.TotalLengthCm);
+					FVector EndLoc; FRotator EndRot; float UnusedSigned = 0.f, UnusedCurv = 0.f; int32 UnusedGear = 1;
+					OutpostTrafficRules::SamplePathAtDistance(CompiledPath, FinalDist, EndLoc, EndRot, UnusedSigned, UnusedCurv, UnusedGear);
+					if (HasActorInSweptVolume(PrevPose->LocationCm, PrevPose->Rotation, EndLoc, EndRot, 40.f, /*bIgnoreCargoBedRiders=*/true))
+					{
+						Truck.bStoppedForObstacle = true;
+						Truck.StopStartedServerTimeSeconds = PrevPose->ServerTimeSeconds;
+						Truck.StoppedAtDistanceCm = PrevPose->PathDistanceCm;
+						++Truck.HornEventCount;
+						bChanged = true;
+						continue;
+					}
+				}
+				LastCommittedPoseByTruckId.Remove(Truck.TruckId);
 				ServerPlan.ActiveTrucks.RemoveAt(i);
 				bChanged = true;
 				continue;
@@ -2140,19 +2237,54 @@ void UOutpostTrafficSubsystem::UpdateServerPlan(double ServerNow, bool bUnlocked
 					Truck.AbortPausedSeconds = 0.0;
 					Truck.bStoppedForObstacle = false;
 					bChanged = true;
+					FLastCommittedTruckPose& Committed = LastCommittedPoseByTruckId.FindOrAdd(Truck.TruckId);
+					Committed.LocationCm = Sample.LocationCm;
+					Committed.Rotation = Sample.Rotation;
+					Committed.PathDistanceCm = Sample.PathDistanceCm;
+					Committed.ServerTimeSeconds = ServerNow;
 					continue;
 				}
 			}
 
-			// Obstacle safety stop (~6 m in direction of travel: behind when gear == -1 or reversing out, ahead otherwise)
+			// Obstacle safety stop (~6 m in direction of travel + lateral overlap + full swept volume before EVERY move)
 			const bool bCheckBehind = Truck.bReversingOut || Truck.bAbortingForGateCombat || (Sample.Gear < 0);
-			const bool bBlocked = HasBlockingActorForTruck(Sample, bCheckBehind);
+			bool bSweptBlocked = false;
+			if (PrevPose && !Truck.bStoppedForObstacle)
+			{
+				bSweptBlocked = HasActorInSweptVolume(
+					PrevPose->LocationCm, PrevPose->Rotation,
+					Sample.LocationCm, Sample.Rotation,
+					40.f, /*bIgnoreCargoBedRiders=*/true);
+			}
+			const bool bCorridorBlocked = HasBlockingActorForTruck(Sample, bCheckBehind);
+			if (!bCorridorBlocked && Truck.bStoppedForObstacle)
+			{
+				// Before resuming from a stop, verify the immediate next motion volume along travel direction is clear.
+				const float StepDir = bCheckBehind ? -1.f : 1.f;
+				const float LookaheadDist = FMath::Clamp(Sample.PathDistanceCm + StepDir * 120.f, 0.f, CompiledPath.TotalLengthCm);
+				FVector NextLoc; FRotator NextRot; float UnusedSigned = 0.f, UnusedCurv = 0.f; int32 UnusedGear = 1;
+				OutpostTrafficRules::SamplePathAtDistance(CompiledPath, LookaheadDist, NextLoc, NextRot, UnusedSigned, UnusedCurv, UnusedGear);
+				bSweptBlocked = HasActorInSweptVolume(
+					Sample.LocationCm, Sample.Rotation,
+					NextLoc, NextRot,
+					40.f, /*bIgnoreCargoBedRiders=*/true);
+			}
+			const bool bBlocked = bSweptBlocked || bCorridorBlocked;
 
 			if (!Truck.bStoppedForObstacle && bBlocked)
 			{
 				Truck.bStoppedForObstacle = true;
-				Truck.StopStartedServerTimeSeconds = ServerNow;
-				Truck.StoppedAtDistanceCm = Sample.PathDistanceCm;
+				if (bSweptBlocked && PrevPose)
+				{
+					// Hold strictly at the last safe committed pose BEFORE the swept collision.
+					Truck.StopStartedServerTimeSeconds = PrevPose->ServerTimeSeconds;
+					Truck.StoppedAtDistanceCm = PrevPose->PathDistanceCm;
+				}
+				else
+				{
+					Truck.StopStartedServerTimeSeconds = ServerNow;
+					Truck.StoppedAtDistanceCm = Sample.PathDistanceCm;
+				}
 				++Truck.HornEventCount;
 				bChanged = true;
 			}
@@ -2180,7 +2312,14 @@ void UOutpostTrafficSubsystem::UpdateServerPlan(double ServerNow, bool bUnlocked
 				if (BlockedDur >= Config.Schedule.BlockedWaitBeforeReverseSeconds)
 				{
 					const bool bOppositeBlocked = HasBlockingActorForTruck(Sample, !bCheckBehind);
-					if (!bOppositeBlocked && !bCheckBehind)
+					const float RevLookaheadDist = FMath::Max(0.f, Sample.PathDistanceCm - 120.f);
+					FVector RevLoc; FRotator RevRot; float UnusedSigned = 0.f, UnusedCurv = 0.f; int32 UnusedGear = 1;
+					OutpostTrafficRules::SamplePathAtDistance(CompiledPath, RevLookaheadDist, RevLoc, RevRot, UnusedSigned, UnusedCurv, UnusedGear);
+					const bool bRevSweptBlocked = HasActorInSweptVolume(
+						Sample.LocationCm, Sample.Rotation,
+						RevLoc, RevRot,
+						40.f, /*bIgnoreCargoBedRiders=*/true);
+					if (!bOppositeBlocked && !bRevSweptBlocked && !bCheckBehind && Truck.StoppedAtDistanceCm > 1.f)
 					{
 						Truck.bReversingOut = true;
 						Truck.bStoppedForObstacle = false;
@@ -2191,28 +2330,81 @@ void UOutpostTrafficSubsystem::UpdateServerPlan(double ServerNow, bool bUnlocked
 					}
 				}
 			}
+
+			const FOutpostTrafficTruckSample CommittedSample = OutpostTrafficRules::EvaluateTruckAtServerTime(
+				Truck, CompiledPath, Config.Schedule, Config.Vehicle, ServerNow);
+			if (CommittedSample.bActive && !CommittedSample.bFinished)
+			{
+				FLastCommittedTruckPose& Committed = LastCommittedPoseByTruckId.FindOrAdd(Truck.TruckId);
+				Committed.LocationCm = CommittedSample.LocationCm;
+				Committed.Rotation = CommittedSample.Rotation;
+				Committed.PathDistanceCm = CommittedSample.PathDistanceCm;
+				Committed.ServerTimeSeconds = ServerNow;
+			}
 		}
 
-		// Single-lane Zufahrt rule (jam/pflanzen c6d927a): strictly at most 1 truck, departing every 240 s ONLY when route is clear!
+		// Single-lane Zufahrt rule (jam/pflanzen c6d927a): strictly at most 1 truck, departing every 240 s ONLY when route & spawn volume are clear!
 		const int32 MaxTrucks = FMath::Clamp(Config.Schedule.MaxConcurrentTrucks, 1, OutpostTrafficRules::HardMaxConcurrentTrucks);
 		if (!bGateCombat && ServerPlan.ActiveTrucks.Num() < MaxTrucks && Config.Schedule.CadenceSeconds > 1.0)
 		{
+			auto TrySpawnCandidate = [&](int32 CandidateSlotIdx, double CandidateStartTime, bool bAllowMidRoute) -> bool
+			{
+				const int32 TruckId = OutpostTrafficRules::MakeDeterministicTruckId(Config.MapKey, CandidateSlotIdx);
+				FOutpostTrafficTruckState NewTruck;
+				NewTruck.TruckId = TruckId;
+				NewTruck.SlotIndex = CandidateSlotIdx;
+				NewTruck.VariantId = FName(*Config.Vehicle.BodyMeshName);
+				NewTruck.ScheduledStartTimeSeconds = CandidateStartTime;
+
+				const FOutpostTrafficTruckSample CandidateSample = OutpostTrafficRules::EvaluateTruckAtServerTime(
+					NewTruck, CompiledPath, Config.Schedule, Config.Vehicle, ServerNow);
+				if (!CandidateSample.bActive || CandidateSample.bFinished)
+				{
+					return false;
+				}
+				const bool bIsMidRouteSpawn = bAllowMidRoute && (CandidateSample.PathDistanceCm > 10.f);
+				if (IsSpawnBlockedForSample(CandidateSample, bIsMidRouteSpawn))
+				{
+					return false;
+				}
+				FLastCommittedTruckPose& Committed = LastCommittedPoseByTruckId.FindOrAdd(NewTruck.TruckId);
+				Committed.LocationCm = CandidateSample.LocationCm;
+				Committed.Rotation = CandidateSample.Rotation;
+				Committed.PathDistanceCm = CandidateSample.PathDistanceCm;
+				Committed.ServerTimeSeconds = ServerNow;
+				ServerPlan.ActiveTrucks.Add(MoveTemp(NewTruck));
+				bChanged = true;
+				return true;
+			};
+
 			const int32 SlotIdx = FMath::FloorToInt(FMath::Max(0.0, ServerNow) / Config.Schedule.CadenceSeconds);
 			if (SlotIdx != LastScheduledSlotIndex)
 			{
 				LastScheduledSlotIndex = SlotIdx;
+				PendingOriginSpawnSlotIndex = INDEX_NONE;
 				const double SlotStart = static_cast<double>(SlotIdx) * Config.Schedule.CadenceSeconds;
 				const double ElapsedInSlot = ServerNow - SlotStart;
 				if (ElapsedInSlot >= 0.0 && ElapsedInSlot < CompiledPath.TotalTripDurationSeconds - 2.0)
 				{
-					const int32 TruckId = OutpostTrafficRules::MakeDeterministicTruckId(Config.MapKey, SlotIdx);
-					FOutpostTrafficTruckState NewTruck;
-					NewTruck.TruckId = TruckId;
-					NewTruck.SlotIndex = SlotIdx;
-					NewTruck.VariantId = FName(*Config.Vehicle.BodyMeshName);
-					NewTruck.ScheduledStartTimeSeconds = SlotStart;
-					ServerPlan.ActiveTrucks.Add(MoveTemp(NewTruck));
-					bChanged = true;
+					if (!TrySpawnCandidate(SlotIdx, SlotStart, /*bAllowMidRoute=*/true))
+					{
+						// If departure at route start (Sample 0) was blocked by someone in the spawn volume,
+						// hold and retry cleanly from Sample 0 once clear; NEVER pop in mid-route beside players.
+						const double OriginHoldEnd = CompiledPath.DepartTimeAtSample.IsValidIndex(0)
+							? FMath::Max(1.0, CompiledPath.DepartTimeAtSample[0])
+							: 1.0;
+						if (ElapsedInSlot <= OriginHoldEnd)
+						{
+							PendingOriginSpawnSlotIndex = SlotIdx;
+						}
+					}
+				}
+			}
+			else if (PendingOriginSpawnSlotIndex != INDEX_NONE)
+			{
+				if (TrySpawnCandidate(PendingOriginSpawnSlotIndex, ServerNow, /*bAllowMidRoute=*/false))
+				{
+					PendingOriginSpawnSlotIndex = INDEX_NONE;
 				}
 			}
 		}
@@ -2315,8 +2507,19 @@ void UOutpostTrafficSubsystem::SyncTruckActors(
 			Actor = World->SpawnActor<AOutpostTrafficTruck>(AOutpostTrafficTruck::StaticClass(), Sample.LocationCm, Sample.Rotation, Params);
 			if (Actor)
 			{
-				Actor->ConfigureTruck(Truck.TruckId, Config.Vehicle);
-				SpawnedTrucksById.Add(Truck.TruckId, Actor);
+				if (Actor->ConfigureTruck(Truck.TruckId, Config.Vehicle))
+				{
+					SpawnedTrucksById.Add(Truck.TruckId, Actor);
+				}
+				else
+				{
+					Actor->Destroy();
+					Actor = nullptr;
+					LastMissingDataWarning = TEXT("Required truck 3D model missing during spawn; traffic disabled (no placeholder).");
+					bConfigValid = false;
+					DestroyAllTrucks();
+					return;
+				}
 			}
 		}
 		if (IsValid(Actor))
