@@ -11428,6 +11428,22 @@
    "pitch": 0.0
   },
   {
+   "zone": "sperre_untere_ebene",
+   "kind": "door",
+   "center": [
+    -3800.0,
+    -6250.0,
+    400.0
+   ],
+   "size": [
+    600.0,
+    80.0,
+    800.0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0
+  },
+  {
    "zone": "aussen_hof",
    "kind": "cover",
    "center": [

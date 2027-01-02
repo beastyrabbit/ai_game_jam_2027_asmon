@@ -433,6 +433,9 @@ namespace OutpostMenuRules
 	void RegisterLocalization(const FOutpostMenuConfig& Config);
 	FText GetLocalizedText(const FString& Key, const FString& FallbackEnglish);
 
+	/** Builds the Main Menu action list: Play (when no save) vs Continue + New game (when a save exists). */
+	void BuildMainMenuActions(bool bHasExistingSave, TArray<FName>& OutActionIds, TArray<FString>& OutLabels);
+
 	FOutpostMenuLayoutMetrics ComputeLayoutMetrics(const FVector2f& ViewportSize, const FOutpostMenuConfig& Config);
 
 	/** Evaluates whether a server-side Unstuck request is permitted (checks alive state and cooldown). */
@@ -516,6 +519,11 @@ public:
 
 	void PlayRequested();
 	void PlayOfflineRequested();
+	bool HasExistingSaveForMainMenu() const;
+	void RefreshMainMenuSaveCache() const;
+	int32 GetMainMenuSaveDiskCheckCountForTests() const { return MainMenuSaveDiskCheckCount; }
+	const FString& GetLastStatusNoticeForTests() const { return LastStatusNotice; }
+	bool NewGameRequested(FString* OutArchivedBackupPath = nullptr);
 	void CancelSessionRequested();
 	void ReturnToMainMenuRequested();
 	void RequestUnstuck();
@@ -581,6 +589,11 @@ private:
 	bool bMenuInputLockApplied = false;
 	TWeakObjectPtr<APlayerController> LockedPlayerController;
 	double LastLocalUnstuckTime = -1000.0;
+	mutable bool bCachedHasExistingSave = false;
+	mutable bool bMainMenuSaveCacheValid = false;
+	mutable uint64 CachedProfileFileRevision = 0;
+	mutable int32 MainMenuSaveDiskCheckCount = 0;
+	FString LastStatusNotice;
 
 	TSharedPtr<SOutpostMenuWidget> MenuWidget;
 	TSharedPtr<FOutpostMenuInputProcessor> InputProcessor;

@@ -2,6 +2,7 @@
 
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "Internationalization/Culture.h"
 #include "Internationalization/Internationalization.h"
@@ -12,8 +13,10 @@
 #include "Misc/Paths.h"
 #include "OutpostCharacter.h"
 #include "OutpostHud.h"
+#include "OutpostQuest.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Tests/AutomationCommon.h"
 
 namespace
 {
@@ -293,6 +296,118 @@ bool FOutpostHudRulesTest::RunTest(const FString&)
 		OutpostHudLayout::ResolveInteractPromptKind(false, false, false, false),
 		OutpostHudLayout::EInteractPromptKind::None);
 	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostHudHW1P6SupplyCratePromptTest,
+	"Outpost.Hud.HW1P6_SupplyCrateOpenTakeAndHidePrompt",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostHudHW1P6SupplyCratePromptTest::RunTest(const FString&)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for HW1 P6"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	if (!TestNotNull(TEXT("QuestData"), QuestData)
+		|| !TestNotNull(TEXT("QuestSys"), QuestSys)
+		|| !TestTrue(TEXT("SupplyCrates loaded"), !QuestData->SupplyCrates().IsEmpty()))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	const FOutpostSupplyCrateDef& Crate = QuestData->SupplyCrates()[0];
+	const FString Key = TEXT("HW1P6CrateHero");
+	QuestSys->RegisterOrRestorePlayer(Key);
+
+	// 1. Closed crate -> shows "öffnen" (DE) / "Open" (EN).
+	FString LabelDe, LabelEn;
+	TestTrue(TEXT("Closed crate shows DE prompt"),
+		OutpostHudLayout::FindSupplyCratePromptInRange(QuestData, QuestSys, Crate.Location, true, LabelDe, Key));
+	TestTrue(TEXT("Closed crate DE prompt contains 'öffnen'"), LabelDe.Contains(TEXT("öffnen")));
+	TestTrue(TEXT("Closed crate shows EN prompt"),
+		OutpostHudLayout::FindSupplyCratePromptInRange(QuestData, QuestSys, Crate.Location, false, LabelEn, Key));
+	TestTrue(TEXT("Closed crate EN prompt contains 'Open'"), LabelEn.Contains(TEXT("Open")));
+
+	// 2. Open crate (1st interact opens lid only) -> shows "nehmen" (DE) / "Take" (EN).
+	TestTrue(TEXT("First interact opens lid"), QuestSys->TryInteractSupplyCrateForPlayer(Key, Crate.Location, Crate.Id));
+	TestTrue(TEXT("Crate is now open"), QuestSys->IsSupplyCrateOpen(Crate.Id));
+	TestFalse(TEXT("Crate not yet claimed"), QuestSys->HasPlayerClaimedSupplyCrate(Key, Crate.Id));
+
+	TestTrue(TEXT("Open unclaimed crate shows DE prompt"),
+		OutpostHudLayout::FindSupplyCratePromptInRange(QuestData, QuestSys, Crate.Location, true, LabelDe, Key));
+	TestTrue(TEXT("Open unclaimed crate DE prompt contains 'nehmen'"), LabelDe.Contains(TEXT("nehmen")));
+	TestTrue(TEXT("Open unclaimed crate shows EN prompt"),
+		OutpostHudLayout::FindSupplyCratePromptInRange(QuestData, QuestSys, Crate.Location, false, LabelEn, Key));
+	TestTrue(TEXT("Open unclaimed crate EN prompt contains 'Take'"), LabelEn.Contains(TEXT("Take")));
+
+	// 3. Claimed crate (2nd interact takes contents) -> NO prompt shown!
+	TestTrue(TEXT("Second interact claims contents"), QuestSys->TryInteractSupplyCrateForPlayer(Key, Crate.Location, Crate.Id));
+	TestTrue(TEXT("Crate is now claimed"), QuestSys->HasPlayerClaimedSupplyCrate(Key, Crate.Id));
+
+	TestFalse(TEXT("Claimed crate hides DE prompt"),
+		OutpostHudLayout::FindSupplyCratePromptInRange(QuestData, QuestSys, Crate.Location, true, LabelDe, Key));
+	TestTrue(TEXT("Claimed crate leaves DE label empty"), LabelDe.IsEmpty());
+	TestFalse(TEXT("Claimed crate hides EN prompt"),
+		OutpostHudLayout::FindSupplyCratePromptInRange(QuestData, QuestSys, Crate.Location, false, LabelEn, Key));
+
+	// 4. Real AOutpostHUD snapshot path on simulated remote client (client QuestSubsystem ignored;
+	//    replicated AOutpostQuestState + LocalSummary drive "öffnen" -> "nehmen" -> hidden!).
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	APlayerController* PC = World->SpawnActor<APlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(Crate.Location + FVector(0.f, 0.f, 92.f), FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("PC"), PC) && TestNotNull(TEXT("Hero"), Hero))
+	{
+		PC->Possess(Hero);
+		const FString RealKey = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
+		QuestSys->ResetAllProgress();
+		QuestSys->RegisterOrRestorePlayer(RealKey);
+		QuestSys->Tick(0.05f);
+
+		FActorSpawnParameters HudParams = SpawnParams;
+		HudParams.Owner = PC;
+		AOutpostHUD* Hud = World->SpawnActor<AOutpostHUD>(FVector::ZeroVector, FRotator::ZeroRotator, HudParams);
+		if (TestNotNull(TEXT("Real AOutpostHUD spawned"), Hud))
+		{
+			Hud->PlayerOwner = PC;
+			Hud->SetSimulateRemoteClientForTests(true);
+
+			// Closed crate on remote client HUD -> shows prompt ("Open" / "öffnen")
+			Hud->RefreshSnapshotForTest(0.016f);
+			TestTrue(TEXT("Client HUD shows prompt at closed crate"), Hud->GetSnapshot().bHasInteractPrompt);
+			TestTrue(TEXT("Client HUD closed crate prompt says Open/öffnen"),
+				Hud->GetSnapshot().InteractActionText.Contains(TEXT("Open"))
+				|| Hud->GetSnapshot().InteractActionText.Contains(TEXT("öffnen")));
+
+			// 1st interact opens lid -> sync replicated state -> client HUD shows "Take" / "nehmen"
+			TestTrue(TEXT("Server opens crate lid"), QuestSys->TryInteractSupplyCrateForPlayer(RealKey, Crate.Location, Crate.Id));
+			QuestSys->Tick(0.05f);
+			Hud->RefreshSnapshotForTest(0.016f);
+			TestTrue(TEXT("Client HUD shows prompt at open unclaimed crate"), Hud->GetSnapshot().bHasInteractPrompt);
+			TestTrue(TEXT("Client HUD open crate prompt says Take/nehmen"),
+				Hud->GetSnapshot().InteractActionText.Contains(TEXT("Take"))
+				|| Hud->GetSnapshot().InteractActionText.Contains(TEXT("nehmen")));
+
+			// 2nd interact claims contents -> sync replicated state -> client HUD HIDES prompt!
+			TestTrue(TEXT("Server claims crate contents"), QuestSys->TryInteractSupplyCrateForPlayer(RealKey, Crate.Location, Crate.Id));
+			QuestSys->Tick(0.05f);
+			Hud->RefreshSnapshotForTest(0.016f);
+			TestFalse(TEXT("Client HUD hides prompt after crate is claimed"), Hud->GetSnapshot().bHasInteractPrompt);
+		}
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
 }
 
 #endif

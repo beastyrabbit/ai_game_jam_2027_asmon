@@ -5,7 +5,9 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/GameStateBase.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
+#include "HAL/IConsoleManager.h"
 #include "JsonObjectConverter.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/Guid.h"
@@ -22,6 +24,7 @@
 #include "OutpostGameMode.h"
 #include "OutpostGate.h"
 #include "OutpostGraybox.h"
+#include "OutpostHud.h"
 #include "OutpostInventory.h"
 #include "OutpostItems.h"
 #include "OutpostLadder.h"
@@ -34,6 +37,7 @@
 #include "OutpostRescue.h"
 #include "OutpostSave.h"
 #include "OutpostScene.h"
+#include "OutpostTraffic.h"
 #include "Tests/AutomationCommon.h"
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(
@@ -3050,7 +3054,7 @@ bool FOutpostQuestReviewRound4Findings4To6Test::RunTest(const FString& Parameter
 				if (It->GetQuestEnemyTag() == FName(TEXT("Enemy.H2.PorterAdds"))) PorterAddCount++;
 			}
 			TestEqual(TEXT("Finding 4a: Porter restored after fresh reload"), PorterCount, 1);
-			TestTrue(TEXT("Finding 4a: Porter's 3 adds restored after fresh reload"), PorterAddCount >= 3);
+			TestEqual(TEXT("HW1 P3: quests.json spawns 0 Porter adds on reload (bosses.json owns all 6 adds)"), PorterAddCount, 0);
 			W2.DestroyTestWorld(false);
 		}
 	}
@@ -3657,11 +3661,11 @@ bool FOutpostQuestReview28441c8ImportAndResetTest::RunTest(const FString& Parame
 
 	TestTrue(TEXT("First ImportPlayerQuestSave at Porter"), QuestSys->ImportPlayerQuestSave(PorterSave, true));
 	TestEqual(TEXT("Exact 1 Porter after first import"), CountLivingByTag(FName(TEXT("Enemy.Miniboss.Porter"))), 1);
-	TestEqual(TEXT("Exact 3 Porter adds after first import"), CountLivingByTag(FName(TEXT("Enemy.H2.PorterAdds"))), 3);
+	TestEqual(TEXT("HW1 P3: 0 quest-spawned Porter adds after first import (bosses.json owns adds)"), CountLivingByTag(FName(TEXT("Enemy.H2.PorterAdds"))), 0);
 
 	TestTrue(TEXT("Second ImportPlayerQuestSave of SAME Porter snapshot"), QuestSys->ImportPlayerQuestSave(PorterSave, true));
 	TestEqual(TEXT("Still exact 1 Porter after double import"), CountLivingByTag(FName(TEXT("Enemy.Miniboss.Porter"))), 1);
-	TestEqual(TEXT("Still exact 3 Porter adds after double import"), CountLivingByTag(FName(TEXT("Enemy.H2.PorterAdds"))), 3);
+	TestEqual(TEXT("HW1 P3: still 0 quest-spawned Porter adds after double import"), CountLivingByTag(FName(TEXT("Enemy.H2.PorterAdds"))), 0);
 
 	// --- Finding 2b: ImportPlayerQuestSave at H8 shaft -> load exact same snapshot TWICE => exact 4 runners + 1 spitter! ---
 	QuestSys->ResetAllProgress();
@@ -3947,6 +3951,1479 @@ bool FOutpostQuestEndingTwoRecoveryFallbackTest::RunTest(const FString&)
 		Capture.HasContaining(TEXT("last-resort ending fallback")));
 
 	if (GLog) { GLog->RemoveOutputDevice(&Capture); }
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestHW1P1H2LowerLevelTest,
+	"Outpost.Quest.HW1P1_H2LowerLevelCourtyardAndPorterPassage",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostQuestHW1P1H2LowerLevelTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for HW1 P1 H2"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys) || !TestNotNull(TEXT("DialogSys"), DialogSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(
+		AOutpostCharacter::StaticClass(), FVector(-3800.f, -5500.f, 92.f), FRotator::ZeroRotator, SpawnParams);
+	if (!TestNotNull(TEXT("Hero spawned"), Hero))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Hero);
+
+	auto CountTag = [World](FName Tag) -> int32
+	{
+		int32 N = 0;
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (!It->IsStateDead() && It->GetQuestEnemyTag() == Tag) { ++N; }
+		}
+		return N;
+	};
+
+	auto DrainDialogAndCheckLine = [&](FName WantedLineId) -> bool
+	{
+		bool bSaw = false;
+		FOutpostDialogActiveSubtitle Sub;
+		for (int32 Guard = 0; Guard < 32 && DialogSys->GetCurrentSubtitleForPlayer(Key, Sub); ++Guard)
+		{
+			if (Sub.LineId == WantedLineId) { bSaw = true; }
+			DialogSys->SkipCurrentLineForPlayer(Key);
+		}
+		return bSaw;
+	};
+
+	// Start H2 -> complete h2_talk_garrity -> h2_clear_rooms active.
+	TestTrue(TEXT("Jump to h2_lower_level"), QuestSys->JumpToQuest(FName(TEXT("h2_lower_level")), Key, false));
+	TestTrue(TEXT("Complete h2_talk_garrity"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	DrainDialogAndCheckLine(NAME_None);
+
+	// 1. Kill 13 lower-level enemies while still in Room 1/2 -> MUST NOT finish h2_clear_rooms or spawn Porter!
+	for (int32 k = 0; k < 13; ++k)
+	{
+		AOutpostEnemy* E = World->SpawnActor<AOutpostEnemy>(
+			AOutpostEnemy::StaticClass(), FVector(-3800.f, -4400.f, 92.f), FRotator::ZeroRotator, SpawnParams);
+		if (E)
+		{
+			E->Activate(0, FVector(-3800.f, -4400.f, 92.f));
+			E->SetQuestEnemyTag(FName(TEXT("Enemy.H2.LowerLevel")));
+			E->RecordDamageContributor(Hero);
+			E->ApplyHit(0, E->GetMaxHealth() + 50.f, FVector::ForwardVector, 10.f, Hero);
+		}
+	}
+	QuestSys->Tick(0.05f);
+	FOutpostReplicatedQuestSummary Sum;
+	TestTrue(TEXT("Summary after 13 Room1/2 kills"), QuestSys->GetPlayerSummary(Key, Sum));
+	TestEqual(TEXT("Still on h2_clear_rooms after 13 kills in Rooms 1-2"), Sum.PrimaryObjectiveId, FName(TEXT("h2_clear_rooms")));
+	TestEqual(TEXT("Porter NOT spawned after Room 1-2 kills"), CountTag(FName(TEXT("Enemy.Miniboss.Porter"))), 0);
+	TestFalse(TEXT("H2-05 PorterStart NOT triggered in Room 1-2"), DrainDialogAndCheckLine(FName(TEXT("H2-05"))));
+
+	// 2. Wall isolation: Room 1 east edge MUST NOT trigger Room 2 light dialog.
+	Hero->SetActorLocation(FVector(-3250.f, -3800.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestFalse(TEXT("H2-03 does NOT bleed through wall into Room 1"), DrainDialogAndCheckLine(FName(TEXT("H2-03"))));
+
+	// Room 2 center triggers H2-03/H2-04, NOT Room 3 breaches or courtyard.
+	Hero->SetActorLocation(FVector(-1800.f, -3800.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("H2-03 fires inside Room 2"), DrainDialogAndCheckLine(FName(TEXT("H2-03"))));
+	TestFalse(TEXT("breach_0 does NOT fire from Room 2"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_0"))));
+	TestFalse(TEXT("breach_3 does NOT fire from Room 2"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_3"))));
+	TestEqual(TEXT("Courtyard NOT spawned from Room 2"), CountTag(FName(TEXT("Enemy.H2.Courtyard"))), 0);
+
+	// Room 2 east edge near doorway MUST NOT bleed into Room 3 breaches.
+	Hero->SetActorLocation(FVector(-950.f, -3800.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestFalse(TEXT("breach_3 does NOT bleed across Room 2/3 boundary"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_3"))));
+	TestFalse(TEXT("breach_0 does NOT bleed across Room 2/3 boundary"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_0"))));
+
+	// Room 3 triggers breaches + narrow hall ambush, NOT Courtyard fight (even at closest Room 3 north niche!).
+	Hero->SetActorLocation(FVector(-500.f, -3200.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestEqual(TEXT("Courtyard NOT triggered through wall from Room 3 closest niche"), CountTag(FName(TEXT("Enemy.H2.Courtyard"))), 0);
+
+	Hero->SetActorLocation(FVector(-500.f, -3800.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("breach_3 fired in Room 3"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_3"))));
+	TestTrue(TEXT("breach_0 fired in Room 3"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_0"))));
+	Hero->SetActorLocation(FVector(400.f, -3800.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("breach_1 fired in Room 3 narrow hall"), QuestSys->HasCoreWorldEvent(FName(TEXT("breach_1"))));
+	TestEqual(TEXT("Courtyard NOT triggered through wall from Room 3"), CountTag(FName(TEXT("Enemy.H2.Courtyard"))), 0);
+
+	// HUD counter before Courtyard MUST still show 13 missing Courtyard enemies (12/25, never 12/12).
+	TestTrue(TEXT("Summary before Courtyard"), QuestSys->GetPlayerSummary(Key, Sum));
+	TestEqual(TEXT("HUD ProgressRequired includes Courtyard enemies"), Sum.ProgressRequired, 25);
+	TestEqual(TEXT("HUD ProgressCurrent before Courtyard shows 13 still missing"), Sum.ProgressCurrent, 12);
+
+	// 3. Enter Room 4 along outer perimeter wall (R=2150, NOT ideal center) -> MUST trigger Courtyard fight!
+	Hero->SetActorLocation(FVector(2150.f, 0.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestEqual(TEXT("Courtyard fight spawned 13 enemies from outer perimeter walk"), CountTag(FName(TEXT("Enemy.H2.Courtyard"))), 13);
+
+	// HW1 Nachtrag P2: EVERY Gallery enemy (Z > 300) MUST spawn on the solid Gallery ring (R in [1700, 2200]), never in thin air!
+	int32 GalleryEnemyCount = 0;
+	AOutpostEnemy* FallenTestEnemy = nullptr;
+	AOutpostEnemy* StuckTestEnemy = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.H2.Courtyard")))
+		{
+			const FVector Loc = It->GetActorLocation();
+			if (Loc.Z > 300.f)
+			{
+				GalleryEnemyCount++;
+				const float RingRadius = FVector2D(Loc.X, Loc.Y).Size();
+				TestTrue(*FString::Printf(TEXT("Gallery enemy spawns on solid ring [1700..2200] (got R=%.1f)"), RingRadius),
+					RingRadius >= 1700.f && RingRadius <= 2200.f);
+			}
+			else if (!FallenTestEnemy)
+			{
+				FallenTestEnemy = *It;
+			}
+			else if (!StuckTestEnemy)
+			{
+				StuckTestEnemy = *It;
+			}
+		}
+	}
+	TestEqual(TEXT("All 6 Gallery enemies (4 runners + 2 shooters) verified on ring"), GalleryEnemyCount, 6);
+
+	// HW1 Nachtrag P2: Enemy fallen below floor (Z=-600) AND enemy stuck 3x MUST be relocated to a reachable Courtyard spot!
+	if (TestNotNull(TEXT("FallenTestEnemy"), FallenTestEnemy) && TestNotNull(TEXT("StuckTestEnemy"), StuckTestEnemy))
+	{
+		FallenTestEnemy->SetActorLocation(FVector(500.f, 500.f, -600.f), false, nullptr, ETeleportType::TeleportPhysics);
+		StuckTestEnemy->SetActorLocation(FVector(1900.f, 0.f, 650.f), false, nullptr, ETeleportType::TeleportPhysics);
+		StuckTestEnemy->SetStuckResetCountForTest(3);
+		Hero->SetActorLocation(FVector(0.f, 0.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+		// Tick past EncounterRespawnTimer (>= 1.0 s) so RescueUnreachableObjectiveEnemies runs.
+		for (int32 t = 0; t < 6; ++t)
+		{
+			QuestSys->Tick(0.25f);
+		}
+		TestTrue(TEXT("Fallen Courtyard enemy relocated back onto reachable Courtyard ground"),
+			FallenTestEnemy->GetActorLocation().Z >= -50.f && FVector2D(FallenTestEnemy->GetActorLocation().X, FallenTestEnemy->GetActorLocation().Y).Size() <= 2200.f);
+		TestTrue(TEXT("3x-stuck Courtyard enemy relocated to Courtyard and stuck counter reset"),
+			StuckTestEnemy->GetStuckResetCount() == 0 && StuckTestEnemy->GetActorLocation().Z <= 250.f);
+	}
+
+	// Running ahead to Hof zum Porter while Courtyard enemies live MUST NOT complete h2_clear_rooms!
+	Hero->SetActorLocation(FVector(-2200.f, 0.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("Summary while Courtyard enemies live"), QuestSys->GetPlayerSummary(Key, Sum));
+	TestEqual(TEXT("Still on h2_clear_rooms when rushing past Courtyard"), Sum.PrimaryObjectiveId, FName(TEXT("h2_clear_rooms")));
+	TestEqual(TEXT("Porter NOT spawned while Courtyard enemies live"), CountTag(FName(TEXT("Enemy.Miniboss.Porter"))), 0);
+
+	// 4. Kill 12 of 13 Courtyard enemies -> HUD MUST show exact 1 enemy remaining (24/25) and Porter MUST stay locked (zero tolerance)!
+	Hero->SetActorLocation(FVector(1100.f, -1700.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	int32 KilledCourtyard = 0;
+	AOutpostEnemy* LastCourtyardEnemy = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.H2.Courtyard")))
+		{
+			if (KilledCourtyard < 12)
+			{
+				It->RecordDamageContributor(Hero);
+				It->ApplyHit(0, It->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Hero);
+				KilledCourtyard++;
+			}
+			else
+			{
+				LastCourtyardEnemy = *It;
+			}
+		}
+	}
+	QuestSys->Tick(0.05f);
+	TestEqual(TEXT("Exactly 1 Courtyard enemy remaining"), CountTag(FName(TEXT("Enemy.H2.Courtyard"))), 1);
+	TestTrue(TEXT("Summary with 1 Courtyard enemy remaining"), QuestSys->GetPlayerSummary(Key, Sum));
+	TestEqual(TEXT("HUD shows 24/25 (exact 1 missing enemy, zero tolerance)"), Sum.ProgressCurrent, 24);
+	TestEqual(TEXT("HUD ProgressRequired stays 25"), Sum.ProgressRequired, 25);
+
+	// Kill the last Courtyard enemy -> now 0 remain (25/25), Porter STILL waits until Hof zum Porter!
+	if (TestNotNull(TEXT("LastCourtyardEnemy"), LastCourtyardEnemy))
+	{
+		LastCourtyardEnemy->RecordDamageContributor(Hero);
+		LastCourtyardEnemy->ApplyHit(0, LastCourtyardEnemy->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Hero);
+	}
+	QuestSys->Tick(0.05f);
+	TestEqual(TEXT("All Courtyard enemies dead"), CountTag(FName(TEXT("Enemy.H2.Courtyard"))), 0);
+	TestTrue(TEXT("Summary after clearing Courtyard on east side"), QuestSys->GetPlayerSummary(Key, Sum));
+	TestEqual(TEXT("HUD shows 25/25 once all Courtyard enemies are dead"), Sum.ProgressCurrent, 25);
+	TestEqual(TEXT("Still waits for passage to The Porter"), Sum.PrimaryObjectiveId, FName(TEXT("h2_clear_rooms")));
+	TestEqual(TEXT("Porter NOT spawned before reaching Hof zum Porter"), CountTag(FName(TEXT("Enemy.Miniboss.Porter"))), 0);
+
+	// Upper gallery above west side MUST NOT trigger ground passage.
+	Hero->SetActorLocation(FVector(-1950.f, 0.f, 692.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("Summary on upper gallery west"), QuestSys->GetPlayerSummary(Key, Sum));
+	TestEqual(TEXT("Upper gallery does NOT trigger ground Hof zum Porter"), Sum.PrimaryObjectiveId, FName(TEXT("h2_clear_rooms")));
+
+	// 5. Reach Hof zum Porter -> completes h2_clear_rooms, triggers PorterStart dialog & spawns Porter!
+	Hero->SetActorLocation(FVector(-2200.f, 0.f, 92.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("Summary at Hof zum Porter"), QuestSys->GetPlayerSummary(Key, Sum));
+	TestEqual(TEXT("Advanced to h2_kill_porter at Hof zum Porter"), Sum.PrimaryObjectiveId, FName(TEXT("h2_kill_porter")));
+	TestEqual(TEXT("Porter spawned ONLY at Hof zum Porter"), CountTag(FName(TEXT("Enemy.Miniboss.Porter"))), 1);
+	TestTrue(TEXT("H2-05 PorterStart triggered at Hof zum Porter"), DrainDialogAndCheckLine(FName(TEXT("H2-05"))));
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestHW1P2LiftDoorsTest,
+	"Outpost.Quest.HW1P2_LiftOwnsAllFourElevatorDoors",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostQuestHW1P2LiftDoorsTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for HW1 P2"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys) || !TestNotNull(TEXT("QuestData"), QuestData))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	// 1. Verify h8_down_into_nest.onComplete never directly sets any of the 4 elevator doors.
+	const FOutpostQuestDef* H8 = QuestData->FindQuest(FName(TEXT("h8_down_into_nest")));
+	if (TestNotNull(TEXT("H8 quest def exists"), H8))
+	{
+		const TArray<FString> LiftDoors = { TEXT("nest_sperre"), TEXT("nest_einstieg"), TEXT("porter_sperre"), TEXT("nest_ausstieg") };
+		for (const FOutpostQuestEffectDef& Eff : H8->OnComplete)
+		{
+			if (Eff.Type == EOutpostEffectType::SetGate)
+			{
+				for (const FString& Door : LiftDoors)
+				{
+					TestFalse(*FString::Printf(TEXT("h8_down_into_nest.onComplete does NOT set_gate %s"), *Door),
+						Eff.Target.Equals(Door, ESearchCase::IgnoreCase));
+				}
+			}
+		}
+	}
+
+	// 2. Spawn gates + lift, complete H8 -> bottom opens (nest_sperre), top shaft barrier (porter_sperre) stays CLOSED!
+	AOutpostGate::SpawnAllGates(World);
+	AOutpostLift* Lift = World->SpawnActor<AOutpostLift>(AOutpostLift::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator);
+	if (!TestNotNull(TEXT("Lift spawned"), Lift))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	Lift->InitializeLift(0, nullptr);
+
+	const FString Key = TEXT("HW1P2Hero");
+	TestTrue(TEXT("Jump to h8_down_into_nest"), QuestSys->JumpToQuest(FName(TEXT("h8_down_into_nest")), Key, false));
+	TestTrue(TEXT("Complete h8_enter_nest"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h8_reach_cave"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h8_kill_brood_mother"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+
+	TestEqual(TEXT("Lift waiting at bottom after Brood Mother dies"), Lift->GetPhase(), EOutpostLiftPhase::WaitingAtBottom);
+	const AOutpostGate* NestSperre = AOutpostGate::FindGate(World, FName(TEXT("nest_sperre")));
+	const AOutpostGate* PorterSperre = AOutpostGate::FindGate(World, FName(TEXT("porter_sperre")));
+	if (TestNotNull(TEXT("nest_sperre exists"), NestSperre) && TestNotNull(TEXT("porter_sperre exists"), PorterSperre))
+	{
+		TestTrue(TEXT("Bottom barrier nest_sperre opened by lift"), NestSperre->IsOpen());
+		TestFalse(TEXT("Top shaft barrier porter_sperre stays CLOSED while cabin is at bottom"), PorterSperre->IsOpen());
+	}
+
+	// 3. Only when lift arrives at top does porter_sperre open (and nest_sperre closes).
+	const double T0 = 100.0;
+	TestTrue(TEXT("Lift starts trip up"), Lift->StartTripUp(T0));
+	if (PorterSperre)
+	{
+		TestFalse(TEXT("porter_sperre remains CLOSED mid-trip"), PorterSperre->IsOpen());
+	}
+	Lift->StepLift(T0 + AOutpostLift::DefaultTravelDurationSeconds + 1.0, 0.1f);
+	TestEqual(TEXT("Lift arrived at top after travel duration"), Lift->GetPhase(), EOutpostLiftPhase::ArrivedAtTop);
+	if (PorterSperre && NestSperre)
+	{
+		TestTrue(TEXT("porter_sperre opens once cabin arrives at top"), PorterSperre->IsOpen());
+		TestFalse(TEXT("nest_sperre closes once cabin is at top"), NestSperre->IsOpen());
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestHW1P3PorterAddsTest,
+	"Outpost.Quest.HW1P3_PorterAddsOnlyFromBossesJson",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostQuestHW1P3PorterAddsTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for HW1 P3"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+	const UOutpostData* OutpostData = UOutpostData::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys)
+		|| !TestNotNull(TEXT("QuestData"), QuestData)
+		|| !TestNotNull(TEXT("OutpostData"), OutpostData))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	// 1. Data check: h2_kill_porter in quests.json MUST NOT spawn any Enemy.H2.PorterAdds.
+	const FOutpostQuestDef* H2 = QuestData->FindQuest(FName(TEXT("h2_lower_level")));
+	if (TestNotNull(TEXT("H2 quest exists"), H2))
+	{
+		const FOutpostQuestObjectiveDef* KillPorter = H2->Objectives.FindByPredicate(
+			[](const FOutpostQuestObjectiveDef& O) { return O.Id == FName(TEXT("h2_kill_porter")); });
+		if (TestNotNull(TEXT("h2_kill_porter exists"), KillPorter))
+		{
+			auto CountQuestAddSpawns = [](const TArray<FOutpostQuestEffectDef>& Effects) -> int32
+			{
+				int32 N = 0;
+				for (const FOutpostQuestEffectDef& E : Effects)
+				{
+					if (E.Type == EOutpostEffectType::SpawnEnemies && E.EnemyTag.Equals(TEXT("Enemy.H2.PorterAdds"), ESearchCase::IgnoreCase))
+					{
+						N += FMath::Max(1, E.IntValue);
+					}
+				}
+				return N;
+			};
+			TestEqual(TEXT("h2_kill_porter.onStart spawns 0 quest adds"), CountQuestAddSpawns(KillPorter->OnStart), 0);
+			TestEqual(TEXT("h2_kill_porter.encounterSpawns spawns 0 quest adds"), CountQuestAddSpawns(KillPorter->EncounterSpawns), 0);
+			int32 HtAdds = 0;
+			for (const FOutpostHealthTriggerDef& Ht : KillPorter->HealthTriggers)
+			{
+				HtAdds += CountQuestAddSpawns(Ht.Effects);
+			}
+			TestEqual(TEXT("h2_kill_porter.healthTriggers spawns 0 quest adds"), HtAdds, 0);
+		}
+	}
+
+	// 2. Boss data check: bosses.json defines exactly 6 Porter adds (2 waves of 3).
+	const FOutpostBossDef* PorterDef = OutpostData->FindBossById(TEXT("porter"));
+	if (TestNotNull(TEXT("Porter boss def exists"), PorterDef))
+	{
+		int32 BossAddTotal = 0;
+		for (const FOutpostBossAddWaveDef& W : PorterDef->AddWaves)
+		{
+			BossAddTotal += W.Count;
+		}
+		TestEqual(TEXT("bosses.json defines exact 6 Porter adds"), BossAddTotal, 6);
+	}
+
+	// 3. Live check: starting h2_kill_porter spawns 1 Porter and 0 Enemy.H2.PorterAdds;
+	//    damaging Porter past 75% and 40% HP spawns exact 6 Enemy.Miniboss.PorterAdd (never 12).
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(
+		AOutpostCharacter::StaticClass(), FVector(-4600.f, 0.f, 92.f), FRotator::ZeroRotator, SpawnParams);
+	if (!TestNotNull(TEXT("Hero spawned in Porter arena"), Hero))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Hero);
+	TestTrue(TEXT("Jump to h2_lower_level"), QuestSys->JumpToQuest(FName(TEXT("h2_lower_level")), Key, false));
+	TestTrue(TEXT("Complete h2_talk_garrity"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h2_clear_rooms -> h2_kill_porter"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+
+	AOutpostEnemy* Porter = nullptr;
+	int32 QuestAddCount = 0;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (It->IsStateDead()) continue;
+		if (It->GetQuestEnemyTag() == FName(TEXT("Enemy.Miniboss.Porter"))) { Porter = *It; }
+		if (It->GetQuestEnemyTag() == FName(TEXT("Enemy.H2.PorterAdds"))) { ++QuestAddCount; }
+	}
+	TestNotNull(TEXT("Porter spawned"), Porter);
+	TestEqual(TEXT("0 Enemy.H2.PorterAdds spawned by quests.json"), QuestAddCount, 0);
+
+	if (Porter)
+	{
+		// Drive Porter HP below 40% (from behind) to trigger both bosses.json add waves (3 + 3 = 6), and tick quest + boss.
+		Porter->RecordDamageContributor(Hero);
+		const FVector BackHitDir = Porter->GetActorForwardVector();
+		for (int32 Hit = 0; Hit < 30 && Porter->IsAlive() && Porter->GetHealthFraction() > 0.35f; ++Hit)
+		{
+			Porter->ApplyHit(9, Porter->GetMaxHealth() * 0.08f, BackHitDir, 0.f, Hero);
+		}
+		TestTrue(TEXT("Porter HP driven below 40% while still alive"), Porter->IsAlive() && Porter->GetHealthFraction() < 0.40f);
+		for (int32 i = 0; i < 8; ++i)
+		{
+			WorldWrapper.TickTestWorld(0.1f);
+		}
+		int32 BossAddCount = 0;
+		QuestAddCount = 0;
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (It->IsStateDead()) continue;
+			if (It->GetQuestEnemyTag() == FName(TEXT("Enemy.Miniboss.PorterAdd"))) { ++BossAddCount; }
+			if (It->GetQuestEnemyTag() == FName(TEXT("Enemy.H2.PorterAdds"))) { ++QuestAddCount; }
+		}
+		TestEqual(TEXT("Exact 6 Porter adds spawned from bosses.json"), BossAddCount, 6);
+		TestEqual(TEXT("Still 0 Enemy.H2.PorterAdds from quests.json after 50% HP"), QuestAddCount, 0);
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestHW1P4BossWipeOrderTest,
+	"Outpost.Quest.HW1P4_BossWipeResetsQuestBeforeRevive",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostQuestHW1P4BossWipeOrderTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for HW1 P4"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	UOutpostRescueSubsystem* RescueSys = UOutpostRescueSubsystem::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys)
+		|| !TestNotNull(TEXT("DialogSys"), DialogSys)
+		|| !TestNotNull(TEXT("RescueSys"), RescueSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(
+		AOutpostCharacter::StaticClass(), FVector(-2200.f, 1800.f, -2504.f), FRotator::ZeroRotator, SpawnParams);
+	if (!TestNotNull(TEXT("Hero spawned in Brood Mother arena"), Hero))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Hero);
+
+	auto DrainDialogAndCheckLine = [&](FName WantedLineId) -> bool
+	{
+		bool bSaw = false;
+		FOutpostDialogActiveSubtitle Sub;
+		for (int32 Guard = 0; Guard < 32 && DialogSys->GetCurrentSubtitleForPlayer(Key, Sub); ++Guard)
+		{
+			if (Sub.LineId == WantedLineId) { bSaw = true; }
+			DialogSys->SkipCurrentLineForPlayer(Key);
+		}
+		return bSaw;
+	};
+
+	TestTrue(TEXT("Jump to h8_down_into_nest"), QuestSys->JumpToQuest(FName(TEXT("h8_down_into_nest")), Key, false));
+	TestTrue(TEXT("Complete h8_enter_nest"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h8_reach_cave -> spawns Brood Mother"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	DrainDialogAndCheckLine(NAME_None);
+
+	AOutpostEnemy* Brood = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodMother")))
+		{
+			Brood = *It;
+			break;
+		}
+	}
+	if (!TestNotNull(TEXT("Brood Mother spawned"), Brood))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	// Let spawn protection expire and let Brood Mother engage while Hero is in the cave.
+	Hero->SetConversationProtected(false);
+	for (int32 i = 0; i < 75 && Hero->IsSpawnProtected(); ++i)
+	{
+		WorldWrapper.TickTestWorld(0.05f);
+	}
+	WorldWrapper.TickTestWorld(0.1f);
+
+	// Engage Brood Mother, trigger 70% HP quest healthTrigger (H8-10), fire egg_group_0, and spawn a stray egg helper.
+	Brood->RecordDamageContributor(Hero);
+	Brood->ApplyHit(0, Brood->GetMaxHealth() * 0.35f, FVector::ForwardVector, 0.f, Hero);
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("70% HP quest healthTrigger fired H8-10 on first attempt"), DrainDialogAndCheckLine(FName(TEXT("H8-10"))));
+
+	QuestSys->TriggerCoreWorldEvent(FName(TEXT("egg_group_0")), false);
+	TestTrue(TEXT("egg_group_0 active before wipe"), QuestSys->HasCoreWorldEvent(FName(TEXT("egg_group_0"))));
+
+	AOutpostEnemy* StrayEgg = World->SpawnActor<AOutpostEnemy>(
+		AOutpostEnemy::StaticClass(), FVector(-2000.f, 1800.f, -2504.f), FRotator::ZeroRotator, SpawnParams);
+	if (StrayEgg)
+	{
+		StrayEgg->Activate(0, FVector(-2000.f, 1800.f, -2504.f));
+		StrayEgg->SetQuestEnemyTag(FName(TEXT("Enemy.Boss.BroodEgg")));
+	}
+
+	// Simulate lethal wipe inside Brood Mother arena via real TakeDamage, then tick ONLY RescueSys BEFORE QuestSys!
+	// Before HW1 P4, RescueSys stood Hero back up first so QuestSys never saw LivingParticipants == 0,
+	// leaving FiredHealthTriggers, egg_group_0 and stray eggs stuck.
+	Hero->TakeDamage(10000.f, FDamageEvent(), nullptr, Brood);
+	TestFalse(TEXT("Hero downed by lethal hit in Brood Mother arena"), Hero->IsAlive());
+	RescueSys->Tick(0.05f);
+
+	TestTrue(TEXT("Hero stood back up after boss wipe"), Hero->IsAlive());
+	TestFalse(TEXT("egg_group_0 reset BEFORE player stood up"), QuestSys->HasCoreWorldEvent(FName(TEXT("egg_group_0"))));
+	int32 RemainingEggs = 0;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (!It->IsActorBeingDestroyed() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodEgg")))
+		{
+			++RemainingEggs;
+		}
+	}
+	TestEqual(TEXT("Stray BroodEgg cleared on arena reset"), RemainingEggs, 0);
+
+	// Re-damaging Brood Mother below 70% HP MUST fire H8-10 again (health trigger lock was reset!).
+	Brood->RecordDamageContributor(Hero);
+	Brood->ApplyHit(0, Brood->GetMaxHealth() * 0.35f, FVector::ForwardVector, 0.f, Hero);
+	QuestSys->Tick(0.05f);
+	TestTrue(TEXT("70% HP quest healthTrigger H8-10 fires again on second attempt"), DrainDialogAndCheckLine(FName(TEXT("H8-10"))));
+
+	// HW1 Nachtrag P3: Simultaneous death race — player goes down in the exact same moment the boss dies.
+	// Neither the defeated boss nor the quest may reset, while the player MUST still stand back up!
+	Hero->SetActorLocation(FVector(-2200.f, 1800.f, -2504.f), false, nullptr, ETeleportType::TeleportPhysics);
+	Hero->SetConversationProtected(false);
+	for (int32 i = 0; i < 75 && Hero->IsSpawnProtected(); ++i)
+	{
+		WorldWrapper.TickTestWorld(0.05f);
+	}
+	WorldWrapper.TickTestWorld(0.1f);
+	// Queue PendingBossResets by downing Hero while Brood Mother is alive & engaged, then immediately kill Brood Mother BEFORE FlushPendingBossResets ticks!
+	Hero->TakeDamage(10000.f, FDamageEvent(), nullptr, Brood);
+	TestFalse(TEXT("Hero downed during simultaneous boss kill"), Hero->IsAlive());
+	Brood->RecordDamageContributor(Hero);
+	Brood->ApplyHit(0, Brood->GetMaxHealth() + 5000.f, FVector::ForwardVector, 0.f, Hero);
+	if (UOutpostBossComponent* BroodComp = Brood->GetBossComponent())
+	{
+		TestTrue(TEXT("Brood Mother entered CeilingFall or died before FlushPendingBossResets"),
+			!Brood->IsAlive() || BroodComp->IsFallingToDeath() || BroodComp->IsVictoryLocked());
+	}
+	// Flush PendingBossResets -> MUST NOT resurrect/reset Brood Mother, MUST still stand Hero back up!
+	RescueSys->Tick(0.05f);
+	TestTrue(TEXT("Hero still stood back up after simultaneous boss death"), Hero->IsAlive());
+	if (UOutpostBossComponent* BroodComp = Brood->GetBossComponent())
+	{
+		TestTrue(TEXT("Defeated/falling Brood Mother was NOT reset by simultaneous wipe"),
+			!Brood->IsAlive() || BroodComp->IsFallingToDeath() || BroodComp->IsVictoryLocked());
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestHW1P7H1StartTest,
+	"Outpost.Quest.HW1P7_H1WeaponsDialogGarrityAndLowerLevelGate",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostQuestHW1P7H1StartTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for HW1 P7"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	UOutpostNpcSubsystem* NpcSys = UOutpostNpcSubsystem::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys)
+		|| !TestNotNull(TEXT("DialogSys"), DialogSys)
+		|| !TestNotNull(TEXT("NpcSys"), NpcSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+	AOutpostGate::SpawnAllGates(World);
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	// Spawn Hero at Soft Landing (-3800, -21200, 892)
+	AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(
+		AOutpostCharacter::StaticClass(), FVector(-3800.f, -21200.f, 892.f), FRotator::ZeroRotator, SpawnParams);
+	if (!TestNotNull(TEXT("Hero spawned at Soft Landing"), Hero))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Hero);
+	QuestSys->RegisterOrRestorePlayer(Key);
+
+	auto CollectQueuedAndActiveLineIds = [&]() -> TArray<FName>
+	{
+		TArray<FName> Ids;
+		FOutpostDialogActiveSubtitle Sub;
+		for (int32 Guard = 0; Guard < 32 && DialogSys->GetCurrentSubtitleForPlayer(Key, Sub); ++Guard)
+		{
+			Ids.Add(Sub.LineId);
+			DialogSys->SkipCurrentLineForPlayer(Key);
+		}
+		return Ids;
+	};
+
+	// Drain initial H1-01..H1-05 (Chant + Rack)
+	CollectQueuedAndActiveLineIds();
+
+	// 1. At spawn (-3800, -21200, 892), NONE of the 3 weapon inspection lines (H1-06/07/08) fire!
+	QuestSys->Tick(0.05f);
+	const TArray<FName> AtSpawnLines = CollectQueuedAndActiveLineIds();
+	TestFalse(TEXT("H1-06 does NOT fire at spawn"), AtSpawnLines.Contains(FName(TEXT("H1-06"))));
+	TestFalse(TEXT("H1-07 does NOT fire at spawn"), AtSpawnLines.Contains(FName(TEXT("H1-07"))));
+	TestFalse(TEXT("H1-08 does NOT fire at spawn"), AtSpawnLines.Contains(FName(TEXT("H1-08"))));
+
+	// Standing in front of each weapon fires ONLY that weapon's line individually.
+	Hero->SetActorLocation(FVector(-4020.f, -20980.f, 892.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	const TArray<FName> SniperLines = CollectQueuedAndActiveLineIds();
+	TestTrue(TEXT("H1-06 fires in front of sniper"), SniperLines.Contains(FName(TEXT("H1-06"))));
+	TestFalse(TEXT("H1-07 does NOT fire in front of sniper"), SniperLines.Contains(FName(TEXT("H1-07"))));
+	TestFalse(TEXT("H1-08 does NOT fire in front of sniper"), SniperLines.Contains(FName(TEXT("H1-08"))));
+
+	Hero->SetActorLocation(FVector(-3800.f, -20980.f, 892.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	const TArray<FName> RifleLines = CollectQueuedAndActiveLineIds();
+	TestTrue(TEXT("H1-07 fires in front of rifle"), RifleLines.Contains(FName(TEXT("H1-07"))));
+	TestFalse(TEXT("H1-08 does NOT fire in front of rifle"), RifleLines.Contains(FName(TEXT("H1-08"))));
+
+	Hero->SetActorLocation(FVector(-3580.f, -20980.f, 892.f), false, nullptr, ETeleportType::TeleportPhysics);
+	QuestSys->Tick(0.05f);
+	const TArray<FName> SmgLines = CollectQueuedAndActiveLineIds();
+	TestTrue(TEXT("H1-08 fires in front of SMG"), SmgLines.Contains(FName(TEXT("H1-08"))));
+
+	// 2. Garrity is NOT at Nordtor yet during h1_take_rifle, and lower-level gate is CLOSED!
+	NpcSys->Tick(0.5f);
+	auto FindGarrity = [World]() -> AOutpostNpc*
+	{
+		for (TActorIterator<AOutpostNpc> It(World); It; ++It)
+		{
+			if (It->GetNpcId() == FName(TEXT("garrity"))) { return *It; }
+		}
+		return nullptr;
+	};
+	TestNull(TEXT("Garrity is NOT at Nordtor during h1_take_rifle"), FindGarrity());
+	AOutpostGate* LowerGate = AOutpostGate::FindGate(World, FName(TEXT("sperre_untere_ebene")));
+	if (TestNotNull(TEXT("sperre_untere_ebene gate exists"), LowerGate))
+	{
+		TestFalse(TEXT("Lower level gate stays CLOSED during H1"), LowerGate->IsOpen());
+	}
+
+	// 3. Take rifle -> H1-09..H1-14 play FIRST; first monster does NOT spawn while H1-09..H1-14 are running!
+	TestTrue(TEXT("Complete h1_take_rifle"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	QuestSys->Tick(0.05f);
+	auto CountFirstMonster = [World]() -> int32
+	{
+		int32 N = 0;
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.H1.FirstMonster"))) { ++N; }
+		}
+		return N;
+	};
+	TestEqual(TEXT("First monster does NOT spawn while H1-09..H1-14 are still running"), CountFirstMonster(), 0);
+	TestNull(TEXT("Garrity still NOT at Nordtor during h1_first_monster"), FindGarrity());
+
+	// Finish H1-09..H1-14 -> now first monster spawns cleanly with zero H1-09..H1-14 overlap!
+	const TArray<FName> DropLines = CollectQueuedAndActiveLineIds();
+	TestTrue(TEXT("H1-09 played after taking rifle"), DropLines.Contains(FName(TEXT("H1-09"))));
+	TestTrue(TEXT("H1-14 played before drop"), DropLines.Contains(FName(TEXT("H1-14"))));
+	QuestSys->Tick(0.05f);
+	TestEqual(TEXT("First monster spawns right after H1-14 finishes"), CountFirstMonster(), 1);
+
+	// 4. Advance to h1_clear_forecourt -> NOW Garrity appears at Nordtor; lower gate STILL closed until H2!
+	TestTrue(TEXT("Complete h1_first_monster"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	NpcSys->Tick(0.5f);
+	TestNull(TEXT("Garrity still NOT at Nordtor during h1_find_squad"), FindGarrity());
+	TestTrue(TEXT("Complete h1_find_squad -> h1_clear_forecourt"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	NpcSys->Tick(0.5f);
+	TestNotNull(TEXT("Garrity stands at Nordtor when story reaches squad fight"), FindGarrity());
+	if (LowerGate)
+	{
+		TestFalse(TEXT("Lower level gate STILL closed before H2"), LowerGate->IsOpen());
+	}
+
+	// Finish H1 -> H2 starts -> talk to Garrity -> lower-level gate OPENS!
+	TestTrue(TEXT("Complete h1_clear_forecourt"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h1_raise_sign -> H2 starts"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	if (LowerGate)
+	{
+		TestFalse(TEXT("Lower level gate closed until Garrity gives H2 order"), LowerGate->IsOpen());
+	}
+	TestTrue(TEXT("Complete h2_talk_garrity"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	if (LowerGate)
+	{
+		TestTrue(TEXT("Lower level gate opens for H2"), LowerGate->IsOpen());
+	}
+
+	// 5. HW1 Nachtrag P4 (H1 Coop): Player A skips H1-09..H1-14 and kills the first monster while Player B is STILL in H1-09..H1-14.
+	//    When Player B finishes H1-14, the recorded early kill MUST be credited so Player B never hangs on h1_first_monster!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	AOutpostCharacter* HeroB = World->SpawnActor<AOutpostCharacter>(
+		AOutpostCharacter::StaticClass(), FVector(-3800.f, -21200.f, 900.f), FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("Coop HeroB spawned"), HeroB))
+	{
+		const FString KeyB = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(HeroB);
+		QuestSys->RegisterOrRestorePlayer(Key, 1);
+		QuestSys->RegisterOrRestorePlayer(KeyB, 1);
+		TestTrue(TEXT("HeroA completes h1_take_rifle"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+		TestTrue(TEXT("HeroB completes h1_take_rifle"), QuestSys->CompleteCurrentObjectiveForPlayer(KeyB));
+		// HeroA skips all H1-09..H1-14 lines so first monster spawns, while HeroB stays in H1-09..H1-14!
+		CollectQueuedAndActiveLineIds();
+		QuestSys->Tick(0.05f);
+		TestEqual(TEXT("First monster spawned once HeroA finished H1-14"), CountFirstMonster(), 1);
+
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.H1.FirstMonster")))
+			{
+				It->RecordDamageContributor(Hero);
+				It->ApplyHit(0, It->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Hero);
+			}
+		}
+		QuestSys->Tick(0.05f);
+
+		// Now HeroB finishes H1-09..H1-14 -> TickDeferredObjectiveStarts MUST credit early kill and advance HeroB!
+		FOutpostDialogActiveSubtitle SubB;
+		for (int32 g = 0; g < 32 && DialogSys->GetCurrentSubtitleForPlayer(KeyB, SubB); ++g)
+		{
+			DialogSys->SkipCurrentLineForPlayer(KeyB);
+		}
+		QuestSys->Tick(0.05f);
+
+		FOutpostReplicatedQuestSummary SumB;
+		TestTrue(TEXT("HeroB summary valid after finishing H1-14"), QuestSys->GetPlayerSummary(KeyB, SumB));
+		TestNotEqual(TEXT("HW1 N4: Coop HeroB does NOT hang on h1_first_monster"),
+			SumB.PrimaryObjectiveId, FName(TEXT("h1_first_monster")));
+	}
+
+	// 6. HW1 Nachtrag P11: Player runs far ahead down the road BEFORE H1-14 finishes ->
+	//    first monster spawns ahead on their path (NOT back at the landing deck) with a visible HUD target!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	if (HeroB) { HeroB->Destroy(); HeroB = nullptr; }
+	QuestSys->RegisterOrRestorePlayer(Key, 0);
+	TestTrue(TEXT("Complete h1_take_rifle for P11 run-ahead test"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	const FVector FarAheadPos(-3800.f, -14000.f, 92.f);
+	Hero->SetActorLocationAndRotation(FarAheadPos, FRotator(0.f, 90.f, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+	CollectQueuedAndActiveLineIds(); // finishes H1-14 while player is far down the road!
+	QuestSys->Tick(0.05f);
+	AOutpostEnemy* FirstMonsterAhead = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.H1.FirstMonster")))
+		{
+			FirstMonsterAhead = *It;
+			break;
+		}
+	}
+	if (TestNotNull(TEXT("HW1 N11: First monster spawned after H1-14 while player ran ahead"), FirstMonsterAhead))
+	{
+		TestTrue(TEXT("HW1 N11: First monster spawned ahead on player's path (within 15 m, NOT back at deck)"),
+			FVector::Dist2D(FarAheadPos, FirstMonsterAhead->GetActorLocation()) <= 1500.f);
+		FOutpostReplicatedQuestSummary SumP11;
+		TestTrue(TEXT("Summary readable for h1_first_monster"), QuestSys->GetPlayerSummary(Key, SumP11));
+		TestFalse(TEXT("HW1 N11: h1_first_monster is visible in HUD (hideInHud == false)"), SumP11.bHideInHud);
+		TestTrue(TEXT("HW1 N11: HUD target points directly at the live first monster"),
+			SumP11.bHasTargetLocation && FVector::Dist2D(SumP11.TargetLocation, FirstMonsterAhead->GetActorLocation()) <= 50.f);
+	}
+
+	// 7. HW1 Nachtrag P12: Old save positioned behind closed sperre_untere_ebene (e.g. raum2_licht)
+	//    MUST relocate cleanly in front of the closed barrier at Nordtor (Y < -6250)!
+	if (UOutpostSaveSubsystem* SaveSys = UOutpostSaveSubsystem::Find(World))
+	{
+		const FString OldSaveDir = FPaths::ProjectSavedDir() / TEXT("SaveGames/OutpostHW1N12_") / FGuid::NewGuid().ToString(EGuidFormats::Digits);
+		SaveSys->SetStorageDirectoryOverrideForTests(OldSaveDir);
+		SaveSys->SetActiveProfile(EOutpostProfileMode::Offline);
+		SaveSys->SetWorldPlaceInMemory(FVector(-1800.f, -3800.f, 92.f), 0.f, FName(TEXT("raum2_licht")));
+		if (LowerGate)
+		{
+			LowerGate->SetOpen(false);
+		}
+		if (AOutpostGameMode* GM = World->SpawnActor<AOutpostGameMode>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams))
+		{
+			FTransform SafeXform;
+			GM->FindSafeSpawnTransform(Hero, 0, SafeXform);
+			TestTrue(TEXT("HW1 N12: Old save behind closed sperre_untere_ebene spawns in front at Nordtor (Y < -6250)"),
+				SafeXform.GetLocation().Y < -6250.f && FVector::Dist2D(SafeXform.GetLocation(), FVector(-3800.f, -6650.f, 95.f)) < 400.f);
+			GM->Destroy();
+		}
+		IFileManager::Get().DeleteDirectory(*OldSaveDir, false, true);
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestHW1P8H7OrderAndAftermathTest,
+	"Outpost.Quest.HW1P8_H7CalderDeathAfterPatienceSalvoAndSafeAftermath",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostQuestHW1P8H7OrderAndAftermathTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for HW1 P8"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+	const UOutpostDialogData* DialogData = UOutpostDialogData::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys)
+		|| !TestNotNull(TEXT("DialogSys"), DialogSys)
+		|| !TestNotNull(TEXT("QuestData"), QuestData)
+		|| !TestNotNull(TEXT("DialogData"), DialogData))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	// 1. Data check: H7-15..H7-27 (Dialog.H7.Aftermath) are SafeConversation, and h7_bring_calder_rifle is at the South Wall ("Calder").
+	TArray<const FOutpostDialogLineDef*> AftermathLines;
+	DialogData->FindLinesByTrigger(TEXT("Dialog.H7.Aftermath"), AftermathLines);
+	TestEqual(TEXT("Dialog.H7.Aftermath has all 13 lines (H7-15..H7-27)"), AftermathLines.Num(), 13);
+	for (const FOutpostDialogLineDef* L : AftermathLines)
+	{
+		TestEqual(FString::Printf(TEXT("%s uses SafeConversation mode"), *L->Id.ToString()),
+			L->SceneMode, EOutpostDialogSceneMode::SafeConversation);
+		TestFalse(FString::Printf(TEXT("%s has radio=false so it stays inside the same SafeConversation"), *L->Id.ToString()),
+			L->bRadio);
+	}
+	const FOutpostQuestDef* H7 = QuestData->FindQuest(FName(TEXT("h7_great_wave")));
+	if (TestNotNull(TEXT("H7 quest exists"), H7))
+	{
+		const FOutpostQuestObjectiveDef* BringObj = H7->Objectives.FindByPredicate(
+			[](const FOutpostQuestObjectiveDef& O) { return O.Id == FName(TEXT("h7_bring_calder_rifle")); });
+		if (TestNotNull(TEXT("h7_bring_calder_rifle exists"), BringObj))
+		{
+			TestEqual(TEXT("h7_bring_calder_rifle takes place at South Wall marker 'Calder'"), BringObj->MarkerName, FString(TEXT("Calder")));
+			TestTrue(TEXT("h7_bring_calder_rifle Y coordinate is at South Wall (> 5000)"), BringObj->Location.Y > 5000.f);
+		}
+	}
+
+	// 2. Runtime order check: Stage 2 resume does NOT fire H7-10..H7-13 yet; first kill with Patience fires H7-09 THEN H7-10..H7-13!
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(
+		AOutpostCharacter::StaticClass(), FVector(1400.f, 1400.f, 292.f), FRotator::ZeroRotator, SpawnParams);
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(
+		AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	if (!TestNotNull(TEXT("Hero"), Hero) || !TestNotNull(TEXT("PS"), PS))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	Hero->SetPlayerState(PS);
+	if (UOutpostInventoryComponent* Inv = PS->GetInventory())
+	{
+		Inv->InitializeLoadout(TEXT("HW1P8Hero"), false);
+	}
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Hero);
+
+	auto CollectLineIds = [&]() -> TArray<FName>
+	{
+		TArray<FName> Ids;
+		FOutpostDialogActiveSubtitle Sub;
+		for (int32 Guard = 0; Guard < 32 && DialogSys->GetCurrentSubtitleForPlayer(Key, Sub); ++Guard)
+		{
+			Ids.Add(Sub.LineId);
+			DialogSys->SkipCurrentLineForPlayer(Key);
+		}
+		return Ids;
+	};
+
+	TestTrue(TEXT("Jump to h7_great_wave"), QuestSys->JumpToQuest(FName(TEXT("h7_great_wave")), Key, false));
+	TestTrue(TEXT("Complete h7_hold_gate -> h7_take_patience"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	CollectLineIds();
+
+	// Take Patience -> resumes Stage 2; H7-10..H7-13 MUST NOT have fired during warning!
+	TestTrue(TEXT("Complete h7_take_patience -> resumes Stage 2"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	QuestSys->Tick(0.25f);
+	const TArray<FName> OnTakeLines = CollectLineIds();
+	TestFalse(TEXT("H7-10 Calder death did NOT fire before first Patience salvo"), OnTakeLines.Contains(FName(TEXT("H7-10"))));
+	TestFalse(TEXT("H7-13 did NOT fire before first Patience salvo"), OnTakeLines.Contains(FName(TEXT("H7-13"))));
+
+	// Advance past Stage 2 warning until a Stage 3 wave enemy spawns.
+	AOutpostEnemy* Stage3Enemy = nullptr;
+	for (int32 t = 0; t < 40 && !Stage3Enemy; ++t)
+	{
+		QuestSys->Tick(0.25f);
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Wave.Stage3")))
+			{
+				Stage3Enemy = *It;
+				break;
+			}
+		}
+	}
+	TestFalse(TEXT("H7-10 STILL has not fired before first Patience salvo"), CollectLineIds().Contains(FName(TEXT("H7-10"))));
+
+	if (TestNotNull(TEXT("Stage 3 enemy spawned"), Stage3Enemy))
+	{
+		// HW1 Nachtrag P5: First SALVO fired with Patience (0 enemies killed!) MUST trigger H7-09 + H7-10..13
+		// for ALL wave participants (including coop teammate HeroB)!
+		AOutpostCharacter* HeroB = World->SpawnActor<AOutpostCharacter>(
+			AOutpostCharacter::StaticClass(), FVector(-1300.f, 5700.f, 92.f), FRotator::ZeroRotator, SpawnParams);
+		const FString KeyB = HeroB ? UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(HeroB) : FString();
+		if (HeroB)
+		{
+			FOutpostPlayerQuestSaveData SnapForB;
+			if (QuestSys->ExportPlayerQuestSave(Key, SnapForB))
+			{
+				SnapForB.PlayerKey = KeyB;
+				QuestSys->ImportPlayerQuestSave(SnapForB, /*bApplyWorldState=*/false);
+			}
+			FOutpostDialogActiveSubtitle SubB;
+			for (int32 g = 0; g < 32 && DialogSys->GetCurrentSubtitleForPlayer(KeyB, SubB); ++g)
+			{
+				DialogSys->SkipCurrentLineForPlayer(KeyB);
+			}
+		}
+
+		Hero->SelectWeaponForTest(0); // Patience is equipped in slot 0 after h7_take_patience
+		WorldWrapper.TickTestWorld(0.5f); // let weapon swap settle
+		QuestSys->Tick(0.05f); // baseline Patience magazine observation
+		const int32 MagBefore = Hero->GetMagazine();
+		Hero->ServerShootForTest(0, Hero->GetActorLocation() + FVector(1000.f, 0.f, 0.f));
+		TestTrue(TEXT("Patience fired a real salvo shot without killing any enemy"), Hero->GetMagazine() < MagBefore);
+		QuestSys->Tick(0.05f);
+
+		const TArray<FName> SalvoLines = CollectLineIds();
+		const int32 Idx09 = SalvoLines.IndexOfByKey(FName(TEXT("H7-09")));
+		const int32 Idx10 = SalvoLines.IndexOfByKey(FName(TEXT("H7-10")));
+		const int32 Idx13 = SalvoLines.IndexOfByKey(FName(TEXT("H7-13")));
+		TestTrue(TEXT("H7-09 fired on first Patience salvo (no kill needed)"), Idx09 != INDEX_NONE);
+		TestTrue(TEXT("H7-10 fired after H7-09"), Idx10 != INDEX_NONE && Idx10 > Idx09);
+		TestTrue(TEXT("H7-13 fired after H7-10"), Idx13 != INDEX_NONE && Idx13 > Idx10);
+		if (HeroB)
+		{
+			TArray<FName> LinesB;
+			FOutpostDialogActiveSubtitle SubB;
+			for (int32 g = 0; g < 32 && DialogSys->GetCurrentSubtitleForPlayer(KeyB, SubB); ++g)
+			{
+				LinesB.Add(SubB.LineId);
+				DialogSys->SkipCurrentLineForPlayer(KeyB);
+			}
+			TestTrue(TEXT("Coop teammate HeroB also receives H7-09 on Patience salvo"), LinesB.Contains(FName(TEXT("H7-09"))));
+			TestTrue(TEXT("Coop teammate HeroB also receives H7-10..13 Calder death"), LinesB.Contains(FName(TEXT("H7-10"))) && LinesB.Contains(FName(TEXT("H7-13"))));
+		}
+	}
+
+	// 3. Complete h7_hold_south_wall and h7_bring_calder_rifle -> Dialog.H7.Aftermath opens in SafeConversation mode!
+	//    HW1 Nachtrag P10: Ovid, Garrity, AND Tully stay at the South Wall until H7-27 finishes,
+	//    and radio static plays as an audio cue when H7-27 begins (without breaking SafeConversation!).
+	UOutpostNpcSubsystem* NpcSys = UOutpostNpcSubsystem::Find(World);
+	TestTrue(TEXT("Complete h7_hold_south_wall"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	CollectLineIds();
+	TestTrue(TEXT("Complete h7_bring_calder_rifle -> triggers Dialog.H7.Aftermath"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("H7-15..H7-27 runs in calm SafeConversation mode"), DialogSys->IsPlayerInSafeConversation(Key));
+	if (NpcSys)
+	{
+		AOutpostScene::SetCourtyardStateOnServer(World, EOutpostCourtyardState::Fertig);
+		NpcSys->Tick(0.5f);
+		auto IsNpcAtSouthWall = [World](FName WantedId) -> bool
+		{
+			for (TActorIterator<AOutpostNpc> It(World); It; ++It)
+			{
+				if (It->GetNpcId() == WantedId && It->GetActorLocation().Y > 5000.f)
+				{
+					return true;
+				}
+			}
+			return false;
+		};
+		TestTrue(TEXT("HW1 N10: Ovid stays at South Wall during H7-15..H7-27"), IsNpcAtSouthWall(FName(TEXT("ovid"))));
+		TestTrue(TEXT("HW1 N10: Garrity stays at South Wall during H7-15..H7-27"), IsNpcAtSouthWall(FName(TEXT("garrity"))));
+		TestTrue(TEXT("HW1 N10: Tully stands with them at South Wall during H7-15..H7-27"), IsNpcAtSouthWall(FName(TEXT("tully"))));
+	}
+	// Advance through H7-15..H7-27 -> radio static audio event fires for H7-27!
+	const TArray<FName> AftermathPlayed = CollectLineIds();
+	TestTrue(TEXT("HW1 N10: H7-27 played in the same Aftermath conversation"), AftermathPlayed.Contains(FName(TEXT("H7-27"))));
+	const bool bStaticPlayed = QuestSys->GetTriggeredWorldEvents().ContainsByPredicate(
+		[](const FOutpostTriggeredWorldEvent& Ev) { return Ev.EventName == FName(TEXT("sound:h7_27_radio_static")); });
+	TestTrue(TEXT("HW1 N10: Radio static audio cue played for H7-27"), bStaticPlayed);
+
+	// 4. HW1 Nachtrag P5 fallback: If NOBODY fires Patience during Stage 2, H7-10..H7-13 MUST still fire before H7-14 (WITHOUT H7-09)!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	TestTrue(TEXT("Jump to h7_great_wave for no-Patience fallback"), QuestSys->JumpToQuest(FName(TEXT("h7_great_wave")), Key, false));
+	TestTrue(TEXT("Complete h7_hold_gate"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h7_take_patience"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	CollectLineIds();
+	// Switch AWAY from Patience so player never fires Patience, then finish Stage 2 by clearing all Stage 3 wave enemies!
+	Hero->SelectWeaponForTest(1);
+	for (int32 t = 0; t < 200; ++t)
+	{
+		QuestSys->Tick(0.25f);
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Wave.Stage3")))
+			{
+				It->RecordDamageContributor(Hero);
+				It->ApplyHit(0, It->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Hero);
+			}
+		}
+		FOutpostReplicatedQuestSummary S;
+		if (QuestSys->GetPlayerSummary(Key, S) && S.PrimaryObjectiveId == FName(TEXT("h7_bring_calder_rifle")))
+		{
+			break;
+		}
+	}
+	const TArray<FName> FallbackLines = CollectLineIds();
+	const int32 Fb10 = FallbackLines.IndexOfByKey(FName(TEXT("H7-10")));
+	const int32 Fb13 = FallbackLines.IndexOfByKey(FName(TEXT("H7-13")));
+	const int32 Fb14 = FallbackLines.IndexOfByKey(FName(TEXT("H7-14")));
+	TestFalse(TEXT("No-Patience fallback omits H7-09"), FallbackLines.Contains(FName(TEXT("H7-09"))));
+	TestTrue(TEXT("No-Patience fallback STILL plays H7-10..H7-13"), Fb10 != INDEX_NONE && Fb13 != INDEX_NONE && Fb13 > Fb10);
+	TestTrue(TEXT("No-Patience fallback plays H7-10..H7-13 strictly BEFORE H7-14"), Fb14 == INDEX_NONE || Fb13 < Fb14);
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostBossHW1P9FirstScreamH812Test,
+	"Outpost.Boss.HW1P9_BroodFirstScreamTriggersH812",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostBossHW1P9FirstScreamH812Test::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for HW1 P9"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	const UOutpostData* OutpostData = UOutpostData::Find(World);
+	if (!TestNotNull(TEXT("DialogSys"), DialogSys) || !TestNotNull(TEXT("OutpostData"), OutpostData))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	const FOutpostBossDef* BroodDef = OutpostData->FindBossById(TEXT("broodmother"));
+	if (!TestNotNull(TEXT("Brood Mother boss def exists"), BroodDef))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	TestEqual(TEXT("Brood Mother defines 3 phases"), BroodDef->Phases.Num(), 3);
+	TestTrue(TEXT("Phase 1 active"), BroodDef->Phases[0].Active);
+	TestFalse(TEXT("Phase 2 stays inactive (game-design.md)"), BroodDef->Phases[1].Active);
+	TestFalse(TEXT("Phase 3 stays inactive (game-design.md)"), BroodDef->Phases[2].Active);
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(
+		AOutpostCharacter::StaticClass(), FVector(-2200.f, 1800.f, -2504.f), FRotator::ZeroRotator, SpawnParams);
+	AOutpostEnemy* Brood = World->SpawnActor<AOutpostEnemy>(
+		AOutpostEnemy::StaticClass(), FVector(-2200.f, 1800.f, -2600.f), FRotator::ZeroRotator, SpawnParams);
+	if (!TestNotNull(TEXT("Hero"), Hero) || !TestNotNull(TEXT("Brood"), Brood))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Hero);
+	const int32 BroodBossIdx = OutpostData->FindBossIndexById(TEXT("broodmother"));
+	Brood->Activate(0, FVector(-2200.f, 1800.f, -2600.f));
+	UOutpostBossComponent* BossComp = Brood->GetBossComponent();
+	if (!TestNotNull(TEXT("BossComp"), BossComp) || !TestTrue(TEXT("Configure Brood Mother"), BossComp->ConfigureForBoss(BroodBossIdx)))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	auto DrainAndCheckH812 = [&]() -> bool
+	{
+		bool bSaw = false;
+		FOutpostDialogActiveSubtitle Sub;
+		for (int32 Guard = 0; Guard < 16 && DialogSys->GetCurrentSubtitleForPlayer(Key, Sub); ++Guard)
+		{
+			if (Sub.LineId == FName(TEXT("H8-12"))) { bSaw = true; }
+			DialogSys->SkipCurrentLineForPlayer(Key);
+		}
+		return bSaw;
+	};
+
+	// 1. First scream triggers H8-12 ("Rocks! Get behind the rocks!").
+	TestTrue(TEXT("Trigger first brood_scream"), BossComp->TriggerBroodAttackForTest(TEXT("brood_scream"), FVector::ForwardVector) != 0);
+	TestTrue(TEXT("H8-12 warning callout fired on first scream"), DrainAndCheckH812());
+
+	// 2. Second scream in same attempt does NOT repeat H8-12.
+	TestTrue(TEXT("Trigger second brood_scream"), BossComp->TriggerBroodAttackForTest(TEXT("brood_scream"), FVector::ForwardVector) != 0);
+	TestFalse(TEXT("H8-12 does NOT spam on second scream"), DrainAndCheckH812());
+
+	// 3. After encounter reset, first scream of the retry fires H8-12 again (advance past 10s line cooldown).
+	BossComp->ResetBossEncounter();
+	for (int32 i = 0; i < 45; ++i)
+	{
+		DialogSys->Tick(0.25f);
+	}
+	TestTrue(TEXT("Trigger first brood_scream after reset"), BossComp->TriggerBroodAttackForTest(TEXT("brood_scream"), FVector::ForwardVector) != 0);
+	TestTrue(TEXT("H8-12 fires again on first scream of fresh attempt"), DrainAndCheckH812());
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostDialogHW1P10CalloutsTest,
+	"Outpost.Dialog.HW1P10_CalloutsR01R02R04R05AndCooldown",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostDialogHW1P10CalloutsTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for HW1 P10"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	UOutpostRescueSubsystem* RescueSys = UOutpostRescueSubsystem::Find(World);
+	if (!TestNotNull(TEXT("DialogSys"), DialogSys) || !TestNotNull(TEXT("RescueSys"), RescueSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(
+		AOutpostCharacter::StaticClass(), FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(
+		AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	if (!TestNotNull(TEXT("Hero"), Hero) || !TestNotNull(TEXT("PS"), PS))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	Hero->SetPlayerState(PS);
+	UOutpostInventoryComponent* Inv = PS->GetInventory();
+	if (!TestNotNull(TEXT("Inventory"), Inv))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Hero);
+	Inv->InitializeLoadout(Key, false);
+	DialogSys->ResetDialogState();
+
+	auto AdvancePastCalloutCooldown = [&]()
+	{
+		for (int32 i = 0; i < 250; ++i)
+		{
+			DialogSys->Tick(0.25f); // 62.5 s > 60 s global callout cooldown
+		}
+	};
+
+	auto PopPlayerLine = [&]() -> FName
+	{
+		FOutpostDialogActiveSubtitle Sub;
+		if (DialogSys->GetCurrentSubtitleForPlayer(Key, Sub) && Sub.IsActive())
+		{
+			const FName Id = Sub.LineId;
+			DialogSys->SkipCurrentLineForPlayer(Key);
+			return Id;
+		}
+		return NAME_None;
+	};
+
+	// 1. R-01: Player revived -> Wick says R-01; immediate second revive respects 60s cooldown (does not spam).
+	RescueSys->CompleteReviveOnServer(Hero, FVector(0.f, 0.f, 100.f), true);
+	TestEqual(TEXT("R-01 fires when player is revived"), PopPlayerLine(), FName(TEXT("R-01")));
+
+	RescueSys->CompleteReviveOnServer(Hero, FVector(0.f, 0.f, 100.f), true);
+	TestEqual(TEXT("R-01 suppressed within 60s callout cooldown"), PopPlayerLine(), NAME_None);
+
+	// 2. R-02 (HW1 Nachtrag P7 real path): During H7 wave, when an enemy approaches Dunmore,
+	//    he goes down briefly once, calls R-02, NEVER dies, and stands back up after a few seconds!
+	AdvancePastCalloutCooldown();
+	AOutpostNpc* Dunmore = World->SpawnActor<AOutpostNpc>(
+		AOutpostNpc::StaticClass(), FVector(200.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+	AOutpostEnemy* WaveThreat = World->SpawnActor<AOutpostEnemy>(
+		AOutpostEnemy::StaticClass(), FVector(500.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("Dunmore spawned"), Dunmore) && TestNotNull(TEXT("Nearby wave enemy spawned"), WaveThreat))
+	{
+		FOutpostNpcDef DunmoreDef;
+		DunmoreDef.Id = FName(TEXT("dunmore"));
+		DunmoreDef.DisplayName = TEXT("Dunmore");
+		Dunmore->InitializeWorker(DunmoreDef, nullptr);
+		WaveThreat->Activate(0, FVector(500.f, 0.f, 100.f));
+
+		FOutpostNpcLimitsDef Limits;
+		TArray<FVector> PlayerLocs;
+		// Calm world (bWaveActive=false) -> Dunmore does NOT drop.
+		Dunmore->StepServerBrain(0.3f, Limits, PlayerLocs, /*bWaveActive=*/false);
+		TestFalse(TEXT("Dunmore stays upright outside H7 wave"), Dunmore->IsDunmoreTemporarilyDowned());
+
+		// Active H7 wave with nearby enemy -> Dunmore drops once, calls R-02, stays alive!
+		Dunmore->StepServerBrain(0.3f, Limits, PlayerLocs, /*bWaveActive=*/true);
+		TestTrue(TEXT("Dunmore drops briefly when wave enemy approaches"), Dunmore->IsDunmoreTemporarilyDowned());
+		TestTrue(TEXT("Dunmore NEVER dies"), Dunmore->IsAlive());
+		FOutpostDialogActiveSubtitle GlobalSub;
+		TestTrue(TEXT("R-02 fires when Dunmore goes down in H7 wave"),
+			DialogSys->GetCurrentSubtitle(GlobalSub) && GlobalSub.LineId == FName(TEXT("R-02")));
+		DialogSys->SkipCurrentLine();
+
+		// After recovery seconds -> Dunmore stands back up and does not trigger a second time in the same wave!
+		for (int32 s = 0; s < 22; ++s)
+		{
+			Dunmore->StepServerBrain(0.25f, Limits, PlayerLocs, /*bWaveActive=*/true);
+		}
+		TestFalse(TEXT("Dunmore stood back up after a few seconds"), Dunmore->IsDunmoreTemporarilyDowned());
+		TestTrue(TEXT("Dunmore still alive after standing up"), Dunmore->IsAlive());
+		Dunmore->StepServerBrain(0.3f, Limits, PlayerLocs, /*bWaveActive=*/true);
+		TestFalse(TEXT("Dunmore does not drop a second time in the same wave"), Dunmore->IsDunmoreTemporarilyDowned());
+		WaveThreat->Destroy();
+	}
+
+	// 3. R-04: First weapon soul rise (>= 100 soul -> Common) triggers Ovid's R-04 (and respects quest line suppression!).
+	AdvancePastCalloutCooldown();
+	const TArray<FOutpostEquippedSlotEntry>& Equipped = Inv->GetEquippedItems();
+	if (TestTrue(TEXT("Hero has equipped starter weapon"), !Equipped.IsEmpty()))
+	{
+		const int64 WepId = Equipped[0].Item.InstanceId;
+		TestEqual(TEXT("Grant 100 soul for 1st weapon soul rise"),
+			Inv->AddSoul(WepId, 100), EOutpostInventoryOpResult::Success);
+		TestEqual(TEXT("R-04 fires on 1st weapon soul rise"), PopPlayerLine(), FName(TEXT("R-04")));
+
+		// 4. R-05: Second weapon soul rise (>= 400 soul -> Uncommon) after cooldown triggers Ovid's R-05!
+		AdvancePastCalloutCooldown();
+		TestEqual(TEXT("Grant +300 soul for 2nd weapon soul rise"),
+			Inv->AddSoul(WepId, 300), EOutpostInventoryOpResult::Success);
+		TestEqual(TEXT("R-05 fires on 2nd weapon soul rise"), PopPlayerLine(), FName(TEXT("R-05")));
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostPerfHW1P11BossListThrottledScansAndHudTest,
+	"Outpost.Perf.HW1P11_BossListThrottledScansAndSingleHudPass",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostPerfHW1P11BossListThrottledScansAndHudTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create world for HW1 P11"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	UWorld* World = WorldWrapper.GetTestWorld();
+	if (!TestNotNull(TEXT("World valid"), World))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	const UOutpostData* Data = UOutpostData::Find(World);
+	const int32 PorterBossIdx = Data ? Data->FindBossIndexById(TEXT("porter")) : INDEX_NONE;
+	if (!TestTrue(TEXT("Porter boss def exists"), PorterBossIdx != INDEX_NONE))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	// 1. Active boss registry (replaces per-frame TActorIterator<AActor> in AmbientDrones & Traffic).
+	TestEqual(TEXT("No registered bosses before spawn"), UOutpostBossComponent::GetRegisteredBossCount(World), 0);
+	TestFalse(TEXT("HasAnyEngagedBoss false before spawn"), UOutpostBossComponent::HasAnyEngagedBoss(World));
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostEnemy* Porter = World->SpawnActor<AOutpostEnemy>(FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("Spawned Porter enemy"), Porter))
+	{
+		Porter->Activate(0, FVector(0.f, 0.f, 100.f));
+		UOutpostBossComponent* BossComp = Porter->GetBossComponent();
+		if (TestNotNull(TEXT("Porter has boss component"), BossComp))
+		{
+			TestTrue(TEXT("Configure Porter boss component"), BossComp->ConfigureForBoss(PorterBossIdx));
+			TestEqual(TEXT("Active boss registered in small boss list"), UOutpostBossComponent::GetRegisteredBossCount(World), 1);
+
+			TArray<UOutpostBossComponent*> ActiveBosses;
+			UOutpostBossComponent::GetActiveBosses(World, ActiveBosses);
+			TestEqual(TEXT("GetActiveBosses returns exact 1 active boss"), ActiveBosses.Num(), 1);
+			TestFalse(TEXT("Unengaged boss reports HasAnyEngagedBoss = false"), UOutpostBossComponent::HasAnyEngagedBoss(World));
+
+			TestTrue(TEXT("Engage Porter"), BossComp->ForceStartChargeForTest(FVector::ForwardVector));
+			TestTrue(TEXT("Engaged boss reports HasAnyEngagedBoss = true"), UOutpostBossComponent::HasAnyEngagedBoss(World));
+
+			// 2. Single-pass HUD enemy scan: populates boss bar AND map markers in 1 AOutpostEnemy pass.
+			APlayerController* PC = World->SpawnActor<APlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+			AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(FVector(-400.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+			if (TestNotNull(TEXT("PC spawned"), PC) && TestNotNull(TEXT("Hero spawned"), Hero))
+			{
+				PC->Possess(Hero);
+				FActorSpawnParameters HudParams = SpawnParams;
+				HudParams.Owner = PC;
+				AOutpostHUD* Hud = World->SpawnActor<AOutpostHUD>(FVector::ZeroVector, FRotator::ZeroRotator, HudParams);
+				if (TestNotNull(TEXT("HUD spawned"), Hud))
+				{
+					Hud->PlayerOwner = PC;
+					Hud->RefreshSnapshotForTest(0.016f);
+					TestEqual(TEXT("HUD UpdateSnapshot iterates AOutpostEnemy in a single pass"), Hud->GetLastSnapshotEnemyScanPasses(), 1);
+					TestTrue(TEXT("Single-pass HUD detects nearby active boss"), Hud->GetSnapshot().bHasBoss);
+					TestEqual(TEXT("Single-pass HUD identifies The Porter"),
+						static_cast<uint8>(Hud->GetSnapshot().BossKind), static_cast<uint8>(EOutpostBossKind::Porter));
+				}
+			}
+
+			// HW1 Nachtrag P9: Killing the boss MUST remove it from the active boss list (and stay removed even on state rep),
+			// while an encounter restart re-registers it!
+			Porter->ApplyHit(0, Porter->GetMaxHealth() + 5000.f, FVector::ForwardVector, 0.f, Hero);
+			TestFalse(TEXT("Porter is dead after lethal hit"), Porter->IsAlive());
+			TestEqual(TEXT("Dead boss unregistered from active boss list"), UOutpostBossComponent::GetRegisteredBossCount(World), 0);
+			TestFalse(TEXT("HasAnyEngagedBoss false after boss dies"), UOutpostBossComponent::HasAnyEngagedBoss(World));
+			TArray<UOutpostBossComponent*> BossesWhileDead;
+			UOutpostBossComponent::GetActiveBosses(World, BossesWhileDead);
+			TestEqual(TEXT("GetActiveBosses omits dead boss"), BossesWhileDead.Num(), 0);
+
+			BossComp->ResetBossEncounter();
+			TestTrue(TEXT("ResetBossEncounter revives boss"), Porter->IsAlive());
+			TestEqual(TEXT("Restarted boss is re-registered in active boss list"), UOutpostBossComponent::GetRegisteredBossCount(World), 1);
+		}
+
+		Porter->Destroy();
+		TestEqual(TEXT("Destroyed boss removed from active boss list"), UOutpostBossComponent::GetRegisteredBossCount(World), 0);
+		TestFalse(TEXT("HasAnyEngagedBoss false after boss destroyed"), UOutpostBossComponent::HasAnyEngagedBoss(World));
+	}
+
+	// 3. Boss-wipe scan throttled to at most 4x/sec at 60 FPS.
+	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
+	{
+		QuestSys->ResetAllProgress();
+		const int32 BeforeWipeScans = QuestSys->GetBossWipeScanCount();
+		for (int32 i = 0; i < 60; ++i)
+		{
+			QuestSys->Tick(1.f / 60.f);
+		}
+		const int32 WipeScansPerSec = QuestSys->GetBossWipeScanCount() - BeforeWipeScans;
+		TestTrue(TEXT("Boss wipe scan runs 1..4 times per second at 60 FPS"), WipeScansPerSec >= 1 && WipeScansPerSec <= 4);
+	}
+
+	// 4. Patrol target scan throttled to at most 4x/sec at 60 FPS.
+	AOutpostNpc* Patrol = World->SpawnActor<AOutpostNpc>(FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("Patrol NPC spawned"), Patrol))
+	{
+		FOutpostPatrolSquadDef SquadDef;
+		SquadDef.Id = FName(TEXT("perf_squad"));
+		FOutpostPatrolMemberDef MemberDef;
+		MemberDef.Id = FName(TEXT("perf_member"));
+		MemberDef.Callsign = TEXT("Perf1");
+		FOutpostPatrolRouteDef RouteDef;
+		RouteDef.Id = FName(TEXT("perf_route"));
+		RouteDef.SpawnPoint = FVector(0.f, 0.f, 100.f);
+		FOutpostPatrolWaypointDef Wp0;
+		Wp0.Pos = FVector(0.f, 0.f, 100.f);
+		Wp0.RestSeconds = 1.f;
+		FOutpostPatrolWaypointDef Wp1;
+		Wp1.Pos = FVector(500.f, 0.f, 100.f);
+		Wp1.RestSeconds = 1.f;
+		RouteDef.Waypoints.Add(Wp0);
+		RouteDef.Waypoints.Add(Wp1);
+		Patrol->InitializePatrolSoldier(SquadDef, MemberDef, RouteDef, 0, 1);
+
+		FOutpostNpcLimitsDef Limits;
+		TArray<FVector> PlayerLocs;
+		for (int32 i = 0; i < 60; ++i)
+		{
+			Patrol->StepServerBrain(1.f / 60.f, Limits, PlayerLocs, false);
+		}
+		const int32 PatrolScansPerSec = Patrol->GetPatrolTargetScanCount();
+		TestTrue(TEXT("Patrol target scan runs 1..4 times per second at 60 FPS"), PatrolScansPerSec >= 1 && PatrolScansPerSec <= 4);
+	}
+
+	// 5. Traffic gate-combat scan throttled to at most 4x/sec at 60 FPS.
+	if (UOutpostTrafficSubsystem* Traffic = UOutpostTrafficSubsystem::Find(World))
+	{
+		IConsoleVariable* ForceFertigVar = IConsoleManager::Get().FindConsoleVariable(TEXT("outpost.Traffic.ForceFertig"));
+		const int32 PrevForceFertig = ForceFertigVar ? ForceFertigVar->GetInt() : 0;
+		if (ForceFertigVar)
+		{
+			ForceFertigVar->Set(1, ECVF_SetByCode);
+		}
+		const int32 BeforeGateScans = Traffic->GetGateCombatScanCount();
+		for (int32 i = 0; i < 60; ++i)
+		{
+			Traffic->Tick(1.f / 60.f);
+		}
+		const int32 GateScansPerSec = Traffic->GetGateCombatScanCount() - BeforeGateScans;
+		if (ForceFertigVar)
+		{
+			ForceFertigVar->Set(PrevForceFertig, ECVF_SetByCode);
+		}
+		TestTrue(TEXT("Traffic gate-combat scan runs 1..4 times per second at 60 FPS"), GateScansPerSec >= 1 && GateScansPerSec <= 4);
+	}
+
 	WorldWrapper.DestroyTestWorld(false);
 	return !HasAnyErrors();
 }

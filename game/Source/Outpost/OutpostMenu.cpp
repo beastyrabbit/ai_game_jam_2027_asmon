@@ -7,6 +7,7 @@
 #include "Engine/LocalPlayer.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Fonts/CompositeFont.h"
 #include "Fonts/FontMeasure.h"
 #include "Fonts/SlateFontInfo.h"
@@ -31,12 +32,17 @@
 #include "OutpostAudio.h"
 #include "OutpostConversationUi.h"
 #include "OutpostDeathUi.h"
+#include "OutpostDialog.h"
 #include "OutpostEndingUi.h"
+#include "OutpostGameMode.h"
 #include "OutpostHud.h"
+#include "OutpostInventory.h"
 #include "OutpostInventoryUi.h"
+#include "OutpostLift.h"
 #include "OutpostQuality.h"
 #include "OutpostQuest.h"
 #include "OutpostQuestUi.h"
+#include "OutpostSave.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
 #include "Stats/Stats.h"
@@ -76,6 +82,7 @@ namespace
 	enum class EMenuConfirmKind : uint8
 	{
 		None,
+		NewGame,
 		Unstuck,
 		MainMenu,
 		QuitGame,
@@ -513,6 +520,30 @@ namespace OutpostMenuRules
 			return Found;
 		}
 		return FText::FromString(FallbackEnglish);
+	}
+
+	void BuildMainMenuActions(bool bHasExistingSave, TArray<FName>& OutActionIds, TArray<FString>& OutLabels)
+	{
+		OutActionIds.Reset();
+		OutLabels.Reset();
+		if (bHasExistingSave)
+		{
+			OutActionIds.Add(FName(TEXT("Play")));
+			OutLabels.Add(GetLocalizedText(TEXT("Continue"), TEXT("Continue")).ToString());
+			OutActionIds.Add(FName(TEXT("NewGame")));
+			OutLabels.Add(GetLocalizedText(TEXT("NewGame"), TEXT("New game")).ToString());
+		}
+		else
+		{
+			OutActionIds.Add(FName(TEXT("Play")));
+			OutLabels.Add(GetLocalizedText(TEXT("Play"), TEXT("Play")).ToString());
+		}
+		OutActionIds.Add(FName(TEXT("Settings")));
+		OutLabels.Add(GetLocalizedText(TEXT("Settings"), TEXT("Settings")).ToString());
+		OutActionIds.Add(FName(TEXT("Credits")));
+		OutLabels.Add(GetLocalizedText(TEXT("Credits"), TEXT("Credits")).ToString());
+		OutActionIds.Add(FName(TEXT("Quit")));
+		OutLabels.Add(GetLocalizedText(TEXT("Quit"), TEXT("Quit")).ToString());
 	}
 
 	FOutpostMenuLayoutMetrics ComputeLayoutMetrics(const FVector2f& ViewportSize, const FOutpostMenuConfig& Config)
@@ -1882,10 +1913,16 @@ private:
 		}
 		if (Sub->GetScreen() == EOutpostMenuScreen::MainMenu)
 		{
-			Add(TEXT("Play"),     TEXT("Play"),     TEXT("Play"));
-			Add(TEXT("Settings"), TEXT("Settings"), TEXT("Settings"));
-			Add(TEXT("Credits"),  TEXT("Credits"),  TEXT("Credits"));
-			Add(TEXT("Quit"),     TEXT("Quit"),     TEXT("Quit"));
+			TArray<FName> MainIds;
+			TArray<FString> MainLabels;
+			OutpostMenuRules::BuildMainMenuActions(Sub->HasExistingSaveForMainMenu(), MainIds, MainLabels);
+			for (int32 i = 0; i < MainIds.Num() && i < MainLabels.Num(); ++i)
+			{
+				FLeftMenuItem Item;
+				Item.ActionId = MainIds[i];
+				Item.Label = MainLabels[i];
+				Items.Add(MoveTemp(Item));
+			}
 			return Items;
 		}
 
@@ -2393,6 +2430,12 @@ private:
 		{
 			Sub->PlayRequested();
 		}
+		else if (Act == TEXT("NewGame"))
+		{
+			ConfirmKind = EMenuConfirmKind::NewGame;
+			ConfirmChoice = 0;
+			FocusZone = EMenuFocusZone::ConfirmInline;
+		}
 		else if (Act == TEXT("Resume"))
 		{
 			Sub->CloseMenu();
@@ -2448,6 +2491,9 @@ private:
 		}
 		switch (Pending)
 		{
+		case EMenuConfirmKind::NewGame:
+			Sub->NewGameRequested();
+			break;
 		case EMenuConfirmKind::Unstuck:
 			Sub->RequestUnstuck();
 			break;
@@ -3169,7 +3215,8 @@ private:
 
 			// Inline confirmation block directly under the clicked item (no separate modal window!)
 			const bool bShowConfirmHere =
-				(ConfirmKind == EMenuConfirmKind::Unstuck && Items[i].ActionId == TEXT("Unstuck"))
+				(ConfirmKind == EMenuConfirmKind::NewGame && Items[i].ActionId == TEXT("NewGame"))
+				|| (ConfirmKind == EMenuConfirmKind::Unstuck && Items[i].ActionId == TEXT("Unstuck"))
 				|| (ConfirmKind == EMenuConfirmKind::MainMenu && Items[i].ActionId == TEXT("MainMenu"))
 				|| (ConfirmKind == EMenuConfirmKind::QuitGame && Items[i].ActionId == TEXT("QuitGame"))
 				|| (ConfirmKind == EMenuConfirmKind::QuitMain && Items[i].ActionId == TEXT("Quit"));
@@ -3208,7 +3255,8 @@ private:
 				FVector2f(ListBox.Left + PadLeft, RowTopYs[i] + RowH * 0.5f), 0.f, 0.5f, Col);
 
 			const bool bShowConfirmHere =
-				(ConfirmKind == EMenuConfirmKind::Unstuck && Items[i].ActionId == TEXT("Unstuck"))
+				(ConfirmKind == EMenuConfirmKind::NewGame && Items[i].ActionId == TEXT("NewGame"))
+				|| (ConfirmKind == EMenuConfirmKind::Unstuck && Items[i].ActionId == TEXT("Unstuck"))
 				|| (ConfirmKind == EMenuConfirmKind::MainMenu && Items[i].ActionId == TEXT("MainMenu"))
 				|| (ConfirmKind == EMenuConfirmKind::QuitGame && Items[i].ActionId == TEXT("QuitGame"))
 				|| (ConfirmKind == EMenuConfirmKind::QuitMain && Items[i].ActionId == TEXT("Quit"));
@@ -3216,7 +3264,12 @@ private:
 			{
 				FString BodyText;
 				FString YesText;
-				if (ConfirmKind == EMenuConfirmKind::Unstuck)
+				if (ConfirmKind == EMenuConfirmKind::NewGame)
+				{
+					BodyText = OutpostMenuRules::GetLocalizedText(TEXT("AskNewGameBody"), TEXT("Start over? Your old save stays backed up.")).ToString();
+					YesText = OutpostMenuRules::GetLocalizedText(TEXT("AskNewGameConfirm"), TEXT("Start new")).ToString();
+				}
+				else if (ConfirmKind == EMenuConfirmKind::Unstuck)
 				{
 					BodyText = OutpostMenuRules::GetLocalizedText(TEXT("AskUnstuckBody"), TEXT("Moves you back to Post Relief.")).ToString();
 					YesText = OutpostMenuRules::GetLocalizedText(TEXT("AskUnstuckConfirm"), TEXT("Move me")).ToString();
@@ -4758,6 +4811,7 @@ void UOutpostMenuSubsystem::ApplyInputModeForScreen()
 void UOutpostMenuSubsystem::OpenMainMenu()
 {
 	EnsureWidgetAttached();
+	RefreshMainMenuSaveCache();
 	if (UOutpostSettings* Settings = GetSettings())
 	{
 		Settings->SyncCameraShakeFromCVar();
@@ -4818,6 +4872,125 @@ void UOutpostMenuSubsystem::PlayRequested()
 		return;
 	}
 	CloseMenu();
+}
+
+void UOutpostMenuSubsystem::RefreshMainMenuSaveCache() const
+{
+	bMainMenuSaveCacheValid = false;
+	(void)HasExistingSaveForMainMenu();
+}
+
+bool UOutpostMenuSubsystem::HasExistingSaveForMainMenu() const
+{
+	if (const UOutpostSaveSubsystem* Save = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSaveSubsystem>() : nullptr)
+	{
+		const uint64 Rev = Save->GetProfileFileRevision();
+		if (!bMainMenuSaveCacheValid || CachedProfileFileRevision != Rev)
+		{
+			bCachedHasExistingSave = Save->HasSavedProfile(EOutpostProfileMode::Offline);
+			CachedProfileFileRevision = Rev;
+			bMainMenuSaveCacheValid = true;
+			MainMenuSaveDiskCheckCount++;
+		}
+		return bCachedHasExistingSave;
+	}
+	return false;
+}
+
+bool UOutpostMenuSubsystem::NewGameRequested(FString* OutArchivedBackupPath)
+{
+	UOutpostSaveSubsystem* Save = GetGameInstance() ? GetGameInstance()->GetSubsystem<UOutpostSaveSubsystem>() : nullptr;
+	if (Save && !Save->ArchiveProfileForNewGame(EOutpostProfileMode::Offline, OutArchivedBackupPath))
+	{
+		LastStatusNotice = OutpostMenuRules::GetLocalizedText(
+			TEXT("NewGameFailed"),
+			TEXT("Could not back up the old save.")).ToString();
+		if (MenuWidget.IsValid())
+		{
+			MenuWidget->SetStatus(LastStatusNotice, 6.f);
+		}
+		RefreshMainMenuSaveCache();
+		return false;
+	}
+	LastStatusNotice.Empty();
+
+	// HW1 Nachtrag P1: Activate the fresh empty Offline profile BEFORE re-initializing inventory & world state,
+	// so UOutpostInventoryComponent::InitializeLoadout(..., true) keeps bPersistenceEnabled = true and binds OnBeforeSave.
+	if (GetSession())
+	{
+		PlayOfflineRequested();
+	}
+	else if (Save)
+	{
+		Save->SetActiveProfile(EOutpostProfileMode::Offline);
+	}
+
+	if (UWorld* World = GetTickableGameObjectWorld())
+	{
+		if (World->IsGameWorld() && World->GetNetMode() == NM_Standalone)
+		{
+			if (UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World))
+			{
+				DialogSys->ResetDialogState();
+			}
+			for (TActorIterator<AOutpostLift> It(World); It; ++It)
+			{
+				It->ResetLift();
+			}
+			if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
+			{
+				QuestSys->ResetAllProgress();
+			}
+
+			APlayerController* PC = World->GetFirstPlayerController();
+			AOutpostCharacter* Char = PC ? Cast<AOutpostCharacter>(PC->GetPawn()) : nullptr;
+			if (!Char)
+			{
+				for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
+				{
+					Char = *It;
+					break;
+				}
+			}
+			if (Char)
+			{
+				Char->SetPatienceUnlocked(false);
+				if (UOutpostInventoryComponent* Inv = AOutpostPlayerState::FindInventory(Char))
+				{
+					const FString OwnerId = Inv->GetOwnerPlayerId().IsEmpty() ? TEXT("local") : Inv->GetOwnerPlayerId();
+					Inv->InitializeLoadout(OwnerId, /*bLoadFromSaveSubsystem=*/true);
+				}
+				const FVector StartFallback = UOutpostQuestData::ResolveLocation(World, TEXT("Deck"), FVector(-3800.f, -21200.f, 900.f));
+				if (!Char->IsAlive())
+				{
+					Char->CompleteReviveAtLocation(StartFallback, 1.f, 0.f, false);
+				}
+				if (AOutpostGameMode* GM = World->GetAuthGameMode<AOutpostGameMode>(); GM && PC)
+				{
+					GM->TeleportPlayerToSafeSpawn(PC, 0);
+				}
+				else
+				{
+					Char->SetActorLocationAndRotation(StartFallback, FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics);
+					if (PC)
+					{
+						PC->SetControlRotation(FRotator::ZeroRotator);
+					}
+				}
+			}
+
+			// In live standalone play, reload the map cleanly after in-memory reset so every actor/crate/enemy is pristine
+			// and nothing during map unload can write old progress into the fresh profile.
+			if (!GIsAutomationTesting)
+			{
+				UGameplayStatics::OpenLevel(World, TEXT("/Engine/Maps/Entry"), true, TEXT("room=graybox"));
+			}
+		}
+	}
+
+	RefreshMainMenuSaveCache();
+	CloseMenu();
+	return true;
 }
 
 void UOutpostMenuSubsystem::PlayOfflineRequested()

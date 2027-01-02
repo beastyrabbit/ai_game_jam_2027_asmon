@@ -98,6 +98,8 @@ struct FOutpostNpcScheduleStepDef
 struct FOutpostNpcQuestPositionDef
 {
 	FName QuestId = NAME_None;
+	/** Optional list of actionable objective IDs; empty means active for the whole quest. */
+	TArray<FName> ObjectiveIds;
 	FVector PosCm = FVector::ZeroVector;
 	float Yaw = 0.f;
 	EOutpostNpcActivity Activity = EOutpostNpcActivity::Guarding;
@@ -285,6 +287,8 @@ public:
 	bool HasVisibleWeaponVisual() const;
 	bool IsCombatNpc() const { return Role == EOutpostNpcRole::PatrolSoldier; }
 	bool IsAlive() const { return !RepState.bDead; }
+	bool IsDunmoreNpc() const;
+	bool IsDunmoreTemporarilyDowned() const { return DunmoreDownedRecoveryTimer > 0.f; }
 	EOutpostNpcActivity GetActivity() const { return RepState.Activity; }
 	FName GetActivityStateName() const { return OutpostNpcRules::ActivityToStateName(RepState.Activity); }
 	EOutpostNpcSimLod GetSimLod() const { return RepState.SimLod; }
@@ -296,6 +300,7 @@ public:
 	int32 GetWaypointsReachedCount() const { return WaypointsReachedCount; }
 	int32 GetCrateCarrierWaypointsReachedCount() const { return CrateCarrierWaypointsReachedCount; }
 	int32 GetCombatKillCount() const { return CombatKillCount; }
+	int32 GetPatrolTargetScanCount() const { return PatrolTargetScanCount; }
 	const TArray<FString>& GetCollisionDiagnostics() const { return CollisionDiagnostics; }
 	const TArray<FName>& GetDialogLineIds() const { return DialogLineIds; }
 
@@ -315,7 +320,9 @@ private:
 	bool MoveTowardGoalNavMesh(const FVector& Goal, float DeltaSeconds, float AcceptanceCm, bool bSimplifiedStep, const TArray<FVector>& PlayerLocations, float YieldRadiusCm);
 	void StepWorkerSchedule(float DeltaSeconds, const FOutpostNpcLimitsDef& Limits, const TArray<FVector>& PlayerLocations);
 	void StepPatrolSoldier(float DeltaSeconds, const FOutpostNpcLimitsDef& Limits, const TArray<FVector>& PlayerLocations);
+	bool StepDunmoreWaveIncident(float DeltaSeconds, bool bWaveActive);
 	bool HasLineOfSightToEnemy(const AOutpostEnemy* Enemy) const;
+	bool IsPatrolTargetStillValid(const AOutpostEnemy* Enemy, const FOutpostNpcLimitsDef& Limits) const;
 	AOutpostEnemy* FindValidPatrolTarget(const FOutpostNpcLimitsDef& Limits) const;
 	FVector CurrentPatrolAnchor() const;
 	bool TrySafeTeleportToNav(const FVector& DesiredLocation);
@@ -364,6 +371,12 @@ private:
 	float EnemyCounterDamageTimer = 0.f;
 	float RecoveryTimer = 0.f;
 	float WalkSpeedCmPerSec = 300.f;
+	TWeakObjectPtr<AOutpostEnemy> CachedPatrolTarget;
+	float PatrolTargetScanTimer = 0.f;
+	mutable int32 PatrolTargetScanCount = 0;
+	bool bDunmoreWaveDownedOnce = false;
+	float DunmoreDownedRecoveryTimer = 0.f;
+	float DunmoreWaveScanTimer = 0.f;
 
 	// NavMesh pathing & anti-stuck / anti-wall tracking
 	TArray<FVector> PathPoints;

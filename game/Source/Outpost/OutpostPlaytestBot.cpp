@@ -2295,6 +2295,7 @@ AOutpostEnemy* FOutpostPlaytestBot::SelectCombatTarget(
 	const FVector PlayerLoc = Char->GetActorLocation();
 	const float MaxEngageDistSq = FMath::Square(FMath::Max(3200.f, Char->Weapon().RangeMeters * 100.f * 0.9f));
 	const FName WantedTag = (ObjDef && !ObjDef->EnemyTag.IsEmpty()) ? FName(*ObjDef->EnemyTag) : NAME_None;
+	const FName ClearTag = (ObjDef && !ObjDef->RequiredClearEnemyTag.IsEmpty()) ? FName(*ObjDef->RequiredClearEnemyTag) : NAME_None;
 
 	AOutpostEnemy* BestEnemy = nullptr;
 	float BestScore = -TNumericLimits<float>::Max();
@@ -2310,7 +2311,9 @@ AOutpostEnemy* FOutpostPlaytestBot::SelectCombatTarget(
 			continue;
 		}
 		const float DistSq = FVector::DistSquared(PlayerLoc, Enemy->GetActorLocation());
-		const bool bMatchesTag = !WantedTag.IsNone() && Enemy->GetQuestEnemyTag() == WantedTag;
+		const FName EnemyTag = Enemy->GetQuestEnemyTag();
+		const bool bMatchesTag = (!WantedTag.IsNone() && EnemyTag == WantedTag)
+			|| (!ClearTag.IsNone() && EnemyTag == ClearTag);
 		const bool bImmediateThreat = DistSq <= FMath::Square(1200.f);
 		const bool bIsDefeatObj = ObjDef && ObjDef->Type == EOutpostObjectiveType::DefeatEnemies;
 

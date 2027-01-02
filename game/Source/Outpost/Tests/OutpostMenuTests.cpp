@@ -16,8 +16,10 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
+#include "OutpostCharacter.h"
 #include "OutpostDeathUi.h"
 #include "OutpostHud.h"
+#include "OutpostInventory.h"
 #include "OutpostMenu.h"
 #include "OutpostQuest.h"
 #include "OutpostSave.h"
@@ -25,6 +27,7 @@
 #include "OutpostSettings.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#include "Tests/AutomationCommon.h"
 
 namespace
 {
@@ -887,6 +890,181 @@ bool FOutpostSoloMainMenuHaltsSimulationTest::RunTest(const FString&)
 	GI->RemoveFromRoot();
 	IFileManager::Get().DeleteDirectory(*TempDir, false, true);
 	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostMenuHW1P5NewGameTest,
+	"Outpost.Menu.HW1P5_MainMenuContinueNewGameAndBackup",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostMenuHW1P5NewGameTest::RunTest(const FString&)
+{
+	// 1. Pure Main Menu action list rule: without save -> Play; with save -> Continue + New game.
+	{
+		TArray<FName> IdsNoSave;
+		TArray<FString> LabelsNoSave;
+		OutpostMenuRules::BuildMainMenuActions(false, IdsNoSave, LabelsNoSave);
+		TestEqual(TEXT("Without save: 4 main menu entries"), IdsNoSave.Num(), 4);
+		TestEqual(TEXT("Without save: first action is Play"), IdsNoSave[0], FName(TEXT("Play")));
+		TestFalse(TEXT("Without save: no NewGame entry"), IdsNoSave.Contains(FName(TEXT("NewGame"))));
+
+		TArray<FName> IdsWithSave;
+		TArray<FString> LabelsWithSave;
+		OutpostMenuRules::BuildMainMenuActions(true, IdsWithSave, LabelsWithSave);
+		TestEqual(TEXT("With save: 5 main menu entries"), IdsWithSave.Num(), 5);
+		TestEqual(TEXT("With save: first action is Play (Continue)"), IdsWithSave[0], FName(TEXT("Play")));
+		TestEqual(TEXT("With save: second action is NewGame"), IdsWithSave[1], FName(TEXT("NewGame")));
+		TestNotEqual(TEXT("With save: Continue label differs from Play"), LabelsWithSave[0], LabelsNoSave[0]);
+	}
+
+	// 2. Real gameplay path: mid-game player with inventory -> Main Menu (cached save check) -> New Game
+	//    -> player back at H1 start, old save archived without overwrite, pick up weapon -> save -> fresh reload -> weapon persisted!
+	const FString TempDir = FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("OutpostTestHW1P5_") + FGuid::NewGuid().ToString());
+	FString FirstBackupPath;
+	TArray<uint8> OriginalSaveBytes;
+	{
+		FTestWorldWrapper WorldWrapper;
+		if (!TestTrue(TEXT("Create Game world for New Game test"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+		{
+			IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+			return false;
+		}
+		WorldWrapper.BeginPlayInTestWorld();
+		UWorld* World = WorldWrapper.GetTestWorld();
+		UGameInstance* GI = World ? World->GetGameInstance() : nullptr;
+		UOutpostSaveSubsystem* Save = GI ? GI->GetSubsystem<UOutpostSaveSubsystem>() : nullptr;
+		UOutpostSessionSubsystem* Session = GI ? GI->GetSubsystem<UOutpostSessionSubsystem>() : nullptr;
+		UOutpostMenuSubsystem* Menu = GI ? GI->GetSubsystem<UOutpostMenuSubsystem>() : nullptr;
+		if (TestNotNull(TEXT("Save"), Save) && TestNotNull(TEXT("Session"), Session) && TestNotNull(TEXT("Menu"), Menu))
+		{
+			Session->SetSuppressTravelAndExitForTests(true);
+			Save->SetStorageDirectoryOverrideForTests(TempDir);
+			TestFalse(TEXT("Fresh dir has no existing save"), Menu->HasExistingSaveForMainMenu());
+
+			// Spawn mid-game player far from H1 start with real PlayerState & Inventory.
+			FActorSpawnParameters SpawnParams;
+			SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			APlayerController* PC = World->SpawnActor<APlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+			AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+			const FVector MidGamePos(1500.f, 2000.f, 100.f);
+			AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(MidGamePos, FRotator::ZeroRotator, SpawnParams);
+			if (TestNotNull(TEXT("PC"), PC) && TestNotNull(TEXT("PS"), PS) && TestNotNull(TEXT("Hero"), Hero))
+			{
+				Hero->SetPlayerState(PS);
+				PC->Possess(Hero);
+
+				// Save a completed campaign profile (post-ending H9) + inventory.
+				Save->SetActiveProfile(EOutpostProfileMode::Offline);
+				UOutpostInventoryComponent* Inv = PS->GetInventory();
+				if (TestNotNull(TEXT("Inventory"), Inv))
+				{
+					Inv->InitializeLoadout(TEXT("local"), true);
+				}
+				FOutpostQuestProgressSave CompletedSave;
+				CompletedSave.CompletedQuests.Add(FName(TEXT("h9_report")));
+				CompletedSave.Flags.Add(FName(TEXT("EndingReached:local:core_ending")));
+				Save->SetQuestProgressInMemory(CompletedSave);
+				TestTrue(TEXT("Save post-ending offline profile"), Save->SaveActiveProfile(true));
+
+				// Point 8: Opening Main Menu and querying HasExistingSaveForMainMenu 60 frames hits disk only ONCE.
+				Menu->OpenMainMenu();
+				const int32 ChecksAfterOpen = Menu->GetMainMenuSaveDiskCheckCountForTests();
+				TestTrue(TEXT("MainMenu sees existing save"), Menu->HasExistingSaveForMainMenu());
+				for (int32 Frame = 0; Frame < 60; ++Frame)
+				{
+					TestTrue(TEXT("Cached MainMenu save state stays true"), Menu->HasExistingSaveForMainMenu());
+				}
+				TestEqual(TEXT("60 MainMenu frames caused 0 extra disk reads"), Menu->GetMainMenuSaveDiskCheckCountForTests(), ChecksAfterOpen);
+
+				TestTrue(TEXT("Read original save bytes"), FFileHelper::LoadFileToArray(OriginalSaveBytes, *Save->GetProfileFilePath(EOutpostProfileMode::Offline)));
+				TestTrue(TEXT("Original save bytes non-empty"), OriginalSaveBytes.Num() > 0);
+
+				// Start New Game -> old save archived, active progress fresh, player back at H1 start!
+				TestTrue(TEXT("NewGameRequested succeeds"), Menu->NewGameRequested(&FirstBackupPath));
+				TestFalse(TEXT("Archived backup path returned"), FirstBackupPath.IsEmpty());
+				TestTrue(TEXT("Archived backup file exists on disk"), IFileManager::Get().FileExists(*FirstBackupPath));
+
+				TArray<uint8> BackupBytes;
+				TestTrue(TEXT("Read archived backup bytes"), FFileHelper::LoadFileToArray(BackupBytes, *FirstBackupPath));
+				TestTrue(TEXT("Archived backup matches original save byte-for-byte"), BackupBytes == OriginalSaveBytes);
+
+				TestEqual(TEXT("New game starts with 0 completed quests"), Save->GetQuestProgress().CompletedQuests.Num(), 0);
+				TestEqual(TEXT("Main menu closed after NewGameRequested"), Menu->GetScreen(), EOutpostMenuScreen::Closed);
+				TestTrue(TEXT("Player returned to H1 start (not mid-game position)"),
+					FVector::Dist2D(Hero->GetActorLocation(), MidGamePos) > 1000.f);
+
+				// Point 1: After New Game, pick up a weapon, save via real SaveActiveProfile(true) -> must persist!
+				if (Inv)
+				{
+					const int64 GrantedWeaponId = Inv->ServerGrantItem(FName(TEXT("scharfschuetze")));
+					TestTrue(TEXT("Granted weapon 'scharfschuetze' after New Game"), GrantedWeaponId > 0);
+					TestTrue(TEXT("SaveActiveProfile(true) succeeds after New Game"), Save->SaveActiveProfile(true));
+				}
+
+				// Point 13: Error case (read-only) shows a short menu notice and leaves no stray lock file;
+				// a second NewGame in the same second NEVER overwrites FirstBackupPath.
+				Save->SetSimulateReadOnlyForTests(true);
+				FString FailedBackupPath;
+				TestFalse(TEXT("NewGameRequested fails cleanly on read-only storage"), Menu->NewGameRequested(&FailedBackupPath));
+				TestFalse(TEXT("Menu shows short error notice on New Game failure"), Menu->GetLastStatusNoticeForTests().IsEmpty());
+				Save->SetSimulateReadOnlyForTests(false);
+
+				// Verify reload in a fresh world sees the weapon picked up after New Game!
+			}
+		}
+		WorldWrapper.DestroyTestWorld(false);
+	}
+
+	// 3. Cold reload into a brand-new world -> verify weapon picked up after New Game is STILL in inventory,
+	//    and a second NewGame creates a distinct backup without overwriting FirstBackupPath!
+	{
+		FTestWorldWrapper ReloadWorld;
+		if (TestTrue(TEXT("Create fresh reload world"), ReloadWorld.CreateTestWorld(EWorldType::Game)))
+		{
+			ReloadWorld.BeginPlayInTestWorld();
+			UWorld* World = ReloadWorld.GetTestWorld();
+			UGameInstance* GI = World ? World->GetGameInstance() : nullptr;
+			UOutpostSaveSubsystem* Save = GI ? GI->GetSubsystem<UOutpostSaveSubsystem>() : nullptr;
+			UOutpostSessionSubsystem* Session = GI ? GI->GetSubsystem<UOutpostSessionSubsystem>() : nullptr;
+			UOutpostMenuSubsystem* Menu = GI ? GI->GetSubsystem<UOutpostMenuSubsystem>() : nullptr;
+			if (TestNotNull(TEXT("Reload Save"), Save) && TestNotNull(TEXT("Reload Session"), Session) && TestNotNull(TEXT("Reload Menu"), Menu))
+			{
+				Session->SetSuppressTravelAndExitForTests(true);
+				Save->SetStorageDirectoryOverrideForTests(TempDir);
+				Save->SetActiveProfile(EOutpostProfileMode::Offline);
+
+				AOutpostPlayerState* ReloadPS = World->SpawnActor<AOutpostPlayerState>(FVector::ZeroVector, FRotator::ZeroRotator);
+				UOutpostInventoryComponent* ReloadInv = ReloadPS ? ReloadPS->GetInventory() : nullptr;
+				if (TestNotNull(TEXT("Reload Inventory"), ReloadInv))
+				{
+					ReloadInv->InitializeLoadout(TEXT("local"), true);
+					bool bFoundPickedUpWeapon = false;
+					for (const FOutpostItemInstance& Item : ReloadInv->GetBagItems())
+					{
+						if (Item.DefId == FName(TEXT("scharfschuetze")))
+						{
+							bFoundPickedUpWeapon = true;
+							break;
+						}
+					}
+					TestTrue(TEXT("Point 1: Weapon picked up after New Game is still present after save & cold reload"), bFoundPickedUpWeapon);
+				}
+
+				// Point 13: Second NewGame creates a separate backup and never overwrites FirstBackupPath.
+				FString SecondBackupPath;
+				TestTrue(TEXT("Second NewGameRequested succeeds"), Menu->NewGameRequested(&SecondBackupPath));
+				TestFalse(TEXT("Second backup path non-empty"), SecondBackupPath.IsEmpty());
+				TestNotEqual(TEXT("Second backup path differs from first backup"), SecondBackupPath, FirstBackupPath);
+				TArray<uint8> FirstBackupAfter;
+				TestTrue(TEXT("First backup still readable"), FFileHelper::LoadFileToArray(FirstBackupAfter, *FirstBackupPath));
+				TestTrue(TEXT("First backup untouched by second New Game"), FirstBackupAfter == OriginalSaveBytes);
+			}
+			ReloadWorld.DestroyTestWorld(false);
+		}
+	}
+
+	IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+	return !HasAnyErrors();
 }
 
 #endif

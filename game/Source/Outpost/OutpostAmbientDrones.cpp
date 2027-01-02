@@ -1306,19 +1306,10 @@ bool UOutpostAmbientDroneSubsystem::ResolveGlobalSuppressionOnServer() const
 			return true;
 		}
 	}
-	// Suppress during any active boss encounter.
-	for (TActorIterator<AActor> It(const_cast<UWorld*>(World)); It; ++It)
+	// Suppress during any active boss encounter (HW1 P11: O(active bosses) registry instead of scanning all actors).
+	if (UOutpostBossComponent::HasAnyEngagedBoss(World))
 	{
-		if (const AActor* Actor = *It)
-		{
-			if (const UOutpostBossComponent* Boss = Actor->FindComponentByClass<UOutpostBossComponent>())
-			{
-				if (Boss->IsEncounterEngaged())
-				{
-					return true;
-				}
-			}
-		}
+		return true;
 	}
 	// Suppress during H9 roof finale.
 	if (const UOutpostEndingSubsystem* Ending = UOutpostEndingSubsystem::Get(World))

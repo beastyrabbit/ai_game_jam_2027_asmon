@@ -986,21 +986,53 @@ namespace OutpostHudLayout
 		const UOutpostQuestSubsystem* OptionalAuthorityQuestSys,
 		const FVector& PlayerLocation,
 		bool bGerman,
-		FString& OutActionLabel)
+		FString& OutActionLabel,
+		const FString& OptionalPlayerKey,
+		const FOutpostReplicatedQuestSummary* OptionalLocalSummary,
+		const AOutpostQuestState* OptionalQuestState)
 	{
 		OutActionLabel.Empty();
 		if (!QuestData || !QuestData->IsLoaded())
 		{
 			return false;
 		}
+		// HW1 Nachtrag P6: Never read an empty client UOutpostQuestSubsystem; remote clients must use replicated QuestState & LocalSummary.
+		const UOutpostQuestSubsystem* AuthQuestSys = (OptionalAuthorityQuestSys
+			&& OptionalAuthorityQuestSys->GetWorld()
+			&& OptionalAuthorityQuestSys->GetWorld()->GetNetMode() != NM_Client)
+			? OptionalAuthorityQuestSys
+			: nullptr;
+
 		float BestDistSq = TNumericLimits<float>::Max();
 		bool bFound = false;
 		for (const FOutpostSupplyCrateDef& Crate : QuestData->SupplyCrates())
 		{
-			if (OptionalAuthorityQuestSys && !OptionalAuthorityQuestSys->IsSupplyCrateOpen(Crate.Id))
+			bool bOpen = false;
+			if (AuthQuestSys)
+			{
+				bOpen = AuthQuestSys->IsSupplyCrateOpen(Crate.Id);
+			}
+			else if (OptionalQuestState)
+			{
+				bOpen = OptionalQuestState->HasCoreWorldEvent(Crate.OpenEvent);
+			}
+
+			bool bClaimed = false;
+			if (AuthQuestSys && !OptionalPlayerKey.IsEmpty())
+			{
+				bClaimed = AuthQuestSys->HasPlayerClaimedSupplyCrate(OptionalPlayerKey, Crate.Id);
+			}
+			else if (OptionalLocalSummary)
+			{
+				bClaimed = OptionalLocalSummary->ClaimedSupplyCrateIds.Contains(Crate.Id);
+			}
+
+			// HW1 P6: Closed -> "öffnen"/"Open"; open & unclaimed -> "nehmen"/"Take"; claimed -> no prompt.
+			if (bOpen && bClaimed)
 			{
 				continue;
 			}
+
 			const float Radius = FMath::Max(160.f, Crate.RadiusCm);
 			const float DistSq = FVector::DistSquared(PlayerLocation, Crate.Location);
 			if (DistSq <= FMath::Square(Radius) && DistSq < BestDistSq)
@@ -1008,9 +1040,18 @@ namespace OutpostHudLayout
 				BestDistSq = DistSq;
 				bFound = true;
 				const FString CrateLabel = (bGerman && !Crate.LabelDe.IsEmpty()) ? Crate.LabelDe : Crate.LabelEn;
-				OutActionLabel = CrateLabel.IsEmpty()
-					? (bGerman ? TEXT("Nachschubkiste öffnen") : TEXT("Open supply crate"))
-					: CrateLabel;
+				if (!bOpen)
+				{
+					OutActionLabel = CrateLabel.IsEmpty()
+						? (bGerman ? TEXT("Nachschubkiste öffnen") : TEXT("Open supply crate"))
+						: (bGerman ? FString::Printf(TEXT("%s öffnen"), *CrateLabel) : FString::Printf(TEXT("Open %s"), *CrateLabel));
+				}
+				else
+				{
+					OutActionLabel = CrateLabel.IsEmpty()
+						? (bGerman ? TEXT("Nachschub nehmen") : TEXT("Take supplies"))
+						: (bGerman ? FString::Printf(TEXT("%s nehmen"), *CrateLabel) : FString::Printf(TEXT("Take %s"), *CrateLabel));
+				}
 			}
 		}
 		return bFound;
@@ -4963,6 +5004,7 @@ bool AOutpostHUD::ResolveActorLayer(const AActor* Actor, EOutpostMapLayer& OutLa
 
 void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 {
+	LastSnapshotEnemyScanPasses = 0;
 	const FString RequestedLang = CVarHudLang.GetValueOnGameThread();
 	if (!RequestedLang.IsEmpty() && !RequestedLang.Equals(LastAppliedCulture, ESearchCase::IgnoreCase))
 	{
@@ -5148,12 +5190,18 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	const FString LocalPlayerKey = PlayerOwner ? UOutpostQuestSubsystem::ResolvePlayerKey(PlayerOwner) : FString();
 	TArray<FOutpostQuestBookEntry> AuthorityEntries;
 
-	if (const UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(GetWorld()))
+	const bool bUseAuthorityQuestSub = !bSimulateRemoteClientForTests
+		&& GetWorld()
+		&& GetWorld()->GetNetMode() != NM_Client;
+	if (bUseAuthorityQuestSub)
 	{
-		if (!LocalPlayerKey.IsEmpty())
+		if (const UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(GetWorld()))
 		{
-			bHasLocalSummary = QuestSys->GetPlayerSummary(LocalPlayerKey, LocalSummary);
-			QuestSys->GetQuestbookEntries(LocalPlayerKey, AuthorityEntries);
+			if (!LocalPlayerKey.IsEmpty())
+			{
+				bHasLocalSummary = QuestSys->GetPlayerSummary(LocalPlayerKey, LocalSummary);
+				QuestSys->GetQuestbookEntries(LocalPlayerKey, AuthorityEntries);
+			}
 		}
 	}
 	if (!bHasLocalSummary)
@@ -5177,8 +5225,12 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	}
 
 	// Shared map & minimap markers (same layer only; enemies only when awake and near)
+	// HW1 P11: single pass over AOutpostEnemy also finds the active boss for the top-center boss bar.
 	Snapshot.MapMarkers.Reset();
 	const float NearEnemyRangeCm = LayerDef.MinimapDiameterCm * 0.5f;
+	float BestBossDistSq = FMath::Square(6500.f);
+	const AOutpostEnemy* BestBossEnemy = nullptr;
+	const UOutpostBossComponent* BestBossComp = nullptr;
 
 	if (GetWorld())
 	{
@@ -5203,15 +5255,30 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			Snapshot.MapMarkers.Add(M);
 		}
 
-		// Awake and nearby enemies on the same layer (sleeping enemies stay hidden so sneaking works)
+		// Single pass over enemies: capture active boss for HUD bar + awake nearby enemies for map/minimap
+		LastSnapshotEnemyScanPasses++;
 		for (TActorIterator<AOutpostEnemy> It(GetWorld()); It; ++It)
 		{
 			const AOutpostEnemy* Enemy = *It;
-			if (!Enemy || !Enemy->IsAlive() || !Enemy->IsAwake())
+			if (!Enemy || !Enemy->IsAlive())
 			{
 				continue;
 			}
 			const FVector EnemyPos = Enemy->GetActorLocation();
+			if (const UOutpostBossComponent* BossComp = Enemy->GetBossComponent(); BossComp && BossComp->IsActiveBoss())
+			{
+				const float BossDistSq = static_cast<float>(FVector::DistSquared(PlayerPos, EnemyPos));
+				if ((BossComp->IsEncounterEngaged() || BossDistSq <= BestBossDistSq) && BossDistSq < BestBossDistSq)
+				{
+					BestBossDistSq = BossDistSq;
+					BestBossEnemy = Enemy;
+					BestBossComp = BossComp;
+				}
+			}
+			if (!Enemy->IsAwake())
+			{
+				continue;
+			}
 			const float Dist2D = static_cast<float>(FVector::Dist2D(PlayerPos, EnemyPos));
 			if (Dist2D > NearEnemyRangeCm)
 			{
@@ -5469,10 +5536,13 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 		FString SupplyCrateLabel;
 		const bool bHasSupplyCrate = !bHasQuestAction && OutpostHudLayout::FindSupplyCratePromptInRange(
 			QuestData,
-			UOutpostQuestSubsystem::Find(GetWorld()),
+			bUseAuthorityQuestSub ? UOutpostQuestSubsystem::Find(GetWorld()) : nullptr,
 			PlayerPos,
 			bGerman,
-			SupplyCrateLabel) && !SupplyCrateLabel.IsEmpty();
+			SupplyCrateLabel,
+			LocalPlayerKey,
+			bHasLocalSummary ? &LocalSummary : nullptr,
+			AOutpostQuestState::Find(GetWorld())) && !SupplyCrateLabel.IsEmpty();
 
 		const OutpostHudLayout::EInteractPromptKind PromptKind = OutpostHudLayout::ResolveInteractPromptKind(
 			Player && Player->IsClimbing(),
@@ -5508,46 +5578,27 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	}
 
 	// 3b. Top-center Boss bar (H2 The Porter / H8 Brood Mother) + bright paper attack announcement card
+	//     Populated from the single AOutpostEnemy pass above (HW1 P11).
 	Snapshot.bHasBoss = false;
 	Snapshot.BossKind = EOutpostBossKind::None;
 	Snapshot.BossName.Empty();
 	Snapshot.bBossHasAnnouncement = false;
 	Snapshot.BossAnnouncementTitle.Empty();
 	Snapshot.BossAnnouncementDetail.Empty();
-	if (UWorld* World = GetWorld())
+	if (BestBossEnemy && BestBossComp)
 	{
-		float BestBossDistSq = FMath::Square(6500.f);
-		const AOutpostEnemy* BestBossEnemy = nullptr;
-		const UOutpostBossComponent* BestBossComp = nullptr;
-		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
-		{
-			const AOutpostEnemy* E = *It;
-			if (!E || !E->IsAlive()) { continue; }
-			const UOutpostBossComponent* BossComp = E->GetBossComponent();
-			if (!BossComp || !BossComp->IsActiveBoss()) { continue; }
-			const float DistSq = FVector::DistSquared(PlayerPos, E->GetActorLocation());
-			if ((BossComp->IsEncounterEngaged() || DistSq <= BestBossDistSq) && DistSq < BestBossDistSq)
-			{
-				BestBossDistSq = DistSq;
-				BestBossEnemy = E;
-				BestBossComp = BossComp;
-			}
-		}
-		if (BestBossEnemy && BestBossComp)
-		{
-			Snapshot.bHasBoss = true;
-			Snapshot.BossKind = BestBossComp->GetBossKind();
-			Snapshot.BossName = OutpostHudLayout::ResolveBossDisplayName(Snapshot.BossKind, bGerman);
-			Snapshot.BossHealth = BestBossEnemy->GetHealth();
-			Snapshot.BossMaxHealth = FMath::Max(1.f, BestBossEnemy->GetMaxHealth());
-			Snapshot.BossPhase = FMath::Max(1, static_cast<int32>(BestBossComp->GetBossState().ActivePhaseNumber));
-			Snapshot.bBossHasAnnouncement = OutpostHudLayout::ResolveBossAnnouncement(
-				Snapshot.BossKind,
-				BestBossComp->GetBossAction(),
-				bGerman,
-				Snapshot.BossAnnouncementTitle,
-				Snapshot.BossAnnouncementDetail);
-		}
+		Snapshot.bHasBoss = true;
+		Snapshot.BossKind = BestBossComp->GetBossKind();
+		Snapshot.BossName = OutpostHudLayout::ResolveBossDisplayName(Snapshot.BossKind, bGerman);
+		Snapshot.BossHealth = BestBossEnemy->GetHealth();
+		Snapshot.BossMaxHealth = FMath::Max(1.f, BestBossEnemy->GetMaxHealth());
+		Snapshot.BossPhase = FMath::Max(1, static_cast<int32>(BestBossComp->GetBossState().ActivePhaseNumber));
+		Snapshot.bBossHasAnnouncement = OutpostHudLayout::ResolveBossAnnouncement(
+			Snapshot.BossKind,
+			BestBossComp->GetBossAction(),
+			bGerman,
+			Snapshot.BossAnnouncementTitle,
+			Snapshot.BossAnnouncementDetail);
 	}
 
 	// 3c. H7 Wave status banner (warning / active wave / breaches / retry countdown)
@@ -5603,7 +5654,14 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			const UOutpostQuestData* QuestData = UOutpostQuestData::Find(this);
 			FString DummyCrateLabel;
 			const bool bNearCrate = OutpostHudLayout::FindSupplyCratePromptInRange(
-				QuestData, UOutpostQuestSubsystem::Find(GetWorld()), PlayerPos, bGerman, DummyCrateLabel);
+				QuestData,
+				UOutpostQuestSubsystem::Find(GetWorld()),
+				PlayerPos,
+				bGerman,
+				DummyCrateLabel,
+				LocalPlayerKey,
+				bHasLocalSummary ? &LocalSummary : nullptr,
+				AOutpostQuestState::Find(GetWorld()));
 			const bool bNearRepair = Snapshot.bHasInteractPrompt && (
 				Snapshot.InteractActionText.Contains(TEXT("Repair"), ESearchCase::IgnoreCase)
 				|| Snapshot.InteractActionText.Contains(TEXT("Fix"), ESearchCase::IgnoreCase)

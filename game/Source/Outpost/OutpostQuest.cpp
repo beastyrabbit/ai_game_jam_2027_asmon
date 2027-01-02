@@ -848,9 +848,17 @@ bool OutpostQuestRules::ParseQuestFile(const FString& FilePath, FOutpostQuestFil
 			(*OObj)->TryGetStringField(TEXT("interactTag"), ObjDef.InteractTag);
 			(*OObj)->TryGetStringField(TEXT("speakerName"), ObjDef.SpeakerName);
 			(*OObj)->TryGetStringField(TEXT("dialogTrigger"), ObjDef.DialogTrigger);
+			FString DeferDlgStr;
+			if ((*OObj)->TryGetStringField(TEXT("deferStartUntilDialogLineId"), DeferDlgStr) && !DeferDlgStr.IsEmpty())
+			{
+				ObjDef.DeferStartUntilDialogLineId = FName(*DeferDlgStr);
+			}
 			(*OObj)->TryGetStringField(TEXT("enemyTag"), ObjDef.EnemyTag);
 			(*OObj)->TryGetStringField(TEXT("enemyId"), ObjDef.EnemyId);
+			(*OObj)->TryGetStringField(TEXT("requiredClearEnemyTag"), ObjDef.RequiredClearEnemyTag);
+			ReadJsonNameArray(**OObj, TEXT("requiredProximityTriggers"), ObjDef.RequiredProximityTriggers);
 			(*OObj)->TryGetStringField(TEXT("firstKillDialogTrigger"), ObjDef.FirstKillDialogTrigger);
+			(*OObj)->TryGetStringField(TEXT("firstKillFollowUpDialogTrigger"), ObjDef.FirstKillFollowUpDialogTrigger);
 			(*OObj)->TryGetStringField(TEXT("firstKillRequiredWeaponId"), ObjDef.FirstKillRequiredWeaponId);
 			if ((*OObj)->TryGetNumberField(TEXT("requiredCount"), Num)) ObjDef.RequiredCount = FMath::Max(1, FMath::RoundToInt(Num));
 			if ((*OObj)->TryGetNumberField(TEXT("durationSeconds"), Num)) ObjDef.DurationSeconds = FMath::Max(0.1f, static_cast<float>(Num));
@@ -914,6 +922,8 @@ bool OutpostQuestRules::ParseQuestFile(const FString& FilePath, FOutpostQuestFil
 						(*PObj)->TryGetStringField(TEXT("markerName"), Prox.MarkerName);
 						ReadJsonVec3Field(**PObj, TEXT("location"), Prox.Location);
 						if ((*PObj)->TryGetNumberField(TEXT("radiusCm"), Num)) Prox.RadiusCm = FMath::Max(50.f, static_cast<float>(Num));
+						ReadJsonNameArray(**PObj, TEXT("requireTriggers"), Prox.RequiredTriggers);
+						(*PObj)->TryGetStringField(TEXT("requireZeroLivingTag"), Prox.RequiredZeroLivingTag);
 						if (!ParseEffectsArray(**PObj, TEXT("effects"), Prox.Effects, OutError))
 						{
 							return false;
@@ -3624,6 +3634,221 @@ void UOutpostQuestSubsystem::GetCurrentActionableObjectiveIndices(const FActiveQ
 	}
 }
 
+bool UOutpostQuestSubsystem::IsDefeatEnemiesObjectiveReadyToComplete(const FOutpostQuestObjectiveDef& ObjDef, const FObjectiveProgress& ObjProg) const
+{
+	if (ObjProg.Count < ObjDef.RequiredCount)
+	{
+		return false;
+	}
+	for (FName ReqProxId : ObjDef.RequiredProximityTriggers)
+	{
+		if (!ObjProg.FiredProximityTriggers.Contains(ReqProxId))
+		{
+			return false;
+		}
+	}
+	if (!ObjDef.RequiredClearEnemyTag.IsEmpty()
+		&& CountLivingEnemiesWithTag(FName(*ObjDef.RequiredClearEnemyTag)) > 0)
+	{
+		return false;
+	}
+	return true;
+}
+
+void UOutpostQuestSubsystem::ComputeDefeatEnemiesProgress(
+	const FOutpostQuestObjectiveDef& ObjDef,
+	const FObjectiveProgress* ObjProg,
+	int32& OutCurrent,
+	int32& OutRequired) const
+{
+	const int32 BaseRequired = FMath::Max(1, ObjDef.RequiredCount);
+	const int32 BaseCount = ObjProg ? ObjProg->Count : 0;
+	if (ObjDef.RequiredClearEnemyTag.IsEmpty())
+	{
+		OutRequired = BaseRequired;
+		OutCurrent = BaseCount;
+		return;
+	}
+
+	int32 RequiredTagTotal = 0;
+	bool bRequiredTagSpawned = false;
+	for (const FOutpostProximityTriggerDef& Prox : ObjDef.ProximityTriggers)
+	{
+		int32 ProxTagSum = 0;
+		for (const FOutpostQuestEffectDef& Eff : Prox.Effects)
+		{
+			if (Eff.Type == EOutpostEffectType::SpawnEnemies
+				&& Eff.EnemyTag.Equals(ObjDef.RequiredClearEnemyTag, ESearchCase::IgnoreCase))
+			{
+				ProxTagSum += FMath::Max(1, Eff.IntValue);
+			}
+		}
+		if (ProxTagSum > 0)
+		{
+			RequiredTagTotal += ProxTagSum;
+			if (ObjProg && ObjProg->FiredProximityTriggers.Contains(Prox.Id))
+			{
+				bRequiredTagSpawned = true;
+			}
+		}
+	}
+
+	const int32 LivingRequired = CountLivingEnemiesWithTag(FName(*ObjDef.RequiredClearEnemyTag));
+	if (LivingRequired > 0)
+	{
+		bRequiredTagSpawned = true;
+	}
+
+	const int32 TotalRequired = BaseRequired + RequiredTagTotal;
+	const int32 MissingBase = FMath::Max(0, BaseRequired - BaseCount);
+	const int32 Remaining = bRequiredTagSpawned
+		? FMath::Max(MissingBase, LivingRequired)
+		: (MissingBase + RequiredTagTotal);
+
+	OutRequired = FMath::Max(TotalRequired, Remaining);
+	OutCurrent = FMath::Clamp(OutRequired - Remaining, 0, OutRequired);
+}
+
+bool UOutpostQuestSubsystem::IsObjectiveStartDeferredByDialog(const FString& PlayerKey, const FOutpostQuestObjectiveDef& ObjDef) const
+{
+	if (ObjDef.DeferStartUntilDialogLineId.IsNone())
+	{
+		return false;
+	}
+	const UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this);
+	if (!Dialog || Dialog->HasLineFinishedForPlayer(PlayerKey, ObjDef.DeferStartUntilDialogLineId))
+	{
+		return false;
+	}
+	FOutpostDialogActiveSubtitle ActiveSub;
+	return Dialog->GetCurrentSubtitleForPlayer(PlayerKey, ActiveSub) && ActiveSub.IsActive();
+}
+
+void UOutpostQuestSubsystem::TickDeferredObjectiveStarts()
+{
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	if (!Data || !Data->IsLoaded())
+	{
+		return;
+	}
+	for (TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+	{
+		FPlayerProgress& Prog = Pair.Value;
+		for (int32 qIdx = Prog.ActiveQuests.Num() - 1; qIdx >= 0; --qIdx)
+		{
+			FActiveQuestInstance& Inst = Prog.ActiveQuests[qIdx];
+			const FOutpostQuestDef* Def = Data->FindQuest(Inst.QuestId);
+			if (!Def) continue;
+			TArray<int32> Actionable;
+			GetCurrentActionableObjectiveIndices(Inst, *Def, Actionable);
+			bool bProgressed = false;
+			for (int32 ObjIdx : Actionable)
+			{
+				const FOutpostQuestObjectiveDef& ObjDef = Def->Objectives[ObjIdx];
+				if (ObjDef.DeferStartUntilDialogLineId.IsNone())
+				{
+					continue;
+				}
+				if (IsObjectiveStartDeferredByDialog(Prog.PlayerKey, ObjDef))
+				{
+					continue;
+				}
+				if (!ObjDef.OnStart.IsEmpty())
+				{
+					const FName WorldKey(*FString::Printf(TEXT("OStart:%s:%s"), *Def->Id.ToString(), *ObjDef.Id.ToString()));
+					if (!ExecutedWorldEffectKeys.Contains(WorldKey))
+					{
+						ExecutedWorldEffectKeys.Add(WorldKey);
+						ExecuteEffects(ObjDef.OnStart, Prog.PlayerKey, Def->Id, ObjDef.Id);
+						// HW1 Nachtrag P11: If the player already ran far ahead during the deferred dialog (e.g. H1-09..14),
+						// relocate the freshly spawned single-target enemy onto their path ahead so they never miss it.
+						if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && ObjDef.RequiredCount == 1 && !ObjDef.EnemyTag.IsEmpty())
+						{
+							if (UWorld* World = GetWorld())
+							{
+								const AOutpostCharacter* TriggerChar = nullptr;
+								for (TActorIterator<AOutpostCharacter> PIt(World); PIt; ++PIt)
+								{
+									if (*PIt && ResolvePlayerKeyForCharacter(*PIt).Equals(Prog.PlayerKey, ESearchCase::IgnoreCase))
+									{
+										TriggerChar = *PIt;
+										break;
+									}
+								}
+								if (TriggerChar)
+								{
+									const FName TargetTag(*ObjDef.EnemyTag);
+									const FVector PlayerLoc = TriggerChar->GetActorLocation();
+									for (TActorIterator<AOutpostEnemy> EIt(World); EIt; ++EIt)
+									{
+										AOutpostEnemy* Spawned = *EIt;
+										if (!Spawned || !Spawned->IsAlive() || Spawned->GetQuestEnemyTag() != TargetTag)
+										{
+											continue;
+										}
+										if (FVector::Dist2D(PlayerLoc, Spawned->GetActorLocation()) > 2200.f)
+										{
+											FVector AheadDir = TriggerChar->GetActorForwardVector().GetSafeNormal2D();
+											if (AheadDir.IsNearlyZero())
+											{
+												AheadDir = (FVector(-3800.f, -6480.f, 0.f) - PlayerLoc).GetSafeNormal2D();
+											}
+											const FVector PathSpot = FindFreeSpawnPoint(PlayerLoc + AheadDir * 900.f, 180.f, 0);
+											Spawned->SetActorLocation(PathSpot, false, nullptr, ETeleportType::TeleportPhysics);
+											Spawned->SetHomeLocation(PathSpot);
+											bStateDirty = true;
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+				// HW1 Nachtrag P4: Credit early kills recorded while this player's start was deferred
+				// (e.g. coop teammate skipped H1-14 and killed the first monster already).
+				if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && ObjDef.WaveId.IsNone()
+					&& (!ObjDef.EnemyTag.IsEmpty() || !ObjDef.RequiredClearEnemyTag.IsEmpty()))
+				{
+					FObjectiveProgress& ObjProg = Inst.Objectives[ObjIdx];
+					auto ApplyDeferredEarlyTag = [&](const FString& TagStr)
+					{
+						if (TagStr.IsEmpty()) return;
+						const FName TagKey(*TagStr);
+						if (int32* Early = Prog.EarlyKillsByTag.Find(TagKey))
+						{
+							const int32 Apply = FMath::Min(*Early, FMath::Max(0, ObjDef.RequiredCount - ObjProg.Count));
+							if (Apply > 0)
+							{
+								ObjProg.Count += Apply;
+								*Early -= Apply;
+								bStateDirty = true;
+								bProgressed = true;
+							}
+							if (*Early <= 0)
+							{
+								Prog.EarlyKillsByTag.Remove(TagKey);
+							}
+						}
+					};
+					ApplyDeferredEarlyTag(ObjDef.EnemyTag);
+					if (!ObjDef.RequiredClearEnemyTag.IsEmpty() && !ObjDef.RequiredClearEnemyTag.Equals(ObjDef.EnemyTag, ESearchCase::IgnoreCase))
+					{
+						ApplyDeferredEarlyTag(ObjDef.RequiredClearEnemyTag);
+					}
+					if (bProgressed && IsDefeatEnemiesObjectiveReadyToComplete(ObjDef, ObjProg))
+					{
+						CompleteObjective(Prog, Inst, *Def, ObjIdx, true);
+					}
+				}
+			}
+			if (bProgressed)
+			{
+				TryCompleteQuest(Prog, qIdx, true);
+			}
+		}
+	}
+}
+
 void UOutpostQuestSubsystem::StartEligibleObjectives(FPlayerProgress& Progress, FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, bool bExecuteEffects)
 {
 	TArray<int32> Actionable;
@@ -3634,31 +3859,42 @@ void UOutpostQuestSubsystem::StartEligibleObjectives(FPlayerProgress& Progress, 
 		FObjectiveProgress& ObjProg = Instance.Objectives[ObjIdx];
 
 		// Credit any early kills recorded for this specific quest enemy tag before the objective activated.
-		if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && ObjDef.WaveId.IsNone() && !ObjDef.EnemyTag.IsEmpty())
+		if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && ObjDef.WaveId.IsNone()
+			&& (!ObjDef.EnemyTag.IsEmpty() || !ObjDef.RequiredClearEnemyTag.IsEmpty()))
 		{
-			const FName TagKey(*ObjDef.EnemyTag);
-			if (int32* Early = Progress.EarlyKillsByTag.Find(TagKey))
+			auto ApplyEarlyTag = [&](const FString& TagStr)
 			{
-				const int32 Apply = FMath::Min(*Early, FMath::Max(0, ObjDef.RequiredCount - ObjProg.Count));
-				if (Apply > 0)
+				if (TagStr.IsEmpty()) return;
+				const FName TagKey(*TagStr);
+				if (int32* Early = Progress.EarlyKillsByTag.Find(TagKey))
 				{
-					ObjProg.Count += Apply;
-					*Early -= Apply;
-					if (*Early <= 0)
+					const int32 Apply = FMath::Min(*Early, FMath::Max(0, ObjDef.RequiredCount - ObjProg.Count));
+					if (Apply > 0)
 					{
-						Progress.EarlyKillsByTag.Remove(TagKey);
-					}
-					bStateDirty = true;
-					if (ObjProg.Count >= ObjDef.RequiredCount)
-					{
-						CompleteObjective(Progress, Instance, Def, ObjIdx, bExecuteEffects);
-						continue;
+						ObjProg.Count += Apply;
+						*Early -= Apply;
+						if (*Early <= 0)
+						{
+							Progress.EarlyKillsByTag.Remove(TagKey);
+						}
+						bStateDirty = true;
 					}
 				}
+			};
+			ApplyEarlyTag(ObjDef.EnemyTag);
+			ApplyEarlyTag(ObjDef.RequiredClearEnemyTag);
+			if (IsDefeatEnemiesObjectiveReadyToComplete(ObjDef, ObjProg))
+			{
+				CompleteObjective(Progress, Instance, Def, ObjIdx, bExecuteEffects);
+				continue;
 			}
 		}
 
 		if (!bExecuteEffects || ObjDef.OnStart.IsEmpty())
+		{
+			continue;
+		}
+		if (IsObjectiveStartDeferredByDialog(Progress.PlayerKey, ObjDef))
 		{
 			continue;
 		}
@@ -3994,6 +4230,14 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 		{
 			AOutpostGate::ResetGatesToArrival(World);
 		}
+		else if (Effect.Target.Equals(TEXT("nest_sperre"), ESearchCase::IgnoreCase)
+			|| Effect.Target.Equals(TEXT("nest_einstieg"), ESearchCase::IgnoreCase)
+			|| Effect.Target.Equals(TEXT("porter_sperre"), ESearchCase::IgnoreCase)
+			|| Effect.Target.Equals(TEXT("nest_ausstieg"), ESearchCase::IgnoreCase))
+		{
+			// HW1 P2: The four elevator doors/barriers are controlled exclusively by AOutpostLift.
+			UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: ignoring set_gate on lift-owned door '%s'"), *Effect.Target);
+		}
 		else
 		{
 			AOutpostGate::SetGateOpenByName(World, FName(*Effect.Target), Effect.bBoolValue);
@@ -4279,21 +4523,29 @@ FVector UOutpostQuestSubsystem::FindFreeSpawnPoint(const FVector& BaseLoc, float
 
 	const FCollisionShape Capsule = FCollisionShape::MakeCapsule(50.f, 62.f);
 	FCollisionQueryParams OverlapParams(SCENE_QUERY_STAT(OutpostQuestSpawnCheck), false);
+	const bool bHasWorldFloor = World->LineTraceTestByChannel(
+		BaseLoc + FVector(0.f, 0.f, 120.f),
+		BaseLoc - FVector(0.f, 0.f, 220.f),
+		ECC_WorldStatic,
+		OverlapParams);
 
 	FVector BestOpenSpot = BaseLoc;
 	bool bFoundAnyFree = false;
-	const float MaxSpread = FMath::Max(160.f, SpreadRadiusCm);
+	// HW1 Nachtrag P2: honor small spreadRadiusCm (e.g. 110 cm on gallery ring) so enemies never spill off ledges.
+	const float MaxSpread = SpreadRadiusCm > 0.f ? SpreadRadiusCm : 160.f;
 
 	for (int32 Try = 0; Try < 12; ++Try)
 	{
 		const float Angle = (static_cast<float>(SpawnIndex + Try) * 2.39996f); // golden-angle spread
-		const float Radius = (Try == 0 && SpawnIndex == 0) ? 0.f : FMath::Min(MaxSpread, 140.f + (SpawnIndex + Try) * 45.f);
+		const float Radius = (Try == 0 && SpawnIndex == 0)
+			? 0.f
+			: FMath::Min(MaxSpread, FMath::Min(MaxSpread * 0.45f, 140.f) + static_cast<float>(SpawnIndex + Try) * FMath::Min(45.f, MaxSpread * 0.2f));
 		FVector Candidate = BaseLoc + FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, 0.f);
 
 		if (NavSys)
 		{
 			FNavLocation Projected;
-			if (NavSys->ProjectPointToNavigation(Candidate, Projected, FVector(220.f, 220.f, 260.f)))
+			if (NavSys->ProjectPointToNavigation(Candidate, Projected, FVector(FMath::Min(MaxSpread, 220.f), FMath::Min(MaxSpread, 220.f), 260.f)))
 			{
 				Candidate = Projected.Location;
 			}
@@ -4302,6 +4554,11 @@ FVector UOutpostQuestSubsystem::FindFreeSpawnPoint(const FVector& BaseLoc, float
 		if (World->OverlapBlockingTestByChannel(CheckCenter, FQuat::Identity, ECC_WorldStatic, Capsule, OverlapParams))
 		{
 			continue; // Inside cover or wall; skip.
+		}
+		if (bHasWorldFloor
+			&& !World->LineTraceTestByChannel(CheckCenter, Candidate - FVector(0.f, 0.f, 180.f), ECC_WorldStatic, OverlapParams))
+		{
+			continue; // Open air / off ledge (e.g. courtyard gallery inner well); skip.
 		}
 
 		// Prefer a free spot without direct line of sight to any living player (Finding 8).
@@ -4476,6 +4733,7 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 	{
 		const bool bIsDirectContributor = DirectRecipients.Contains(Progress) || Contributors.IsEmpty();
 		bool bMatchedActiveObjectiveForTag = false;
+		bool bDeferredMatchingObjective = false;
 		for (int32 qIdx = Progress->ActiveQuests.Num() - 1; qIdx >= 0; --qIdx)
 		{
 			FActiveQuestInstance& Inst = Progress->ActiveQuests[qIdx];
@@ -4490,6 +4748,16 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 			for (int32 ObjIdx : Actionable)
 			{
 				const FOutpostQuestObjectiveDef& ObjDef = Def->Objectives[ObjIdx];
+				if (IsObjectiveStartDeferredByDialog(Progress->PlayerKey, ObjDef))
+				{
+					if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies
+						&& ((!ObjDef.EnemyTag.IsEmpty() && KilledTag == FName(*ObjDef.EnemyTag))
+							|| (!ObjDef.RequiredClearEnemyTag.IsEmpty() && KilledTag == FName(*ObjDef.RequiredClearEnemyTag))))
+					{
+						bDeferredMatchingObjective = true;
+					}
+					continue;
+				}
 				if (ObjDef.Type != EOutpostObjectiveType::DefeatEnemies)
 				{
 					continue;
@@ -4497,8 +4765,8 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 				FObjectiveProgress& ObjProg = Inst.Objectives[ObjIdx];
 				if (!ObjDef.WaveId.IsNone())
 				{
-					// Wave-coupled objectives complete when their wave stage finishes,
-					// but fire an optional first-kill callout (e.g. H7-09 ONLY on first kill with Patience — Finding 12).
+					// Wave-coupled objectives complete when their wave stage finishes;
+					// HW1 Nachtrag P5: if a Patience kill arrives before TickWave observed the salvo, trigger for ALL participants.
 					const bool bWeaponMatches = ObjDef.FirstKillRequiredWeaponId.IsEmpty()
 						|| KillingWeaponId.ToString().Equals(ObjDef.FirstKillRequiredWeaponId, ESearchCase::IgnoreCase);
 					if (bIsDirectContributor
@@ -4506,14 +4774,11 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 						&& ActiveWave.WaveId == ObjDef.WaveId
 						&& ActiveWave.StageIndex == ObjDef.WaveStageIndex
 						&& !ObjDef.FirstKillDialogTrigger.IsEmpty()
+						&& !ActiveWave.bStageFirstSalvoDialogFired
 						&& !ObjProg.bFirstKillDialogFired
 						&& bWeaponMatches)
 					{
-						ObjProg.bFirstKillDialogFired = true;
-						if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
-						{
-							Dialog->TriggerDialogForPlayer(Progress->PlayerKey, ObjDef.FirstKillDialogTrigger);
-						}
+						FireWaveStageFirstSalvoDialogs(ActiveWave.WaveId, ActiveWave.StageIndex, /*bIncludeFirstSalvoLine=*/true);
 					}
 					continue;
 				}
@@ -4523,10 +4788,12 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 				{
 					continue;
 				}
-				const bool bMatchesTag = !ObjDef.EnemyTag.IsEmpty()
+				const bool bMatchesTag = (!ObjDef.EnemyTag.IsEmpty()
 					&& (KilledTag == FName(*ObjDef.EnemyTag)
-						|| (!bHasSpecificQuestTag && !ObjDef.EnemyTag.Contains(TEXT(".")) && KilledDefId.Equals(ObjDef.EnemyTag, ESearchCase::IgnoreCase)));
+						|| (!bHasSpecificQuestTag && !ObjDef.EnemyTag.Contains(TEXT(".")) && KilledDefId.Equals(ObjDef.EnemyTag, ESearchCase::IgnoreCase))))
+					|| (!ObjDef.RequiredClearEnemyTag.IsEmpty() && KilledTag == FName(*ObjDef.RequiredClearEnemyTag));
 				const bool bMatchesId = ObjDef.EnemyTag.IsEmpty()
+					&& ObjDef.RequiredClearEnemyTag.IsEmpty()
 					&& (ObjDef.EnemyId.IsEmpty() || KilledDefId.Equals(ObjDef.EnemyId, ESearchCase::IgnoreCase));
 				if (!bMatchesTag && !bMatchesId)
 				{
@@ -4549,12 +4816,16 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 					if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
 					{
 						Dialog->TriggerDialogForPlayer(Progress->PlayerKey, ObjDef.FirstKillDialogTrigger);
+						if (!ObjDef.FirstKillFollowUpDialogTrigger.IsEmpty())
+						{
+							Dialog->TriggerDialogForPlayer(Progress->PlayerKey, ObjDef.FirstKillFollowUpDialogTrigger);
+						}
 					}
 				}
 				ObjProg.Count++;
 				bStateDirty = true;
 				bProgressed = true;
-				if (ObjProg.Count >= ObjDef.RequiredCount)
+				if (IsDefeatEnemiesObjectiveReadyToComplete(ObjDef, ObjProg))
 				{
 					CompleteObjective(*Progress, Inst, *Def, ObjIdx, true);
 				}
@@ -4565,8 +4836,8 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 			}
 		}
 
-		// Record early kills of specific quest-tagged enemies if a later objective in an active quest expects them.
-		if (bIsDirectContributor && bHasSpecificQuestTag && !bMatchedActiveObjectiveForTag)
+		// Record early kills of specific quest-tagged enemies if a later (or dialog-deferred coop) objective expects them.
+		if ((bIsDirectContributor || bDeferredMatchingObjective) && bHasSpecificQuestTag && !bMatchedActiveObjectiveForTag)
 		{
 			bool bNeededLater = false;
 			for (const FActiveQuestInstance& Inst : Progress->ActiveQuests)
@@ -4577,7 +4848,8 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 				{
 					if (!Inst.Objectives[i].bCompleted
 						&& Def->Objectives[i].Type == EOutpostObjectiveType::DefeatEnemies
-						&& Def->Objectives[i].EnemyTag.Equals(KilledTag.ToString(), ESearchCase::IgnoreCase))
+						&& (Def->Objectives[i].EnemyTag.Equals(KilledTag.ToString(), ESearchCase::IgnoreCase)
+							|| Def->Objectives[i].RequiredClearEnemyTag.Equals(KilledTag.ToString(), ESearchCase::IgnoreCase)))
 					{
 						bNeededLater = true;
 						break;
@@ -5358,6 +5630,13 @@ void UOutpostQuestSubsystem::HandlePlayerDialogLineFinished(const FString& Playe
 	{
 		return;
 	}
+	// HW1 Nachtrag P10: Play radio static audio cue for H7-27 ("Es rauscht") while keeping H7-27 inside SafeConversation.
+	if (LineId == FName(TEXT("H7-26")))
+	{
+		const FVector SoundLoc(-1450.f, 5600.f, 120.f);
+		UOutpostAudio::PlayCue(this, FName(TEXT("world_speaker_hum")), &SoundLoc, 0.70f);
+		RecordWorldEvent(FName(TEXT("sound:h7_27_radio_static")), 1);
+	}
 	if (FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey))
 	{
 		if (Progress->bPendingEnding)
@@ -5525,8 +5804,10 @@ int32 UOutpostQuestSubsystem::CountLivingEnemiesForObjective(const FOutpostQuest
 		{
 			continue;
 		}
-		const bool bTagMatch = !EffectiveTag.IsEmpty()
-			&& It->GetQuestEnemyTag() == FName(*EffectiveTag);
+		const bool bTagMatch = (!EffectiveTag.IsEmpty()
+			&& It->GetQuestEnemyTag() == FName(*EffectiveTag))
+			|| (!ObjDef.RequiredClearEnemyTag.IsEmpty()
+				&& It->GetQuestEnemyTag() == FName(*ObjDef.RequiredClearEnemyTag));
 		const bool bIdMatch = EffectiveTag.IsEmpty()
 			&& (ObjDef.EnemyId.IsEmpty() || It->Def().Id.Equals(ObjDef.EnemyId, ESearchCase::IgnoreCase))
 			&& FVector::DistSquared(It->GetActorLocation(), TargetLoc) <= CheckRadiusSq;
@@ -5718,6 +5999,8 @@ void UOutpostQuestSubsystem::BeginWaveStage(const FOutpostWaveConfigDef& Config,
 	ActiveWave.bWaitingForResume = false;
 	ActiveWave.bFailed = false;
 	ActiveWave.bWon = false;
+	ActiveWave.bStageFirstSalvoDialogFired = false;
+	ActiveWave.LastObservedStageWeaponMagByPlayer.Reset();
 	ActiveWave.FailNoticeEn.Reset();
 	ActiveWave.FailNoticeDe.Reset();
 
@@ -5815,12 +6098,69 @@ bool UOutpostQuestSubsystem::ForceFailActiveWave()
 	return true;
 }
 
+void UOutpostQuestSubsystem::FireWaveStageFirstSalvoDialogs(FName WaveId, int32 StageIdx, bool bIncludeFirstSalvoLine)
+{
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	if (!Data || !Data->IsLoaded())
+	{
+		return;
+	}
+	UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this);
+	ActiveWave.bStageFirstSalvoDialogFired = true;
+
+	for (TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+	{
+		FPlayerProgress& Prog = Pair.Value;
+		if (!Prog.bConnected)
+		{
+			continue;
+		}
+		for (FActiveQuestInstance& Inst : Prog.ActiveQuests)
+		{
+			const FOutpostQuestDef* Def = Data->FindQuest(Inst.QuestId);
+			if (!Def) continue;
+			TArray<int32> Actionable;
+			GetCurrentActionableObjectiveIndices(Inst, *Def, Actionable);
+			for (int32 ObjIdx : Actionable)
+			{
+				const FOutpostQuestObjectiveDef& ObjDef = Def->Objectives[ObjIdx];
+				if (ObjDef.WaveId == WaveId && ObjDef.WaveStageIndex == StageIdx)
+				{
+					FObjectiveProgress& ObjProg = Inst.Objectives[ObjIdx];
+					if (ObjProg.bFirstKillDialogFired)
+					{
+						continue;
+					}
+					ObjProg.bFirstKillDialogFired = true;
+					if (Dialog)
+					{
+						if (bIncludeFirstSalvoLine && !ObjDef.FirstKillDialogTrigger.IsEmpty())
+						{
+							Dialog->TriggerDialogForPlayer(Prog.PlayerKey, ObjDef.FirstKillDialogTrigger);
+						}
+						if (!ObjDef.FirstKillFollowUpDialogTrigger.IsEmpty())
+						{
+							Dialog->TriggerDialogForPlayer(Prog.PlayerKey, ObjDef.FirstKillFollowUpDialogTrigger);
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
 void UOutpostQuestSubsystem::CompleteWaveStageObjectives(FName WaveId, int32 CompletedStageIndex)
 {
 	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
 	if (!Data || !Data->IsLoaded())
 	{
 		return;
+	}
+	// HW1 Nachtrag P5: If nobody fired Patience during the stage, still trigger Calder's death (H7-10..13)
+	// strictly BEFORE completing the stage and starting H7-14 (without H7-09).
+	if (!ActiveWave.bStageFirstSalvoDialogFired)
+	{
+		FireWaveStageFirstSalvoDialogs(WaveId, CompletedStageIndex, /*bIncludeFirstSalvoLine=*/false);
 	}
 	for (TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
 	{
@@ -5973,6 +6313,72 @@ void UOutpostQuestSubsystem::TickWave(float DeltaSeconds)
 			ExecuteEffects(Stage.OnStartEffects, GetPrimaryPlayerKeyInWorld(GetWorld()));
 		}
 		return;
+	}
+
+	// HW1 Nachtrag P5: Fire H7-09 (+ H7-10..13) on the FIRST SALVO fired with Patience by ANY wave participant
+	// (no kill required!), broadcasting to all participants on this wave stage.
+	if (!ActiveWave.bStageFirstSalvoDialogFired)
+	{
+		FString RequiredSalvoWeapon;
+		bool bStageHasSalvoTrigger = false;
+		for (const TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+		{
+			if (!Pair.Value.bConnected) continue;
+			for (const FActiveQuestInstance& Inst : Pair.Value.ActiveQuests)
+			{
+				const FOutpostQuestDef* QDef = Data->FindQuest(Inst.QuestId);
+				if (!QDef) continue;
+				TArray<int32> Actionable;
+				GetCurrentActionableObjectiveIndices(Inst, *QDef, Actionable);
+				for (int32 ObjIdx : Actionable)
+				{
+					const FOutpostQuestObjectiveDef& ObjDef = QDef->Objectives[ObjIdx];
+					if (ObjDef.WaveId == ActiveWave.WaveId
+						&& ObjDef.WaveStageIndex == ActiveWave.StageIndex
+						&& !ObjDef.FirstKillDialogTrigger.IsEmpty())
+					{
+						bStageHasSalvoTrigger = true;
+						RequiredSalvoWeapon = ObjDef.FirstKillRequiredWeaponId;
+						break;
+					}
+				}
+				if (bStageHasSalvoTrigger) break;
+			}
+			if (bStageHasSalvoTrigger) break;
+		}
+		if (bStageHasSalvoTrigger)
+		{
+			for (TActorIterator<AOutpostCharacter> It(GetWorld()); It; ++It)
+			{
+				const AOutpostCharacter* Char = *It;
+				if (!Char || !Char->IsAlive()) continue;
+				if (!RequiredSalvoWeapon.IsEmpty() && !Char->Weapon().Id.Equals(RequiredSalvoWeapon, ESearchCase::IgnoreCase))
+				{
+					continue;
+				}
+				const FString CharKey = ResolvePlayerKeyForCharacter(Char);
+				const int32 CurMag = Char->GetMagazine();
+				const int32 MaxMag = Char->GetEffectiveMagazineCapacity(Char->GetWeaponIndex());
+				if (int32* PrevMag = ActiveWave.LastObservedStageWeaponMagByPlayer.Find(CharKey))
+				{
+					if (CurMag < *PrevMag)
+					{
+						FireWaveStageFirstSalvoDialogs(ActiveWave.WaveId, ActiveWave.StageIndex, /*bIncludeFirstSalvoLine=*/true);
+						break;
+					}
+					*PrevMag = CurMag;
+				}
+				else
+				{
+					ActiveWave.LastObservedStageWeaponMagByPlayer.Add(CharKey, CurMag);
+					if (MaxMag > 0 && CurMag < MaxMag)
+					{
+						FireWaveStageFirstSalvoDialogs(ActiveWave.WaveId, ActiveWave.StageIndex, /*bIncludeFirstSalvoLine=*/true);
+						break;
+					}
+				}
+			}
+		}
 	}
 
 	// Check alive count, stuck wave enemy rescue/silent despawn (Finding 7) and breach condition at Porter's hall floor.
@@ -6161,10 +6567,29 @@ void UOutpostQuestSubsystem::TickPlayersProximityAndTimers(float DeltaSeconds)
 						{
 							continue;
 						}
+						bool bPrereqsMet = true;
+						for (FName ReqTrig : Prox.RequiredTriggers)
+						{
+							if (!ObjProg.FiredProximityTriggers.Contains(ReqTrig))
+							{
+								bPrereqsMet = false;
+								break;
+							}
+						}
+						if (!bPrereqsMet)
+						{
+							continue;
+						}
+						if (!Prox.RequiredZeroLivingTag.IsEmpty()
+							&& CountLivingEnemiesWithTag(FName(*Prox.RequiredZeroLivingTag)) > 0)
+						{
+							continue;
+						}
 						const FVector ProxLoc = UOutpostQuestData::ResolveLocation(this, Prox.MarkerName, Prox.Location);
 						if (FVector::DistSquared(PlayerLoc, ProxLoc) <= FMath::Square(Prox.RadiusCm))
 						{
 							ObjProg.FiredProximityTriggers.Add(Prox.Id);
+							bStateDirty = true;
 							const FName WorldKey(*FString::Printf(TEXT("Prox:%s:%s"), *Def->Id.ToString(), *Prox.Id.ToString()));
 							if (!ExecutedWorldEffectKeys.Contains(WorldKey))
 							{
@@ -6174,7 +6599,15 @@ void UOutpostQuestSubsystem::TickPlayersProximityAndTimers(float DeltaSeconds)
 						}
 					}
 
-					if (ObjDef.Type == EOutpostObjectiveType::ReachLocation)
+					if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && ObjDef.WaveId.IsNone()
+						&& !ObjDef.RequiredProximityTriggers.IsEmpty()
+						&& !ObjProg.bCompleted
+						&& IsDefeatEnemiesObjectiveReadyToComplete(ObjDef, ObjProg))
+					{
+						CompleteObjective(*Member, Inst, *Def, ObjIdx, true);
+						bQuestChanged = true;
+					}
+					else if (ObjDef.Type == EOutpostObjectiveType::ReachLocation)
 					{
 						const FVector TargetLoc = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
 						if (FVector::DistSquared(PlayerLoc, TargetLoc) <= FMath::Square(ObjDef.RadiusCm))
@@ -6332,6 +6765,10 @@ void UOutpostQuestSubsystem::TickEncounterRespawns(float DeltaSeconds)
 			for (int32 ObjIdx : Actionable)
 			{
 				const FOutpostQuestObjectiveDef& ObjDef = Def->Objectives[ObjIdx];
+				if (IsObjectiveStartDeferredByDialog(PlayerKey, ObjDef))
+				{
+					continue;
+				}
 				if (ObjDef.Type != EOutpostObjectiveType::DefeatEnemies
 					&& (ObjDef.Type != EOutpostObjectiveType::SurviveTime || ObjDef.EncounterSpawns.IsEmpty()))
 				{
@@ -6364,10 +6801,15 @@ void UOutpostQuestSubsystem::TickEncounterRespawns(float DeltaSeconds)
 					const float TriggerRadius = FMath::Max(ObjDef.RadiusCm, 2600.f);
 					if (FVector::DistSquared(PlayerLoc, TargetLoc) <= FMath::Square(TriggerRadius))
 					{
+						const bool bNeedsMoreKills = (ObjDef.Type != EOutpostObjectiveType::DefeatEnemies)
+							|| (Inst.Objectives[ObjIdx].Count < ObjDef.RequiredCount);
 						if (CountLivingEnemiesForObjective(ObjDef) == 0)
 						{
-							EnsureEncounterSpawnsForObjective(ObjDef, PlayerKey, Def->Id);
-							RespawnedObjectiveKeys.Add(ObjUniqueKey);
+							if (bNeedsMoreKills)
+							{
+								EnsureEncounterSpawnsForObjective(ObjDef, PlayerKey, Def->Id);
+								RespawnedObjectiveKeys.Add(ObjUniqueKey);
+							}
 						}
 						else
 						{
@@ -6414,7 +6856,8 @@ void UOutpostQuestSubsystem::RescueUnreachableObjectiveEnemies(const FOutpostQue
 		{
 			continue;
 		}
-		const bool bTagMatch = !EffectiveTag.IsEmpty() && Enemy->GetQuestEnemyTag() == FName(*EffectiveTag);
+		const bool bTagMatch = (!EffectiveTag.IsEmpty() && Enemy->GetQuestEnemyTag() == FName(*EffectiveTag))
+			|| (!ObjDef.RequiredClearEnemyTag.IsEmpty() && Enemy->GetQuestEnemyTag() == FName(*ObjDef.RequiredClearEnemyTag));
 		const bool bIdMatch = EffectiveTag.IsEmpty()
 			&& (ObjDef.EnemyId.IsEmpty() || Enemy->Def().Id.Equals(ObjDef.EnemyId, ESearchCase::IgnoreCase));
 		if (!bTagMatch && !bIdMatch)
@@ -6446,6 +6889,9 @@ void UOutpostQuestSubsystem::RescueUnreachableObjectiveEnemies(const FOutpostQue
 		SelfParams.AddIgnoredActor(Enemy);
 
 		const bool bEmbeddedInWorldStatic = World->OverlapBlockingTestByChannel(ProbeCenter, FQuat::Identity, ECC_WorldStatic, EnemyCapsule, SelfParams);
+		// HW1 Nachtrag P2: ALWAYS recover mandatory enemies that fell too low OR got stuck >= 3 times.
+		const bool bFallenTooLow = (EnemyLoc.Z < TargetLoc.Z - 350.f);
+		const bool bRepeatedlyStuck = (Enemy->GetStuckResetCount() >= 3);
 		bool bOffNavOrUnreachable = false;
 		if (NavSys && FMath::Abs(PlayerLoc.Z - EnemyLoc.Z) < 1200.f)
 		{
@@ -6464,23 +6910,147 @@ void UOutpostQuestSubsystem::RescueUnreachableObjectiveEnemies(const FOutpostQue
 			}
 		}
 
-		if (bEmbeddedInWorldStatic || bOffNavOrUnreachable)
+		if (bEmbeddedInWorldStatic || bFallenTooLow || bRepeatedlyStuck || bOffNavOrUnreachable)
 		{
-			const FVector SafeBase = (FVector::DistSquared(EnemyLoc, TargetLoc) <= FMath::Square(FMath::Max(ObjDef.RadiusCm, 2200.f)))
-				? TargetLoc
-				: PlayerLoc;
+			const FVector SafeBase = TargetLoc;
 			FVector SafeSpot = FindFreeSpawnPoint(SafeBase, 420.f, RelocateIdx++);
-			if (World->FindTeleportSpot(Enemy, SafeSpot, Enemy->GetActorRotation()))
+			const bool bHasSpot = World->FindTeleportSpot(Enemy, SafeSpot, Enemy->GetActorRotation());
+			if (!bHasSpot)
 			{
-				Enemy->SetActorLocation(SafeSpot, false, nullptr, ETeleportType::TeleportPhysics);
-				Enemy->SetHomeLocation(SafeSpot);
-				Enemy->ResetStuckTrackingAfterRelocation();
-				UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: relocated unreachable mandatory enemy '%s' (embedded=%d, offNav=%d) to (%.0f,%.0f,%.0f)"),
-					*Enemy->GetQuestEnemyTag().ToString(), bEmbeddedInWorldStatic ? 1 : 0, bOffNavOrUnreachable ? 1 : 0,
-					SafeSpot.X, SafeSpot.Y, SafeSpot.Z);
+				SafeSpot = SafeBase + FVector(0.f, 0.f, 92.f);
 			}
+			Enemy->SetActorLocation(SafeSpot, false, nullptr, ETeleportType::TeleportPhysics);
+			Enemy->SetHomeLocation(SafeSpot);
+			Enemy->ResetStuckTrackingAfterRelocation();
+			UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: relocated unreachable mandatory enemy '%s' (embedded=%d, low=%d, stuck=%d, offNav=%d) to (%.0f,%.0f,%.0f)"),
+				*Enemy->GetQuestEnemyTag().ToString(), bEmbeddedInWorldStatic ? 1 : 0, bFallenTooLow ? 1 : 0,
+				bRepeatedlyStuck ? 1 : 0, bOffNavOrUnreachable ? 1 : 0,
+				SafeSpot.X, SafeSpot.Y, SafeSpot.Z);
 		}
 	}
+}
+
+bool UOutpostQuestSubsystem::ResetBossEncounterForArena(FName BossQuestTag, const FVector& ArenaCenter, bool bDestroyBossActor)
+{
+	UWorld* World = GetWorld();
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	if (!World || !IsServerWorld() || !Data || !Data->IsLoaded())
+	{
+		return false;
+	}
+
+	bool bResetAny = false;
+	for (const FOutpostQuestDef& Def : Data->Quests())
+	{
+		for (int32 ObjIdx = 0; ObjIdx < Def.Objectives.Num(); ++ObjIdx)
+		{
+			const FOutpostQuestObjectiveDef& ObjDef = Def.Objectives[ObjIdx];
+			if (ObjDef.Type != EOutpostObjectiveType::DefeatEnemies
+				|| ObjDef.RequiredCount != 1
+				|| ObjDef.EncounterSpawns.IsEmpty()
+				|| ObjDef.EnemyTag.IsEmpty())
+			{
+				continue;
+			}
+
+			const FName ObjBossTag(*ObjDef.EnemyTag);
+			const bool bMatchesTag = !BossQuestTag.IsNone() && ObjBossTag == BossQuestTag;
+			const bool bMatchesArena = BossQuestTag.IsNone() && !ArenaCenter.IsNearlyZero()
+				&& FVector::DistSquared(UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location), ArenaCenter) <= FMath::Square(3500.f);
+			if (!bMatchesTag && !bMatchesArena)
+			{
+				continue;
+			}
+
+			// Victory lock (HW1 Nachtrag P3): never reset a boss encounter once the boss died, entered CeilingFall, or is victory-locked.
+			bool bAnyVictoryLockedOrDead = false;
+			for (TActorIterator<AOutpostEnemy> VIt(World); VIt; ++VIt)
+			{
+				if (VIt->GetQuestEnemyTag() == ObjBossTag)
+				{
+					const UOutpostBossComponent* BossComp = VIt->GetBossComponent();
+					if (!VIt->IsAlive() || (BossComp && (BossComp->IsFallingToDeath() || BossComp->IsVictoryLocked())))
+					{
+						bAnyVictoryLockedOrDead = true;
+						break;
+					}
+				}
+			}
+			if (bAnyVictoryLockedOrDead)
+			{
+				continue;
+			}
+
+			// Collect helper/add/egg tags belonging strictly to this boss arena.
+			TSet<FName> TagsToClear;
+			if (bDestroyBossActor)
+			{
+				TagsToClear.Add(ObjBossTag);
+			}
+			for (const FOutpostQuestEffectDef& Sp : ObjDef.EncounterSpawns)
+			{
+				if (!Sp.EnemyTag.IsEmpty() && (bDestroyBossActor || FName(*Sp.EnemyTag) != ObjBossTag))
+				{
+					TagsToClear.Add(FName(*Sp.EnemyTag));
+				}
+			}
+			for (const FOutpostHealthTriggerDef& Ht : ObjDef.HealthTriggers)
+			{
+				for (const FOutpostQuestEffectDef& E : Ht.Effects)
+				{
+					if (E.Type == EOutpostEffectType::SpawnEnemies && !E.EnemyTag.IsEmpty()
+						&& (bDestroyBossActor || FName(*E.EnemyTag) != ObjBossTag))
+					{
+						TagsToClear.Add(FName(*E.EnemyTag));
+					}
+				}
+			}
+			if (ObjBossTag == FName(TEXT("Enemy.Miniboss.Porter")))
+			{
+				TagsToClear.Add(FName(TEXT("Enemy.Miniboss.PorterAdd")));
+				TagsToClear.Add(FName(TEXT("Enemy.H2.PorterAdds")));
+			}
+			else if (ObjBossTag == FName(TEXT("Enemy.Boss.BroodMother")))
+			{
+				TagsToClear.Add(FName(TEXT("Enemy.Boss.BroodEgg")));
+				TagsToClear.Add(FName(TEXT("Enemy.Boss.BroodHatchling")));
+				TagsToClear.Add(FName(TEXT("Enemy.Boss.Broodlings")));
+			}
+
+			for (TActorIterator<AOutpostEnemy> EIt(World); EIt; ++EIt)
+			{
+				if (TagsToClear.Contains(EIt->GetQuestEnemyTag()))
+				{
+					EIt->Destroy();
+				}
+			}
+
+			for (TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+			{
+				for (FActiveQuestInstance& Inst : Pair.Value.ActiveQuests)
+				{
+					if (Inst.QuestId == Def.Id && Inst.Objectives.IsValidIndex(ObjIdx))
+					{
+						Inst.Objectives[ObjIdx].FiredHealthTriggers.Reset();
+					}
+				}
+			}
+			for (int32 h = 0; h < ObjDef.HealthTriggers.Num(); ++h)
+			{
+				ExecutedWorldEffectKeys.Remove(FName(*FString::Printf(TEXT("HP:%s:%s:%d"),
+					*Def.Id.ToString(), *ObjDef.Id.ToString(), h)));
+			}
+			for (FName ResetEv : ObjDef.ResetCoreEventsOnWipe)
+			{
+				ResetCoreWorldEvent(ResetEv);
+			}
+			bStateDirty = true;
+			bResetAny = true;
+			UE_LOG(LogTemp, Display, TEXT("outpost.Quest: reset boss encounter '%s.%s' for arena wipe (destroyBoss=%d)"),
+				*Def.Id.ToString(), *ObjDef.Id.ToString(), bDestroyBossActor ? 1 : 0);
+		}
+	}
+	return bResetAny;
 }
 
 void UOutpostQuestSubsystem::ResetBossEncountersOnWipe()
@@ -6502,7 +7072,6 @@ void UOutpostQuestSubsystem::ResetBossEncountersOnWipe()
 			if (ObjDef.Type != EOutpostObjectiveType::DefeatEnemies
 				|| ObjDef.RequiredCount != 1
 				|| ObjDef.EncounterSpawns.IsEmpty()
-				|| ObjDef.HealthTriggers.IsEmpty()
 				|| ObjDef.EnemyTag.IsEmpty())
 			{
 				continue;
@@ -6510,7 +7079,6 @@ void UOutpostQuestSubsystem::ResetBossEncountersOnWipe()
 
 			int32 ActiveParticipants = 0;
 			int32 LivingParticipants = 0;
-			TArray<FObjectiveProgress*> ObjectiveProgressToReset;
 			for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
 			{
 				const AOutpostCharacter* Char = *It;
@@ -6530,7 +7098,6 @@ void UOutpostQuestSubsystem::ResetBossEncountersOnWipe()
 							{
 								LivingParticipants++;
 							}
-							ObjectiveProgressToReset.Add(&Inst.Objectives[ObjIdx]);
 						}
 					}
 				}
@@ -6538,67 +7105,9 @@ void UOutpostQuestSubsystem::ResetBossEncountersOnWipe()
 
 			if (ActiveParticipants > 0 && LivingParticipants == 0 && CountLivingEnemiesForObjective(ObjDef) > 0)
 			{
-				// Victory lock (Review 28441c8 / Auftrag F2 A.2): never abort or reset a boss encounter
-				// once the boss has released into its victory-locked ceiling fall (0.400 s..1.933 s).
-				const FName BossTag(*ObjDef.EnemyTag);
-				bool bAnyVictoryLocked = false;
-				for (TActorIterator<AOutpostEnemy> VIt(World); VIt; ++VIt)
-				{
-					if (!VIt->IsStateDead() && VIt->GetQuestEnemyTag() == BossTag)
-					{
-						if (const UOutpostBossComponent* BossComp = VIt->GetBossComponent(); BossComp && BossComp->IsCeilingFallVictoryLocked())
-						{
-							bAnyVictoryLocked = true;
-							break;
-						}
-					}
-				}
-				if (bAnyVictoryLocked)
-				{
-					continue;
-				}
-
-				// Collect tags of boss + encounter adds to clean up.
-				TSet<FName> TagsToClear;
-				TagsToClear.Add(FName(*ObjDef.EnemyTag));
-				for (const FOutpostQuestEffectDef& Sp : ObjDef.EncounterSpawns)
-				{
-					if (!Sp.EnemyTag.IsEmpty()) { TagsToClear.Add(FName(*Sp.EnemyTag)); }
-				}
-				for (const FOutpostHealthTriggerDef& Ht : ObjDef.HealthTriggers)
-				{
-					for (const FOutpostQuestEffectDef& E : Ht.Effects)
-					{
-						if (E.Type == EOutpostEffectType::SpawnEnemies && !E.EnemyTag.IsEmpty())
-						{
-							TagsToClear.Add(FName(*E.EnemyTag));
-						}
-					}
-				}
-
-				for (TActorIterator<AOutpostEnemy> EIt(World); EIt; ++EIt)
-				{
-					if (TagsToClear.Contains(EIt->GetQuestEnemyTag()))
-					{
-						EIt->Destroy();
-					}
-				}
-				for (FObjectiveProgress* ObjProg : ObjectiveProgressToReset)
-				{
-					ObjProg->FiredHealthTriggers.Reset();
-				}
-				for (int32 h = 0; h < ObjDef.HealthTriggers.Num(); ++h)
-				{
-					ExecutedWorldEffectKeys.Remove(FName(*FString::Printf(TEXT("HP:%s:%s:%d"),
-						*Def.Id.ToString(), *ObjDef.Id.ToString(), h)));
-				}
-				// K1 props: reset data-driven boss encounter core events (e.g. egg_group_0..3) when the boss restarts!
-				for (FName ResetEv : ObjDef.ResetCoreEventsOnWipe)
-				{
-					ResetCoreWorldEvent(ResetEv);
-				}
-				UE_LOG(LogTemp, Display, TEXT("outpost.Quest: reset boss encounter '%s.%s' after solo/party wipe (quest progress preserved)"),
-					*Def.Id.ToString(), *ObjDef.Id.ToString());
+				ResetBossEncounterForArena(FName(*ObjDef.EnemyTag),
+					UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location),
+					/*bDestroyBossActor=*/true);
 			}
 		}
 	}
@@ -6872,8 +7381,16 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 		}
 	}
 
-	ResetBossEncountersOnWipe();
+	// HW1 P11: throttle boss-wipe scan to at most 4x per second (0.25 s).
+	BossWipeCheckTimer += Dt;
+	if (BossWipeCheckTimer >= 0.25f)
+	{
+		BossWipeCheckTimer = 0.f;
+		BossWipeScanCount++;
+		ResetBossEncountersOnWipe();
+	}
 	ProcessPendingItemGrants();
+	TickDeferredObjectiveStarts();
 	TickPlayersProximityAndTimers(Dt);
 	TickEncounterRespawns(Dt);
 	TickBossHealthTriggers();
@@ -7064,11 +7581,34 @@ void UOutpostQuestSubsystem::BuildStepFromObjective(
 	}
 	else
 	{
-		OutStep.ProgressRequired = FMath::Max(1, ObjDef.RequiredCount);
-		OutStep.ProgressCurrent = OutStep.bCompleted ? OutStep.ProgressRequired : (ObjProg ? ObjProg->Count : 0);
+		if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && !ObjDef.RequiredClearEnemyTag.IsEmpty())
+		{
+			ComputeDefeatEnemiesProgress(ObjDef, ObjProg, OutStep.ProgressCurrent, OutStep.ProgressRequired);
+			if (OutStep.bCompleted)
+			{
+				OutStep.ProgressCurrent = OutStep.ProgressRequired;
+			}
+		}
+		else
+		{
+			OutStep.ProgressRequired = FMath::Max(1, ObjDef.RequiredCount);
+			OutStep.ProgressCurrent = OutStep.bCompleted ? OutStep.ProgressRequired : (ObjProg ? ObjProg->Count : 0);
+		}
 		FOutpostQuestTargetInfo T;
 		T.Kind = ObjDef.TargetKind;
 		T.LocationCm = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
+		if (!OutStep.bCompleted && ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && ObjDef.RequiredCount == 1 && !ObjDef.EnemyTag.IsEmpty())
+		{
+			const FName LiveTag(*ObjDef.EnemyTag);
+			for (TActorIterator<AOutpostEnemy> EIt(GetWorld()); EIt; ++EIt)
+			{
+				if (*EIt && EIt->IsAlive() && EIt->GetQuestEnemyTag() == LiveTag)
+				{
+					T.LocationCm = EIt->GetActorLocation();
+					break;
+				}
+			}
+		}
 		T.SearchRadiusCm = (ObjDef.TargetKind == EOutpostQuestTargetKind::SearchCircle) ? ObjDef.SearchRadiusCm : 0.f;
 		T.MapLayer = ObjDef.MapLayer;
 		T.LabelEn = ObjDef.LabelEn;
@@ -7395,6 +7935,7 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 	Out.EndingId = Progress.PendingEndingId;
 	Out.EndingTitleEn = Progress.EndingTitleEn;
 	Out.EndingTitleDe = Progress.EndingTitleDe;
+	Out.ClaimedSupplyCrateIds = Progress.ClaimedSupplyCrates.Array();
 	BuildTrackedQuestRefs(Progress, Out.TrackedQuests);
 
 	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
@@ -7479,13 +8020,52 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 		}
 		else
 		{
-			Out.ProgressCurrent = ObjProg.Count;
-			Out.ProgressRequired = ObjDef.RequiredCount;
+			if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && !ObjDef.RequiredClearEnemyTag.IsEmpty())
+			{
+				ComputeDefeatEnemiesProgress(ObjDef, &ObjProg, Out.ProgressCurrent, Out.ProgressRequired);
+			}
+			else
+			{
+				Out.ProgressCurrent = ObjProg.Count;
+				Out.ProgressRequired = ObjDef.RequiredCount;
+			}
 			Out.TargetLocation = UOutpostQuestData::ResolveLocation(this, ObjDef.MarkerName, ObjDef.Location);
+			if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && ObjDef.RequiredCount == 1 && !ObjDef.EnemyTag.IsEmpty())
+			{
+				const FName LiveTag(*ObjDef.EnemyTag);
+				for (TActorIterator<AOutpostEnemy> EIt(GetWorld()); EIt; ++EIt)
+				{
+					if (*EIt && EIt->IsAlive() && EIt->GetQuestEnemyTag() == LiveTag)
+					{
+						Out.TargetLocation = EIt->GetActorLocation();
+						break;
+					}
+				}
+			}
 			Out.bHasTargetLocation = true;
 			Out.PrimaryTargetKind = ObjDef.TargetKind;
 			Out.PrimarySearchRadiusCm = ObjDef.SearchRadiusCm;
 			Out.PrimaryMapLayer = ObjDef.MapLayer;
+			if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies
+				&& !ObjDef.RequiredProximityTriggers.IsEmpty()
+				&& ObjProg.Count >= ObjDef.RequiredCount
+				&& (ObjDef.RequiredClearEnemyTag.IsEmpty() || CountLivingEnemiesWithTag(FName(*ObjDef.RequiredClearEnemyTag)) == 0))
+			{
+				for (FName ReqProxId : ObjDef.RequiredProximityTriggers)
+				{
+					if (!ObjProg.FiredProximityTriggers.Contains(ReqProxId))
+					{
+						if (const FOutpostProximityTriggerDef* ReqProx = ObjDef.ProximityTriggers.FindByPredicate(
+							[ReqProxId](const FOutpostProximityTriggerDef& P) { return P.Id == ReqProxId; }))
+						{
+							Out.TargetLocation = UOutpostQuestData::ResolveLocation(this, ReqProx->MarkerName, ReqProx->Location);
+							Out.PrimaryTargetKind = EOutpostQuestTargetKind::Point;
+							Out.PrimarySearchRadiusCm = 0.f;
+						}
+						break;
+					}
+				}
+			}
 		}
 	}
 	return Out;
@@ -7601,6 +8181,33 @@ bool UOutpostQuestSubsystem::IsQuestActiveForAnyPlayer(FName QuestId) const
 	return false;
 }
 
+bool UOutpostQuestSubsystem::IsObjectiveActionableForAnyPlayer(FName QuestId, FName ObjectiveId) const
+{
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	const FOutpostQuestDef* Def = (Data && Data->IsLoaded()) ? Data->FindQuest(QuestId) : nullptr;
+	if (!Def || ObjectiveId.IsNone())
+	{
+		return false;
+	}
+	for (const TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+	{
+		for (const FActiveQuestInstance& Inst : Pair.Value.ActiveQuests)
+		{
+			if (Inst.QuestId != QuestId) continue;
+			TArray<int32> Actionable;
+			GetCurrentActionableObjectiveIndices(Inst, *Def, Actionable);
+			for (int32 ObjIdx : Actionable)
+			{
+				if (Def->Objectives.IsValidIndex(ObjIdx) && Def->Objectives[ObjIdx].Id == ObjectiveId)
+				{
+					return true;
+				}
+			}
+		}
+	}
+	return false;
+}
+
 bool UOutpostQuestSubsystem::IsQuestCompletedForPlayer(const FString& PlayerKey, FName QuestId) const
 {
 	const FPlayerProgress* Found = PlayersByKey.Find(PlayerKey);
@@ -7677,6 +8284,8 @@ void UOutpostQuestSubsystem::ResetAllProgress()
 		State->SetEndingHorizonState(ReplicatedHorizon);
 	}
 	EncounterRespawnTimer = 0.f;
+	BossWipeCheckTimer = 0.f;
+	BossWipeScanCount = 0;
 	QuietMomentSeconds = 0.f;
 	DiskSaveCount = 0;
 	bInitialSaveChecked = true;
@@ -7984,6 +8593,7 @@ FOutpostPlaythroughReport UOutpostQuestSubsystem::RunAutomatedPlaythrough(
 		const int32 CompletedBefore = Progress->CompletedQuests.Num();
 		const int32 CountBefore = ObjProg.Count;
 		const int32 PartsBefore = ObjProg.CollectedParts.Num();
+		const int32 ProxBefore = ObjProg.FiredProximityTriggers.Num();
 		const float ElapsedBefore = ObjProg.ElapsedSeconds;
 		const bool bWasDoneBefore = ObjProg.bCompleted;
 
@@ -7997,16 +8607,47 @@ FOutpostPlaythroughReport UOutpostQuestSubsystem::RunAutomatedPlaythrough(
 			}
 		};
 
+		// If this objective waits for a preceding dialog line (e.g. H1-14 before first monster), finish the pending lines cleanly first.
+		if (IsObjectiveStartDeferredByDialog(EffectiveKey, ObjDef))
+		{
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+			{
+				FOutpostDialogActiveSubtitle PersonalSub;
+				for (int32 LineGuard = 0; LineGuard < 64 && IsObjectiveStartDeferredByDialog(EffectiveKey, ObjDef) && Dialog->GetCurrentSubtitleForPlayer(EffectiveKey, PersonalSub); ++LineGuard)
+				{
+					Dialog->SkipCurrentLineForPlayer(EffectiveKey);
+				}
+			}
+			Tick(0.05f);
+		}
+
 		// Fire any proximity triggers on this objective along the way.
+		bool bCompletedByProximity = false;
 		for (const FOutpostProximityTriggerDef& Prox : ObjDef.ProximityTriggers)
 		{
-			if (!ObjProg.FiredProximityTriggers.Contains(Prox.Id))
+			const FPlayerProgress* CurP = PlayersByKey.Find(EffectiveKey);
+			const FActiveQuestInstance* CurQ = CurP ? CurP->ActiveQuests.FindByPredicate(
+				[QuestId](const FActiveQuestInstance& I) { return I.QuestId == QuestId; }) : nullptr;
+			if (!CurQ || !CurQ->Objectives.IsValidIndex(ObjIdx) || CurQ->Objectives[ObjIdx].bCompleted)
+			{
+				bCompletedByProximity = true;
+				break;
+			}
+			if (!CurQ->Objectives[ObjIdx].FiredProximityTriggers.Contains(Prox.Id))
 			{
 				MoveCharTo(UOutpostQuestData::ResolveLocation(this, Prox.MarkerName, Prox.Location));
 				Tick(0.05f);
 			}
 		}
+		if (!bCompletedByProximity)
+		{
+			const FPlayerProgress* CurP = PlayersByKey.Find(EffectiveKey);
+			const FActiveQuestInstance* CurQ = CurP ? CurP->ActiveQuests.FindByPredicate(
+				[QuestId](const FActiveQuestInstance& I) { return I.QuestId == QuestId; }) : nullptr;
+			bCompletedByProximity = !CurQ || !CurQ->Objectives.IsValidIndex(ObjIdx) || CurQ->Objectives[ObjIdx].bCompleted;
+		}
 
+		if (!bCompletedByProximity)
 		switch (ObjDef.Type)
 		{
 		case EOutpostObjectiveType::ReachLocation:
@@ -8112,21 +8753,30 @@ FOutpostPlaythroughReport UOutpostQuestSubsystem::RunAutomatedPlaythrough(
 
 				auto FindMatchingEnemies = [&]()
 				{
+					TArray<AOutpostEnemy*> ClearPriority;
 					TArray<AOutpostEnemy*> Found;
 					for (TActorIterator<AOutpostEnemy> It(GetWorld()); It; ++It)
 					{
 						if (It->IsStateDead()) continue;
+						const bool bClearTagMatch = !ObjDef.RequiredClearEnemyTag.IsEmpty()
+							&& It->GetQuestEnemyTag() == FName(*ObjDef.RequiredClearEnemyTag);
+						if (bClearTagMatch)
+						{
+							ClearPriority.Add(*It);
+							continue;
+						}
 						const bool bTagMatch = !ObjDef.EnemyTag.IsEmpty()
 							&& (It->GetQuestEnemyTag() == FName(*ObjDef.EnemyTag)
 								|| (!ObjDef.EnemyTag.Contains(TEXT(".")) && It->Def().Id.Equals(ObjDef.EnemyTag, ESearchCase::IgnoreCase)));
 						const bool bIdMatch = ObjDef.EnemyTag.IsEmpty()
+							&& ObjDef.RequiredClearEnemyTag.IsEmpty()
 							&& (ObjDef.EnemyId.IsEmpty() || It->Def().Id.Equals(ObjDef.EnemyId, ESearchCase::IgnoreCase));
 						if (bTagMatch || bIdMatch)
 						{
 							Found.Add(*It);
 						}
 					}
-					return Found;
+					return !ClearPriority.IsEmpty() ? ClearPriority : Found;
 				};
 
 				TArray<AOutpostEnemy*> Matching = FindMatchingEnemies();
@@ -8193,6 +8843,7 @@ FOutpostPlaythroughReport UOutpostQuestSubsystem::RunAutomatedPlaythrough(
 				|| StillActive->Objectives[ObjIdx].bCompleted != bWasDoneBefore
 				|| StillActive->Objectives[ObjIdx].Count != CountBefore
 				|| StillActive->Objectives[ObjIdx].CollectedParts.Num() != PartsBefore
+				|| StillActive->Objectives[ObjIdx].FiredProximityTriggers.Num() != ProxBefore
 				|| !FMath::IsNearlyEqual(StillActive->Objectives[ObjIdx].ElapsedSeconds, ElapsedBefore);
 			if (bObjAdvanced)
 			{

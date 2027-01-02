@@ -2038,6 +2038,8 @@ bool UOutpostInventoryComponent::LoadFromProfile()
 void UOutpostInventoryComponent::InitializeLoadout(const FString& InOwnerPlayerId, bool bLoadFromSaveSubsystem)
 {
 	OwnerPlayerId = InOwnerPlayerId;
+	bTriggeredSoulCallout1 = false;
+	bTriggeredSoulCallout2 = false;
 	if (AActor* OwnerActor = GetOwner(); OwnerActor && HasServerAuthority())
 	{
 		OwnerActor->ForceNetUpdate();
@@ -2363,8 +2365,10 @@ EOutpostInventoryOpResult UOutpostInventoryComponent::AddSoul(int64 ItemInstance
 	}
 
 	const bool bWasReady = Db->CanRaiseSoul(*Item);
+	const EOutpostRarity OldRawTier = Db->GetTierForRawSoul(Item->Soul);
 	Item->Soul += DeltaSoul;
 	const bool bNowReady = Db->CanRaiseSoul(*Item);
+	const EOutpostRarity NewRawTier = Db->GetTierForRawSoul(Item->Soul);
 
 	if (bPersistenceEnabled && !UsePerPlayerServerStorage())
 	{
@@ -2379,7 +2383,62 @@ EOutpostInventoryOpResult UOutpostInventoryComponent::AddSoul(int64 ItemInstance
 	{
 		SoulReadyChangedEvent.Broadcast(ItemInstanceId, true);
 	}
+
+	// HW1 P10: R-04 / R-05 on first and second weapon soul rise thresholds.
+	if (const FOutpostItemDef* ItemDef = Db->FindItem(Item->DefId); ItemDef && ItemDef->IsWeapon())
+	{
+		if (OldRawTier < EOutpostRarity::Common && NewRawTier >= EOutpostRarity::Common)
+		{
+			TryTriggerWeaponSoulCallout(1);
+		}
+		else if (OldRawTier < EOutpostRarity::Uncommon && NewRawTier >= EOutpostRarity::Uncommon)
+		{
+			TryTriggerWeaponSoulCallout(2);
+		}
+	}
 	return EOutpostInventoryOpResult::Success;
+}
+
+void UOutpostInventoryComponent::TryTriggerWeaponSoulCallout(int32 SoulRiseLevel)
+{
+	if (!HasServerAuthority() || (SoulRiseLevel != 1 && SoulRiseLevel != 2))
+	{
+		return;
+	}
+	if ((SoulRiseLevel == 1 && bTriggeredSoulCallout1) || (SoulRiseLevel == 2 && bTriggeredSoulCallout2))
+	{
+		return;
+	}
+	UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this);
+	if (!Dialog)
+	{
+		return;
+	}
+	const FString Trigger = (SoulRiseLevel == 1)
+		? TEXT("Dialog.Callout.WeaponSoul1")
+		: TEXT("Dialog.Callout.WeaponSoul2");
+
+	FString PlayerKey;
+	if (const AOutpostPlayerState* PS = Cast<AOutpostPlayerState>(GetOwner()))
+	{
+		if (const AOutpostCharacter* Char = Cast<AOutpostCharacter>(PS->GetPawn()))
+		{
+			PlayerKey = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Char);
+		}
+	}
+	if (PlayerKey.IsEmpty() && !OwnerPlayerId.IsEmpty())
+	{
+		PlayerKey = OwnerPlayerId;
+	}
+
+	const int32 Queued = !PlayerKey.IsEmpty()
+		? Dialog->TriggerDialogForPlayer(PlayerKey, Trigger)
+		: Dialog->TriggerDialog(Trigger);
+	if (Queued > 0)
+	{
+		if (SoulRiseLevel == 1) { bTriggeredSoulCallout1 = true; }
+		else { bTriggeredSoulCallout2 = true; }
+	}
 }
 
 void UOutpostInventoryComponent::RollThreeSoulChoices(
@@ -3431,6 +3490,17 @@ EOutpostInventoryOpResult UOutpostInventoryComponent::RequestChooseSoulBonus(int
 
 	CommitMutation(/*bFlushSaveImmediately=*/true);
 	SoulReadyChangedEvent.Broadcast(ItemInstanceId, Db.CanRaiseSoul(*Item));
+	if (const FOutpostItemDef* SoulDef = Db.FindItem(Item->DefId); SoulDef && SoulDef->IsWeapon())
+	{
+		if (Item->AppliedSoulTier == 1)
+		{
+			TryTriggerWeaponSoulCallout(1);
+		}
+		else if (Item->AppliedSoulTier == 2)
+		{
+			TryTriggerWeaponSoulCallout(2);
+		}
+	}
 	return EOutpostInventoryOpResult::Success;
 }
 

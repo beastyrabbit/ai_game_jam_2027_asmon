@@ -123,6 +123,10 @@ struct FOutpostProximityTriggerDef
 	FString MarkerName;
 	FVector Location = FVector::ZeroVector;
 	float RadiusCm = 600.f;
+	/** Optional prior proximity trigger IDs that must already have fired before this trigger can activate. */
+	TArray<FName> RequiredTriggers;
+	/** Optional quest enemy tag that must have zero living enemies before this trigger can activate. */
+	FString RequiredZeroLivingTag;
 	TArray<FOutpostQuestEffectDef> Effects;
 };
 
@@ -156,10 +160,17 @@ struct FOutpostQuestObjectiveDef
 	FString InteractTag;
 	FString SpeakerName;
 	FString DialogTrigger;
+	/** Optional dialog line ID that must finish (if dialog is currently playing) before OnStart/EncounterSpawns fire (e.g. H1-14 before first monster). */
+	FName DeferStartUntilDialogLineId = NAME_None;
 
 	FString EnemyTag;
 	FString EnemyId;
+	/** Optional enemy tag that also counts toward DefeatEnemies and must have 0 living enemies before completion. */
+	FString RequiredClearEnemyTag;
+	/** Optional proximity trigger IDs that must all have fired before a DefeatEnemies objective can complete. */
+	TArray<FName> RequiredProximityTriggers;
 	FString FirstKillDialogTrigger;
+	FString FirstKillFollowUpDialogTrigger;
 	FString FirstKillRequiredWeaponId;
 	int32 RequiredCount = 1;
 
@@ -537,6 +548,7 @@ struct FOutpostReplicatedQuestSummary
 	UPROPERTY() FName EndingId = NAME_None;
 	UPROPERTY() FString EndingTitleEn;
 	UPROPERTY() FString EndingTitleDe;
+	UPROPERTY() TArray<FName> ClaimedSupplyCrateIds;
 };
 
 /** Flat, pointer-free serializable save record for a single objective (ready for OutpostSave.*). */
@@ -958,6 +970,7 @@ public:
 	bool GetPlayerSummary(const FString& PlayerKey, FOutpostReplicatedQuestSummary& OutSummary) const;
 	bool IsQuestActiveForPlayer(const FString& PlayerKey, FName QuestId) const;
 	bool IsQuestActiveForAnyPlayer(FName QuestId) const;
+	bool IsObjectiveActionableForAnyPlayer(FName QuestId, FName ObjectiveId) const;
 	bool IsQuestCompletedForPlayer(const FString& PlayerKey, FName QuestId) const;
 	void GetActiveQuestIdsForPlayer(const FString& PlayerKey, TArray<FName>& OutQuestIds) const;
 	void GetCompletedQuestIdsForPlayer(const FString& PlayerKey, TArray<FName>& OutQuestIds) const;
@@ -976,6 +989,7 @@ public:
 	void MarkEndingSeenForPlayer(const FString& PlayerKey);
 	int32 GetPendingItemGrantCount(const FString& PlayerKey) const;
 	bool HasGrantedItemKey(const FString& PlayerKey, FName GrantKey) const;
+	int32 GetBossWipeScanCount() const { return BossWipeScanCount; }
 	const TArray<FOutpostTriggeredWorldEvent>& GetTriggeredWorldEvents() const { return TriggeredWorldEvents; }
 
 	// --- Debug / Jump / Wave controls (server) ---
@@ -983,6 +997,8 @@ public:
 	bool CompleteCurrentObjectiveForPlayer(const FString& PlayerKey);
 	void ResetAllProgress();
 	bool ForceFailActiveWave();
+	/** Resets quest-side boss encounter state (adds/eggs, health triggers, K1 events) for a specific boss arena BEFORE players stand up after a wipe. */
+	bool ResetBossEncounterForArena(FName BossQuestTag, const FVector& ArenaCenter, bool bDestroyBossActor = false);
 
 	/**
 	 * Headless end-to-end automated playthrough of all data-defined quests in quests.json.
@@ -1075,6 +1091,7 @@ private:
 		bool bResumedInAttempt = false;
 		bool bFailed = false;
 		bool bWon = false;
+		bool bStageFirstSalvoDialogFired = false;
 		float WarningTimer = 0.f;
 		float RetryTimer = 0.f;
 		float EastGunTimer = 0.f;
@@ -1084,6 +1101,7 @@ private:
 		FString FailNoticeDe;
 		TArray<FWaveSpawnRuntime> StageSpawns;
 		TArray<FWaveEnemyEntry> SpawnedEnemies;
+		TMap<FString, int32> LastObservedStageWeaponMagByPlayer;
 	};
 
 	bool IsServerWorld() const;
@@ -1097,6 +1115,10 @@ private:
 	void StartEligibleObjectives(FPlayerProgress& Progress, FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, bool bExecuteEffects);
 	void GetCurrentActionableObjectiveIndices(const FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, TArray<int32>& OutIndices) const;
 	bool ArePriorObjectivesComplete(const FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, int32 ObjectiveIndex) const;
+	bool IsDefeatEnemiesObjectiveReadyToComplete(const FOutpostQuestObjectiveDef& ObjDef, const FObjectiveProgress& ObjProg) const;
+	void ComputeDefeatEnemiesProgress(const FOutpostQuestObjectiveDef& ObjDef, const FObjectiveProgress* ObjProg, int32& OutCurrent, int32& OutRequired) const;
+	bool IsObjectiveStartDeferredByDialog(const FString& PlayerKey, const FOutpostQuestObjectiveDef& ObjDef) const;
+	void TickDeferredObjectiveStarts();
 	void CompleteObjective(FPlayerProgress& Progress, FActiveQuestInstance& Instance, const FOutpostQuestDef& Def, int32 ObjIndex, bool bExecuteEffects);
 	void TryCompleteQuest(FPlayerProgress& Progress, int32 ActiveQuestIndex, bool bExecuteEffects);
 	void CollectPartyMembers(const FString& SourcePlayerKey, TArray<FPlayerProgress*>& OutMembers);
@@ -1132,6 +1154,7 @@ private:
 	void FailActiveWave(const FOutpostWaveConfigDef& Config, const FString& Reason);
 	void CleanupWaveEnemies();
 	void CompleteWaveStageObjectives(FName WaveId, int32 CompletedStageIndex);
+	void FireWaveStageFirstSalvoDialogs(FName WaveId, int32 StageIdx, bool bIncludeFirstSalvoLine);
 
 	// Tick checks
 	void TickPlayersProximityAndTimers(float DeltaSeconds);
@@ -1195,6 +1218,8 @@ private:
 	bool bInitialSaveChecked = false;
 	int32 DiskSaveCount = 0;
 	float EncounterRespawnTimer = 0.f;
+	float BossWipeCheckTimer = 0.f;
+	int32 BossWipeScanCount = 0;
 	float QuietMomentSeconds = 0.f;
 	bool bStateDirty = true;
 };

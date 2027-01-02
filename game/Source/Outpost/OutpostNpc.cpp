@@ -472,6 +472,17 @@ bool OutpostNpcRules::ParseNpcFile(const FString& NpcJsonPath, const FString& Fa
 					&& (*QPObj)->TryGetArrayField(TEXT("pos"), PosArr) && PosArr && ReadNpcVec3(*PosArr, QP.PosCm))
 				{
 					QP.QuestId = FName(*QIdStr);
+					TArray<FString> ObjIdStrings;
+					if ((*QPObj)->TryGetStringArrayField(TEXT("objectiveIds"), ObjIdStrings))
+					{
+						for (const FString& ObjS : ObjIdStrings)
+						{
+							if (!ObjS.IsEmpty())
+							{
+								QP.ObjectiveIds.Add(FName(*ObjS));
+							}
+						}
+					}
 					if ((*QPObj)->TryGetNumberField(TEXT("yaw"), Num)) QP.Yaw = static_cast<float>(Num);
 					if ((*QPObj)->TryGetStringField(TEXT("activity"), ActStr)) ParseActivity(ActStr, QP.Activity);
 					Def.QuestPositions.Add(MoveTemp(QP));
@@ -1029,10 +1040,34 @@ void AOutpostNpc::SetActivity(EOutpostNpcActivity NewActivity)
 	}
 }
 
+bool AOutpostNpc::IsDunmoreNpc() const
+{
+	return NpcId == FName(TEXT("dunmore"))
+		|| NpcId.ToString().Contains(TEXT("dunmore"), ESearchCase::IgnoreCase)
+		|| RepState.DisplayName.Contains(TEXT("Dunmore"), ESearchCase::IgnoreCase);
+}
+
 void AOutpostNpc::ApplyEnemyDamage(float Damage)
 {
 	if (!HasAuthority() || RepState.bDead || Damage <= 0.f)
 	{
+		return;
+	}
+	// HW1 Nachtrag P7: Dunmore never dies; he drops briefly, calls R-02, and stands back up after a few seconds.
+	if (IsDunmoreNpc())
+	{
+		RepState.Health = FMath::Max(1.f, RepState.Health - Damage);
+		if (RepState.Health <= 1.f && DunmoreDownedRecoveryTimer <= 0.f)
+		{
+			bDunmoreWaveDownedOnce = true;
+			DunmoreDownedRecoveryTimer = 5.0f;
+			SetActivity(EOutpostNpcActivity::RecoveringRifle);
+			ForceNetUpdate();
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+			{
+				Dialog->TriggerDialog(TEXT("Dialog.Callout.DunmoreDown"));
+			}
+		}
 		return;
 	}
 	RepState.Health = FMath::Max(0.f, RepState.Health - Damage);
@@ -1585,6 +1620,32 @@ bool AOutpostNpc::HasLineOfSightToEnemy(const AOutpostEnemy* Enemy) const
 	return !World->LineTraceTestByChannel(EyeStart, TargetAim, ECC_WorldStatic, LosQuery);
 }
 
+bool AOutpostNpc::IsPatrolTargetStillValid(const AOutpostEnemy* Enemy, const FOutpostNpcLimitsDef& Limits) const
+{
+	if (!Enemy || !Enemy->IsAlive() || Enemy->IsInvulnerable())
+	{
+		return false;
+	}
+	const FVector MyLoc = GetActorLocation();
+	const FVector Anchor = CurrentPatrolAnchor();
+	const FVector EnemyLoc = Enemy->GetActorLocation();
+	const float DistToEnemy = static_cast<float>(FVector::Dist(MyLoc, EnemyLoc));
+	const float DistFromAnchor = static_cast<float>(FVector::Dist(Anchor, EnemyLoc));
+	if (!OutpostNpcRules::CanPatrolEngageEnemy(
+		Enemy->IsAlive() && !Enemy->IsInvulnerable(),
+		Enemy->IsProtectedQuestEnemy(),
+		static_cast<float>(EnemyLoc.Z),
+		Limits.NestForbiddenBelowZCm,
+		DistToEnemy,
+		DistFromAnchor,
+		Limits.PatrolEngageRadiusCm,
+		Limits.PatrolLeashRadiusCm))
+	{
+		return false;
+	}
+	return HasLineOfSightToEnemy(Enemy);
+}
+
 AOutpostEnemy* AOutpostNpc::FindValidPatrolTarget(const FOutpostNpcLimitsDef& Limits) const
 {
 	UWorld* World = GetWorld();
@@ -1592,6 +1653,7 @@ AOutpostEnemy* AOutpostNpc::FindValidPatrolTarget(const FOutpostNpcLimitsDef& Li
 	{
 		return nullptr;
 	}
+	PatrolTargetScanCount++;
 	const FVector MyLoc = GetActorLocation();
 	const FVector Anchor = CurrentPatrolAnchor();
 	AOutpostEnemy* Best = nullptr;
@@ -1652,7 +1714,21 @@ void AOutpostNpc::StepPatrolSoldier(float DeltaSeconds, const FOutpostNpcLimitsD
 	}
 
 	// Engage real non-quest enemies within tight leash radius so patrols fight genuinely without chain-pulling.
-	if (AOutpostEnemy* Target = FindValidPatrolTarget(Limits))
+	// HW1 P11: throttle patrol enemy scan to at most 4x per second (0.25 s) while validating cached target every tick.
+	AOutpostEnemy* Target = CachedPatrolTarget.Get();
+	if (Target && !IsPatrolTargetStillValid(Target, Limits))
+	{
+		Target = nullptr;
+		CachedPatrolTarget.Reset();
+	}
+	PatrolTargetScanTimer += FMath::Clamp(DeltaSeconds, 0.f, 1.f);
+	if (PatrolTargetScanTimer >= 0.25f)
+	{
+		PatrolTargetScanTimer = 0.f;
+		Target = FindValidPatrolTarget(Limits);
+		CachedPatrolTarget = Target;
+	}
+	if (Target)
 	{
 		SetActivity(EOutpostNpcActivity::Fighting);
 		const FVector MyLoc = GetActorLocation();
@@ -1717,9 +1793,86 @@ void AOutpostNpc::StepPatrolSoldier(float DeltaSeconds, const FOutpostNpcLimitsD
 	}
 }
 
+bool AOutpostNpc::StepDunmoreWaveIncident(float DeltaSeconds, bool bWaveActive)
+{
+	if (!bWaveActive)
+	{
+		bDunmoreWaveDownedOnce = false;
+		DunmoreWaveScanTimer = 0.f;
+		if (DunmoreDownedRecoveryTimer > 0.f)
+		{
+			DunmoreDownedRecoveryTimer = 0.f;
+			RepState.Health = 100.f;
+			SetActivity(EOutpostNpcActivity::Guarding);
+			ForceNetUpdate();
+		}
+		return false;
+	}
+
+	if (DunmoreDownedRecoveryTimer > 0.f)
+	{
+		DunmoreDownedRecoveryTimer = FMath::Max(0.f, DunmoreDownedRecoveryTimer - DeltaSeconds);
+		if (DunmoreDownedRecoveryTimer <= 0.f)
+		{
+			RepState.Health = 100.f;
+			SetActivity(EOutpostNpcActivity::Guarding);
+			ForceNetUpdate();
+			return false;
+		}
+		SetActivity(EOutpostNpcActivity::RecoveringRifle);
+		return true;
+	}
+
+	if (bDunmoreWaveDownedOnce)
+	{
+		return false;
+	}
+
+	// Throttled <= 4x/sec proximity check: when a Great Wave enemy closes within 5.5 m of Dunmore,
+	// he goes down briefly once, calls R-02, and stands back up after 5 seconds (never dies).
+	DunmoreWaveScanTimer += FMath::Clamp(DeltaSeconds, 0.f, 1.f);
+	if (DunmoreWaveScanTimer < 0.25f)
+	{
+		return false;
+	}
+	DunmoreWaveScanTimer = 0.f;
+
+	if (UWorld* World = GetWorld())
+	{
+		constexpr float DunmoreThreatRadiusSq = 550.f * 550.f;
+		const FVector MyLoc = GetActorLocation();
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			const AOutpostEnemy* Enemy = *It;
+			if (!Enemy || !Enemy->IsAlive())
+			{
+				continue;
+			}
+			if (FVector::DistSquared(MyLoc, Enemy->GetActorLocation()) <= DunmoreThreatRadiusSq)
+			{
+				bDunmoreWaveDownedOnce = true;
+				DunmoreDownedRecoveryTimer = 5.0f;
+				RepState.Health = 1.f;
+				SetActivity(EOutpostNpcActivity::RecoveringRifle);
+				ForceNetUpdate();
+				if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+				{
+					Dialog->TriggerDialog(TEXT("Dialog.Callout.DunmoreDown"));
+				}
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 void AOutpostNpc::StepServerBrain(float DeltaSeconds, const FOutpostNpcLimitsDef& Limits, const TArray<FVector>& PlayerLocations, bool bWaveActive)
 {
 	if (!HasAuthority() || RepState.bDead)
+	{
+		return;
+	}
+	if (IsDunmoreNpc() && StepDunmoreWaveIncident(DeltaSeconds, bWaveActive))
 	{
 		return;
 	}
@@ -2083,6 +2236,28 @@ void UOutpostNpcSubsystem::SyncQuestPositionedNpcs(const UOutpostNpcData& Data, 
 	{
 		return;
 	}
+	// HW1 Nachtrag P10: Keep Ovid, Garrity, and Tully at the South Wall while Dialog.H7.Aftermath (H7-15..H7-27)
+	// is still running after h7_bring_calder_rifle completes, until H7-27 finishes.
+	bool bH7AftermathActive = false;
+	if (const UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+	{
+		if (UWorld* World = GetWorld())
+		{
+			for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
+			{
+				const FString PKey = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(*It);
+				if (!PKey.IsEmpty()
+					&& QuestSys->IsQuestCompletedForPlayer(PKey, FName(TEXT("h7_great_wave")))
+					&& Dialog->IsPlayerInSafeConversation(PKey)
+					&& !Dialog->HasLineFinishedForPlayer(PKey, FName(TEXT("H7-27"))))
+				{
+					bH7AftermathActive = true;
+					break;
+				}
+			}
+		}
+	}
+
 	for (const FOutpostNpcDef& Def : Data.File().Npcs)
 	{
 		if (Def.QuestPositions.IsEmpty())
@@ -2092,7 +2267,24 @@ void UOutpostNpcSubsystem::SyncQuestPositionedNpcs(const UOutpostNpcData& Data, 
 		const FOutpostNpcQuestPositionDef* ActivePos = nullptr;
 		for (const FOutpostNpcQuestPositionDef& QP : Def.QuestPositions)
 		{
-			if (QuestSys->IsQuestActiveForAnyPlayer(QP.QuestId))
+			bool bMatches = false;
+			if (QP.ObjectiveIds.IsEmpty())
+			{
+				bMatches = QuestSys->IsQuestActiveForAnyPlayer(QP.QuestId);
+			}
+			else
+			{
+				for (FName ReqObjId : QP.ObjectiveIds)
+				{
+					if (QuestSys->IsObjectiveActionableForAnyPlayer(QP.QuestId, ReqObjId)
+						|| (bH7AftermathActive && QP.QuestId == FName(TEXT("h7_great_wave")) && ReqObjId == FName(TEXT("h7_bring_calder_rifle"))))
+					{
+						bMatches = true;
+						break;
+					}
+				}
+			}
+			if (bMatches)
 			{
 				ActivePos = &QP;
 				break;
@@ -2131,6 +2323,12 @@ void UOutpostNpcSubsystem::SyncQuestPositionedNpcs(const UOutpostNpcData& Data, 
 		else if (ExistingNpc)
 		{
 			ExistingNpc->SetQuestOverridePose(false);
+			const EOutpostCourtyardState CurrentCourtyard = AOutpostScene::GetCourtyardState(GetWorld());
+			if (!OutpostNpcRules::ShouldExistForWorldState(Def.MinCourtyardState, CurrentCourtyard, false, false))
+			{
+				SpawnedNpcs.RemoveAll([ExistingNpc](const TWeakObjectPtr<AOutpostNpc>& W) { return W.Get() == ExistingNpc; });
+				ExistingNpc->Destroy();
+			}
 		}
 	}
 }

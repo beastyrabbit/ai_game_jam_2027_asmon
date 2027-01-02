@@ -40,6 +40,42 @@ static TAutoConsoleVariable<int32> CVarGrayboxAmbientEnemies(TEXT("outpost.Grayb
 
 namespace
 {
+	bool IsLowerLevelZoneName(FName ZoneName)
+	{
+		if (ZoneName.IsNone())
+		{
+			return false;
+		}
+		const FString Z = ZoneName.ToString();
+		return Z.StartsWith(TEXT("raum"), ESearchCase::IgnoreCase)
+			|| Z.Equals(TEXT("bodenplatte_porter"), ESearchCase::IgnoreCase);
+	}
+
+	// HW1 Nachtrag P12: Old saves created before sperre_untere_ebene existed may have stored a position
+	// behind the now-closed barrier (Y > -6250 in lower level). Relocate those cleanly in front at Nordtor.
+	bool IsSavedPositionBehindClosedLowerLevelGate(const UWorld* World, const FVector& PosCm, FName FloorZone)
+	{
+		if (!World)
+		{
+			return false;
+		}
+		const AOutpostGate* LowerGate = AOutpostGate::FindGate(World, FName(TEXT("sperre_untere_ebene")));
+		if (!LowerGate || LowerGate->IsOpen())
+		{
+			return false;
+		}
+		if (IsLowerLevelZoneName(FloorZone))
+		{
+			return true;
+		}
+		return PosCm.Y > -6250.f && PosCm.Z >= -200.f && PosCm.Z < 2000.f;
+	}
+
+	FTransform MakeNordtorFrontTransform()
+	{
+		return FTransform(FRotator(0.f, 90.f, 0.f), FVector(-3800.f, -6650.f, 95.f));
+	}
+
 	void CmdSetRoom(const TArray<FString>& Args, UWorld* World)
 	{
 		if (!World)
@@ -668,7 +704,13 @@ bool AOutpostGameMode::RegisterAuthenticatedPlayer(APlayerController* PC, const 
 			if (Save->LoadServerPlayerWorldPlace(IdentityHash, SavedPlace) && SavedPlace.bHasSavedPosition)
 			{
 				FVector TargetLoc = SavedPlace.PositionCm;
-				const FRotator TargetRot(0.f, SavedPlace.YawDegrees, 0.f);
+				FRotator TargetRot(0.f, SavedPlace.YawDegrees, 0.f);
+				if (IsSavedPositionBehindClosedLowerLevelGate(GetWorld(), TargetLoc, SavedPlace.Zone))
+				{
+					const FTransform Nordtor = MakeNordtorFrontTransform();
+					TargetLoc = Nordtor.GetLocation();
+					TargetRot = Nordtor.GetRotation().Rotator();
+				}
 				if (UWorld* World = GetWorld())
 				{
 					World->FindTeleportSpot(SpawnedPawn, TargetLoc, TargetRot);
@@ -939,6 +981,10 @@ FTransform AOutpostGameMode::GrayboxSpawnTransform(int32 Slot) const
 			}
 			if (SavedPlace.bHasSavedPosition && !SavedPlace.PositionCm.ContainsNaN())
 			{
+				if (IsSavedPositionBehindClosedLowerLevelGate(GetWorld(), SavedPlace.PositionCm, SavedPlace.Zone))
+				{
+					return MakeNordtorFrontTransform();
+				}
 				return FTransform(FRotator(0.f, SavedPlace.YawDegrees, 0.f), SavedPlace.PositionCm);
 			}
 		}

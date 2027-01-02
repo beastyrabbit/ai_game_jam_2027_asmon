@@ -16,6 +16,7 @@
 #include "OutpostAudio.h"
 #include "OutpostCharacter.h"
 #include "OutpostData.h"
+#include "OutpostDialog.h"
 #include "OutpostEnemy.h"
 #include "OutpostInventory.h"
 #include "OutpostQuest.h"
@@ -30,6 +31,37 @@ namespace
 	const FName QuestBroodlingsTag(TEXT("Enemy.Boss.Broodlings"));
 	constexpr double DeadHelperCleanupDelaySeconds = 2.5;
 	constexpr float BroodRingBreakAnimSeconds = 1.4f;
+
+	// HW1 P11: small registry of active boss components so AmbientDrones/Traffic never scan all world actors.
+	TArray<TWeakObjectPtr<UOutpostBossComponent>> GRegisteredBossComponents;
+
+	void RegisterActiveBossComponent(UOutpostBossComponent* BossComp)
+	{
+		if (!IsValid(BossComp))
+		{
+			return;
+		}
+		GRegisteredBossComponents.RemoveAll([](const TWeakObjectPtr<UOutpostBossComponent>& Entry)
+		{
+			return !Entry.IsValid();
+		});
+		for (const TWeakObjectPtr<UOutpostBossComponent>& Entry : GRegisteredBossComponents)
+		{
+			if (Entry.Get() == BossComp)
+			{
+				return;
+			}
+		}
+		GRegisteredBossComponents.Add(BossComp);
+	}
+
+	void UnregisterActiveBossComponent(const UOutpostBossComponent* BossComp)
+	{
+		GRegisteredBossComponents.RemoveAll([BossComp](const TWeakObjectPtr<UOutpostBossComponent>& Entry)
+		{
+			return !Entry.IsValid() || Entry.Get() == BossComp;
+		});
+	}
 
 	double GetSharedServerTime(const UWorld* World)
 	{
@@ -875,6 +907,7 @@ void UOutpostBossComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>
 
 void UOutpostBossComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
+	UnregisterActiveBossComponent(this);
 	if (AOutpostEnemy* Enemy = GetEnemyOwner())
 	{
 		if (UOutpostAttackSubsystem* AttackSys = UOutpostAttackSubsystem::Find(Enemy))
@@ -1000,6 +1033,7 @@ bool UOutpostBossComponent::ConfigureForBoss(int32 InBossDefIndex)
 	CeilingDropElapsed = 0.f;
 	bBroodReleaseDispatched = false;
 	bCeilingImpactDispatched = false;
+	bBroodFirstScreamCalloutFired = false;
 	bLoggedMissingDropMatrixWarning = false;
 	StuckUntilTime = 0.0;
 	RecoverUntilTime = 0.0;
@@ -1036,6 +1070,7 @@ bool UOutpostBossComponent::ConfigureForBoss(int32 InBossDefIndex)
 			ReleaseActor->ResetReleaseOnServer();
 		}
 	}
+	RegisterActiveBossComponent(this);
 	OnRep_BossState(OldState);
 	Enemy->ForceNetUpdate();
 	return true;
@@ -1068,6 +1103,7 @@ void UOutpostBossComponent::SyncBaseMaxHealth(float NewBaseMaxHealth)
 
 void UOutpostBossComponent::ClearBossState()
 {
+	UnregisterActiveBossComponent(this);
 	if (AOutpostEnemy* Enemy = GetEnemyOwner())
 	{
 		if (UOutpostAttackSubsystem* AttackSys = UOutpostAttackSubsystem::Find(Enemy))
@@ -1489,7 +1525,7 @@ int32 UOutpostBossComponent::NotifyAllPlayersDownedInBossArena(UWorld* World, co
 			continue;
 		}
 		UOutpostBossComponent* Boss = Enemy->GetBossComponent();
-		if (!Boss || !Boss->IsActiveBoss() || !Boss->IsEncounterEngaged() || Boss->IsFallingToDeath())
+		if (!Boss || !Boss->IsActiveBoss() || !Boss->IsEncounterEngaged() || Boss->IsFallingToDeath() || Boss->IsVictoryLocked())
 		{
 			continue;
 		}
@@ -1531,8 +1567,8 @@ int32 UOutpostBossComponent::ResetAllEngagedBosses(UWorld* World)
 			continue;
 		}
 		UOutpostBossComponent* Boss = Enemy->GetBossComponent();
-		// A6: Never reset a boss that is already falling to its death (CeilingFall).
-		if (Boss && Boss->IsActiveBoss() && Boss->IsEncounterEngaged() && !Boss->IsFallingToDeath())
+		// A6 / HW1 Nachtrag P3: Never reset a boss that is already falling to its death or victory-locked.
+		if (Boss && Boss->IsActiveBoss() && Boss->IsEncounterEngaged() && !Boss->IsFallingToDeath() && !Boss->IsVictoryLocked())
 		{
 			Boss->ResetBossEncounter();
 			ResetCount++;
@@ -1541,9 +1577,99 @@ int32 UOutpostBossComponent::ResetAllEngagedBosses(UWorld* World)
 	return ResetCount;
 }
 
+bool UOutpostBossComponent::CanResetOnPlayerWipe() const
+{
+	const AOutpostEnemy* OwnerEnemy = GetEnemyOwner();
+	return OwnerEnemy && OwnerEnemy->IsAlive() && IsActiveBoss() && !IsFallingToDeath() && !BossState.bVictoryLocked;
+}
+
 bool UOutpostBossComponent::IsActorIgnoredByEnemies(const AActor* Actor)
 {
 	return AOutpostEnemy::IsActorIgnoredByEnemies(Actor);
+}
+
+bool UOutpostBossComponent::HasAnyEngagedBoss(const UWorld* World)
+{
+	if (!World)
+	{
+		return false;
+	}
+	for (int32 i = GRegisteredBossComponents.Num() - 1; i >= 0; --i)
+	{
+		const UOutpostBossComponent* Boss = GRegisteredBossComponents[i].Get();
+		if (!IsValid(Boss))
+		{
+			GRegisteredBossComponents.RemoveAtSwap(i);
+			continue;
+		}
+		if (Boss->GetWorld() == World && Boss->IsActiveBoss() && Boss->IsEncounterEngaged())
+		{
+			if (const AOutpostEnemy* OwnerEnemy = Boss->GetEnemyOwner(); OwnerEnemy && OwnerEnemy->IsAlive())
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+void UOutpostBossComponent::GetActiveBosses(const UWorld* World, TArray<UOutpostBossComponent*>& OutBosses)
+{
+	OutBosses.Reset();
+	if (!World)
+	{
+		return;
+	}
+	for (int32 i = GRegisteredBossComponents.Num() - 1; i >= 0; --i)
+	{
+		UOutpostBossComponent* Boss = GRegisteredBossComponents[i].Get();
+		if (!IsValid(Boss))
+		{
+			GRegisteredBossComponents.RemoveAtSwap(i);
+			continue;
+		}
+		if (Boss->GetWorld() == World && Boss->IsActiveBoss())
+		{
+			if (const AOutpostEnemy* OwnerEnemy = Boss->GetEnemyOwner(); OwnerEnemy && OwnerEnemy->IsAlive())
+			{
+				OutBosses.Add(Boss);
+			}
+			else
+			{
+				GRegisteredBossComponents.RemoveAtSwap(i);
+			}
+		}
+	}
+}
+
+int32 UOutpostBossComponent::GetRegisteredBossCount(const UWorld* World)
+{
+	if (!World)
+	{
+		return 0;
+	}
+	int32 Count = 0;
+	for (int32 i = GRegisteredBossComponents.Num() - 1; i >= 0; --i)
+	{
+		const UOutpostBossComponent* Boss = GRegisteredBossComponents[i].Get();
+		if (!IsValid(Boss))
+		{
+			GRegisteredBossComponents.RemoveAtSwap(i);
+			continue;
+		}
+		if (Boss->GetWorld() == World && Boss->IsActiveBoss())
+		{
+			if (const AOutpostEnemy* OwnerEnemy = Boss->GetEnemyOwner(); OwnerEnemy && OwnerEnemy->IsAlive())
+			{
+				Count++;
+			}
+			else
+			{
+				GRegisteredBossComponents.RemoveAtSwap(i);
+			}
+		}
+	}
+	return Count;
 }
 
 bool UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(UWorld* World, AOutpostCharacter* Player, double NowOverride)
@@ -2118,6 +2244,32 @@ uint32 UOutpostBossComponent::TriggerBroodAttack(
 	{
 		LastBossAttackId = Id;
 		SetBossClip(OutpostBossRules::ResolveBroodClipIdForAttack(AttackId, BossState.BroodPose == EOutpostBroodPose::Hanging));
+
+		// HW1 P9: Trigger Wick's cover warning H8-12 ("Rocks! Get behind the rocks!") on the Brood Mother's first scream.
+		if (AttackId.Equals(TEXT("brood_scream"), ESearchCase::IgnoreCase) && !bBroodFirstScreamCalloutFired)
+		{
+			bBroodFirstScreamCalloutFired = true;
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(Enemy))
+			{
+				bool bTriggeredAnyPlayer = false;
+				if (UWorld* World = GetWorld())
+				{
+					for (TActorIterator<AOutpostCharacter> It(World); It; ++It)
+					{
+						if (It->IsAlive() && IsPointInsideBossArena(Def, It->GetActorLocation(), 600.f))
+						{
+							const FString PlayerKey = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(*It);
+							Dialog->TriggerDialogForPlayer(PlayerKey, TEXT("Dialog.H8.BossScream"), true);
+							bTriggeredAnyPlayer = true;
+						}
+					}
+				}
+				if (!bTriggeredAnyPlayer)
+				{
+					Dialog->TriggerDialog(TEXT("Dialog.H8.BossScream"), true);
+				}
+			}
+		}
 	}
 	(void)Now;
 	return Id;
@@ -3028,6 +3180,8 @@ void UOutpostBossComponent::OnBossDeath()
 	BossState.StuckPillarIndex = -1;
 	BossState.bEncounterEngaged = false;
 	BossState.bThroatWindowOpen = false;
+	// HW1 Nachtrag P9: Unregister dead boss immediately so dead bosses never linger in the active boss list.
+	UnregisterActiveBossComponent(this);
 	OnRep_BossState(OldState);
 }
 
@@ -3094,6 +3248,7 @@ void UOutpostBossComponent::ResetBossEncounter()
 	CeilingDropElapsed = 0.f;
 	bBroodReleaseDispatched = false;
 	bCeilingImpactDispatched = false;
+	bBroodFirstScreamCalloutFired = false;
 	LastBossAttackId = 0;
 	if (BossState.BossKind == EOutpostBossKind::BroodMother)
 	{
@@ -3623,6 +3778,15 @@ void UOutpostBossComponent::ClearPillarDamageVisuals()
 
 void UOutpostBossComponent::OnRep_BossState(const FOutpostBossState& OldState)
 {
+	const AOutpostEnemy* OwnerEnemy = GetEnemyOwner();
+	if (IsActiveBoss() && OwnerEnemy && OwnerEnemy->IsAlive())
+	{
+		RegisterActiveBossComponent(this);
+	}
+	else
+	{
+		UnregisterActiveBossComponent(this);
+	}
 	const bool bBossChanged = BossState.BossKind != OldState.BossKind || BossState.BossDefIndex != OldState.BossDefIndex;
 	const bool bReset = BossState.EncounterResetRevision != OldState.EncounterResetRevision;
 	const bool bPartsChanged = BossState.BrokenBossParts != OldState.BrokenBossParts;

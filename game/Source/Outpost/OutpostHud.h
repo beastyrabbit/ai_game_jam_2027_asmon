@@ -527,13 +527,16 @@ namespace OutpostHudLayout
 		FString& OutKeyCap,
 		FString& OutActionText);
 
-	/** Checks whether PlayerLocation is in interact range of an unclaimed supply crate from quests.json. */
+	/** Checks whether PlayerLocation is in interact range of a closed or open-unclaimed supply crate from quests.json. */
 	bool FindSupplyCratePromptInRange(
 		const UOutpostQuestData* QuestData,
 		const UOutpostQuestSubsystem* OptionalAuthorityQuestSys,
 		const FVector& PlayerLocation,
 		bool bGerman,
-		FString& OutActionLabel);
+		FString& OutActionLabel,
+		const FString& OptionalPlayerKey = FString(),
+		const FOutpostReplicatedQuestSummary* OptionalLocalSummary = nullptr,
+		const AOutpostQuestState* OptionalQuestState = nullptr);
 
 	/**
 	 * Finds the nearest actionable quest interaction in range of PlayerLocation using the exact
@@ -604,6 +607,9 @@ public:
 	bool TryHandleHudClick(const FVector2f& LocalPos, const FVector2f& ViewSize);
 	void ToggleGoggles();
 	void TriggerDevice();
+	int32 GetLastSnapshotEnemyScanPasses() const { return LastSnapshotEnemyScanPasses; }
+	void RefreshSnapshotForTest(float DeltaSeconds = 0.016f) { UpdateSnapshot(DeltaSeconds); }
+	void SetSimulateRemoteClientForTests(bool bSimulate) { bSimulateRemoteClientForTests = bSimulate; }
 
 private:
 	void LoadMapResources();
@@ -669,4 +675,6 @@ private:
 	FOutpostOnboardingHintController OnboardingHints;
 	double NextShotTime = 3.0;
 	FString LastAppliedCulture;
+	int32 LastSnapshotEnemyScanPasses = 0;
+	bool bSimulateRemoteClientForTests = false;
 };

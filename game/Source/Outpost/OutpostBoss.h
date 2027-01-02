@@ -1718,6 +1718,8 @@ public:
 	bool IsEncounterEngaged() const { return BossState.bEncounterEngaged; }
 	bool IsThroatWindowOpen() const { return BossState.bThroatWindowOpen || BossState.Action == EOutpostBossAction::ScreamWindup; }
 	bool IsFallingToDeath() const { return BossState.Action == EOutpostBossAction::CeilingFall; }
+	bool IsVictoryLocked() const { return BossState.bVictoryLocked; }
+	bool CanResetOnPlayerWipe() const;
 	/** Finding 1 (28441c8): true once Brood Mother has released at 0.400 s and the fall is locked to finish victory. */
 	bool IsCeilingFallVictoryLocked() const { return BossState.Action == EOutpostBossAction::CeilingFall && BossState.bVictoryLocked; }
 	/** True while Brood Mother is hanging from cave ceiling roots or executing her drop trajectory (must never be pulled to floor). */
@@ -1796,6 +1798,11 @@ public:
 
 	/** Auftrag I6b: true when Actor must be ignored by all enemies & bosses (e.g. Rescue Drone). */
 	static bool IsActorIgnoredByEnemies(const AActor* Actor);
+
+	/** HW1 P11: O(active bosses) registry queries replacing per-frame full-world actor scans. */
+	static bool HasAnyEngagedBoss(const UWorld* World);
+	static void GetActiveBosses(const UWorld* World, TArray<UOutpostBossComponent*>& OutBosses);
+	static int32 GetRegisteredBossCount(const UWorld* World);
 
 	/** Server: lets Player use the nearest ready boss arena ammo crate within UseRadiusCm (e.g. from Use/E input). */
 	static bool TryUseNearbyAmmoCrateOnServer(UWorld* World, AOutpostCharacter* Player, double NowOverride = -1.0);
@@ -1939,6 +1946,7 @@ private:
 	float CeilingDropElapsed = 0.f;
 	bool bBroodReleaseDispatched = false;
 	bool bCeilingImpactDispatched = false;
+	bool bBroodFirstScreamCalloutFired = false;
 	bool bLoggedMissingDropMatrixWarning = false;
 	double StuckUntilTime = 0.0;
 	double RecoverUntilTime = 0.0;
