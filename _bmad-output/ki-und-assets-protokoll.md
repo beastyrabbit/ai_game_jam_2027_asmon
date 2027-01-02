@@ -38,6 +38,7 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra), zuvor Claude Opus 5.6, einmal GPT Image 2.6 Sunburst für einen verworfenen Atlas | Spielerkarte, Minimap und Draufsichten | ja, vorläufig. Der gemalte Atlas nicht |
 | 2027-01-01 | Claude Code (Claude Opus 5.6), gpt-image-2.6-sunburst | Entwurf für Figur, Tasche, Ansehen und Waffenumbau, gemalte Gegenstände | Entwurf ja, die Visiere und Anbauteile daraus nicht |
 | 2027-01-01 | Grok Build (Grok 4.7), Grok Imagine (grok-imagine-image-2.0) | Test: sechs Monsterbilder, ein 3D-Kopf, eine Gegenprüfung des Programmcodes | nein, nur Test und Prüfung |
+| 2027-01-02 | Claude Opus 5.6, Gemini 4 Neon, Grok 4.7 | ersetzen GPT Astra, solange dessen Limit aufgebraucht ist: 3D-Arbeit in Blender mit Opus und Neon, Gegenprüfung von Code mit Grok | Modelle und Code ja, nach Freigabe |
 | 2027-01-01 | OpenAI Codex (gpt-6.3-astra) mit Pillow, GPT Image 2.6 Sunburst (gpt-image-2.6-sunburst) | Entwürfe für Tender Ovid und die Bewohner des Außenpostens | ja, als Vorlage |
 | 2027-01-01 | Claude Code (Claude Opus 5.6), gpt-image-2.6-sunburst | Entwürfe für Gespräch, Tod mit Rettungsdrohne und Ende mit Abspann, gemalte Szenen, Gesichter und Drohne | Entwurf ja, Bilder nur als Vorlage |
 
