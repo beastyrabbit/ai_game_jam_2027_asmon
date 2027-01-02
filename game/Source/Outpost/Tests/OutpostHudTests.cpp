@@ -270,7 +270,7 @@ bool FOutpostHudRulesTest::RunTest(const FString&)
 	TestTrue(TEXT("Move hint alpha is visible"), Hints.GetAlpha() > 0.9f);
 	Hints.DismissIfMatches(EOutpostOnboardingHint::Move);
 	TestEqual(TEXT("Dismissed Move hint clears active hint"), Hints.ActiveHint, EOutpostOnboardingHint::None);
-	Hints.Tick(2.0f, true); // clear cooldown
+	for (int32 i = 0; i < 6; ++i) { Hints.Tick(0.25f, true); } // clear 1.0s cooldown (Tick clamps dt to 0.25s)
 	TestFalse(TEXT("Seen Move hint never repeats"), Hints.TryShowHint(EOutpostOnboardingHint::Move, true));
 	TestTrue(TEXT("Next unseen hint (Aim) shows after cooldown"), Hints.TryShowHint(EOutpostOnboardingHint::Aim, true));
 	Hints.Tick(0.1f, false); // toggle off mid-display
