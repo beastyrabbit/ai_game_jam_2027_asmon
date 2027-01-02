@@ -41,10 +41,23 @@
   - `game/Source/Outpost/OutpostScene.cpp`: Am Anfang von `ResetAllSwitchesToInitial()` vor dem Wiederherstellen der Komponenten/Lichter alle Schlüssel aus `MovingSwitchStates` gesammelt und mit `ResetMovingSwitchEffect(Key, false)` zurückgesetzt (`bActive = false`, `ElapsedSec = 0`, Meshes & Lichter auf `BaseLocation`).
 - **Neuer Test (vorher rot):** `Outpost.Scene.ResetAllSwitchesStopsMovingSwitchEffects` in `game/Source/Outpost/Tests/OutpostSceneTests.cpp` — startet `overflight` (`streaks`), schiebt 0,5 s vorwärts (`+11000 cm`), ruft `ResetAllSwitchesToInitial()` auf und prüft sofortige Deaktivierung, Rückstellung von Mesh und Licht an den Ursprung sowie Stillstand bei Folgeticks.
 
+### 5. Ende ohne bestätigtes H9-14 nur noch als letzte Rettung nach 2 gescheiterten Dialog-Wiederaufnahmen
+- **Ursache:**
+  1. In `ReapplyWorldStateForProgress()` (`OutpostQuest.cpp:3034`) löste `!bRestartedDialog` beim Neuladen sofort `ActivateEndingForPlayer()` aus, ohne Wiederaufnahme-Versuche und ohne Warnung.
+  2. In `UOutpostQuestSubsystem::Tick()` gab es nur einen booleschen Versuch (`bPendingEndingRecoveryAttempted`): Bei fehlgeschlagenem `RestartDialogFromLineForPlayer()` sprang der Fallback bereits beim 1. Fehlversuch an, bei erneutem Hängen nach genau 1 Wiederaufnahme.
+- **Änderung:**
+  - `game/Source/Outpost/OutpostQuest.h`: `bool bPendingEndingRecoveryAttempted` durch `int32 PendingEndingRecoveryAttempts = 0` ersetzt.
+  - `game/Source/Outpost/OutpostQuest.cpp`:
+    - `ReapplyWorldStateForProgress()`: Bei gesetzter `WaitForDialogLineId` und `!bRestartedDialog` wird das Ende **nicht** sofort aktiviert, sondern mit Warnung (`UE_LOG(LogTemp, Warning, ...)`) im Status `bPendingEnding = true` belassen, damit die regulären Wiederaufnahmen greifen.
+    - `UOutpostQuestSubsystem::Tick()`: `MaxClosingDialogRecoveryAttempts = 2`. Sowohl beim sofortigen Fehlschlag von `RestartDialogFromLineForPlayer()` als auch bei erneutem 90-s-Stillstand nach Wiederaufnahme wird erst nach **zwei** gescheiterten Wiederaufnahmen der letzte Rettungs-Fallback ausgelöst — jeweils mit expliziter Warnung im Protokoll (`UE_LOG(LogTemp, Warning, ...)`).
+- **Neue/verschärfte Tests (`game/Source/Outpost/Tests/OutpostQuestTests.cpp`):**
+  - `Outpost.Quest.ReviewRound3SoloMenuWeaponsFlagsAndSpawns` (Abschnitt 5b) auf 2 Wiederaufnahmen verschärft.
+  - `Outpost.Quest.EndingNormalPathRequiresConfirmedH914` (normaler Weg: langsames Durchlaufen H9-03..H9-14 > 110 s bricht nie vorzeitig ab, Ende erst bei bestätigtem H9-14).
+  - `Outpost.Quest.EndingFallbackOnlyAfterTwoFailedRecoveries` (Rettungsweg mit `FOutputDevice`-Protokollprüfung: sowohl für 2× hängende Wiederaufnahme als auch für 2× fehlgeschlagenes `RestartDialogFromLineForPlayer` greift der Fallback erst nach dem 2. gescheiterten Versuch samt `Warning`-Eintrag).
+
 ---
 
 ## Offene Punkte (in Arbeit)
-- Punkt 5: Ende ohne bestätigtes H9-14 erst nach zwei gescheiterten Dialog-Wiederaufnahmen
 - Punkt 6: `jam/quests` `68cb4ff` übernehmen
 - Punkt 7: `CollisionShape.h`-Includes in `OutpostQuest.cpp` und `Tests/OutpostNavigationTests.cpp`
 

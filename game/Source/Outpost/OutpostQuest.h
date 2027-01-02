@@ -1041,7 +1041,7 @@ private:
 		float PendingEndingElapsedSeconds = 0.f;
 		FName PendingEndingLastActiveLineId = NAME_None;
 		FName PendingEndingLastFinishedLineId = NAME_None;
-		bool bPendingEndingRecoveryAttempted = false;
+		int32 PendingEndingRecoveryAttempts = 0;
 		bool bCampaignEnded = false;
 		bool bEndingSeen = false;
 		bool bPendingEnding = false;

@@ -2476,7 +2476,7 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 	Progress.PendingEndingElapsedSeconds = 0.f; // Review 28441c8 Finding 1: wait time is never restored across loads.
 	Progress.PendingEndingLastActiveLineId = NAME_None;
 	Progress.PendingEndingLastFinishedLineId = NAME_None;
-	Progress.bPendingEndingRecoveryAttempted = false;
+	Progress.PendingEndingRecoveryAttempts = 0;
 	Progress.PendingEndingId = InSave.EndingId;
 	Progress.PendingEndingWaitLineId = InSave.PendingEndingWaitLineId;
 	Progress.EndingTitleEn = InSave.EndingTitleEn;
@@ -3009,12 +3009,14 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 				}
 				else
 				{
-					// Review 28441c8 Finding 1: reset wait timer to 0 on reload and cleanly restart the closing dialog so H9-14 can finish.
+					// Review 28441c8 Finding 1 / Auftrag F2 A.5: reset wait timer & recovery counter on reload and cleanly
+					// restart the closing dialog so H9-14 can finish. Never activate ending immediately on restart failure
+					// when a wait line is configured; keep bPendingEnding active so Tick() runs two recovery retries first.
 					MutableProg->bPendingEnding = true;
 					MutableProg->PendingEndingElapsedSeconds = 0.f;
 					MutableProg->PendingEndingLastActiveLineId = NAME_None;
 					MutableProg->PendingEndingLastFinishedLineId = NAME_None;
-					MutableProg->bPendingEndingRecoveryAttempted = false;
+					MutableProg->PendingEndingRecoveryAttempts = 0;
 					MutableProg->PendingEndingId = FName(*E.Target);
 					MutableProg->PendingEndingWaitLineId = E.WaitForDialogLineId;
 					MutableProg->EndingTitleEn = E.LabelEn;
@@ -3032,9 +3034,14 @@ void UOutpostQuestSubsystem::ReapplyWorldStateForProgress(const FPlayerProgress&
 							}
 						}
 					}
-					if (!bRestartedDialog || E.WaitForDialogLineId.IsNone())
+					if (E.WaitForDialogLineId.IsNone())
 					{
 						ActivateEndingForPlayer(*MutableProg, FName(*E.Target), E.LabelEn, E.LabelDe);
+					}
+					else if (!bRestartedDialog)
+					{
+						UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: [%s] closing dialog restart failed during reload (waitLine='%s'); keeping pending ending for recovery retries"),
+							*MutableProg->PlayerKey, *E.WaitForDialogLineId.ToString());
 					}
 				}
 			}
@@ -3387,7 +3394,7 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 	Progress.PendingEndingElapsedSeconds = 0.f;
 	Progress.PendingEndingLastActiveLineId = NAME_None;
 	Progress.PendingEndingLastFinishedLineId = NAME_None;
-	Progress.bPendingEndingRecoveryAttempted = false;
+	Progress.PendingEndingRecoveryAttempts = 0;
 	if (bSawTrackSavedFlag)
 	{
 		Progress.TrackedEntryIds.Reset();
@@ -4217,7 +4224,7 @@ void UOutpostQuestSubsystem::ExecuteSingleEffect(const FOutpostQuestEffectDef& E
 				Member->PendingEndingElapsedSeconds = 0.f;
 				Member->PendingEndingLastActiveLineId = NAME_None;
 				Member->PendingEndingLastFinishedLineId = NAME_None;
-				Member->bPendingEndingRecoveryAttempted = false;
+				Member->PendingEndingRecoveryAttempts = 0;
 				Member->PendingEndingId = FName(*Effect.Target);
 				Member->PendingEndingWaitLineId = Effect.WaitForDialogLineId;
 				Member->EndingTitleEn = Effect.LabelEn;
@@ -5288,7 +5295,7 @@ void UOutpostQuestSubsystem::ActivateEndingForPlayer(FPlayerProgress& Progress, 
 	Progress.PendingEndingElapsedSeconds = 0.f;
 	Progress.PendingEndingLastActiveLineId = NAME_None;
 	Progress.PendingEndingLastFinishedLineId = NAME_None;
-	Progress.bPendingEndingRecoveryAttempted = false;
+	Progress.PendingEndingRecoveryAttempts = 0;
 	Progress.PendingEndingId = EndingId;
 	Progress.PendingEndingWaitLineId = NAME_None;
 	Progress.bCampaignEnded = true;
@@ -6753,11 +6760,12 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 
 			Prog.PendingEndingElapsedSeconds += Dt;
 			constexpr float ClosingDialogStallTimeoutSeconds = 90.0f;
+			constexpr int32 MaxClosingDialogRecoveryAttempts = 2;
 			if (Prog.PendingEndingElapsedSeconds >= ClosingDialogStallTimeoutSeconds)
 			{
-				if (!Prog.bPendingEndingRecoveryAttempted)
+				if (Prog.PendingEndingRecoveryAttempts < MaxClosingDialogRecoveryAttempts)
 				{
-					Prog.bPendingEndingRecoveryAttempted = true;
+					Prog.PendingEndingRecoveryAttempts++;
 					Prog.PendingEndingElapsedSeconds = 0.f;
 
 					FName ResumeLineId = CurrentActiveLineId;
@@ -6796,13 +6804,15 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 						FOutpostDialogConversationSnapshot PostRecoverSnap;
 						DialogSubForEnding->GetConversationSnapshotForPlayer(Prog.PlayerKey, PostRecoverSnap);
 						Prog.PendingEndingLastActiveLineId = PostRecoverSnap.ActiveLine.LineId;
-						UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: [%s] closing dialog stalled for 90s; restarted '%s' from '%s' before fallback"),
-							*Prog.PlayerKey, *TriggerOrFallback, *Prog.PendingEndingLastActiveLineId.ToString());
+						UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: [%s] closing dialog stalled for 90s; recovery %d/%d restarted '%s' from '%s'"),
+							*Prog.PlayerKey, Prog.PendingEndingRecoveryAttempts, MaxClosingDialogRecoveryAttempts,
+							*TriggerOrFallback, *Prog.PendingEndingLastActiveLineId.ToString());
 					}
-					else
+					else if (Prog.PendingEndingRecoveryAttempts >= MaxClosingDialogRecoveryAttempts)
 					{
-						UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: [%s] closing dialog recovery failed ('%s'); activating ending fallback"),
-							*Prog.PlayerKey, *TriggerOrFallback);
+						UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: [%s] closing dialog recovery failed %d/%d ('%s', waitLine='%s'); activating last-resort ending fallback"),
+							*Prog.PlayerKey, Prog.PendingEndingRecoveryAttempts, MaxClosingDialogRecoveryAttempts,
+							*TriggerOrFallback, *Prog.PendingEndingWaitLineId.ToString());
 						ActivateEndingForPlayer(Prog, Prog.PendingEndingId, Prog.EndingTitleEn, Prog.EndingTitleDe);
 						bStateDirty = true;
 						if (ShouldAutoPersistForPlayer(Prog.PlayerKey))
@@ -6810,11 +6820,17 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 							SavePlayerProgressToSaveSubsystem(Prog.PlayerKey);
 						}
 					}
+					else
+					{
+						UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: [%s] closing dialog recovery %d/%d failed ('%s', waitLine='%s'); retrying before fallback"),
+							*Prog.PlayerKey, Prog.PendingEndingRecoveryAttempts, MaxClosingDialogRecoveryAttempts,
+							*TriggerOrFallback, *Prog.PendingEndingWaitLineId.ToString());
+					}
 				}
 				else
 				{
-					UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: [%s] closing dialog still stalled 90s after recovery (waitLine='%s'); activating ending fallback"),
-						*Prog.PlayerKey, *Prog.PendingEndingWaitLineId.ToString());
+					UE_LOG(LogTemp, Warning, TEXT("outpost.Quest: [%s] closing dialog still stalled 90s after %d failed recoveries (waitLine='%s'); activating last-resort ending fallback"),
+						*Prog.PlayerKey, Prog.PendingEndingRecoveryAttempts, *Prog.PendingEndingWaitLineId.ToString());
 					ActivateEndingForPlayer(Prog, Prog.PendingEndingId, Prog.EndingTitleEn, Prog.EndingTitleDe);
 					bStateDirty = true;
 					if (ShouldAutoPersistForPlayer(Prog.PlayerKey))

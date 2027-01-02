@@ -9,6 +9,8 @@
 #include "JsonObjectConverter.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/Guid.h"
+#include "Misc/OutputDevice.h"
+#include "Misc/OutputDeviceRedirector.h"
 #include "Misc/Paths.h"
 #include "OutpostAudio.h"
 #include "OutpostBoss.h"
@@ -1783,11 +1785,14 @@ bool FOutpostQuestReviewRound3Test::RunTest(const FString&)
 	TestEqual(TEXT("Stage 1 recovery resumed from stalled line H9-05 (not H9-03)"), RecoveredSnap.ActiveLine.LineId, FName(TEXT("H9-05")));
 	TestFalse(TEXT("Stage 1 recovery cleared paused/log-open stall"), RecoveredSnap.bLogOpenPaused);
 	TestTrue(TEXT("Stage 1 recovery enabled auto-advance"), RecoveredSnap.bAutoAdvance);
-	// Now verify Stage 2 fallback: if the recovered dialog STILL stalls without ticking DialogSys for another 90s, ending activates so nobody hangs!
-	for (int32 i = 0; i < 356; ++i) { QuestSys->Tick(0.25f); } // 89.0s post-recovery stall
-	TestFalse(TEXT("Stage 2 fallback waits full 90s after recovery"), QuestSys->HasPlayerReachedEnding(StalledKey));
-	for (int32 i = 0; i < 6; ++i) { QuestSys->Tick(0.25f); } // 90.5s post-recovery stall
-	TestTrue(TEXT("Stage 2 fallback activates ending when recovery also stalls (no permanent hang)"), QuestSys->HasPlayerReachedEnding(StalledKey));
+	// Auftrag F2 A.5: 1st recovery failing/stalling MUST trigger a 2nd recovery (NOT ending fallback yet);
+	// only after BOTH recoveries fail (3rd 90s stall) does the last-resort fallback activate so nobody hangs!
+	for (int32 i = 0; i < 362; ++i) { QuestSys->Tick(0.25f); } // 90.5s post-recovery-1 stall -> triggers recovery 2/2!
+	TestFalse(TEXT("After 1st failed recovery, ending still waits for 2nd dialog recovery attempt"), QuestSys->HasPlayerReachedEnding(StalledKey));
+	for (int32 i = 0; i < 356; ++i) { QuestSys->Tick(0.25f); } // 89.0s post-recovery-2 stall
+	TestFalse(TEXT("Last-resort fallback waits full 90s after 2nd recovery"), QuestSys->HasPlayerReachedEnding(StalledKey));
+	for (int32 i = 0; i < 6; ++i) { QuestSys->Tick(0.25f); } // 90.5s post-recovery-2 stall
+	TestTrue(TEXT("Last-resort fallback activates ending after 2 failed recoveries (no permanent hang)"), QuestSys->HasPlayerReachedEnding(StalledKey));
 
 	// 5c: Review 28441c8 Finding 1 — Save at 89s and reload MUST NOT trigger ending immediately (wait time NOT saved)!
 	if (SaveSys)
@@ -3609,6 +3614,192 @@ bool FOutpostQuestReview28441c8ImportAndResetTest::RunTest(const FString& Parame
 		TestFalse(TEXT("Simulated client restored uhrlicht mesh hidden after OnRep"), TestSwitchComp->IsVisible());
 	}
 
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestEndingNormalPathTest,
+	"Outpost.Quest.EndingNormalPathRequiresConfirmedH914",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestEndingNormalPathTest::RunTest(const FString&)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for normal H9-14 ending path"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys) || !TestNotNull(TEXT("DialogSys"), DialogSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+
+	const FString PlayerKey = TEXT("NormalEndingHero");
+	TestTrue(TEXT("Jump to h9_report"), QuestSys->JumpToQuest(TEXT("h9_report"), PlayerKey, false));
+	TestTrue(TEXT("Complete h9_walk_outpost"), QuestSys->CompleteCurrentObjectiveForPlayer(PlayerKey));
+	TestTrue(TEXT("Complete h9_report_foreman"), QuestSys->CompleteCurrentObjectiveForPlayer(PlayerKey));
+	TestTrue(TEXT("Ending is pending after H9 report"), QuestSys->HasPlayerPendingEnding(PlayerKey));
+	TestFalse(TEXT("Ending is NOT active before H9-14 finishes"), QuestSys->HasPlayerReachedEnding(PlayerKey));
+
+	// Step line-by-line slowly through H9 closing dialog until H9-14 is active; never trigger early even past 90s cumulative!
+	DialogSys->SetAutoAdvanceForPlayer(PlayerKey, false);
+	bool bReachedH914 = false;
+	for (int32 Guard = 0; Guard < 32; ++Guard)
+	{
+		FOutpostDialogConversationSnapshot Snap;
+		DialogSys->GetConversationSnapshotForPlayer(PlayerKey, Snap);
+		// Let any post-finish beat (e.g. 2.6s horizon beat after H9-11) complete cleanly so H9-12..H9-14 appear.
+		for (int32 Beat = 0; Beat < 20 && Snap.bInPostFinishBeat; ++Beat)
+		{
+			DialogSys->Tick(0.25f);
+			QuestSys->Tick(0.1f);
+			DialogSys->GetConversationSnapshotForPlayer(PlayerKey, Snap);
+		}
+		if (Snap.ActiveLine.LineId.IsNone())
+		{
+			break;
+		}
+		if (Snap.ActiveLine.LineId == FName(TEXT("H9-14")))
+		{
+			bReachedH914 = true;
+			TestFalse(TEXT("Ending still NOT active while H9-14 is speaking"), QuestSys->HasPlayerReachedEnding(PlayerKey));
+			DialogSys->AdvanceLineForPlayer(PlayerKey);
+			QuestSys->Tick(0.1f);
+			break;
+		}
+		for (int32 t = 0; t < 40; ++t) { QuestSys->Tick(0.25f); } // 10s per line (> 110s total across H9-03..H9-13)
+		TestFalse(FString::Printf(TEXT("Ending NOT active before H9-14 (at %s)"), *Snap.ActiveLine.LineId.ToString()),
+			QuestSys->HasPlayerReachedEnding(PlayerKey));
+		DialogSys->AdvanceLineForPlayer(PlayerKey);
+	}
+
+	TestTrue(TEXT("Reached closing line H9-14 on normal path"), bReachedH914);
+	TestTrue(TEXT("Confirmed H9-14 completion activates ending cleanly"), QuestSys->HasPlayerReachedEnding(PlayerKey));
+	TestFalse(TEXT("Pending ending flag cleared after confirmed H9-14"), QuestSys->HasPlayerPendingEnding(PlayerKey));
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestEndingTwoRecoveryFallbackTest,
+	"Outpost.Quest.EndingFallbackOnlyAfterTwoFailedRecoveries",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostQuestEndingTwoRecoveryFallbackTest::RunTest(const FString&)
+{
+	struct FWarningCapture : public FOutputDevice
+	{
+		TArray<FString> Warnings;
+		virtual void Serialize(const TCHAR* V, ELogVerbosity::Type Verbosity, const FName&) override
+		{
+			if (Verbosity == ELogVerbosity::Warning && V)
+			{
+				Warnings.Add(FString(V));
+			}
+		}
+		bool HasContaining(const TCHAR* Needle) const
+		{
+			for (const FString& W : Warnings)
+			{
+				if (W.Contains(Needle, ESearchCase::IgnoreCase))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+	};
+
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for ending rescue fallback"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys) || !TestNotNull(TEXT("DialogSys"), DialogSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	FWarningCapture Capture;
+	if (GLog) { GLog->AddOutputDevice(&Capture); }
+
+	// Case 1: Dialog restarts cleanly on attempts 1 and 2, yet stalls both times -> fallback ONLY after 2nd recovery stalls!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	const FString StallKey = TEXT("TwoRecoveryStallHero");
+	TestTrue(TEXT("Jump to h9_report (stall rescue)"), QuestSys->JumpToQuest(TEXT("h9_report"), StallKey, false));
+	TestTrue(TEXT("Complete h9_walk_outpost (stall rescue)"), QuestSys->CompleteCurrentObjectiveForPlayer(StallKey));
+	TestTrue(TEXT("Complete h9_report_foreman (stall rescue)"), QuestSys->CompleteCurrentObjectiveForPlayer(StallKey));
+	DialogSys->SetConversationLogOpenForPlayer(StallKey, true);
+
+	for (int32 i = 0; i < 362; ++i) { QuestSys->Tick(0.25f); } // 90.5s -> Recovery 1/2
+	TestFalse(TEXT("Case 1: 1st stall triggers recovery 1/2, NOT ending"), QuestSys->HasPlayerReachedEnding(StallKey));
+	TestTrue(TEXT("Case 1: recovery 1/2 logged warning"), Capture.HasContaining(TEXT("recovery 1/2")));
+
+	for (int32 i = 0; i < 362; ++i) { QuestSys->Tick(0.25f); } // +90.5s -> Recovery 2/2
+	TestFalse(TEXT("Case 1: 2nd stall triggers recovery 2/2, STILL NOT ending"), QuestSys->HasPlayerReachedEnding(StallKey));
+	TestTrue(TEXT("Case 1: recovery 2/2 logged warning"), Capture.HasContaining(TEXT("recovery 2/2")));
+
+	for (int32 i = 0; i < 356; ++i) { QuestSys->Tick(0.25f); } // +89.0s -> still waiting
+	TestFalse(TEXT("Case 1: waits full 90s after recovery 2/2"), QuestSys->HasPlayerReachedEnding(StallKey));
+
+	for (int32 i = 0; i < 6; ++i) { QuestSys->Tick(0.25f); } // +1.5s -> last-resort fallback!
+	TestTrue(TEXT("Case 1: last-resort ending activates after 2 failed recoveries"), QuestSys->HasPlayerReachedEnding(StallKey));
+	TestTrue(TEXT("Case 1: last-resort fallback emitted warning log"), Capture.HasContaining(TEXT("last-resort ending fallback")));
+
+	// Case 2: Unrecoverable dialog restart (RestartDialogFromLineForPlayer returns false) -> MUST NOT fire on 1st failure;
+	//         fires last-resort fallback with warning ONLY on 2nd failed recovery attempt!
+	Capture.Warnings.Reset();
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	const FString UnrecKey = TEXT("UnrecoverableDialogHero");
+	FOutpostPlayerQuestSaveData PendingSave;
+	PendingSave.PlayerKey = UnrecKey;
+	PendingSave.bPendingEnding = true;
+	PendingSave.bCampaignEnded = false;
+	PendingSave.EndingId = FName(TEXT("demo_complete"));
+	PendingSave.PendingEndingWaitLineId = FName(TEXT("MISSING_NONEXISTENT_LINE_ID"));
+	PendingSave.EndingTitleEn = TEXT("Down Comes Heaven");
+	PendingSave.EndingTitleDe = TEXT("Down Comes Heaven");
+	TestTrue(TEXT("Case 2: import pending ending with unrecoverable dialog line"), QuestSys->ImportPlayerQuestSave(PendingSave, true));
+	TestFalse(TEXT("Case 2: reload/import does NOT activate ending immediately when restart fails"),
+		QuestSys->HasPlayerReachedEnding(UnrecKey));
+
+	for (int32 i = 0; i < 362; ++i) { QuestSys->Tick(0.25f); } // 90.5s -> failed recovery 1/2
+	TestFalse(TEXT("Case 2: 1st failed RestartDialogFromLineForPlayer does NOT activate ending"),
+		QuestSys->HasPlayerReachedEnding(UnrecKey));
+	TestTrue(TEXT("Case 2: 1st failed recovery logged retry warning"), Capture.HasContaining(TEXT("recovery 1/2 failed")));
+
+	for (int32 i = 0; i < 356; ++i) { QuestSys->Tick(0.25f); } // +89.0s -> still waiting before 2nd retry
+	TestFalse(TEXT("Case 2: still waiting before 2nd retry"), QuestSys->HasPlayerReachedEnding(UnrecKey));
+
+	for (int32 i = 0; i < 6; ++i) { QuestSys->Tick(0.25f); } // +1.5s -> failed recovery 2/2 -> last-resort fallback!
+	TestTrue(TEXT("Case 2: 2nd failed RestartDialogFromLineForPlayer activates last-resort ending fallback"),
+		QuestSys->HasPlayerReachedEnding(UnrecKey));
+	TestTrue(TEXT("Case 2: 2nd failed recovery emitted last-resort warning log"),
+		Capture.HasContaining(TEXT("last-resort ending fallback")));
+
+	if (GLog) { GLog->RemoveOutputDevice(&Capture); }
 	WorldWrapper.DestroyTestWorld(false);
 	return !HasAnyErrors();
 }
