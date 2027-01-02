@@ -108,28 +108,44 @@ def growth_shape(vs, fs, slots, root, r, h, habit, detail, rand, paint):
             ],
         }
         profile = profiles[habit]
-        for q, (radius, level, width) in enumerate(profile):
+        # Rounded blades with continuous folds. Retain the low-poly outline for distant islands.
+        steps = 4 if detail > 0.9 else 2 if detail > 0.6 else 1
+        span = 12 if habit == "fan" and detail > 0.9 else 4 if detail > 0.6 else 1
+        for q in range((len(profile) - 1) * steps + 1):
+            t = q / steps
+            k = int(t)
+            f = t - k
+            a0, a1, a2, a3 = [
+                V(profile[min(len(profile) - 1, max(0, k + i))]) for i in (-1, 0, 1, 2)
+            ]
+            radius, level, width = a1 + 0.5 * f * (
+                (a2 - a0)
+                + f * ((2 * a0 - 5 * a1 + 4 * a2 - a3) + f * (3 * (a1 - a2) + a3 - a0))
+            )
             mid = root + d * radius * tall + z * level * tall
-            side = v * width
             if habit == "ribbon":
                 mid += v * (0.18 * sin(level * 6 + a))
-            if habit == "fan" and detail > 0.6 and q == 2:
-                for l in range(-3, 4):
-                    polygon(
-                        (
-                            mid + side * l / 4,
-                            mid + side * (l + 1) / 4,
-                            mid + side * (l + 0.5) / 4 + d * 0.17 - z * 0.06,
-                        ),
-                        paint[1],
-                    )
-            pair = mid - side, mid + side
-            if q:
-                polygon(
-                    (old[0], pair[0], pair[1], old[1]),
-                    paint[int(q == len(profile) - 1 or j % 5 == 1)],
+            row = []
+            for l in range(span + 1):
+                u = 2 * l / span - 1
+                fold = (
+                    0.19 * u * u + 0.058 * sin(15 * u + a)
+                    if habit == "fan"
+                    else 0.23 * u * u
                 )
-            old = pair
+                row.append(
+                    mid
+                    + v * width * u
+                    + (z - d * 0.34) * (width * fold)
+                    + d * (0.09 * width * sin(a + 4 * u))
+                )
+            if q:
+                for l in range(span):
+                    polygon(
+                        (old[l], row[l], row[l + 1], old[l + 1]),
+                        paint[int(t > len(profile) - 2 or j % 5 == 1)],
+                    )
+            old = row
 
 
 @lru_cache(None)
@@ -151,4 +167,4 @@ def endemic(name, lod):
     m = surface_mesh(name, vs, fs, skin(one))
     m.materials.append(skin(two))
     m.polygons.foreach_set("material_index", np.array(slots, "i"))
-    return m, r / 100, h / 100
+    return patch_uv(m), r / 100, h / 100

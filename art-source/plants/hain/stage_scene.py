@@ -218,7 +218,7 @@ for asset in read(out / "manifest.json")["entries"]:
         path = home / tex["sourceFile"]
         files.append(path)
         maps.add(path.stem)
-assert len(maps) == 16 and len(files) == len(assets) + 16
+assert len(maps) == 22 and len(files) == len(assets) + 22
 assert all(p.is_file() and p.stat().st_size > 256 for p in files)
 print("FBX + textures (raw bytes)", sum(p.stat().st_size for p in files))
 sys.path.insert(0, str(src))

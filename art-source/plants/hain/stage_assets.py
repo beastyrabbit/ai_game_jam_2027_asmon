@@ -28,6 +28,14 @@ def stage_mesh(key, meshes):
     group.select_set(True)
     members = []
     for level, m in enumerate(meshes):
+        if any(
+            mat.get("organ") or mat.name in ("Fahrbahn", "Streulaub")
+            for mat in m.materials
+        ):
+            assert m.uv_layers, (key, level)
+            uv = np.empty(len(m.loops) * 2, "f")
+            m.uv_layers[0].data.foreach_get("uv", uv)
+            assert np.isfinite(uv).all() and np.ptp(uv) > 0, (key, level)
         ob = bpy.data.objects.new(key + "_LOD" + str(level), m)
         sc.collection.objects.link(ob)
         ob.parent = group
@@ -207,6 +215,12 @@ for rel in [
     "benchmark/T_Bueschel.png",
     "hain/T_Hain.png",
     "hain/T_Wegstein.png",
+    "hain/T_Wildspur.png",
+    "hain/T_Wildspur_NormalDX.png",
+    "hain/T_Organe.png",
+    "hain/T_Organe_NormalDX.png",
+    "hain/T_Fahrbahn.png",
+    "hain/T_Fahrbahn_NormalDX.png",
 ]:
     path = folder(owner) / Path(rel).name
     shutil.copyfile(base / rel, path)

@@ -18,7 +18,7 @@ def tassel(seed, lod):
             if t:
                 fs.append((k - 2, k - 1, k + 1, k))
             k += 2
-    return surface_mesh("Faden", vs, fs, skin("Moos"))
+    return patch_uv(surface_mesh("Faden", vs, fs, skin("Moos")))
 
 
 def dress(tag, f):

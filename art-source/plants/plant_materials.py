@@ -25,18 +25,48 @@ def bindings(key, slots, bark):
 
 
 def recipe(role, spec):
+    if role in ("Fahrbahn", "Streulaub"):
+        key = "T_Fahrbahn" if role == "Fahrbahn" else "T_Organe"
+        return dict(
+            base=key,
+            normal=key + "_NormalDX",
+            vertex=True,
+            packed=True,
+            gain=1.72 if role == "Fahrbahn" else 2.35,
+        )
+    if role == "Wildspur":
+        return dict(
+            base="T_Wildspur",
+            normal="T_Wildspur_NormalDX",
+            packed=True,
+            vertex=True,
+            gain=2.7,
+        )
     if role == "Wegstein":
         return dict(base="T_Wegstein", vertex=True)
     if role == "Wegbohle":
         return dict(base="T_Rinde_Farbe", vertex=True)
     if role == "Wegboden":
         return dict(base="forest_floor_diff", vertex=True)
-    if role in ("Wegstahl", "Mastlicht"):
+    if role == "Wegstahl":
+        return dict(
+            base="T_Organe",
+            normal="T_Organe_NormalDX",
+            packed=True,
+            vertex=True,
+            gain=2.45,
+        )
+    if role == "Mastlicht":
         return dict(vertex=True)
     if role == "Weglache":
         return dict(vertex=True)
     if role in spec["linear"]:
-        return dict(tint=spec["linear"][role])
+        return dict(
+            base="T_Organe",
+            normal="T_Organe_NormalDX",
+            packed=True,
+            tint=[v * 2.7 for v in spec["linear"][role]],
+        )
     if role in spec["bark"]:
         return dict(
             base="T_Rinde_Farbe",
@@ -106,7 +136,7 @@ def install(root):
 
         uv = (
             node(ue.MaterialExpressionTextureCoordinate, -1050, 0, coordinate_index=1)
-            if "normal" in cfg
+            if "rough" in cfg
             else None
         )
 
@@ -132,7 +162,10 @@ def install(root):
                 connect(sample("mask", 350, "MASKS"), "R", prop.MP_OPACITY_MASK)
             if "normal" in cfg:
                 connect(sample("normal", 350, "NORMAL"), "RGB", prop.MP_NORMAL)
-                connect(sample("rough", 700, "MASKS"), "G", prop.MP_ROUGHNESS)
+                if cfg.get("packed"):
+                    connect(base, "A", prop.MP_ROUGHNESS)
+                else:
+                    connect(sample("rough", 700, "MASKS"), "G", prop.MP_ROUGHNESS)
         if cfg.get("vertex"):
             vertex = node(ue.MaterialExpressionVertexColor, -720, -240)
             if "base" in cfg:
@@ -140,7 +173,9 @@ def install(root):
                     ue.MaterialExpressionMultiply,
                     -480,
                     0,
-                    const_b=8.8
+                    const_b=cfg["gain"]
+                    if cfg.get("packed")
+                    else 8.8
                     if role == "Wegbohle"
                     else 3.55
                     if role == "Wegstein"
@@ -151,7 +186,9 @@ def install(root):
                     ue.MaterialExpressionAdd,
                     -310,
                     0,
-                    const_b=0.2
+                    const_b=0.0
+                    if cfg.get("packed")
+                    else 0.2
                     if role == "Wegbohle"
                     else 0
                     if role == "Wegstein"
@@ -164,6 +201,12 @@ def install(root):
                 connect(blend, "", prop.MP_BASE_COLOR)
             else:
                 connect(vertex, "", prop.MP_BASE_COLOR)
+            if role == "Wegstahl":
+                connect(
+                    node(ue.MaterialExpressionConstant, -320, 460, r=0.42),
+                    "",
+                    prop.MP_METALLIC,
+                )
             if role == "Mastlicht":
                 glow = node(ue.MaterialExpressionMultiply, -320, -400, const_b=14.0)
                 wire(vertex, "", glow, "A")
@@ -181,9 +224,18 @@ def install(root):
                 wire(color, "", mult, "B")
                 color = mult
             connect(color, "", prop.MP_BASE_COLOR)
+            if role in ("Blase", "Harz", "Funke", "Segel", "Knospe"):
+                glow = node(
+                    ue.MaterialExpressionMultiply,
+                    -110,
+                    -370,
+                    const_b=1.1 if role == "Funke" else 0.24,
+                )
+                wire(color, "", glow, "A")
+                connect(glow, "", prop.MP_EMISSIVE_COLOR)
         else:
             connect(base, "RGB", prop.MP_BASE_COLOR)
-        if "rough" not in cfg:
+        if "rough" not in cfg and not cfg.get("packed"):
             rough = 0.22 if role in ("Blase", "Harz", "Koralle", "Segel") else 0.68
             if cfg.get("vertex"):
                 rough = 0.16 if role == "Weglache" else 0.83

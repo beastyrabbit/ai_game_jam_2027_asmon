@@ -58,4 +58,4 @@ def silhouette(i, tier):
     result = surface_mesh("Silhouette", vs, fs, skin(one))
     result.materials.append(skin(two))
     result.polygons.foreach_set("material_index", np.array(slots, "i"))
-    return result
+    return patch_uv(result)

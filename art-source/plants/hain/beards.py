@@ -45,7 +45,7 @@ def beard(n):
             [rr.uniform(0.7, 1.9) * (1 - i / 9) for i in range(8)],
             4,
         )
-    return surface_mesh("Beard", vs, fs, skin("Moos"))
+    return patch_uv(surface_mesh("Beard", vs, fs, skin("Moos")))
 
 
 bpy.context.view_layer.update()

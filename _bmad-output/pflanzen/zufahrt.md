@@ -30,3 +30,17 @@ Links steht der erste Ausbau aus c6d927a7, rechts der überarbeitete Wegsaum. In
 Die Positionen am Tierpfad nutzen den nächsten Punkt der gewundenen Mittellinie in 12-cm-Schritten. Der Radius jeder Pflanze wird durch den verfügbaren Platz begrenzt. Die Wurzeln und der Laubfall im Wegmodell bleiben erhalten.
 
 Der Export enthält 869 Pflanzen am Pfad und 1.458 an den Hängen. Sie nutzen 15 bestehende Modelle. Gegenüber c6d927a7 entfallen 89.828 Dreiecke aus den lokalen Wegteilen und 5.012.304 Byte an FBX-Rohdaten. Die Dreiecke der separat instanzierten Pflanzen und deren Zeichenkosten hängen von den Detailstufen ab.
+
+## Oberflächen und Nahaufnahmen
+
+[Vergleich am Tierpfad](bilder/Materialvergleich-Wild.webp) · [Oststraße](bilder/Materialvergleich-Dienst.webp) · [Kolonne](bilder/Materialvergleich-Kolonne.webp)
+
+Links steht der bisherige Stand, rechts der neue aus derselben Blender-Kamera. Die alte Fahrprobe dokumentiert weiterhin die Fahrbewegung vor der Materialänderung.
+
+[Der Texturgenerator](../../art-source/plants/hain/pigments.py) erzeugt je eine Farbkarte mit linearer Rauheit im Alphakanal und eine DirectX-Normalenkarte für die folgenden Oberflächen. Der Import benötigt UV0 und die Vertexfarben der Straßen. Die sechs Karten zusammen mit den neuen FBX importieren und die Materialzuweisung erneut ausführen. Die Normalkarten haben bereits die für Unreal vorgesehene grüne Achse.
+
+- T_Organe enthält 16 gepolsterte Felder. Blattadern, Röhrenrippen, Kapselhaut, Kelche, Knospen, Rinde und weitere Strukturen haben eigene Bereiche. Verwandte Pflanzenorgane teilen sich einzelne Felder und erhalten ihre jeweilige Tönung über den Materialslot. Streulaub und verwitterter Stahl haben getrennte Felder. Die UVs der Einzelteile bleiben beim Zusammenfügen in den drei Detailstufen erhalten. Frei erzeugte Gruppen verwenden eine lokale Projektion.
+- T_Fahrbahn enthält vier Betonplatten mit Abrieb, mineralischen Einschlüssen, Markierungen und unterschiedlichen Schäden. Wartungsdeckel, Reflektoren und verschraubte Dehnfugen sind Geometrie. Auf den durchfahrbaren Flächen gilt weiter die bestehende Kollision.
+- T_Wildspur zeigt verdichteten Lehm mit feuchten Vertiefungen. Die Querprofile liegen etwa 14 cm auseinander. Die Blätter folgen der Höhe des Dreiecksnetzes. Die Verteilung der Büsche bleibt von der feineren Unterteilung unabhängig.
+
+Die Blender-Proben zeigen zusätzlich Lichtdurchlässigkeit und Decklack. Im Unreal-Materialskript sind die Farb-, Rauheits-, Normalen- und Leuchtkanäle sowie die Metallwirkung des Stahls angeschlossen. Die Beleuchtung und der endgültige Materialeindruck im Spiel sind offen.

@@ -9,14 +9,31 @@ def fittings(lit):
     c = node("VertexColor")
     c.layer_name = "Earth"
     setin(bs, 0, c.outputs[0])
+    if not lit:
+        worn = node("MixRGB", 1, c.outputs[0], tint(coat("T_Organe"), (2.45,) * 3))
+        worn.blend_type = "MULTIPLY"
+        setin(bs, 0, worn.outputs[0])
+        setin(bs, "Metallic", 0.42)
     if lit:
         setin(bs, "Emission Color", c.outputs[0])
         setin(bs, "Emission Strength", 14)
     return m
 
 
+@lru_cache(None)
+def concrete():
+    m = shader("Fahrbahn")
+    c = node("VertexColor")
+    c.layer_name = "Earth"
+    grain = node("MixRGB", 1, c.outputs[0], tint(coat("T_Fahrbahn"), (1.72,) * 3))
+    grain.blend_type = "MULTIPLY"
+    setin(bs, 0, grain.outputs[0])
+    return m
+
+
 class Works:
     def __init__(self):
+        self.plates = {}
         self.vertices, self.faces, self.color, self.slots = [], [], [], []
 
     def poly(self, points, color, slot=1):
@@ -55,9 +72,12 @@ class Works:
 
     def finish(self, key, warp=lambda x, y, z: (x, y, z)):
         vs = [tuple(v * 100 for v in warp(*p)) for p in self.vertices]
-        mesh = surface_mesh(key, vs, self.faces, flagstone())
+        mesh = surface_mesh(
+            key, vs, self.faces, concrete() if self.plates else flagstone()
+        )
         mesh.polygons.foreach_set("use_smooth", np.zeros(len(self.faces), bool))
-        mesh.materials.append(fittings(False))
+        organic = key in ("SM_Weg_Laub", "SM_Weg_Ranke")
+        mesh.materials.append(fallen() if organic else fittings(False))
         if 2 in self.slots:
             mesh.materials.append(fittings(True))
         mesh.polygons.foreach_set("material_index", np.array(self.slots, "i"))
@@ -68,8 +88,28 @@ class Works:
         for f in mesh.polygons:
             axis = max(range(3), key=lambda i: abs(f.normal[i]))
             for i in f.loop_indices:
-                p = self.vertices[mesh.loops[i].vertex_index]
+                index = mesh.loops[i].vertex_index
+                p = self.vertices[index]
+                if index in self.plates:
+                    x, y, side, tile_id = self.plates[index]
+                    u = 0.5 - side * (p[0] - x) / 3.966
+                    v = 0.5 - side * (p[1] - y) / 2.973
+                    layer.data[i].uv = (
+                        (640 * (tile_id % 2) + 8.5 + 623 * u) / 1280,
+                        (640 * (1 - tile_id // 2) + 8.5 + 623 * v) / 1280,
+                    )
+                    continue
                 layer.data[i].uv = [v / 1.53 for j, v in enumerate(p) if j != axis]
+            if f.material_index == 1:
+                indices = list(f.loop_indices)
+                values = np.asarray([layer.data[i].uv[:] for i in indices])
+                coords = (values - values.min(0)) / np.maximum(
+                    np.ptp(values, axis=0), 0.001
+                )
+                for i, uv in zip(
+                    indices, organ_uv("Streulaub" if organic else "Wegstahl", coords)
+                ):
+                    layer.data[i].uv = uv
         return mesh
 
 
@@ -89,37 +129,65 @@ def pavement(seed):
             x = side * 1.995
             y = 3 * j - 1.5
             v = r.uniform(0.35, 0.46)
+            first = len(p.vertices)
             p.box(x, y, -0.08, 3.966, 2.973, 0.111, (v, v * 0.965, v * 0.84), 0, 0.042)
+            variant = r.choice([0, 0, 1, 2])
+            if seed in (2, 4, 9) and j == int(side > 0):
+                variant = 3
+            for index in range(first, len(p.vertices)):
+                p.plates[index] = (x, y, side, variant)
             for across in (-1, 1):
                 for along in (-1, 1):
                     u = x + across * 1.69
                     b = y + along * 1.22
                     p.box(u, b, 0.031, 0.155, 0.088, 0.002, steel, cut=0.028)
                     p.box(u, b, 0.033, 0.081, 0.035, 0.002, edge_metal, cut=0.012)
-            for mark in range(2):
-                p.box(
-                    side * 0.115,
-                    y + mark * 0.885 - 0.44,
-                    0.032,
-                    0.078,
-                    0.868,
-                    0.002,
-                    safety,
-                )
-            p.box(side * 3.69, y, 0.032, 0.114, 2.965, 0.002, paint)
-            for track in (-1, 1):
-                for band in range(3):
-                    a = x + track * 1.16 + band * 0.082 - 0.08
+            # Recessed service panel on one shoulder, clear of the wheel line.
+            if j == (seed % 2) and side == (-1 if seed % 3 else 1):
+                u = side * 3.48
+                p.box(u, y, 0.031, 0.58, 1.08, 0.005, steel, cut=0.063)
+                p.box(u, y, 0.036, 0.51, 1.01, 0.003, edge_metal, cut=0.043)
+                for q in range(11):
                     p.box(
-                        a,
-                        y,
-                        0.0316,
-                        0.078,
-                        2.96,
-                        0.0003,
-                        (0.271, 0.256, 0.218) if band == 1 else (0.328, 0.31, 0.28),
-                        0,
+                        u,
+                        y + 0.073 * (q - 5),
+                        0.039,
+                        0.34,
+                        0.044,
+                        0.002,
+                        (0.017, 0.02, 0.018),
+                        cut=0.014,
                     )
+                for a in (-1, 1):
+                    for b in (-1, 1):
+                        p.box(
+                            u + 0.19 * a,
+                            y + 0.43 * b,
+                            0.039,
+                            0.037,
+                            0.037,
+                            0.003,
+                            steel,
+                            cut=0.01,
+                        )
+        # Expansion joint with paired fishplates and amber reflectors. No raised obstacle.
+        if seed in (1, 3, 6, 10, 14):
+            p.box(side * 1.99, 0, 0.032, 3.94, 0.215, 0.004, steel)
+            for k in (-1, 1):
+                p.box(side * 1.99, k * 0.071, 0.036, 3.91, 0.039, 0.003, edge_metal)
+            for j in range(12):
+                u = side * (0.29 + j * 0.31)
+                p.box(u, 0, 0.036, 0.14, 0.091, 0.005, edge_metal, cut=0.021)
+                for k in (-1, 1):
+                    p.box(
+                        u + k * 0.045, 0, 0.041, 0.019, 0.024, 0.002, steel, cut=0.006
+                    )
+        for j in range(3):
+            y = j * 2 - 2
+            p.box(side * 0.19, y, 0.032, 0.119, 0.182, 0.014, steel, cut=0.03)
+            p.box(
+                side * 0.19, y, 0.046, 0.078, 0.115, 0.008, (1, 0.55, 0.055), cut=0.014
+            )
         for j in range(6):
             p.box(
                 side * 3.935,
@@ -354,7 +422,7 @@ def military(world_root):
             return q.x - p.x, q.y - p.y, z + terrain.height(q.x, q.y) - h
 
         key = "SM_Weg_Dienst_" + str(j)
-        meshes[key] = pavement(j % 3).finish(key, hill)
+        meshes[key] = pavement(j + 5).finish(key, hill)
         add(key, p.x, p.y, h)
     for k, obj in (
         ("Mast", mast(True)),

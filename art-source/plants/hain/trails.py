@@ -44,6 +44,28 @@ def track_material(water):
 
 
 @lru_cache(None)
+def game_trail():
+    m = shader("Wildspur")
+    c = node("VertexColor")
+    c.layer_name = "Earth"
+    grain = node("MixRGB", 1, c.outputs[0], tint(coat("T_Wildspur"), (2.7,) * 3))
+    grain.blend_type = "MULTIPLY"
+    setin(bs, 0, grain.outputs[0])
+    return m
+
+
+@lru_cache(None)
+def fallen():
+    m = shader("Streulaub")
+    c = node("VertexColor")
+    c.layer_name = "Earth"
+    grain = node("MixRGB", 1, c.outputs[0], tint(coat("T_Organe"), (2.35,) * 3))
+    grain.blend_type = "MULTIPLY"
+    setin(bs, 0, grain.outputs[0])
+    return m
+
+
+@lru_cache(None)
 def board_material():
     m = shader("Wegbohle", rough=0.71)
     col = node("VertexColor")
@@ -149,6 +171,7 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
     rand = rng.uniform
     vs, fs, colors, slots = [], [], [], []
     grain_uv = {}
+    litter_uv = {}
     base_width = {
         "Platten": 2.27,
         "Lehm": 2.05,
@@ -274,12 +297,28 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
                 + V((0, 0, size * 0.14 * sin(pi * t)))
                 + across * t * t * 0.42
             )
+            for u in (0, 0.5, 1):
+                litter_uv[len(vs) + int(2 * u)] = organ_uv("Streulaub", (u, t))
             vertex(c - across * w, tone(tint, 0.71))
             vertex(c + V((0, 0, size * 0.043 * w)), tone(tint, 1.35))
             vertex(c + across * w, tone(tint, 0.93))
+            if kind == "Wild":
+                for i in range(len(vs) - 3, len(vs)):
+                    pt = vs[i]
+                    hit = bed.ray_cast(pt + V((0, 0, 45)), V((0, 0, -1)), 90)[0]
+                    floor = (
+                        terrain.height(center.x + pt.x / 100, center.y + pt.y / 100)
+                        * 100
+                        - center.z * 100
+                    )
+                    pt.z = (
+                        max(floor, hit.z if hit else floor)
+                        + 0.18
+                        + size * (6 + 4 * (i == len(vs) - 2)) * sin(pi * t)
+                    )
             if t:
-                face((k, k + 3, k + 4, k + 1))
-                face((k + 1, k + 4, k + 5, k + 2))
+                face((k, k + 3, k + 4, k + 1), 3)
+                face((k + 1, k + 4, k + 5, k + 2), 3)
                 k += 3
 
     def block(s, x, a, b, h, col, broken=False):
@@ -397,6 +436,9 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
         face(tuple(range(k, k + n)))
 
     count = ceil((hi - lo) / (0.125 if kind == "Lehm" else 0.42))
+    fine = Random(key + "relief")
+    if kind == "Wild":
+        count *= 3
     cross = [
         -1.43,
         -1.23,
@@ -476,7 +518,8 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
             edge = abs(v)
             rut = exp(-(((edge - 0.55) / 0.155) ** 2)) if kind == "Lehm" else 0
             bank = exp(-(((edge - 1.1) / 0.104) ** 2))
-            noise = rand(-1, 1) if j not in (0, count) else 0
+            draw = fine.uniform if kind == "Wild" and j % 3 else rand
+            noise = draw(-1, 1) if j not in (0, count) else 0
             h = (
                 0.036
                 + (
@@ -502,8 +545,28 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
                 (0.84 + 0.13 * noise - 0.69 * rut) * (1 if kind == "Lehm" else 0.62),
             )
             if kind == "Wild":
-                h = 0.019 + noise * 0.005 + bank * 0.036 if edge < 1.28 else -0.035
-                col = tone(moss if edge > 0.86 else earth, 0.53 + noise * 0.18)
+                # Rain cuts a dark intermittent channel through compacted soil.
+                channel = exp(-(((v - 0.22 * sin(s * 2.7)) / 0.33) ** 2)) * (
+                    0.54 + 0.46 * sin(s * 3.1)
+                )
+                lip = exp(-(((edge - 0.87 - 0.14 * sin(s * 4 + v)) / 0.21) ** 2))
+                h = (
+                    0.018 + 0.009 * noise + 0.027 * edge + 0.022 * lip - 0.013 * channel
+                    if edge < 1.28
+                    else -0.035
+                )
+                if edge > 1:
+                    h -= max(0, edge - 1) * (
+                        0.19 + 0.17 * sin(5 * s + v * 2) + noise * 0.18
+                    )
+                cover = max(
+                    0,
+                    min(1, (edge - 0.91 + 0.23 * noise + 0.13 * sin(s * 4.6 + v)) * 3),
+                )
+                col = tone(
+                    tuple(a + (b - a) * cover for a, b in zip(earth, moss)),
+                    0.83 + 0.29 * noise - 0.33 * channel - 0.13 * lip,
+                )
             along = s
             if kind == "Lehm":
                 cover = median(s, v)
@@ -535,6 +598,10 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
             k = vertex(p, col)
             if i and j:
                 face((k - len(cross) - 1, k - 1, k, k - len(cross)))
+    if kind == "Wild":
+        from mathutils.bvhtree import BVHTree
+
+        bed = BVHTree.FromPolygons(vs, fs)
     smooth.extend(range(len(fs)))
     n = ceil((hi - lo) / (0.88 if kind == "Platten" else 0.34))
     step = (hi - lo) / n
@@ -614,8 +681,8 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
                 for _ in range(rng.randint(1, 4)):
                     leaf(
                         s + rand(-0.15, 0.15),
-                        side * w * rand(0.55, 1.34),
-                        rand(0.023, 0.048),
+                        side * w * rand(0.24, 1.42),
+                        rand(0.038, 0.067),
                         rand(0.07, 0.24),
                     )
                 if rng.random() < 0.13:
@@ -825,7 +892,27 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
                 face((k, k + 1, k + 2))
     if kind == "Wild":
         undergrowth(lo, hi, width, pos, rng)
-    m = surface_mesh(key, vs, fs, track_material(False))
+        # Separate seed keeps the approved plant transforms stable.
+        rng = Random(key + "wash")
+        rand = rng.uniform
+        for _ in range(round((hi - lo) * 1.6)):
+            s = rand(lo + 0.2, hi - 0.2)
+            x = rng.choice((-1, 1)) * width(s) * rand(0.27, 1.12)
+            for _ in range(rng.randrange(3, 8)):
+                a = rand(0.009, 0.042)
+                lump(
+                    s + rand(-0.14, 0.14),
+                    x + rand(-0.062, 0.062),
+                    0.017 + 0.03 * abs(x / width(s)),
+                    a,
+                    a * 0.83,
+                    a * 0.57,
+                    tone(stone, rand(0.25, 0.87)),
+                    shard=True,
+                )
+    m = surface_mesh(
+        key, vs, fs, game_trail() if kind == "Wild" else track_material(False)
+    )
     if 1 in slots:
         m.materials.append(
             board_material() if kind == "Bohlen" else track_material(True)
@@ -834,6 +921,9 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
         if len(m.materials) == 1:
             slots = [1 if k == 2 else k for k in slots]
         m.materials.append(flagstone())
+    if 3 in slots:
+        slots = [len(m.materials) if i == 3 else i for i in slots]
+        m.materials.append(fallen())
     m.polygons.foreach_set("material_index", np.array(slots, "i"))
     soft = np.zeros(len(fs), bool)
     soft[smooth] = True
@@ -852,6 +942,11 @@ def section(key, kind, frame, center, lo, hi, start, finish, margin):
     for axis in (0, 1):
         mask = axes == axis
         uv_data[mask, axis] = np.asarray(vs, "f")[ids[mask], 2] / 103
+    if litter_uv:
+        for i, coord in litter_uv.items():
+            xy[i] = coord
+        fallen_loops = np.isin(ids, list(litter_uv))
+        uv_data[fallen_loops] = xy[ids[fallen_loops]]
     uv.data.foreach_set("uv", uv_data.ravel())
     attr = m.color_attributes.new(name="Earth", type="BYTE_COLOR", domain="POINT")
     attr.data.foreach_set("color", np.asarray(colors, "f").ravel())

@@ -39,7 +39,7 @@ def tuft(seed, level):
     m = surface_mesh("Saum", vs, fs, skin("Schatten" if seed < 2 else "Moos"))
     m.materials.append(skin(("Feder", "Salbei", "Schilf", "Laub")[seed]))
     m.polygons.foreach_set("material_index", np.array(slots, "i"))
-    return m
+    return patch_uv(m)
 
 
 def grass_sites():
