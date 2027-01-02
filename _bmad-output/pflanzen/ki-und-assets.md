@@ -147,3 +147,5 @@ Für die Pfad- und Hangvegetation nutzte OpenAI Codex (GPT-6.3-Astra) Blender 5.
 Für das [Bodenmaterial](bodenmaterial.md) hat OpenAI Codex (GPT-6.3-Astra) den Blender-Shader mit HLSL, Python, NumPy und Pillow nachgebildet und mit glslangValidator und SPIR-V Tools geprüft. Grundlage sind die zuvor dokumentierten Bodenkarten aus Ufer.blend, die Geländegewichte von jam/welt und T_Wegstein aus dem Wegeprojekt. Keine neuen Drittinhalte.
 
 Für die [Modulprobe](modulprobe.md) testete OpenAI Codex (GPT-6.3-Astra) wiederverwendbare Wegteile in Blender und verglich die Renderbilder mit Python, NumPy und Pillow. Verwendet wurden ausschließlich bestehende Geometrie, Texturen und Kameras des Wegeprojekts. Die getestete Vereinfachung wurde verworfen.
+
+Für die zweite Bodenprobe überarbeitete OpenAI Codex (GPT-6.3-Astra) die Texturkoordinaten und die Moosverteilung beider HLSL-Stufen. Blender, Python, NumPy, Pillow und ImageMagick dienten dem Vergleich von oben und aus Augenhöhe, glslangValidator und SPIR-V Tools der Prüfung der Texturzugriffe. Die Quellen der ersten Bodenprobe bleiben gleich.

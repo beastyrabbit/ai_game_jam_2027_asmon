@@ -1,4 +1,4 @@
-"""Compile the Custom node in a fragment harness and count additional texture reads."""
+"""Compile the Custom node in a fragment harness and count total texture reads."""
 
 from pathlib import Path
 import tempfile
@@ -11,11 +11,11 @@ header = """#define Texture2DSample(T,S,UV) T.Sample(S,UV)
 Texture2D FloorTex; SamplerState FloorTexSampler;
 Texture2D MossTex; SamplerState MossTexSampler;
 Texture2D StoneTex; SamplerState StoneTexSampler;
-float4 main(float3 WorldCm:TEXCOORD0,float3 FloorRGB:TEXCOORD1,float4 masks:TEXCOORD2,float Bank:TEXCOORD3):SV_Target {
+float4 main(float3 WorldCm:TEXCOORD0,float4 masks:TEXCOORD2,float Bank:TEXCOORD3):SV_Target {
 float Mud=masks.x, Cover=masks.y, Litter=masks.z, Path=masks.w;
 """
 with tempfile.TemporaryDirectory() as work:
-    for low, expected in (("false", 3), ("true", 1)):
+    for low, expected in (("false", 4), ("true", 3)):
         path = Path(work) / "ground.hlsl"
         out = path.with_suffix(".spv")
         path.write_text(header + "bool Low=" + low + ";\n" + source + "\n}\n")
