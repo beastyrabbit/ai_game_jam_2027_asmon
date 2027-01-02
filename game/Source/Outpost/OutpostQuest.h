@@ -894,9 +894,6 @@ public:
 	FOnOutpostCoreWorldEvent& OnCoreWorldEvent() { return CoreWorldEventDelegate; }
 	FOnOutpostCoreWorldEventReset& OnCoreWorldEventReset() { return CoreWorldEventResetDelegate; }
 
-	/** Fires when the 3 I6c ending horizon beacons light up (h9_forbearance, h9_deep_kindness, h9_safe_arrival). */
-	FOnOutpostEndingHorizonChanged& OnEndingHorizonChanged() { return EndingHorizonChangedEvent; }
-
 	/** Data-driven supply crate queries & server-authoritative 2-step interact (1st opens lid, 2nd grants contents once per player). */
 	bool IsSupplyCrateOpen(FName CrateId) const;
 	bool HasPlayerClaimedSupplyCrate(const FString& PlayerKey, FName CrateId) const;

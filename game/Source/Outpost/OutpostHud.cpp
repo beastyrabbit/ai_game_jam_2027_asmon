@@ -1,6 +1,8 @@
 #include "OutpostHud.h"
 
+#include "Algo/Reverse.h"
 #include "Brushes/SlateColorBrush.h"
+#include "Camera/PlayerCameraManager.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"

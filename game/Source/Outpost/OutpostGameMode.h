@@ -134,7 +134,7 @@ private:
 	int32 DisconnectCount = 0;
 	FString LastRoomCVar;
 	TSet<FString> WarnedMissingEnemyDefs;
-	TMap<TWeakObjectPtr<APlayerController>, FString> AuthenticatedPlayersByController;
+	TMap<TWeakObjectPtr<const APlayerController>, FString> AuthenticatedPlayersByController;
 	TMap<FString, TWeakObjectPtr<APlayerController>> ActiveControllerByIdentityHash;
 	bool bForceRequireAuthForTests = false;
 };

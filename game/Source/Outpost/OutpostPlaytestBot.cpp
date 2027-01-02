@@ -33,6 +33,7 @@
 #include "OutpostGraybox.h"
 #include "OutpostInputRouter.h"
 #include "OutpostInventory.h"
+#include "OutpostShapes.h"
 #include "OutpostLift.h"
 #include "OutpostMenu.h"
 #include "OutpostQuest.h"

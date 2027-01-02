@@ -672,13 +672,13 @@ bool FOutpostDataDrivenWeaponsAndPatienceTest::RunTest(const FString&)
 		RestSnap.bHasWeapon = true;
 		RestSnap.WeaponPose = SchleusePose;
 		RestSnap.FireElapsedSeconds = -1.f;
-		const FOutpostSolvedCharacterPose RestPose = SolveCharacterPose(RestSnap, WeaponRLocal, PalmLLocal);
+		const FOutpostSolvedCharacterPose RestPose = SolveProceduralPose(RestSnap, WeaponRLocal, PalmLLocal);
 
 		FOutpostCharacterAnimSnapshot PumpSnap = RestSnap;
 		PumpSnap.FireElapsedSeconds = 0.30f; // Eject peak
 		PumpSnap.bHasLiveMagazineBoneDelta = true;
 		PumpSnap.LiveMagazineBoneDeltaCm = FVector(0.f, 0.f, -8.f);
-		const FOutpostSolvedCharacterPose PumpPose = SolveCharacterPose(PumpSnap, WeaponRLocal, PalmLLocal);
+		const FOutpostSolvedCharacterPose PumpPose = SolveProceduralPose(PumpSnap, WeaponRLocal, PalmLLocal);
 
 		TestTrue(TEXT("Schleuse pump travel reaches -3.35 cm at eject (0.30 s)"),
 			FMath::IsNearlyEqual(PumpPose.ActivePumpTravelOffsetCm, -3.35f, 0.05f));

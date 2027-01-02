@@ -1,6 +1,7 @@
 #include "OutpostScene.h"
 
 #include "Algo/Sort.h"
+#include "Algo/StableSort.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/LocalFogVolumeComponent.h"
 #include "Components/LocalLightComponent.h"
@@ -1762,6 +1763,7 @@ namespace OutpostSceneRules
 			}
 		}
 	}
+} // namespace OutpostSceneRules
 
 void FOutpostKernPatchSpatialGrid::Reset()
 {
