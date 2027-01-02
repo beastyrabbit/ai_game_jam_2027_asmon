@@ -33,6 +33,7 @@ MIN_LEFT_ARM_RESERVE_FRACTION = 0.04
 AIM_EYE_TOLERANCE_CM = 1.5
 AIM_EYE_SURFACE_LATERAL_TOLERANCE_CM = 4.0
 MAX_AIM_FOREGRIP_SLIDE_REAR_CM = 10.0
+SHOTGUN_MAX_AIM_FOREGRIP_SLIDE_REAR_CM = 6.0
 
 DEFAULT_BODY_METRICS = {
     "name": "A01_M190_Bezug",
@@ -262,6 +263,7 @@ WEAPONS = {
         "label": "Sturmgewehr",
         "sidearm": False,
         "has_stock": True,
+        "max_foregrip_slide_rear_cm": MAX_AIM_FOREGRIP_SLIDE_REAR_CM,
         "foregrip": Transform((0.0, 0.0, 0.0, 1.0), (29.54, 0.0, -1.37)),
         "stock": Transform((0.0, 0.0, 0.0, 1.0), (-30.7814, -2.1, 2.775)),
         "sight": (7.61, 0.0, 12.43),
@@ -272,6 +274,7 @@ WEAPONS = {
         "label": "Schrotflinte (Door Opener / Schleuse)",
         "sidearm": False,
         "has_stock": True,
+        "max_foregrip_slide_rear_cm": SHOTGUN_MAX_AIM_FOREGRIP_SLIDE_REAR_CM,
         "foregrip": Transform((0.0, 0.0, 0.0, 1.0), (26.25, 2.44, -2.02)),
         "stock": Transform((0.0, 0.0, 0.06104855, 0.99813479), (-33.54, -2.38, -4.25)),
         "sight": (2.65, 0.0, 9.92),
@@ -282,6 +285,7 @@ WEAPONS = {
         "label": "Patience",
         "sidearm": False,
         "has_stock": True,
+        "max_foregrip_slide_rear_cm": MAX_AIM_FOREGRIP_SLIDE_REAR_CM,
         "foregrip": Transform((-0.27563733, 0.0, 0.0, 0.96126175), (39.47, -1.3, -2.276)),
         "stock": Transform((0.0, 0.0, 0.05233602, 0.99862957), (-22.44, -3.38, 3.5)),
         "sight": (0.5, 0.0, 13.89),
@@ -292,6 +296,7 @@ WEAPONS = {
         "label": "Pistole",
         "sidearm": True,
         "has_stock": False,
+        "max_foregrip_slide_rear_cm": 0.0,
         "foregrip": Transform((0.0, 0.0, 0.0, 1.0), (4.5, -1.8, -2.5)),
         "stock": Transform(),
         "sight": (-4.63, 0.0, 7.73),
@@ -299,6 +304,16 @@ WEAPONS = {
         "finger": DEFAULT_FINGER_SIDEARM,
     },
 }
+
+
+def soft_band_sq(value, comfort_lo, comfort_hi):
+    if value < comfort_lo:
+        d = comfort_lo - value
+        return d * d
+    if value > comfort_hi:
+        d = value - comfort_hi
+        return d * d
+    return 0.0
 
 
 def solve_long_gun_aim_params(
@@ -309,6 +324,8 @@ def solve_long_gun_aim_params(
     stock_local,
     foregrip_local,
     sight_local,
+    max_foregrip_slide_rear_cm=MAX_AIM_FOREGRIP_SLIDE_REAR_CM,
+    use_soft_joint_limit_penalty=True,
 ):
     rest_clav_l = (0.0, -6.0 * height_scale, 6.0 * height_scale)
     rest_clav_r = (0.0, 6.0 * height_scale, 6.0 * height_scale)
@@ -320,15 +337,16 @@ def solve_long_gun_aim_params(
     soft_arm_limit = (ARM_TOTAL_REACH_CM * height_scale) * 0.955
     wep_r_inv = WEAPON_R_LOCAL.inverse()
     palm_l_inv = PALM_L_LOCAL.inverse()
+    clamped_max_slide = clamp(max_foregrip_slide_rear_cm, 0.0, MAX_AIM_FOREGRIP_SLIDE_REAR_CM)
 
-    lo = [0.0, -6.0, -20.0, 0.0, -10.0, -20.0, 0.0, 0.0, -MAX_AIM_FOREGRIP_SLIDE_REAR_CM]
+    lo = [0.0, -6.0, -20.0, 0.0, -10.0, -20.0, 0.0, 0.0, -clamped_max_slide]
     hi = [48.0, 12.0, 20.0, 10.0, 8.0, 12.0, 25.0, 22.0, 0.0]
     seeds = [
-        [4.0, 6.0, -18.0, 4.0, -4.0, -8.0, 24.0, 22.0, -10.0],
-        [22.0, 6.0, -18.0, 4.0, -4.0, -6.0, 24.0, 22.0, -10.0],
-        [36.0, 8.0, -20.0, 4.0, -4.0, -6.0, 25.0, 22.0, -10.0],
-        [24.0, 6.0, 0.0, 4.0, -4.0, -6.0, 22.0, 18.0, -5.0],
-        [46.0, 6.0, 16.0, 6.0, -6.0, -6.0, 22.0, 18.0, 0.0],
+        [4.0, 4.0, -16.0, 4.0, -4.0, -8.0, 16.0, 12.0, -clamped_max_slide],
+        [22.0, 4.0, -16.0, 4.0, -4.0, -6.0, 16.0, 12.0, -clamped_max_slide],
+        [36.0, 6.0, -18.0, 4.0, -4.0, -6.0, 20.0, 16.0, -clamped_max_slide],
+        [24.0, 4.0, 0.0, 4.0, -4.0, -6.0, 14.0, 10.0, -clamped_max_slide * 0.5],
+        [46.0, 6.0, 16.0, 6.0, -6.0, -6.0, 18.0, 14.0, 0.0],
     ]
 
     def eval_obj(v):
@@ -373,7 +391,20 @@ def solve_long_gun_aim_params(
             ex = dx + 1.0
             pen += 30.0 * ex * ex
         reg = 0.004 * (v[1] * v[1] + v[3] * v[3] + v[4] * v[4] + 0.2 * v[5] * v[5] + 0.05 * v[7] * v[7] + 0.04 * v[8] * v[8])
-        return dy * dy + 10.0 * dz * dz + pen + reg
+        if not use_soft_joint_limit_penalty:
+            return dy * dy + 10.0 * dz * dz + pen + reg
+        lat_term = 0.25 * dy * dy + 1.0 * soft_band_sq(dy, -1.5, 1.5)
+        vert_term = 2.0 * dz * dz + 80.0 * soft_band_sq(dz, -1.15, 1.15)
+        limit_pen = (
+            0.12 * soft_band_sq(v[6], 0.0, 14.0)
+            + 0.10 * soft_band_sq(v[7], 0.0, 12.0)
+            + 0.04 * soft_band_sq(v[2], -14.0, 14.0)
+            + 0.04 * soft_band_sq(v[1], -4.0, 7.0)
+            + 0.03 * soft_band_sq(v[3], 0.0, 7.0)
+            + 0.03 * soft_band_sq(v[4], -7.0, 5.0)
+            + 0.02 * soft_band_sq(v[5], -14.0, 8.0)
+        )
+        return lat_term + vert_term + limit_pen + pen + reg
 
     best_obj = 1e30
     best_x = list(seeds[0])
@@ -440,11 +471,13 @@ def solve_procedural_pose(
     fire_elapsed=-1.0,
     body_metrics=None,
     detail_tier="Full",
+    use_soft_joint_limit_penalty=True,
 ):
     w = WEAPONS[weapon_id]
     bm = DEFAULT_BODY_METRICS if body_metrics is None else body_metrics
     b_sidearm = w["sidearm"]
     b_has_stock = w["has_stock"] and not b_sidearm
+    weapon_max_slide = clamp(w.get("max_foregrip_slide_rear_cm", MAX_AIM_FOREGRIP_SLIDE_REAR_CM), 0.0, MAX_AIM_FOREGRIP_SLIDE_REAR_CM)
 
     breath = math.sin(world_time * 1.9)
     aim_pitch = clamp(aim_pitch_deg, -70.0, 70.0)
@@ -550,6 +583,8 @@ def solve_procedural_pose(
                 sol = solve_long_gun_aim_params(
                     base_cp, height_scale, sh_r_from_clav, eye_from_head,
                     w["stock"], w["foregrip"], w["sight"],
+                    max_foregrip_slide_rear_cm=weapon_max_slide,
+                    use_soft_joint_limit_penalty=use_soft_joint_limit_penalty,
                 )
             else:
                 sol = {
@@ -559,7 +594,7 @@ def solve_procedural_pose(
                     "foregrip_slide_x_cm": 0.0,
                 }
             solved_aim_params = sol
-            active_slide_x = lerp(0.0, clamp(sol["foregrip_slide_x_cm"], -MAX_AIM_FOREGRIP_SLIDE_REAR_CM, 0.0), aim_smooth)
+            active_slide_x = lerp(0.0, clamp(sol["foregrip_slide_x_cm"], -weapon_max_slide, 0.0), aim_smooth)
             if abs(active_slide_x) > 1e-4:
                 foregrip_on_weapon = Transform(
                     w["foregrip"].rot,
@@ -817,6 +852,8 @@ def solve_procedural_pose(
         "aim_pitch_deg": aim_pitch,
         "aim_yaw_deg": aim_yaw,
         "aim_blend": effective_aim,
+        "max_foregrip_slide_rear_cm": weapon_max_slide,
+        "use_soft_joint_limit_penalty": use_soft_joint_limit_penalty,
         "body_metrics": {
             "name": bm["name"],
             "height_cm": bm["height_cm"],
@@ -892,8 +929,12 @@ def build_reference_document():
         weapon_id="assault_rifle", state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=1.0, body_metrics=pocket_bm
     )
 
-    # 5. Round 3 chest-plate surface probes (X=14, Y=6, Z=161 and X=12, Y=6, Z=161 for Blender verification)
-    for tag, pt in (("surface_12_6_161", (12.0, 6.0, 161.0)), ("surface_14_6_161", (14.0, 6.0, 161.0))):
+    # 5. Round 4 shared chest-plate surface probes (with 6 cm shotgun limit + soft joint-limit posture AND raw A/B comparison)
+    for tag, pt in (
+        ("surface_12_6_161", (12.0, 6.0, 161.0)),
+        ("surface_12_6_162", (12.0, 6.0, 162.0)),
+        ("surface_14_6_161", (14.0, 6.0, 161.0)),
+    ):
         surf_bm = {
             "name": f"Surface_Probe_{tag}",
             "height_cm": 190.0,
@@ -902,8 +943,14 @@ def build_reference_document():
         }
         for wid in ("assault_rifle", "schrotflinte", "patience"):
             cases[f"{wid}_idle_aim_{tag}"] = solve_procedural_pose(
-                weapon_id=wid, state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=1.0, body_metrics=surf_bm
+                weapon_id=wid, state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=1.0,
+                body_metrics=surf_bm, use_soft_joint_limit_penalty=True,
             )
+            if tag in ("surface_12_6_161", "surface_12_6_162"):
+                cases[f"{wid}_idle_aim_{tag}_raw"] = solve_procedural_pose(
+                    weapon_id=wid, state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=1.0,
+                    body_metrics=surf_bm, use_soft_joint_limit_penalty=False,
+                )
 
     return {
         "schema": "outpost.aim_pose.v1",
@@ -924,6 +971,7 @@ def build_reference_document():
             "eye_tolerance_cm": AIM_EYE_TOLERANCE_CM,
             "eye_surface_lateral_tolerance_cm": AIM_EYE_SURFACE_LATERAL_TOLERANCE_CM,
             "max_foregrip_slide_rear_cm": MAX_AIM_FOREGRIP_SLIDE_REAR_CM,
+            "shotgun_max_foregrip_slide_rear_cm": SHOTGUN_MAX_AIM_FOREGRIP_SLIDE_REAR_CM,
             "max_head_roll_deg": MAX_AIM_HEAD_ROLL_DEG,
             "max_neck_head_yaw_vs_torso_deg": MAX_AIM_NECK_HEAD_YAW_DEG,
             "min_left_arm_reserve_pct": MIN_LEFT_ARM_RESERVE_FRACTION * 100.0,
@@ -935,6 +983,7 @@ def build_reference_document():
 def run_self_check():
     # 1. Verify full 420-case aiming sweep (4 weapons x 3 stances x 7 pitches x 5 yaws)
     for wid in ("assault_rifle", "schrotflinte", "patience", "service_pistol"):
+        max_slide = WEAPONS[wid]["max_foregrip_slide_rear_cm"]
         for st in ("Idle", "CrouchIdle", "Prone"):
             for p in (-60.0, -45.0, -30.0, 0.0, 30.0, 45.0, 60.0):
                 for y in (-55.0, -30.0, 0.0, 30.0, 55.0):
@@ -949,7 +998,7 @@ def run_self_check():
                     assert m["gaze_error_deg"] < 0.1, (wid, st, p, y, m)
                     assert abs(m["eye_to_sight_vertical_cm"]) <= 1.5, (wid, st, p, y, m)
                     assert m["max_stance_foot_ground_error_cm"] <= 2.0, (wid, st, p, y, m)
-                    assert -MAX_AIM_FOREGRIP_SLIDE_REAR_CM - 0.001 <= m["active_foregrip_slide_x_cm"] <= 0.001, (wid, st, p, y, m)
+                    assert -max_slide - 0.001 <= m["active_foregrip_slide_x_cm"] <= 0.001, (wid, st, p, y, m)
                     if wid == "service_pistol":
                         assert abs(m["eye_to_sight_lateral_cm"]) <= 1.5, (wid, st, p, y, m)
                         assert m["eye_target_reached_1_5cm"], (wid, st, p, y, m)
@@ -982,9 +1031,9 @@ def run_self_check():
             assert de < 2.5, f"Eye jump {de} cm at blend={b}"
         prev = cur
 
-    # 4. Verify Round 3 surface points (12,6,161) and (14,6,161) hit <= 4.0 cm lat & <= 1.5 cm vert for all 3 long guns
+    # 4. Verify Round 4 shared surface points (12,6,161), (12,6,162), (14,6,161) with 6 cm shotgun limit + soft joint-limit barrier
     #    AND pitch continuity across -60..+60 deg (zero posture jumps between multi-start basins)
-    for pt in ((12.0, 6.0, 161.0), (14.0, 6.0, 161.0)):
+    for pt in ((12.0, 6.0, 161.0), (12.0, 6.0, 162.0), (14.0, 6.0, 161.0)):
         bm = {
             "name": "surface_check",
             "height_cm": 190.0,
@@ -992,6 +1041,7 @@ def run_self_check():
             "eye_ref_cm": DEFAULT_BODY_METRICS["eye_ref_cm"],
         }
         for wid in ("assault_rifle", "schrotflinte", "patience"):
+            max_slide = WEAPONS[wid]["max_foregrip_slide_rear_cm"]
             prev_params = None
             for p in range(-60, 65, 5):
                 r = solve_procedural_pose(weapon_id=wid, state="Idle", aim_pitch_deg=float(p), aim_yaw_deg=0.0, aim_blend=1.0, body_metrics=bm)
@@ -999,20 +1049,23 @@ def run_self_check():
                 assert m["eye_target_reached_surface_4cm_1_5cm"], (wid, pt, p, m)
                 assert m["left_arm_reserve_pct"] >= 4.0, (wid, pt, p, m)
                 assert m["right_arm_reserve_pct"] >= 4.0, (wid, pt, p, m)
+                assert -max_slide - 0.001 <= m["active_foregrip_slide_x_cm"] <= 0.001, (wid, pt, p, m)
                 if prev_params is not None:
                     for k, val in r["solved_aim_params"].items():
                         assert abs(val - prev_params[k]) < 0.05, f"Pitch jump in {k} for {wid} at pitch={p}"
                 prev_params = r["solved_aim_params"]
 
-    print("SELF-CHECK OK: 420 aim sweep + 18 legacy + 21 blend + surface/pitch-continuity checks passed.")
+    print("SELF-CHECK OK: 420 aim sweep + 18 legacy + 21 blend + Round 4 surface/6cm-shotgun/pitch-continuity checks passed.")
 
 
-def run_sensitivity_table(x_step=1):
-    """Computes Round 3 surface Shoulder_R points (X=12..20, Y=6..20, Z=155..168 cm) achieving <= 4 cm lat & <= 1.5 cm vert."""
+def run_sensitivity_table(x_step=1, use_soft_joint_limit_penalty=True):
+    """Computes Round 4 surface Shoulder_R points (X=12..20, Y=6..20, Z=155..168 cm) achieving <= 4 cm lat & <= 1.5 cm vert."""
     weapons = ("assault_rifle", "schrotflinte", "patience")
     records = {wid: [] for wid in weapons}
     by_point = {}
-    print("X  | Sturmgewehr             | Schrotflinte            | Patience                | Alle 3 gemeinsam")
+    mode_lbl = "mit weicher Anschlag-Strafe" if use_soft_joint_limit_penalty else "ohne Anschlag-Strafe (Rohsuche)"
+    print(f"Modus: {mode_lbl} (Schrotflinte max 6 cm, Sturmgewehr/Patience max 10 cm)")
+    print("X  | Sturmgewehr             | Schrotflinte (6 cm)     | Patience                | Alle 3 gemeinsam")
     print("---+-------------------------+-------------------------+-------------------------+-------------------------")
     for x in range(12, 21, x_step):
         sets = {}
@@ -1026,7 +1079,10 @@ def run_sensitivity_table(x_step=1):
                         "shoulder_r_ref_cm": (float(x), float(y), float(z)),
                         "eye_ref_cm": DEFAULT_BODY_METRICS["eye_ref_cm"],
                     }
-                    r = solve_procedural_pose(weapon_id=wid, state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=1.0, body_metrics=bm)
+                    r = solve_procedural_pose(
+                        weapon_id=wid, state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=1.0,
+                        body_metrics=bm, use_soft_joint_limit_penalty=use_soft_joint_limit_penalty,
+                    )
                     m = r["metrics"]
                     if (
                         abs(m["eye_to_sight_lateral_cm"]) <= AIM_EYE_SURFACE_LATERAL_TOLERANCE_CM
@@ -1112,14 +1168,15 @@ def main():
         help="Output JSON path (default: _bmad-output/technik/zielhaltung-referenz.json)",
     )
     parser.add_argument("--check", action="store_true", help="Run full 420-case + legacy + transition + surface self-check")
-    parser.add_argument("--sensitivity", action="store_true", help="Print Round 3 surface Shoulder_R sensitivity table (X=12..20, Y=6..20, Z=155..168)")
+    parser.add_argument("--sensitivity", action="store_true", help="Print Round 4 surface Shoulder_R sensitivity table (X=12..20, Y=6..20, Z=155..168)")
+    parser.add_argument("--raw", action="store_true", help="Disable soft joint-limit penalty in --sensitivity (compare raw vs natural)")
     parser.add_argument("--x-step", type=int, default=1, help="X step in cm for --sensitivity (default: 1)")
     args = parser.parse_args()
 
     if args.check:
         run_self_check()
     if args.sensitivity:
-        run_sensitivity_table(x_step=max(1, args.x_step))
+        run_sensitivity_table(x_step=max(1, args.x_step), use_soft_joint_limit_penalty=not args.raw)
         return
 
     doc = build_reference_document()
