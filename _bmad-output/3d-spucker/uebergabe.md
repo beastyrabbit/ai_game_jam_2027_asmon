@@ -1,74 +1,65 @@
-# Übergabe · Spucker (Käfer A4 / Beetle Spitter) – Phase 1
+# Übergabe · Spucker (Käfer A4 / Beetle Spitter) – Phase 1 (Rev 2)
 
 Stand: 2027-01-02 · Branch: `jam/3d-spucker` · Prüfstelle: **Jam: 3D-Leitung**
 
 ## Ziel und Status
 
-Phase 1 (Fotostudie, Anatomie-/Maß-/Platz-/Materialplan und leichtes Proportions-Blockmodell) ist abgeschlossen. Es wurde bewusst **noch kein Hochmodell** und **kein 4K-Backen** gestartet. Alle bestehenden Exporte unter `art-source/export/beetle_spitter/` blieben unverändert.
+- **Abgenommen durch 3D-Leitung (zu `79b8715e`):** Fotostudie, 51-Knochen-/8-Sollbruch-Kompatibilität, Fall-3-Budgetplan und Werkstoffplan ([vorbereitung.md](vorbereitung.md), [ki-und-assets.md](ki-und-assets.md)).
+- **Blockmodell-Korrekturrunde (Rev 2) abgeschlossen:** Alle vier Formpunkte der 3D-Leitung wurden gezielt in [blockmodell.py](../../art-source/enemies/spucker/blockmodell.py) behoben und mit den angeforderten schnellen Grau-Prüfbildern (Seite, Oben, Dreiviertel, Nah Kopf Ruhe & `Spit` Frame 24) über die gemeinsame Sperre neu gerendert.
+- **Noch KEIN Hochmodell / 4K-Backen gestartet.** Bestehende Exporte unter `art-source/export/beetle_spitter/` bleiben unverändert.
 
-- Vorbereitung, Maße, Budgetplan (Fall 3) & Materialplan: [vorbereitung.md](vorbereitung.md)
-- KI-Offenlegung, Fotostudie (>= 30 echte Fotos) & CC0-Scan-Kandidaten: [ki-und-assets.md](ki-und-assets.md)
-- Prozedurales Blockmodell-Skript: [blockmodell.py](../../art-source/enemies/spucker/blockmodell.py)
+## Umsetzung der 4 Korrekturpunkte der 3D-Leitung
 
-## Datenstand und technische Verifikation
+| Punkt aus Sichtprüfung `79b8715e` | Änderung in Rev 2 (`blockmodell.py`) | Verifiziert in |
+| --- | --- | --- |
+| **1. Beine/Gelenke wie Spielzeug-Kugeln + Lampenschirme** | Glatte Gelenkkugeln durch gegliederte Chitin-Faltenbälge (`add_segmented_joint`) an Hüfte, Knie und Knöchel ersetzt; abstehende Schienbein-Trichter durch zwei eng anliegende, gestufte Kalkstein-Schalen (Kniekappe + gefurchte Schienbeinschiene) ersetzt; Rumpf mit ausgeprägten Chitin-Flankenrippen und Hüftbögen gegliedert; klobigere Klauenfüße mit Tarsus-Platte und gestaffelten Zehenschuppen. | [02-seite-grau.webp](bilder/02-seite-grau.webp), [05-dreiviertel-grau.webp](bilder/05-dreiviertel-grau.webp) |
+| **2. Linealgerade Rückennaht & dünne abstehende Platten** | Mittelnaht zwischen `vane_l` und `vane_r` organisch gewellt und leicht phasenversetzt verzahnt (ohne Y=0-Schnitt); alle drei Schichtstufen je Seite um ~6 cm enger an den Leib geschmiegt und merklich dicker ausgeformt (8,6–9,6 cm Wurzelstärke, 4,2–4,8 cm Bruchkante, ausgeprägter Rückenkamm). | [04-oben-grau.webp](bilder/04-oben-grau.webp), [02-seite-grau.webp](bilder/02-seite-grau.webp), [05-dreiviertel-grau.webp](bilder/05-dreiviertel-grau.webp) |
+| **3. Verdeckte Augen, Klappenpunkt in `Spit`, Kopf-Steckstellen, Fühleransatz** | Wangenschild mit eigener orbitaler Aussparung + separatem Brauenbogen über dunkler Augenhöhle → Augen & Lider vollständig frei lesbar. Mündungsklappen (`tusk_l/r`) als wandanliegende Innenfalten mit lokalem Wand-Pivot → kein schwebender Punkt mehr im Trichter bei `Spit` Frame 24. Eigener dunkler Halskragen beseitigt zackige Steckkanten. Fühlerwurzel um ~5,5 cm höher/weiter vorn angesetzt (`8,49 cm` Ruheabstand zum Flügel) mit durchgehendem Catmull-Rom-Übergang vom Stiel in die Blatt-Mittelrippe. | [06-nah-kopf-kehlsack.webp](bilder/06-nah-kopf-kehlsack.webp), [07-kehlsack-spit-extrem.webp](bilder/07-kehlsack-spit-extrem.webp) |
+| **4. Kehlsack-Einbettung** | Kehlsack tief in eine überwölbte Kalkstein-Chitin-Kehlhaube (oben/seitlich) und eine gerippte dunkle Kehl-Wiege mit seitlichen Stützarmen (unten/hinten) eingebettet; matte, fein geäderte Oberfläche statt glänzendem Plastikkürbis. | [05-dreiviertel-grau.webp](bilder/05-dreiviertel-grau.webp), [06-nah-kopf-kehlsack.webp](bilder/06-nah-kopf-kehlsack.webp), [07-kehlsack-spit-extrem.webp](bilder/07-kehlsack-spit-extrem.webp) |
 
-Aus dem letzten Lauf von `art-source/enemies/spucker/blockmodell.py` (Blender 5.3.1, unter gemeinsamer Sperre):
+## Datenstand und technische Verifikation (Rev 2)
 
-- **Skelett:** exakt **51 Knochen**, identische Namen, Hierarchie, Skalierung (`1.08`) und Orientierung zu `origin/jam/modelle:art-source/export/beetle_spitter/Beetle_Spitter.json`.
-- **Abtrennteile (`parts`):** alle 8 Sollbruch-Pivots (`front/mid/rear_leg_l/r`, `vane_l/r`) exakt auf den Originalkoordinaten, 6 Beinpfannen visuell tief und dunkel vom Rumpf abgesetzt.
+Aus dem letzten Fast-Lauf (`--shots fast`, Blender 5.3.1, unter `/tmp/jam-blender-render.lock`, reine Renderzeit 1 min 09 s):
+
+- **Skelett:** exakt **51 Knochen**, unveränderte Namen, Hierarchie, Skalierung (`1.08`) und Orientierung zu `origin/jam/modelle:art-source/export/beetle_spitter/Beetle_Spitter.json`.
+- **Abtrennteile (`parts`):** alle 8 Sollbruch-Pivots (`front/mid/rear_leg_l/r`, `vane_l/r`) exakt auf den Originalkoordinaten; 6 dunkle Sollbruch-Pfannen klar getrennt und organisch unter Hüftbögen eingebettet.
 - **Bezugspunkte:** Mündungslippe exakt auf `lip_cm_rest = [114.91, 0.0, 131.54]` cm, Schwachstelle exakt auf `weak_spot_cm_rest = [76.68, 0.0, 71.28]` cm.
-- **Umfang Blockmodell:** 85 getrennte anatomische Teilnetze, **41.732 Dreiecke** (leichtes Proportions-/Form-Blockmodell ohne Normalenkarten).
-- **Außenmaße Ruhepose:** `X: [-152.84, +148.14] cm`, `Y: [-145.50, +145.50] cm`, `Z: [0.10, 160.46] cm` (alle 6 Füße sauber und flächig geerdet).
+- **Umfang Blockmodell Rev 2:** 92 anatomische Teilnetze, **68.900 Dreiecke** (ohne Normalenkarten).
+- **Außenmaße Ruhepose:** `X: [-153.64, +149.08] cm`, `Y: [-146.32, +146.32] cm`, `Z: [0.24, 160.46] cm` (alle 6 Füße sauber geerdet).
 - **Abstands- und Kollisionsprüfung (cm):**
-  - Ruhepose: Vorder-/Mittelbein `24,44 cm`, Mittel-/Hinterbein `27,15 cm`, Kehlsack/Vorderbein `31,38 cm`, Kehlsack Bodenabstand `49,64 cm`, Fühler/Flügel `4,63 cm`.
-  - `Spit` Frame 24 (Kehlsack +43 % aufgebläht, Kopf `-11°`, Fühler `+16°`): Kehlsack Bodenabstand `45,31 cm`, Kehlsack/Vorderbein `20,69 cm`, Fühler/Flügel `1,63 cm` (knapp, siehe Schwäche #5).
-  - `Run`-Extrem (gegenläufiger Dreibein-Schritt): Vorder-/Mittelbein `15,05 cm`, Mittel-/Hinterbein `27,93 cm` – kein Beinschnitt.
+  - Ruhepose: Vorder-/Mittelbein `24,94 cm`, Mittel-/Hinterbein `23,57 cm`, Kehlsack/Vorderbein `30,55 cm`, Kehlsack Bodenabstand `49,92 cm`, Fühler/Flügel `8,49 cm`.
+  - `Spit` Frame 24 (Kehlsack +43 % aufgebläht, Kopf `-11°`, Fühler `+16°`): Kehlsack Bodenabstand `45,78 cm`, Kehlsack/Vorderbein `20,44 cm`, Fühlerwurzel/Flügelvorderkante `0,47 cm` (Fühlerblatt selbst weit frei über dem Rücken, siehe Restpunkt #2).
+  - `Run`-Extrem: Vorder-/Mittelbein `12,18 cm`, Mittel-/Hinterbein `28,79 cm` – kein Beinschnitt.
 
 ## Prüfbilder (volle Auflösung, WebP im Repo)
 
 Alle Original-PNGs, die lokale `.blend`-Datei (`spucker_blockmodell.blend`) und `blockmodell_report.json` liegen gesichert außerhalb des Repos unter `~/.local/share/down-comes-heaven/spucker-block/`.
 
+### Aktualisierte Prüfbilder Rev 2 (`--shots fast`)
 | Ansicht | Datei | Prüfzweck |
 | --- | --- | --- |
-| Vorn (ortho, grau) | [01-vorn-grau.webp](bilder/01-vorn-grau.webp) | Niedriger gedrungener Stand, ein einzelner Kehlsack zentral unter dem Trichter, 6 getrennte Beinansätze, Symmetrie |
-| Seite (ortho, grau) | [02-seite-grau.webp](bilder/02-seite-grau.webp) | Tiefer Schwerpunkt, 3 klar getrennte Beinpaare, schräg nach oben offene Hornmündung, gestaffelte Flügelschichten |
-| Hinten (ortho, grau) | [03-hinten-grau.webp](bilder/03-hinten-grau.webp) | Rückennaht zwischen `vane_l`/`vane_r`, überlappende Hinterplatten, hintere Hüftpfannen |
-| Oben (ortho, grau) | [04-oben-grau.webp](bilder/04-oben-grau.webp) | Exakt 3 Beinpaare (6 Gliedmaßen ohne Zusatzbeine), klare Gelenkabstände, geschichteter Flügelumriss |
-| Dreiviertel (persp, grau) | [05-dreiviertel-grau.webp](bilder/05-dreiviertel-grau.webp) | 1:1-Silhouettenvergleich mit `_bmad-output/concept-art-figuren/3d/a4/vorlage.webp` |
-| Nahansicht Kopf/Maul/Kehlsack/Fühler | [06-nah-kopf-kehlsack.webp](bilder/06-nah-kopf-kehlsack.webp) | Gerippter Trichter-Innenraum, Wangenkragen, Kehlsack in Ruhe, Fühlerstiel und Blattrippe |
-| `Spit`-Extrem (Frame 24) | [07-kehlsack-spit-extrem.webp](bilder/07-kehlsack-spit-extrem.webp) | Aufgeblähter Kehlsack (+43 %), aufgerichtete Fühler, freier Abstand zu Vorderbeinen |
-| `Run`-Extrem (Seite) | [08-lauf-extrem-abstand.webp](bilder/08-lauf-extrem-abstand.webp) | Freier Schwenkraum der 3 Beinpaare ohne gegenseitiges Schneiden |
-| Gitternetz (Dreiviertel) | [09-gitternetz.webp](bilder/09-gitternetz.webp) | Saubere Quad-Verteilung, echte Wandstärken und getrennte Baugruppen |
+| Seite (ortho, grau) | [02-seite-grau.webp](bilder/02-seite-grau.webp) | Eng anliegende geschichtete Schienbein-Schalen, gegliederte Gelenke, anliegende Flügelplatten, Flankenrippen |
+| Oben (ortho, grau) | [04-oben-grau.webp](bilder/04-oben-grau.webp) | Organisch gewellte Rückennaht, 6 klar getrennte Beinpaare, geschichtete Flügel, Fühlerstellung |
+| Dreiviertel (persp, grau) | [05-dreiviertel-grau.webp](bilder/05-dreiviertel-grau.webp) | 1:1-Silhouettenvergleich mit `a4/vorlage.webp`, eingebetteter Kehlsack, freie Augen |
+| Nahansicht Kopf/Kehlsack (Ruhe) | [06-nah-kopf-kehlsack.webp](bilder/06-nah-kopf-kehlsack.webp) | Freie dunkle Augenhöhle + Lid, überwölbte Kehlhaube + untere Stützarme, nahtloser Stiel→Blatt-Übergang |
+| Nahansicht `Spit` Frame 24 | [07-kehlsack-spit-extrem.webp](bilder/07-kehlsack-spit-extrem.webp) | Aufgeblähter Kehlsack (+43 %), sauberer Innenkelch ohne Klappenpunkt, aufgerichtete Fühler |
 
-## Vergleichstabelle: Vorlagen vs. Blockmodell Phase 1
+*(Hinweis: `01-vorn-grau.webp`, `03-hinten-grau.webp`, `08-lauf-extrem-abstand.webp` und `09-gitternetz.webp` im selben Ordner stammen noch vom vorigen Voll-Lauf `79b8715e`, da für Rev 2 bewusst nur der kurze Fast-Lauf gefahren wurde.)*
 
-| Körperteil / Werkstoff | Was Fotos & `a4/vorlage.webp` zeigen | Was das Blockmodell Phase 1 zeigt | Was noch fehlt (Phase 2) |
-| --- | --- | --- | --- |
-| **Gesamtsilhouette & Stand** | Gedrungener, tiefer, schwerer Sechsbeiner auf breiten Klauenfüßen; keine Stelzenbeine | Passt exakt in Proportion, Schwerpunkt und Bodenhaftung (`Z_min = 0,1 cm`) | Feine Gewichtsverlagerung an den Gelenkhäuten und Bodenschmutz |
-| **Geschichtete Kalkstein-Flügel (`vane_l/r`)** | Drei gestaffelte dicke Kalkplatten je Seite mit echten Überhängen, Rissen und Fugenmoos | Drei massive, überlappende Schichtplatten je Seite mit Untergriffen und gekerbtem Saum | Echte tiefe Querbrüche, gestufte CC0-Kalkstein-Verschiebung, unregelmäßige natürliche Rückennaht, dynamisches Fugenmoos |
-| **Organische Hornmündung (`head`, `tusk_l/r`)** | Gerippter, leicht gewellter organischer Trichter (*Craterellus*), dunkler gerippter Innenkelch | Schräger, asymmetrisch gerippter Horntrichter mit dickem Rand und tiefem Innenkelch | Feine Längsfaserung (`bark_platanus`), organische Wandfalten-Klappen statt kleinem Klappen-Blockout |
-| **Bernstein-Kehlsack (`organ`)** | Ein einzelner, feucht gespannter, gerippter, durchscheinender Kehlsack (*Hyla*, *Fregata*) | Klar abgesetzter, gerippter birnenförmiger Kehlsack in Ruhe und +43 % aufgebläht | Feine Aderstruktur, gebackene Dickekarte (ARCT-A), UE5-Subsurface-Scattering & pulsierendes Innenleuchten |
-| **Blattfühler (`fan_l/r`)** | Kurze, steife Stiele mit geäderten ovalen Blattfächern hinter der Hornbasis | Bogige Stiele mit gerippten ovalen Blattfächern oberhalb des Panzers | Weicher organischer Übergang Stiel → Blatt, durchbrochene/feinere Aderreliefs, mehr Luft im `Spit`-Extrem |
-| **Augen, Lider & Wangenschild (`head`, `lid_l/r`)** | Dunkle, nicht leuchtende Augen geschützt unter geschichteten Wangenschilden | Wangenschilde und Frontalbraue vorhanden, aber Augen teilweise verdeckt | Eigene ausgeformte Augenhöhle im Kopfschild, facettiertes dunkles Auge, sauberes Hornlid |
-| **6 Beine & Sollbruch-Pfannen** | 3 klar getrennte schwere Beinpaare, dunkle Gelenkpfannen, wuchtige Schienbein-Manschetten, 3-zehige Klauen | Exakte 6 dunkle Sollbruch-Pfannen, sichtbare dunkle Knie/Knöchel, wuchtige Manschetten, 3-zehige Füße | Echte vertikale Kalkrisse und Abplatzer an Manschetten, geschuppte Chitin-Zehenglieder, Gelenkfalten |
+## Selbst erkannte Restpunkte für Phase 2 (Hochmodell)
 
-## Selbst erkannte konkrete Schwächen am Blockmodell (vor Phase 2 zu beheben)
-
-1. **Augen und Lider werden vom Wangenschild teilweise geschnitten (`06-nah-kopf-kehlsack.webp`):** Durch die breite Lage von `Spucker_Cheek_Shields` sitzen `Spucker_Eyes` und `Spucker_Eyelid_l/r` teilweise im Kalkschild statt in einer sauber ausgesparten Augenhöhle. Muss im nächsten Schritt freigestellt werden, damit die dunklen Augen und die `Blink`-Bewegung klar lesbar bleiben.
-2. **Sichtbarer kleiner Klappenrest im oberen Trichter bei `Spit` Frame 24 (`07-kehlsack-spit-extrem.webp`):** Beim Schrumpfen der inneren Mündungsklappen (`tusk_l/r`) um den äußeren Pivot erscheint ein kleiner dunkler Punkt an der oberen Innenwand. Die Klappen müssen in Phase 2 als anliegende innere Muskelfalten mit lokalem Wand-Pivot umgebaut werden.
-3. **Zackige Steckübergänge am Kopf/Hals und zu gerade Rückennaht (`03-hinten-grau.webp`, `04-oben-grau.webp`, `06-nah-kopf-kehlsack.webp`):** Zwischen Wangenschild, Kehlsack-Wurzel und Rumpf sind noch scharfkantige Durchdringungen sichtbar; die Mittelnaht zwischen `vane_l` und `vane_r` läuft noch zu linealgerade und braucht organisch gewellte, gegeneinander versetzte Plattenränder.
-4. **Beinmanschetten und Zehenplatten noch zu glatt (`02-seite-grau.webp`, `05-dreiviertel-grau.webp`):** Die Grundform der Schienbein-Manschetten stimmt, aber die Flächen sind im Blockout noch zu sauber/konisch und ohne echte tiefe Kalkstein-Längsrisse, Abplatzer und gestufte Zehenschuppen (Hauptaufgabe des Hochmodells mit CC0-Scans).
-5. **Knapper Fühlerabstand im `Spit`-Extrem (`1,63 cm`) und abrupter Stiel-Blatt-Ansatz (`06-nah-kopf-kehlsack.webp`, `07-kehlsack-spit-extrem.webp`):** Der Stiel nähert sich beim Nach-hinten-Kippen des Kopfes stark der vorderen Flügelkante und geht zu stufig ins Blatt über. In Phase 2 den Ansatz ~5 cm höher/weiter vorn aus der Hornbasis führen und Stiel und Mittelrippe organisch ineinander überleiten.
+1. **Zehenschuppen-Übergänge (`02-seite-grau.webp`, `05-dreiviertel-grau.webp`):** Die drei gestaffelten Zehenschuppen zeigen am Blockout noch kleine Durchdringungsrauten mit dem dunklen Zehenkern. Im Hochmodell werden Zehenglieder, Schuppen und Klauenwurzel als zusammenhängende gegossene Anatomie geformt.
+2. **Fühlerwurzel-Abstand im `Spit`-Extrem (`0,47 cm` in `07-kehlsack-spit-extrem.webp`):** Das Fühlerblatt schwingt hoch und völlig frei über den Flügeln, lediglich der kleine runde Wurzelsockel nähert sich bei `-11°` Kopfkippung der Vorderkante der ersten Flügelplatte. Zu Beginn von Phase 2 wird die vordere Flügelkante mittig um ~3 cm leicht ausgespart bzw. der Sockel 2 cm weiter vorn integriert.
+3. **Kalkstein-Mikro- und Makrobrüche:** Das Blockmodell zeigt jetzt glaubwürdige Schichtdicken, Überhänge und die gewellte Mittelnaht; echte tiefe Querbrüche, gestufte Kalkstein-Abplatzer und unregelmäßige Verwitterungskanten entstehen gezielt im Phase-2-Hochmodell über die vorgemerkten CC0-Scans (`rock_boulder_cracked`, `marble_cliff_02`, `cliff_side`, `bark_platanus`).
+4. **Untere Stützarme am Kehlsack (`06-nah-kopf-kehlsack.webp`):** Die beiden seitlichen Kehl-Stützarme betten den Sack bereits deutlich besser ein, wirken im Nahbild aber noch etwas wurstförmig. Im Hochmodell werden sie als flache, faltige Chitin-Hautfalten mit sauberem Übergang in den Brustpanzer ausmodelliert.
 
 ## Nachbau (mit gemeinsamer Rechnersperre)
 
+Kurzer Prüflauf (5 Ansichten, ~1 min Renderzeit):
 ```sh
-flock /tmp/jam-blender-render.lock nice -n 19 ionice -c 3 blender -b --factory-startup --threads 6 --python-exit-code 1 -P art-source/enemies/spucker/blockmodell.py -- --out-local "$HOME/.local/share/down-comes-heaven/spucker-block" --out-repo "_bmad-output/3d-spucker/bilder"
+flock /tmp/jam-blender-render.lock nice -n 19 ionice -c 3 blender -b --factory-startup --threads 6 --python-exit-code 1 -P art-source/enemies/spucker/blockmodell.py -- --out-local "$HOME/.local/share/down-comes-heaven/spucker-block" --out-repo "_bmad-output/3d-spucker/bilder" --shots fast
 ```
 
 ## Nächster Schritt
 
-**Warten auf Rückmeldung und Urteil der 3D-Leitung zu Phase 1.** Erst nach Freigabe startet Phase 2:
-1. Behebung der 5 oben benannten Anatomie-/Übergangsmängel (Augenhöhlen, Mündungsklappen-Pivot, Fühleransatz, organische Rückennaht).
-2. Hochmodell (mehrere Millionen Dreiecke) mit CC0-Scan-Verschiebung (groß/mittel/fein) für geschichteten Kalkstein, dunkles Chitin, geripptes Horn, Ader-Kehlsack und geäderte Blattfühler.
-3. Spielmodell-Ableitung (LOD0 ~75–95k Dreiecke mit echten tiefen Geometrierissen) + Backen für `M_Spucker_Kopf` (2048) und `M_Spucker_Koerper` (2048 / Fall-3-Vorbereitung 1024) + gemeinsame 512er Detailkarten + HDRI-Prüfbilder (gesamt, 2 m, 50 cm, grau, Draht, Bewegung) + Rückimport- und UV-Prüfung.
+**Warten auf Freigabe der 3D-Leitung zu Rev 2.** Nach Freigabe startet Phase 2 (Hochmodell mit CC0-Scans, Ableitung LOD0 ~75–95k Dreiecke mit echten tiefen Geometrierissen, Backen für `M_Spucker_Kopf` 2048 & `M_Spucker_Koerper` Fall-3-fähig 1024 + geteilte 512er Detailkarten, HDRI- und Rückimportprüfung).
