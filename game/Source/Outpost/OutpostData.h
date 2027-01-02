@@ -21,15 +21,28 @@ struct FOutpostWeaponModelDef
 
 	/** Model-local reference sockets in UE cm (+X fwd, +Y right, +Z up) and xyzw quaternions. */
 	UPROPERTY() TArray<float> MuzzleCm;
+	/** Optional dual visual muzzle sockets (e.g. Door Opener / Schleuse Muzzle_L & Muzzle_R); ballistics stay on MuzzleCm. */
+	UPROPERTY() TArray<float> MuzzleLeftCm;
+	UPROPERTY() TArray<float> MuzzleRightCm;
 	UPROPERTY() TArray<float> ForegripPosCm;
 	UPROPERTY() TArray<float> ForegripRotXyzw;
+	/** Optional bone driving Foregrip_L (e.g. "bolt" on Door Opener / Schleuse for pump-action travel). */
+	UPROPERTY() FString ForegripBone;
+	/** Maximum rearward pump travel along -X in cm (e.g. 3.35 cm on Door Opener / Schleuse). */
+	UPROPERTY() float PumpTravelCm = 0.f;
 	UPROPERTY() TArray<float> StockPosCm;
 	UPROPERTY() TArray<float> StockRotXyzw;
+	/** Fixed receiver-side magazine insertion target on root bone (MagTarget). */
 	UPROPERTY() TArray<float> MagTargetPosCm;
+	/** Moving magazine attachment socket on magazine bone (Magazine). */
+	UPROPERTY() TArray<float> MagazinePosCm;
+	UPROPERTY() FString MagazineBone;
 	UPROPERTY() TArray<float> EjectPosCm;
 
 	/** Authored clip durations (seconds) used to scale PlayRate proportionally with reload/fire bonuses. */
 	UPROPERTY() float FireClipSeconds = 0.f;
+	/** Shell ejection event timestamp in seconds inside the Fire clip (e.g. 0.30 s on Door Opener / Schleuse). */
+	UPROPERTY() float FireEjectSeconds = 0.f;
 	UPROPERTY() float ReloadClipSeconds = 0.f;
 
 	/** Dynamic material scalar parameter driven by saturate(rounds / capacity) on ammo indicator materials. */
@@ -37,6 +50,11 @@ struct FOutpostWeaponModelDef
 	/** Story notch marks on stock: e.g. Patience starts at 7 on handover and reaches 8 after H7 wave story beat. */
 	UPROPERTY() int32 StoryMarksStart = 0;
 	UPROPERTY() int32 StoryMarksAfterStory = 0;
+	/** Optional explicit material slot for the 8th story notch (or fallback mask parameter names). */
+	UPROPERTY() FString StoryMarksMaterialSlot;
+	UPROPERTY() FString StoryMarksHiddenMaterialSlot;
+	UPROPERTY() FString StoryMarksParam = TEXT("StoryMarks");
+	UPROPERTY() FString StoryMark8Param = TEXT("StoryMark8");
 
 	/** Optional world-drop pickup query box (center & half-extents in cm from weapon export JSON). */
 	UPROPERTY() TArray<float> PickupCenterCm;

@@ -97,7 +97,24 @@
 				"meshAssetPath": "/Game/Weapons/Schleuse/SK_Schleuse.SK_Schleuse",
 				"fireAnimPath": "/Game/Weapons/Schleuse/Animations/AS_Schleuse_Fire.AS_Schleuse_Fire",
 				"reloadAnimPath": "/Game/Weapons/Schleuse/Animations/AS_Schleuse_Reload.AS_Schleuse_Reload",
-				"ammoMaterialParam": "Fill"
+				"muzzleCm": [51.0, 0.0, 5.88],
+				"muzzleLeftCm": [51.0, -2.44, 5.88],
+				"muzzleRightCm": [51.0, 2.44, 5.88],
+				"foregripPosCm": [26.25, 2.44, -2.02],
+				"foregripBone": "bolt",
+				"pumpTravelCm": 3.35,
+				"stockPosCm": [-33.54, -2.38, -4.25],
+				"stockRotXyzw": [0.0, 0.0, 0.06104855, 0.99813479],
+				"magTargetPosCm": [10.04, 0.0, -2.66],
+				"magazinePosCm": [10.04, -2.84, -0.83],
+				"magazineBone": "magazine",
+				"ejectPosCm": [10.0, 4.45, 6.51],
+				"fireClipSeconds": 0.60,
+				"fireEjectSeconds": 0.30,
+				"reloadClipSeconds": 2.40,
+				"ammoMaterialParam": "Fill",
+				"pickupCenterCm": [8.65797, 0.0, -0.07],
+				"pickupHalfExtentsCm": [43.34203, 6.2745, 12.13]
 			}
 		}
 	],

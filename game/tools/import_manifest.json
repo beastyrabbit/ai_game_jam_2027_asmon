@@ -564,6 +564,39 @@
 				"importMeshLods": true,
 				"autoGenerateCollision": false
 			}
+		},
+		{
+			"id": "weapon_schleuse",
+			"label": "Schrotflinte Door Opener SK_Schleuse (99467b5: 3 Stufen, 8 Knochen, Fire 0.60s + Reload 2.40s, T_Service_Wear)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/modelle",
+			"sourceCommit": "99467b5",
+			"sourceDir": "art-source/export/schleuse",
+			"metadataJson": "art-source/export/schleuse/Schleuse.json",
+			"destContentPath": "/Game/Weapons/Schleuse",
+			"materialName": "M_Service_Schleuse",
+			"skeletalMesh": "SK_Schleuse.fbx",
+			"lodFiles": [
+				"SK_Schleuse_LOD1.fbx",
+				"SK_Schleuse_LOD2.fbx"
+			],
+			"animPrefix": "AS_Schleuse_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"checkGroundContact": false,
+			"minAxisSizeCm": 10.0,
+			"textures": [
+				{
+					"sourceFile": "art-source/export/field/T_Service_Wear.png",
+					"destContentPath": "/Game/Weapons/Shared",
+					"role": "mask_linear"
+				}
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false
+			}
 		}
 	]
 }

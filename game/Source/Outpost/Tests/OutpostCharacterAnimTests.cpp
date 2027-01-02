@@ -563,23 +563,104 @@ bool FOutpostDataDrivenWeaponsAndPatienceTest::RunTest(const FString&)
 	TestEqual(TEXT("Parsed Patience story marks start == 7"), ParsedPatience.StoryMarksStart, 7);
 	TestEqual(TEXT("Parsed Patience story marks after H7 == 8"), ParsedPatience.StoryMarksAfterStory, 8);
 
-	// 3. Verify future weapons (e.g. Schleuse shotgun) work purely via FOutpostWeaponDef without any C++ changes!
-	FOutpostWeaponDef SchleuseDef;
-	SchleuseDef.Id = TEXT("schleuse");
-	SchleuseDef.ReloadSeconds = 2.4f;
-	SchleuseDef.ReloadInsertAt = 0.65f;
-	SchleuseDef.Model.MuzzleCm = { 64.5f, 0.f, 5.2f };
-	SchleuseDef.Model.ForegripPosCm = { 33.2f, 0.f, -1.9f };
-	SchleuseDef.Model.MagTargetPosCm = { 14.0f, 0.f, -11.0f };
-	SchleuseDef.Model.FireClipSeconds = 0.16f;
-	SchleuseDef.Model.ReloadClipSeconds = 2.4f;
-	const FOutpostWeaponPoseParams SchleusePose = BuildWeaponPoseParamsFromWeaponDef(SchleuseDef, false);
-	TestTrue(TEXT("Data-only Schleuse muzzle resolved without C++ code"), SchleusePose.MuzzleLocal.Equals(FVector(64.5f, 0.f, 5.2f), 0.01f));
-	TestTrue(TEXT("Data-only Schleuse Foregrip_L resolved without C++ code"), SchleusePose.ForegripLocal.GetLocation().Equals(FVector(33.2f, 0.f, -1.9f), 0.01f));
+	// 3. Verify Door Opener (Schleuse.json, 99467b5) parses cleanly: 6 rounds, 95 RPM, Fire 0.60 s, Eject 0.30 s,
+	//    Reload 2.40 s / seat 1.56 s (65%), Foregrip_L on bolt with 3.35 cm pump travel, fixed MagTarget vs moving Magazine,
+	//    central ballistic Muzzle + dual visual Muzzle_L / Muzzle_R!
+	const FString SchleuseJsonPath = FPaths::ProjectIntermediateDir() / TEXT("WeaponExportTest/Schleuse.json");
+	const FString SchleuseExportJson = TEXT(R"JSON({
+		"item_id": "schrotflinte",
+		"magazine": 6,
+		"rounds_per_minute": 95,
+		"muzzle_cm": [51, 0, 5.88],
+		"pump_travel_cm": 3.35,
+		"ue_reference_sockets": {
+			"Foregrip_L": { "bone": "bolt",     "position_cm": [26.25, 2.44, -2.02], "rotation_xyzw": [0.0, 0.0, 0.0, 1.0] },
+			"Stock":      { "bone": "root",     "position_cm": [-33.54, -2.38, -4.25], "rotation_xyzw": [0.0, 0.0, 0.06104855, 0.99813479] },
+			"Muzzle":     { "bone": "bells",    "position_cm": [51.0, 0.0, 5.88],    "rotation_xyzw": [0.0, 0.0, 0.0, 1.0] },
+			"Muzzle_L":   { "bone": "bells",    "position_cm": [51.0, -2.44, 5.88],  "rotation_xyzw": [0.0, 0.0, 0.0, 1.0] },
+			"Muzzle_R":   { "bone": "bells",    "position_cm": [51.0, 2.44, 5.88],   "rotation_xyzw": [0.0, 0.0, 0.0, 1.0] },
+			"Eject":      { "bone": "root",     "position_cm": [10.0, 4.45, 6.51],   "rotation_xyzw": [0.0, 0.0, 0.0, 1.0] },
+			"Magazine":   { "bone": "magazine", "position_cm": [10.04, -2.84, -0.83],"rotation_xyzw": [0.0, 0.0, 0.0, 1.0] },
+			"MagTarget":  { "bone": "root",     "position_cm": [10.04, 0.0, -2.66],  "rotation_xyzw": [0.0, 0.0, 0.0, 1.0] }
+		},
+		"ammo": { "material": "M_Ammo_Schleuse", "parameter": "Fill", "capacity": 6 },
+		"animation": {
+			"seconds": { "Fire": 0.6, "Reload": 2.4 },
+			"events_seconds": { "Fire": { "eject": 0.3 } },
+			"insert_fraction": 0.65
+		}
+	})JSON");
+	TestTrue(TEXT("Write Schleuse.json test fixture"), FFileHelper::SaveStringToFile(SchleuseExportJson, *SchleuseJsonPath));
+	FOutpostWeaponPoseParams SchleusePose;
+	FString SchleuseErr;
+	const bool bParsedSchleuse = ParseWeaponExportJson(SchleuseJsonPath, SchleusePose, &SchleuseErr);
+	IFileManager::Get().Delete(*SchleuseJsonPath, false, true);
+	TestTrue(FString::Printf(TEXT("ParseWeaponExportJson Schleuse succeeded (%s)"), *SchleuseErr), bParsedSchleuse);
+	TestTrue(TEXT("Schleuse ballistic Muzzle == (51, 0, 5.88)"), SchleusePose.MuzzleLocal.Equals(FVector(51.f, 0.f, 5.88f), 0.01f));
+	TestTrue(TEXT("Schleuse has dual visual muzzles Muzzle_L & Muzzle_R"),
+		SchleusePose.bHasDualVisualMuzzles
+		&& SchleusePose.MuzzleLeftLocal.Equals(FVector(51.f, -2.44f, 5.88f), 0.01f)
+		&& SchleusePose.MuzzleRightLocal.Equals(FVector(51.f, 2.44f, 5.88f), 0.01f));
+	TestEqual(TEXT("Schleuse Foregrip_L bone is bolt"), SchleusePose.ForegripBone, FName(TEXT("bolt")));
+	TestTrue(TEXT("Schleuse pump_travel_cm == 3.35"), FMath::IsNearlyEqual(SchleusePose.PumpTravelCm, 3.35f, 0.005f));
+	TestTrue(TEXT("Schleuse Fire == 0.60 s, Eject == 0.30 s, Reload == 2.40 s, Seat == 1.56 s"),
+		FMath::IsNearlyEqual(SchleusePose.FireClipSeconds, 0.60f, 0.001f)
+		&& FMath::IsNearlyEqual(SchleusePose.FireEjectSeconds, 0.30f, 0.001f)
+		&& FMath::IsNearlyEqual(SchleusePose.ReloadClipSeconds, 2.40f, 0.001f)
+		&& FMath::IsNearlyEqual(SchleusePose.ReloadClipSeconds * SchleusePose.ReloadInsertAt, 1.56f, 0.002f));
+	TestTrue(TEXT("Schleuse MagTarget fixed on receiver != moving Magazine socket"),
+		SchleusePose.MagTargetLocal.GetLocation().Equals(FVector(10.04f, 0.f, -2.66f), 0.01f)
+		&& SchleusePose.MagazineLocal.GetLocation().Equals(FVector(10.04f, -2.84f, -0.83f), 0.01f)
+		&& SchleusePose.MagazineBone == FName(TEXT("magazine")));
 
-	// 4. Verify procedural Spare pose keeps BOTH hands < 2.0 cm on Patience (39.47 cm long Foregrip_L) across stances!
+	// 3b. Verify left hand tracks Foregrip_L on bolt back by 3.35 cm at eject/open (0.30 s) while MagTarget stays fixed!
 	const FTransform WeaponRLocal = ComputeSocketLocalToBone(GetSpareWeaponRRefCS(), GetSpareRestHandRCS());
 	const FTransform PalmLLocal = ComputeSocketLocalToBone(GetSparePalmLRefCS(), GetSpareRestHandLCS());
+	{
+		FOutpostCharacterAnimSnapshot RestSnap;
+		RestSnap.WorldTime = 1.0;
+		RestSnap.State = EOutpostCharacterLocomotionState::Idle;
+		RestSnap.DetailTier = EOutpostCharacterAnimDetailTier::Full;
+		RestSnap.bHasWeapon = true;
+		RestSnap.WeaponPose = SchleusePose;
+		RestSnap.FireElapsedSeconds = -1.f;
+		const FOutpostSolvedCharacterPose RestPose = SolveCharacterPose(RestSnap, WeaponRLocal, PalmLLocal);
+
+		FOutpostCharacterAnimSnapshot PumpSnap = RestSnap;
+		PumpSnap.FireElapsedSeconds = 0.30f; // Eject peak
+		PumpSnap.bHasLiveMagazineBoneDelta = true;
+		PumpSnap.LiveMagazineBoneDeltaCm = FVector(0.f, 0.f, -8.f);
+		const FOutpostSolvedCharacterPose PumpPose = SolveCharacterPose(PumpSnap, WeaponRLocal, PalmLLocal);
+
+		TestTrue(TEXT("Schleuse pump travel reaches -3.35 cm at eject (0.30 s)"),
+			FMath::IsNearlyEqual(PumpPose.ActivePumpTravelOffsetCm, -3.35f, 0.05f));
+		const float ForegripShift = static_cast<float>(FVector::Dist(RestPose.WeaponForegripLCS.GetLocation(), PumpPose.WeaponForegripLCS.GetLocation()));
+		TestTrue(TEXT("Left hand follows Foregrip_L rearward by ~3.35 cm"),
+			FMath::IsNearlyEqual(ForegripShift, 3.35f, 0.15f) && PumpPose.LeftPalmToForegripErrorCm < 1.5f);
+		TestTrue(TEXT("MagTarget remains fixed on receiver while Magazine moves independently"),
+			RestPose.WeaponMagTargetCS.GetLocation().Equals(PumpPose.WeaponMagTargetCS.GetLocation(), 0.05f)
+			&& FVector::Dist(RestPose.WeaponMagazineCS.GetLocation(), PumpPose.WeaponMagazineCS.GetLocation()) > 7.5f);
+	}
+
+	// 3c. Verify StoryMarks 7 -> 8 switching supports BOTH dedicated 8th-notch material slot AND mask parameters
+	{
+		TestTrue(TEXT("Dedicated 8th notch material slot recognized"),
+			IsEighthStoryMarkMaterialSlot(FName(TEXT("M_Patience_Mark8")), FString()));
+		TestTrue(TEXT("Explicit 8th notch slot recognized"),
+			IsEighthStoryMarkMaterialSlot(FName(TEXT("M_Custom_Eighth")), TEXT("M_Custom_Eighth")));
+		TestFalse(TEXT("Ammo slot excluded from story mark masks"),
+			IsStoryMarkMaskCandidateSlot(FName(TEXT("M_Ammo_Patience")), FString()));
+		bool bShow8 = true;
+		float Alpha8 = 1.f;
+		ComputeStoryMarkVisualState(7, 7, 8, bShow8, Alpha8);
+		TestFalse(TEXT("7 marks hides 8th notch"), bShow8);
+		TestTrue(TEXT("7 marks sets StoryMark8 alpha == 0"), FMath::IsNearlyZero(Alpha8));
+		ComputeStoryMarkVisualState(8, 7, 8, bShow8, Alpha8);
+		TestTrue(TEXT("8 marks shows 8th notch"), bShow8);
+		TestTrue(TEXT("8 marks sets StoryMark8 alpha == 1"), FMath::IsNearlyEqual(Alpha8, 1.f));
+	}
+
+	// 4. Verify procedural Spare pose keeps BOTH hands < 2.0 cm on Patience (39.47 cm long Foregrip_L) across stances!
 	const EOutpostCharacterLocomotionState TestStates[] = {
 		EOutpostCharacterLocomotionState::Idle,
 		EOutpostCharacterLocomotionState::Walk,

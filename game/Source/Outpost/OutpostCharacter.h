@@ -171,6 +171,21 @@ public:
 	/** Returns active story notch mark count for the equipped weapon (e.g. Patience: 7 on handover, 8 after H7 story beat). */
 	int32 GetActiveWeaponStoryMarkCount() const;
 
+	/** Seconds elapsed since the last visual shot on the active weapon (< 0 when idle). */
+	float GetVisualShotElapsedSeconds() const;
+
+	/** Reads live weapon-space bone displacement of ForegripBone (e.g. bolt on Door Opener / Schleuse) when a real skeletal mesh is active. */
+	bool GetActiveWeaponForegripLiveOffsetCm(FVector& OutDeltaCm) const;
+
+	/** Reads live weapon-space bone displacement of MagazineBone (e.g. moving Magazine on Schleuse/Patience) when a real skeletal mesh is active. */
+	bool GetActiveWeaponMagazineLiveOffsetCm(FVector& OutDeltaCm) const;
+
+	/** Returns all visual muzzle world positions (Muzzle_L & Muzzle_R for double-barrel weapons like Door Opener; central Muzzle otherwise). */
+	void GetVisualMuzzleLocations(TArray<FVector>& OutMuzzles) const;
+
+	/** Returns the world-space shell ejection port location from Eject socket data. */
+	FVector GetActiveWeaponEjectWorldLocation() const;
+
 	/** Synchronizes cached weapon magazine capacities with the active PlayerState inventory loadout. */
 	void SyncAmmoWithInventory();
 
@@ -350,6 +365,10 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UAnimSequence>> RealWeaponReloadAnims;
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> AmmoFillMaterials;
 	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInstanceDynamic>> StoryMarksMaterials;
+	TArray<int32> StoryMarksMaterialOwnerSlot;
+	TArray<int32> EighthMarkSlotIndexPerWeapon;
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInterface>> EighthMarkVisibleMaterialPerWeapon;
+	UPROPERTY(Transient) TArray<TObjectPtr<UMaterialInterface>> EighthMarkHiddenMaterialPerWeapon;
 	TArray<FName> LoadedRealWeaponDefIds;
 	TArray<FName> LoadedAmmoFillParamNames;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> HealthFillMaterial;
@@ -421,6 +440,10 @@ private:
 	FVector2D MoveInput = FVector2D::ZeroVector;
 	EOutpostHitMark HitMark = EOutpostHitMark::None;
 	double HitMarkTime = -100.0;
+	double LastVisualShotWorldTime = -100.0;
+	bool bPendingVisualEject = false;
+	double PendingVisualEjectTime = -100.0;
+	int32 PendingVisualEjectSlot = 0;
 	double HurtTime = -100.0;
 	FVector LastDamageOrigin = FVector::ZeroVector;
 	bool bHasLastDamageOrigin = false;

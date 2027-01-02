@@ -1407,7 +1407,11 @@ void AOutpostCharacter::TryBuildRealCharacterAndWeapons()
 	RealWeaponFireAnims.SetNumZeroed(2);
 	RealWeaponReloadAnims.SetNumZeroed(2);
 	AmmoFillMaterials.SetNumZeroed(2);
-	StoryMarksMaterials.SetNumZeroed(2);
+	StoryMarksMaterials.Reset();
+	StoryMarksMaterialOwnerSlot.Reset();
+	EighthMarkSlotIndexPerWeapon.Init(INDEX_NONE, 2);
+	EighthMarkVisibleMaterialPerWeapon.SetNumZeroed(2);
+	EighthMarkHiddenMaterialPerWeapon.SetNumZeroed(2);
 	LoadedRealWeaponDefIds.Init(NAME_None, 2);
 	LoadedAmmoFillParamNames.Init(FName(TEXT("Fill")), 2);
 
@@ -1429,10 +1433,41 @@ void AOutpostCharacter::EnsureRealWeaponModelForSlot(int32 SlotIndex)
 		RealWeaponFireAnims.SetNumZeroed(2);
 		RealWeaponReloadAnims.SetNumZeroed(2);
 		AmmoFillMaterials.SetNumZeroed(2);
-		StoryMarksMaterials.SetNumZeroed(2);
+		StoryMarksMaterials.Reset();
+		StoryMarksMaterialOwnerSlot.Reset();
+		EighthMarkSlotIndexPerWeapon.Init(INDEX_NONE, 2);
+		EighthMarkVisibleMaterialPerWeapon.SetNumZeroed(2);
+		EighthMarkHiddenMaterialPerWeapon.SetNumZeroed(2);
 		LoadedRealWeaponDefIds.Init(NAME_None, 2);
 		LoadedAmmoFillParamNames.Init(FName(TEXT("Fill")), 2);
 	}
+
+	auto ClearStoryMarksForSlot = [this](int32 TargetSlot)
+	{
+		for (int32 k = StoryMarksMaterials.Num() - 1; k >= 0; --k)
+		{
+			if (!StoryMarksMaterialOwnerSlot.IsValidIndex(k) || StoryMarksMaterialOwnerSlot[k] == TargetSlot)
+			{
+				StoryMarksMaterials.RemoveAt(k);
+				if (StoryMarksMaterialOwnerSlot.IsValidIndex(k))
+				{
+					StoryMarksMaterialOwnerSlot.RemoveAt(k);
+				}
+			}
+		}
+		if (EighthMarkSlotIndexPerWeapon.IsValidIndex(TargetSlot))
+		{
+			EighthMarkSlotIndexPerWeapon[TargetSlot] = INDEX_NONE;
+		}
+		if (EighthMarkVisibleMaterialPerWeapon.IsValidIndex(TargetSlot))
+		{
+			EighthMarkVisibleMaterialPerWeapon[TargetSlot] = nullptr;
+		}
+		if (EighthMarkHiddenMaterialPerWeapon.IsValidIndex(TargetSlot))
+		{
+			EighthMarkHiddenMaterialPerWeapon[TargetSlot] = nullptr;
+		}
+	};
 
 	const FOutpostWeaponDef& Def = WeaponForSlot(SlotIndex);
 	const FName DesiredDefId(*Def.Id);
@@ -1481,7 +1516,7 @@ void AOutpostCharacter::EnsureRealWeaponModelForSlot(int32 SlotIndex)
 		RealWeaponFireAnims[SlotIndex] = nullptr;
 		RealWeaponReloadAnims[SlotIndex] = nullptr;
 		AmmoFillMaterials[SlotIndex] = nullptr;
-		StoryMarksMaterials[SlotIndex] = nullptr;
+		ClearStoryMarksForSlot(SlotIndex);
 		return;
 	}
 
@@ -1508,20 +1543,67 @@ void AOutpostCharacter::EnsureRealWeaponModelForSlot(int32 SlotIndex)
 		: nullptr;
 
 	AmmoFillMaterials[SlotIndex] = nullptr;
-	StoryMarksMaterials[SlotIndex] = nullptr;
+	ClearStoryMarksForSlot(SlotIndex);
+
+	const bool bHasStoryMarks = (Def.Model.StoryMarksStart > 0 || Def.Model.StoryMarksAfterStory > 0);
+	const TArray<FName> SlotNames = Comp->GetMaterialSlotNames();
 	const int32 WepMatCount = Comp->GetNumMaterials();
+	UMaterialInterface* FallbackStockBaseMat = nullptr;
+
 	for (int32 m = 0; m < WepMatCount; ++m)
 	{
-		const FName SlotName = Comp->GetMaterialSlotNames().IsValidIndex(m) ? Comp->GetMaterialSlotNames()[m] : NAME_None;
+		const FName SlotName = SlotNames.IsValidIndex(m) ? SlotNames[m] : NAME_None;
 		const FString SlotStr = SlotName.ToString();
 		if (!AmmoFillMaterials[SlotIndex] && SlotStr.Contains(TEXT("Ammo"), ESearchCase::IgnoreCase))
 		{
 			AmmoFillMaterials[SlotIndex] = Comp->CreateAndSetMaterialInstanceDynamic(m);
+			continue;
 		}
-		else if (!StoryMarksMaterials[SlotIndex] && (SlotStr.Contains(TEXT("Stock"), ESearchCase::IgnoreCase) || SlotStr.Contains(TEXT("Mark"), ESearchCase::IgnoreCase)))
+		if (!bHasStoryMarks)
 		{
-			StoryMarksMaterials[SlotIndex] = Comp->CreateAndSetMaterialInstanceDynamic(m);
+			continue;
 		}
+		// Remember base stock material in case a dedicated 8th-notch material slot needs to swap cleanly to blank stock at 7 marks.
+		if (!Def.Model.StoryMarksHiddenMaterialSlot.IsEmpty()
+			&& SlotStr.Equals(Def.Model.StoryMarksHiddenMaterialSlot, ESearchCase::IgnoreCase))
+		{
+			FallbackStockBaseMat = Comp->GetMaterial(m);
+		}
+		else if (!FallbackStockBaseMat
+			&& !OutpostCharacterAnimRules::IsEighthStoryMarkMaterialSlot(SlotName, Def.Model.StoryMarksMaterialSlot)
+			&& (SlotStr.Contains(TEXT("Ceramic"), ESearchCase::IgnoreCase)
+				|| SlotStr.Contains(TEXT("Steel"), ESearchCase::IgnoreCase)
+				|| SlotStr.Contains(TEXT("Stock"), ESearchCase::IgnoreCase)))
+		{
+			FallbackStockBaseMat = Comp->GetMaterial(m);
+		}
+
+		// Supports BOTH art variants seamlessly:
+		// (A) dedicated material slot for the 8th notch (swapped + driven via StoryMarks/StoryMark8),
+		// (B) dedicated mask parameter on stock/mark/service material slots (StoryMarks = 7/8, StoryMark8 = 0/1).
+		if (OutpostCharacterAnimRules::IsEighthStoryMarkMaterialSlot(SlotName, Def.Model.StoryMarksMaterialSlot))
+		{
+			UMaterialInstanceDynamic* Mid = Comp->CreateAndSetMaterialInstanceDynamic(m);
+			EighthMarkSlotIndexPerWeapon[SlotIndex] = m;
+			EighthMarkVisibleMaterialPerWeapon[SlotIndex] = Mid ? static_cast<UMaterialInterface*>(Mid) : Comp->GetMaterial(m);
+			if (Mid)
+			{
+				StoryMarksMaterials.Add(Mid);
+				StoryMarksMaterialOwnerSlot.Add(SlotIndex);
+			}
+		}
+		else if (OutpostCharacterAnimRules::IsStoryMarkMaskCandidateSlot(SlotName, Def.Model.StoryMarksMaterialSlot))
+		{
+			if (UMaterialInstanceDynamic* Mid = Comp->CreateAndSetMaterialInstanceDynamic(m))
+			{
+				StoryMarksMaterials.Add(Mid);
+				StoryMarksMaterialOwnerSlot.Add(SlotIndex);
+			}
+		}
+	}
+	if (bHasStoryMarks && EighthMarkSlotIndexPerWeapon[SlotIndex] != INDEX_NONE)
+	{
+		EighthMarkHiddenMaterialPerWeapon[SlotIndex] = FallbackStockBaseMat;
 	}
 
 	if (WeaponModels.IsValidIndex(SlotIndex) && WeaponModels[SlotIndex])
@@ -1753,10 +1835,49 @@ void AOutpostCharacter::UpdateRealCharacterAndWeaponVisuals(bool bOwnEyes, bool 
 			const FName ParamName = LoadedAmmoFillParamNames.IsValidIndex(i) ? LoadedAmmoFillParamNames[i] : FName(TEXT("Fill"));
 			AmmoFillMaterials[i]->SetScalarParameterValue(ParamName, FMath::Clamp(static_cast<float>(Ammo[i].Magazine) / static_cast<float>(Cap), 0.f, 1.f));
 		}
-		// Drive optional stock story-mark parameter (Patience: 7 marks on handover, 8 after H7 story beat).
-		if (i == WeaponIndex && StoryMarks > 0 && StoryMarksMaterials.IsValidIndex(i) && StoryMarksMaterials[i])
+		// Drive stock story-mark switching (Patience: 7 marks on handover, 8 after H7 story beat):
+		// supports both dedicated 8th-notch material slot AND dedicated mask parameters (StoryMarks / StoryMark8).
+		if (i == WeaponIndex && StoryMarks > 0)
 		{
-			StoryMarksMaterials[i]->SetScalarParameterValue(FName(TEXT("StoryMarks")), static_cast<float>(StoryMarks));
+			const FOutpostWeaponDef& ActiveDef = WeaponForSlot(i);
+			bool bShowEighth = false;
+			float EighthAlpha = 0.f;
+			OutpostCharacterAnimRules::ComputeStoryMarkVisualState(
+				StoryMarks,
+				ActiveDef.Model.StoryMarksStart,
+				ActiveDef.Model.StoryMarksAfterStory,
+				bShowEighth,
+				EighthAlpha);
+
+			const FName MarksParam = ActiveDef.Model.StoryMarksParam.IsEmpty()
+				? FName(TEXT("StoryMarks"))
+				: FName(*ActiveDef.Model.StoryMarksParam);
+			const FName Mark8Param = ActiveDef.Model.StoryMark8Param.IsEmpty()
+				? FName(TEXT("StoryMark8"))
+				: FName(*ActiveDef.Model.StoryMark8Param);
+
+			if (EighthMarkSlotIndexPerWeapon.IsValidIndex(i) && EighthMarkSlotIndexPerWeapon[i] != INDEX_NONE)
+			{
+				const int32 MatSlot = EighthMarkSlotIndexPerWeapon[i];
+				UMaterialInterface* TargetMat = bShowEighth
+					? (EighthMarkVisibleMaterialPerWeapon.IsValidIndex(i) ? EighthMarkVisibleMaterialPerWeapon[i].Get() : nullptr)
+					: (EighthMarkHiddenMaterialPerWeapon.IsValidIndex(i) && EighthMarkHiddenMaterialPerWeapon[i]
+						? EighthMarkHiddenMaterialPerWeapon[i].Get()
+						: (EighthMarkVisibleMaterialPerWeapon.IsValidIndex(i) ? EighthMarkVisibleMaterialPerWeapon[i].Get() : nullptr));
+				if (TargetMat && Wep->GetMaterial(MatSlot) != TargetMat)
+				{
+					Wep->SetMaterial(MatSlot, TargetMat);
+				}
+			}
+
+			for (int32 k = 0; k < StoryMarksMaterials.Num(); ++k)
+			{
+				if (StoryMarksMaterialOwnerSlot.IsValidIndex(k) && StoryMarksMaterialOwnerSlot[k] == i && StoryMarksMaterials[k])
+				{
+					StoryMarksMaterials[k]->SetScalarParameterValue(MarksParam, static_cast<float>(StoryMarks));
+					StoryMarksMaterials[k]->SetScalarParameterValue(Mark8Param, EighthAlpha);
+				}
+			}
 		}
 	}
 }
@@ -2497,6 +2618,115 @@ FVector AOutpostCharacter::GetVisualMuzzleLocation() const
 	return Muzzle();
 }
 
+void AOutpostCharacter::GetVisualMuzzleLocations(TArray<FVector>& OutMuzzles) const
+{
+	OutMuzzles.Reset();
+	const FOutpostWeaponPoseParams Pose = OutpostCharacterAnimRules::BuildWeaponPoseParamsFromWeaponDef(Weapon(), WeaponIndex == 1);
+	if (Pose.bHasDualVisualMuzzles)
+	{
+		if (RealWeaponMeshes.IsValidIndex(WeaponIndex))
+		{
+			if (const USkeletalMeshComponent* Wep = RealWeaponMeshes[WeaponIndex]; Wep && Wep->IsVisible())
+			{
+				const FTransform WepXf = Wep->GetComponentTransform();
+				OutMuzzles.Add(WepXf.TransformPosition(Pose.MuzzleLeftLocal));
+				OutMuzzles.Add(WepXf.TransformPosition(Pose.MuzzleRightLocal));
+				return;
+			}
+		}
+		// Placeholder fallback preserves exact L/R barrel separation around central Muzzle().
+		const FVector Center = Muzzle();
+		const FVector Right = Hand ? Hand->GetRightVector() : GetActorRightVector();
+		const float HalfSepY = 0.5f * static_cast<float>(FMath::Abs(Pose.MuzzleRightLocal.Y - Pose.MuzzleLeftLocal.Y));
+		OutMuzzles.Add(Center - Right * HalfSepY);
+		OutMuzzles.Add(Center + Right * HalfSepY);
+		return;
+	}
+	OutMuzzles.Add(GetVisualMuzzleLocation());
+}
+
+FVector AOutpostCharacter::GetActiveWeaponEjectWorldLocation() const
+{
+	const FOutpostWeaponPoseParams Pose = OutpostCharacterAnimRules::BuildWeaponPoseParamsFromWeaponDef(Weapon(), WeaponIndex == 1);
+	if (RealWeaponMeshes.IsValidIndex(WeaponIndex))
+	{
+		if (const USkeletalMeshComponent* Wep = RealWeaponMeshes[WeaponIndex]; Wep && Wep->IsVisible())
+		{
+			return Wep->GetComponentTransform().TransformPosition(Pose.EjectLocal);
+		}
+	}
+	return Hand
+		? Hand->GetComponentTransform().TransformPosition(Pose.EjectLocal.IsNearlyZero() ? FVector(10.f, 5.f, 6.f) : Pose.EjectLocal)
+		: Muzzle();
+}
+
+float AOutpostCharacter::GetVisualShotElapsedSeconds() const
+{
+	const UWorld* World = GetWorld();
+	if (!World || LastVisualShotWorldTime < 0.0)
+	{
+		return -1.f;
+	}
+	return static_cast<float>(World->GetTimeSeconds() - LastVisualShotWorldTime);
+}
+
+static bool ReadWeaponBoneDeltaCm(const USkeletalMeshComponent* Wep, FName BoneName, FVector& OutDeltaCm)
+{
+	OutDeltaCm = FVector::ZeroVector;
+	if (!Wep || !Wep->IsVisible() || BoneName.IsNone() || BoneName == FName(TEXT("root")))
+	{
+		return false;
+	}
+	const USkeletalMesh* Asset = Wep->GetSkeletalMeshAsset();
+	if (!Asset)
+	{
+		return false;
+	}
+	const int32 BoneIdx = Wep->GetBoneIndex(BoneName);
+	if (BoneIdx == INDEX_NONE)
+	{
+		return false;
+	}
+	const FReferenceSkeleton& RefSkel = Asset->GetRefSkeleton();
+	const TArray<FTransform>& RefPoses = RefSkel.GetRefBonePose();
+	if (!RefPoses.IsValidIndex(BoneIdx))
+	{
+		return false;
+	}
+	FTransform RefCS = FTransform::Identity;
+	int32 Cur = BoneIdx;
+	while (Cur != INDEX_NONE && RefPoses.IsValidIndex(Cur))
+	{
+		RefCS = RefCS * RefPoses[Cur];
+		Cur = RefSkel.GetParentIndex(Cur);
+	}
+	const FTransform LiveCS = Wep->GetBoneTransform(BoneIdx, FTransform::Identity);
+	OutDeltaCm = LiveCS.GetLocation() - RefCS.GetLocation();
+	return true;
+}
+
+bool AOutpostCharacter::GetActiveWeaponForegripLiveOffsetCm(FVector& OutDeltaCm) const
+{
+	OutDeltaCm = FVector::ZeroVector;
+	if (!RealWeaponMeshes.IsValidIndex(WeaponIndex))
+	{
+		return false;
+	}
+	const FOutpostWeaponPoseParams Pose = OutpostCharacterAnimRules::BuildWeaponPoseParamsFromWeaponDef(Weapon(), WeaponIndex == 1);
+	return ReadWeaponBoneDeltaCm(RealWeaponMeshes[WeaponIndex].Get(), Pose.ForegripBone, OutDeltaCm);
+}
+
+bool AOutpostCharacter::GetActiveWeaponMagazineLiveOffsetCm(FVector& OutDeltaCm) const
+{
+	OutDeltaCm = FVector::ZeroVector;
+	if (!RealWeaponMeshes.IsValidIndex(WeaponIndex))
+	{
+		return false;
+	}
+	const FOutpostWeaponPoseParams Pose = OutpostCharacterAnimRules::BuildWeaponPoseParamsFromWeaponDef(Weapon(), WeaponIndex == 1);
+	return ReadWeaponBoneDeltaCm(RealWeaponMeshes[WeaponIndex].Get(), Pose.MagazineBone, OutDeltaCm);
+}
+
 void AOutpostCharacter::Shoot()
 {
 	const FOutpostWeaponDef& Def = Weapon();
@@ -2559,16 +2789,33 @@ void AOutpostCharacter::Shoot()
 void AOutpostCharacter::ShowShot(const FVector& End)
 {
 	const FVector From = GetVisualMuzzleLocation();
+	TArray<FVector> VisualMuzzles;
+	GetVisualMuzzleLocations(VisualMuzzles);
 	Kick = 1.f;
 	Jolt = 1.f;
 	JoltSide = -JoltSide;
+	if (const UWorld* World = GetWorld())
+	{
+		const double Now = World->GetTimeSeconds();
+		LastVisualShotWorldTime = Now;
+		const FOutpostWeaponPoseParams Pose = OutpostCharacterAnimRules::BuildWeaponPoseParamsFromWeaponDef(Weapon(), WeaponIndex == 1);
+		if (Pose.FireEjectSeconds > 0.f && !Pose.EjectLocal.IsNearlyZero())
+		{
+			bPendingVisualEject = true;
+			PendingVisualEjectTime = Now + static_cast<double>(Pose.FireEjectSeconds);
+			PendingVisualEjectSlot = WeaponIndex;
+		}
+	}
 	if (Flash)
 	{
 		Flash->SetWorldLocation(From);
 		Flash->SetIntensity(9000.f);
 	}
 	PlayRealWeaponAnim(WeaponIndex, false);
-	OutpostShapes::Tracer(GetWorld(), From, End);
+	for (const FVector& MuzzlePos : VisualMuzzles)
+	{
+		OutpostShapes::Tracer(GetWorld(), MuzzlePos, End);
+	}
 	UOutpostAudio::PlayWeaponShot(
 		this,
 		Weapon().Sound,
@@ -3002,6 +3249,16 @@ void AOutpostCharacter::UpdateVisuals(float DeltaSeconds)
 		bSightUp = false;
 	}
 	const double Now = GetWorld()->GetTimeSeconds();
+	if (bPendingVisualEject && Now >= PendingVisualEjectTime)
+	{
+		bPendingVisualEject = false;
+		if (PendingVisualEjectSlot == WeaponIndex && GetNetMode() != NM_DedicatedServer)
+		{
+			const FVector EjectPos = GetActiveWeaponEjectWorldLocation();
+			const FVector EjectDir = (GetActorRightVector() * 0.85f + FVector::UpVector * 0.35f).GetSafeNormal();
+			OutpostShapes::Splash(GetWorld(), EjectPos, EjectDir, FLinearColor(0.76f, 0.54f, 0.18f), 2, 1.8f);
+		}
+	}
 	const EOutpostAction Action = IsAlive() ? CurrentAction() : EOutpostAction::None;
 	const float Half = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	if (Action != LastAction)

@@ -3193,7 +3193,10 @@ bool FOutpostPatienceAndH2bRepairBonusTest::RunTest(const FString&)
 			AfterChoice && AfterChoice->AppliedSoulTier >= 1 && !AfterChoice->BonusStats.IsEmpty());
 	}
 
-	// H2b repair bonuses: verify speakers reload bonus requires Outpost.Repair.Speakers AND persists across save/load!
+	// H2b repair bonuses (game-design.md:156):
+	// - No lasting reload bonus outside the wave (keep accepted 7f5a804 gunfeel unchanged: 1.0x).
+	// - Repaired states persist across save/load via WorldTag:Outpost.Repair.*.
+	// - Reload speed becomes 1.25x ONLY while the military song plays during the Great Wave!
 	const FString TempDir = FPaths::ProjectSavedDir() / TEXT("AutomationTemp") / (TEXT("H2bRepairBonus_") + FGuid::NewGuid().ToString(EGuidFormats::DigitsLower));
 	IFileManager::Get().MakeDirectory(*TempDir, true);
 	if (UOutpostSaveSubsystem* SaveSys = UOutpostSaveSubsystem::Find(World))
@@ -3204,17 +3207,26 @@ bool FOutpostPatienceAndH2bRepairBonusTest::RunTest(const FString&)
 	QuestSys->RegisterOrRestorePlayer(Key, 0);
 	TestTrue(TEXT("Jump to h7_great_wave (after all three H2b repairs)"), QuestSys->JumpToQuest(TEXT("h7_great_wave"), Key, false));
 	QuestSys->Tick(0.1f);
-	// All three H2b repairs completed -> lasting 1.10x outpost reload readiness active even before SpeakersMusic!
-	TestTrue(TEXT("All 3 H2b repairs grant lasting reload readiness >= 1.10x"), Char->GetReloadSpeedMultiplier() >= 1.09f);
-	// Save to disk, reset quest subsystem in memory, reload -> all 3 repair tags & reload bonus survive!
+	// Outside active wave music -> strictly 1.0x (no 1.10x lasting reload bonus!).
+	TestTrue(TEXT("Outside wave music, H2b repairs keep reload multiplier strictly 1.0x"),
+		FMath::IsNearlyEqual(Char->GetReloadSpeedMultiplier(), 1.0f, 0.005f));
+	// Save to disk, reset quest subsystem in memory, reload -> all 3 repair tags survive and multiplier remains 1.0x outside music!
 	TestTrue(TEXT("Save H2b repair state"), QuestSys->SavePlayerProgressToSaveSubsystem(Key));
 	QuestSys->ResetAllProgress();
-	TestEqual(TEXT("After reset, reload multiplier is back to 1.0"), Char->GetReloadSpeedMultiplier(), 1.0f);
+	TestEqual(TEXT("After reset, reload multiplier is 1.0"), Char->GetReloadSpeedMultiplier(), 1.0f);
 	TestTrue(TEXT("Reload H2b repair state from save"), QuestSys->LoadPlayerProgressFromSaveSubsystem(Key, false));
 	TestTrue(TEXT("World tag Outpost.Repair.EastGun persisted"), QuestSys->GetWorldTags().HasTag(FGameplayTag::RequestGameplayTag(FName(TEXT("Outpost.Repair.EastGun")), false)));
 	TestTrue(TEXT("World tag Outpost.Repair.Clock persisted"), QuestSys->GetWorldTags().HasTag(FGameplayTag::RequestGameplayTag(FName(TEXT("Outpost.Repair.Clock")), false)));
 	TestTrue(TEXT("World tag Outpost.Repair.Speakers persisted"), QuestSys->GetWorldTags().HasTag(FGameplayTag::RequestGameplayTag(FName(TEXT("Outpost.Repair.Speakers")), false)));
-	TestTrue(TEXT("Reload bonus restored after save/load (>= 1.10x)"), Char->GetReloadSpeedMultiplier() >= 1.09f);
+	QuestSys->Tick(0.1f);
+	TestTrue(TEXT("After reload outside wave music, reload multiplier stays 1.0x"),
+		FMath::IsNearlyEqual(Char->GetReloadSpeedMultiplier(), 1.0f, 0.005f));
+	// Advance into wave music phase (h7_hold_gate + h7_take_patience) -> Speakers music plays during active wave -> 1.25x!
+	TestTrue(TEXT("Complete h7_hold_gate"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h7_take_patience"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	QuestSys->Tick(0.1f);
+	TestTrue(TEXT("During Great Wave with repaired speakers music, reload multiplier is 1.25x"),
+		FMath::IsNearlyEqual(Char->GetReloadSpeedMultiplier(), 1.25f, 0.005f));
 
 	IFileManager::Get().DeleteDirectory(*TempDir, false, true);
 	WorldWrapper.DestroyTestWorld(false);
