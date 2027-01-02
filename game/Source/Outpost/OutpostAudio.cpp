@@ -1024,7 +1024,28 @@ EOutpostAcousticSpace UOutpostAudio::ResolveWorldAcousticSpace(UWorld* World, co
 		FloorZone = OutpostGraybox::FindComponentZone(Hit.Component.Get());
 		if (!FloorZone.IsNone())
 		{
-			Layer = OutpostMapRules::DetermineLayerForFloorZone(FloorZone, static_cast<float>(Location.Z), Layer);
+			const FString ZoneStr = FloorZone.ToString();
+			if (ZoneStr.StartsWith(TEXT("nest"), ESearchCase::IgnoreCase)
+				|| ZoneStr.Contains(TEXT("schacht"), ESearchCase::IgnoreCase)
+				|| ZoneStr.Contains(TEXT("schleuse"), ESearchCase::IgnoreCase)
+				|| ZoneStr.Contains(TEXT("hoehle"), ESearchCase::IgnoreCase)
+				|| Location.Z < -200.f)
+			{
+				Layer = EOutpostMapLayer::Nest;
+			}
+			else if (ZoneStr.StartsWith(TEXT("raum"), ESearchCase::IgnoreCase)
+				|| ZoneStr.Contains(TEXT("halle"), ESearchCase::IgnoreCase)
+				|| ZoneStr.Contains(TEXT("galerie"), ESearchCase::IgnoreCase)
+				|| ZoneStr.Contains(TEXT("porter"), ESearchCase::IgnoreCase)
+				|| ZoneStr.Contains(TEXT("rueckweg"), ESearchCase::IgnoreCase)
+				|| ZoneStr.Contains(TEXT("aufgang"), ESearchCase::IgnoreCase))
+			{
+				Layer = EOutpostMapLayer::Hall;
+			}
+			else
+			{
+				Layer = EOutpostMapLayer::Outside;
+			}
 		}
 	}
 	if (FloorZone.IsNone())
