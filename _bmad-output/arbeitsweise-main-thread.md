@@ -39,6 +39,7 @@ Vorgaben des Users vom 2027-01-01:
 - **Grafik auf dem Stand von 2027.** Der bisherige Stand wirkt auf den User wie ein Spiel aus den 2000ern. Er will deutlich realistischere, viel feiner ausgearbeitete Modelle, auch bei einfachen Dingen wie Absperrungen. Jeder Bereich baut erst eine kleine Referenzecke, bis sie ihn überzeugt, und überträgt das danach.
 - **Realismus geht vor.** Verbindlich ist `technik/qualitaet-modelle.md`: eigene Materialien, high poly, gebackene Karten, Maßstab Helldivers. Main nimmt kein Aussehen mehr selbst ab, das entscheidet der User am Musterstück. [User, 2027-01-02]
 - **Erst Vorlagen ansehen, dann bauen.** Mindestens 20 echte Fotos je Thema, das gilt für alle gestalterischen Aufträge. [User, 2027-01-02]
+- **Tutorials selbst suchen.** Wer bei einer Technik unsicher ist, sieht sich zuerst Videos und Anleitungen an. Browser und Ardia sind dauerhaft freigegeben. [User, 2027-01-02]
 - **Materialien auf höchstem Niveau.** Jede Oberfläche soll eigen wirken. Gummi, Zink, Stein, Lack und Stahl bekommen eigene Grundmaterialien, Masken setzen Abrieb und Schmutz dort, wo sie wirklich entstehen. Kein Glanz auf trockenen Flächen.
 - **Modular bauen, an möglichst vielen Stellen.** Bewuchs, Pilze, Wurzeln und Anbauteile sind eigene Teile, damit kein Stück dem anderen gleicht.
 - **Die Welt bewegt sich.** Pflanzen, Stoffe, Kapseln und Schwebewesen leben auch ohne den Spieler und reagieren auf ihn.

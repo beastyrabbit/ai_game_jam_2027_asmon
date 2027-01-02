@@ -47,6 +47,7 @@ Daraus folgt für **alle** Modelle:
 Daraus folgt für **alle** Modelle:
 
 - **Zuerst echte Vorlagen.** Vor jedem Modell mindestens 20 Fotos des echten Gegenstands oder Tiers ansehen und aufschreiben, wie er gebaut ist, wie er altert und wie er liegt. Nur ansehen, keine fremden Bilder speichern, hochladen oder nachzeichnen.
+- **Unsicher? Erst lernen, dann bauen.** Zu fast allem gibt es ein YouTube-Video oder eine Anleitung. Browser und Ardia sind dafür vom User dauerhaft freigegeben, ohne Nachfrage. Was man daraus übernimmt, steht in zwei Sätzen im Bericht. [User, 2. Januar 2027]
 - **Es muss Sinn ergeben.** Jedes Ding hat einen Zweck, steht dort, wo man es hinstellen würde, und sein Schaden passt zu seinem Alter. Nichts schwebt, alles ist befestigt oder liegt auf.
 - **Kein falscher Glanz.** Rinde, Beton, Stoff und Erde sind matt. Mehrfach vom User bemängelt.
 - **Eigene Mängel vor dem Zeigen beheben.** Der User will nicht jedes Mal wiederholen, dass die Qualität hoch sein muss.
