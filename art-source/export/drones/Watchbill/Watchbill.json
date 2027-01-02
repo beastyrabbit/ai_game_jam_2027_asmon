@@ -327,7 +327,7 @@
   },
   "lods": {
     "LOD0": {
-      "triangles": 34728,
+      "triangles": 34080,
       "parts": {
         "Frame": {
           "file": "SK_WB_Frame_LOD0.fbx",
@@ -432,17 +432,17 @@
         },
         "Mount": {
           "file": "SK_WB_Mount_LOD0.fbx",
-          "triangles": 2060,
+          "triangles": 1412,
           "bounds_cm": [
             [
-              -30.2,
-              -12.2,
-              28.5
+              -24.423,
+              -12.015,
+              44.0647
             ],
             [
-              13.0,
-              12.2,
-              66.8873
+              12.0,
+              12.015,
+              66.543
             ]
           ],
           "materials": [
@@ -478,7 +478,7 @@
       }
     },
     "LOD1": {
-      "triangles": 13158,
+      "triangles": 12624,
       "parts": {
         "Frame": {
           "file": "SK_WB_Frame_LOD1.fbx",
@@ -556,7 +556,7 @@
         },
         "Drive": {
           "file": "SK_WB_Drive_LOD1.fbx",
-          "triangles": 5840,
+          "triangles": 5552,
           "bounds_cm": [
             [
               -71.623,
@@ -583,17 +583,17 @@
         },
         "Mount": {
           "file": "SK_WB_Mount_LOD1.fbx",
-          "triangles": 782,
+          "triangles": 536,
           "bounds_cm": [
             [
-              -29.98,
+              -24.423,
               -12.0,
-              28.6833
+              44.2445
             ],
             [
-              12.8499,
-              11.98,
-              66.7878
+              12.0,
+              11.96,
+              66.543
             ]
           ],
           "materials": [
@@ -726,7 +726,7 @@
             [
               -10.0,
               -9.5,
-              42.0
+              45.64
             ],
             [
               10.0,
@@ -1006,7 +1006,7 @@
     "SK_WB_Antenna_LOD1.fbx": 76844,
     "SK_WB_Antenna_LOD2.fbx": 68236,
     "SK_WB_Drive_LOD0.fbx": 549276,
-    "SK_WB_Drive_LOD1.fbx": 317996,
+    "SK_WB_Drive_LOD1.fbx": 309708,
     "SK_WB_Drive_LOD2.fbx": 88620,
     "SK_WB_Face_LOD0.fbx": 137132,
     "SK_WB_Face_LOD1.fbx": 109484,
@@ -1014,8 +1014,8 @@
     "SK_WB_Frame_LOD0.fbx": 204476,
     "SK_WB_Frame_LOD1.fbx": 152812,
     "SK_WB_Frame_LOD2.fbx": 80268,
-    "SK_WB_Mount_LOD0.fbx": 128956,
-    "SK_WB_Mount_LOD1.fbx": 109244,
+    "SK_WB_Mount_LOD0.fbx": 107068,
+    "SK_WB_Mount_LOD1.fbx": 96908,
     "SK_WB_Mount_LOD2.fbx": 71068,
     "SK_WB_Weapon_LOD0.fbx": 531244,
     "SK_WB_Weapon_LOD1.fbx": 246908,

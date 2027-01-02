@@ -62,3 +62,7 @@ OpenAI Codex (gpt-6.3-astra) in T3 Code für die neue Mote mit vier verkleinerte
 ## Telltale · 2. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) in T3 Code für die lange Fühlergabel, den Y-Rumpf mit drei R08-Antrieben, die gemeinsame Nutzung der Mote-Bewegungen, Detailstufen, Prüfungen und Ansicht beider kleinen Helfer. Eigene Telltale-Studie aus 9dd0ebb5 und R08 bei 5be39ab5. Cycles, Pillow, DejaVu Sans und ImageMagick wie bei der ersten Tafel. Gemeinsame Werkzeuge aus Watchbill und Sextant, Blender 5.3.1 mit Python, BMesh und NumPy. Keine neuen fremden Assets oder Bildanfragen.
+
+## Passung mit Patience · 2. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) in T3 Code für die Anpassung der eigenen Watchbill-Aufnahme, die Vereinfachung der mittleren Antriebsstufe, Rückimport, Kontaktprüfung und Dokumentation. Eigene Watchbill bei 4471e032 und unveränderte Patience samt Bewegungen und Anschlüssen von jam/modelle bei ce823c74 als Prüfreferenz. Blender 5.3.1 mit Python, BMesh und NumPy. Keine fremden Assets, neuen Bildanfragen oder Kopien der Spielwaffe im Drohnenordner.

@@ -6,13 +6,15 @@ Die Spalte Gesamt zählt alle bisherigen Drohnen dieser Reihe in der Reihenfolge
 
 | Bauplan und Teileliste | L × B × H in cm | Dreiecke nah / mittel / weit | Himmel | FBX-Bytes neu | Gesamt |
 |---|---|---|---|---:|---:|
-| [D12 Watchbill](../../art-source/export/drones/Watchbill/Watchbill.json) | 151,5 × 186 × 113,4 | 34.728 / 13.158 / 1.320 | 380 | 4.567.680 | 4.567.680 |
-| [D07 Sextant](../../art-source/export/drones/Sextant/Sextant.json) | 115,5 × 128,9 × 81,8 | 25.900 / 9.836 / 936 | 464 | 2.621.160 | 7.188.840 |
-| [D10 Skim](../../art-source/export/drones/Skim/Skim.json) | 299,6 × 381,7 × 99,0 | 19.540 / 7.415 / 772 | 460 | 2.760.332 | 9.949.172 |
-| [D15 Towline](../../art-source/export/drones/Towline/Towline.json) | 314,0 × 343,0 × 265,2 | 34.292 / 13.026 / 948 | 588 / 480 | 3.307.980 | 13.257.152 |
-| Sechs zusätzliche Verkehrsmodelle | bis 32 m | nur Fernformen | 132 bis 528 | 117.608 | 13.374.760 |
-| [D01 Mote](../../art-source/export/drones/Mote/Mote.json) | 17,4 × 24,1 × 16,4 | 14.584 / 5.537 / 728 | 228 | 1.546.876 | 14.921.636 |
-| [D02 Telltale](../../art-source/export/drones/Telltale/Telltale.json) | 75,5 × 63,9 × 24,0 | 8.692 / 3.300 / 636 | 232 | 899.136 | 15.820.772 |
+| [D12 Watchbill](../../art-source/export/drones/Watchbill/Watchbill.json) | 151,5 × 186 × 113,4 | 34.080 / 12.624 / 1.320 | 380 | 4.525.168 | 4.525.168 |
+| [D07 Sextant](../../art-source/export/drones/Sextant/Sextant.json) | 115,5 × 128,9 × 81,8 | 25.900 / 9.836 / 936 | 464 | 2.621.160 | 7.146.328 |
+| [D10 Skim](../../art-source/export/drones/Skim/Skim.json) | 299,6 × 381,7 × 99,0 | 19.540 / 7.415 / 772 | 460 | 2.760.332 | 9.906.660 |
+| [D15 Towline](../../art-source/export/drones/Towline/Towline.json) | 314,0 × 343,0 × 265,2 | 34.292 / 13.026 / 948 | 588 / 480 | 3.307.980 | 13.214.640 |
+| Sechs zusätzliche Verkehrsmodelle | bis 32 m | nur Fernformen | 132 bis 528 | 117.608 | 13.332.248 |
+| [D01 Mote](../../art-source/export/drones/Mote/Mote.json) | 17,4 × 24,1 × 16,4 | 14.584 / 5.537 / 728 | 228 | 1.546.876 | 14.879.124 |
+| [D02 Telltale](../../art-source/export/drones/Telltale/Telltale.json) | 75,5 × 63,9 × 24,0 | 8.692 / 3.300 / 636 | 232 | 899.136 | 15.778.260 |
+
+Watchbill ist mit der mitgelieferten Waffenprobe gezählt. Mit der [separat geladenen Patience](waffenschuh.md) gelten 37.998 und 13.888 Dreiecke für die ersten beiden Stufen. Die bereits im Waffenpaket enthaltene Patience zählt dort einmal.
 
 ## Gemeinsamer Aufbau
 

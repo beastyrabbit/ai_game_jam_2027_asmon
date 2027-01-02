@@ -2,7 +2,7 @@
 
 [Flugprobe mit fünf Bewegungen](watchbill.mp4) · [Drei Ansichten](watchbill.webp) · [Teileliste und FBX](../../art-source/export/drones/Watchbill/Watchbill.json) · [Messwerte](../../art-source/export/drones/Watchbill/checks.json) · [Antriebe](antriebe.md)
 
-Watchbill ist die **06** der ersten Tafel und Bauplan **D12** für Rezept 23. Sie trägt acht Vektordüsen und vier klappbare Beine. Die eigene Waffenstudie Patience hängt als austauschbare Probe unter dem Rumpf. Die endgültige Waffe ist offen. Die gelandete Drohne misst **151,5 × 186 × 113,4 cm** einschließlich Waffe und Antennen. Für die Durchflugprüfung sind die bewegten Teile mitzurechnen.
+Watchbill ist die **06** der ersten Tafel und Bauplan **D12** für Rezept 23. Sie trägt acht Vektordüsen und vier klappbare Beine. Die eigene Waffenstudie Patience hängt als austauschbare Probe unter dem Rumpf. Film und Bild zeigen die erste Aufnahme. Der [neue Schuh](waffenschuh.md) nimmt die unveränderte Spielwaffe aus ce823c74 auf. Die folgende Tabelle enthält die vereinfachte Waffenprobe. Die Detailstufen mit der Spielwaffe stehen im [Prüfbericht](../../art-source/export/drones/Watchbill/PatienceFit.json) mit 3.002 Bytes. Die gelandete Drohne misst **151,5 × 186 × 113,4 cm** einschließlich Waffe und Antennen. Für die Durchflugprüfung sind die bewegten Teile mitzurechnen.
 
 ## Zusammenbau
 
@@ -32,14 +32,14 @@ Die 16 Boxen in `collision` dienen nur Abfragen. Für jede Box den Versatz `cent
 
 | Inhalt | Dreiecke | Dateien | Bytes |
 |---|---:|---:|---:|
-| LOD0 | 34.728 | 6 | 1.633.288 |
-| LOD1 | 13.158 | 6 | 1.013.288 |
+| LOD0 | 34.080 | 6 | 1.611.400 |
+| LOD1 | 12.624 | 6 | 992.664 |
 | LOD2 | 1.320 | 6 | 451.960 |
 | Fernflug | 380 | 1 | 23.852 |
 | Bewegungen | – | 5 | 1.445.292 |
-| Alle FBX | – | 24 | 4.567.680 |
+| Alle FBX | – | 24 | 4.525.168 |
 
-Dazu kommen 18.578 Bytes für die Teileliste und 1.458 Bytes für den Prüfbericht. Film und Tafel gehören nur zur Dokumentation. Für die ganze Familie bleiben unter 25 MB gepackt das Ziel. Der Vergleich mit diesem Ziel ist erst nach dem Packen in Unreal möglich. Insbesondere das Skelett und die Bewegungen sollten bei kompatiblen Varianten nur einmal ins Paket.
+Dazu kommen 18.583 Bytes für die Teileliste und 1.458 Bytes für den Prüfbericht. Film und Tafel gehören nur zur Dokumentation. Für die ganze Familie bleiben unter 25 MB gepackt das Ziel. Der Vergleich mit diesem Ziel ist erst nach dem Packen in Unreal möglich. Insbesondere das Skelett und die Bewegungen sollten bei kompatiblen Varianten nur einmal ins Paket.
 
 ### Gemeinsame Werkstoffe
 

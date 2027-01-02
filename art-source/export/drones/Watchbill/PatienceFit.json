@@ -1,0 +1,157 @@
+{
+  "source": "ce823c74",
+  "socket": "payload",
+  "origin_cm": [
+    0.0,
+    0.0,
+    30.0
+  ],
+  "reload": "hover_only",
+  "hover_lift_cm": 34,
+  "neutral_mount": {
+    "LOD0": {
+      "LOD0": {
+        "Rest": {
+          "samples": 1,
+          "lowest_z_cm": 11.86
+        },
+        "Fire": {
+          "samples": 7,
+          "lowest_z_cm": 11.86
+        },
+        "Reload": {
+          "samples": 175,
+          "lowest_z_cm": -14.139
+        }
+      },
+      "LOD1": {
+        "Rest": {
+          "samples": 1,
+          "lowest_z_cm": 11.86
+        },
+        "Fire": {
+          "samples": 7,
+          "lowest_z_cm": 11.86
+        },
+        "Reload": {
+          "samples": 175,
+          "lowest_z_cm": -14.139
+        }
+      },
+      "LOD2": {
+        "Rest": {
+          "samples": 1,
+          "lowest_z_cm": 11.914
+        },
+        "Fire": {
+          "samples": 7,
+          "lowest_z_cm": 11.914
+        },
+        "Reload": {
+          "samples": 175,
+          "lowest_z_cm": -14.085
+        }
+      }
+    },
+    "LOD1": {
+      "LOD0": {
+        "Rest": {
+          "samples": 1,
+          "lowest_z_cm": 11.86
+        },
+        "Fire": {
+          "samples": 7,
+          "lowest_z_cm": 11.86
+        },
+        "Reload": {
+          "samples": 175,
+          "lowest_z_cm": -14.139
+        }
+      },
+      "LOD1": {
+        "Rest": {
+          "samples": 1,
+          "lowest_z_cm": 11.86
+        },
+        "Fire": {
+          "samples": 7,
+          "lowest_z_cm": 11.86
+        },
+        "Reload": {
+          "samples": 175,
+          "lowest_z_cm": -14.139
+        }
+      },
+      "LOD2": {
+        "Rest": {
+          "samples": 1,
+          "lowest_z_cm": 11.914
+        },
+        "Fire": {
+          "samples": 7,
+          "lowest_z_cm": 11.914
+        },
+        "Reload": {
+          "samples": 175,
+          "lowest_z_cm": -14.085
+        }
+      }
+    },
+    "LOD2": {
+      "LOD0": {
+        "Rest": {
+          "samples": 1,
+          "lowest_z_cm": 11.86
+        },
+        "Fire": {
+          "samples": 7,
+          "lowest_z_cm": 11.86
+        },
+        "Reload": {
+          "samples": 175,
+          "lowest_z_cm": -14.139
+        }
+      },
+      "LOD1": {
+        "Rest": {
+          "samples": 1,
+          "lowest_z_cm": 11.86
+        },
+        "Fire": {
+          "samples": 7,
+          "lowest_z_cm": 11.86
+        },
+        "Reload": {
+          "samples": 175,
+          "lowest_z_cm": -14.139
+        }
+      },
+      "LOD2": {
+        "Rest": {
+          "samples": 1,
+          "lowest_z_cm": 11.914
+        },
+        "Fire": {
+          "samples": 7,
+          "lowest_z_cm": 11.914
+        },
+        "Reload": {
+          "samples": 175,
+          "lowest_z_cm": -14.085
+        }
+      }
+    }
+  },
+  "replace_slot": "Weapon",
+  "levels": {
+    "LOD0": {
+      "patience": "LOD1",
+      "triangles": 37998
+    },
+    "LOD1": {
+      "patience": "LOD2",
+      "triangles": 13888
+    }
+  },
+  "LOD2": "use_baked_weapon_only"
+}

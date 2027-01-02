@@ -187,7 +187,7 @@ def trim(obj, cut, num):
     bm.free()
 
 
-def weapon(num):
+def weapon(num, *, study_adapter=True):
     _title, cut, z = guns[num]
     offset = V((0, 0, z))
     with bpy.data.libraries.load(
@@ -223,6 +223,8 @@ def weapon(num):
                 for edge in list(s.links):
                     mat.node_tree.links.remove(edge)
                 s.default_value = (1, 0.45, 0.04, 1)
+    if not study_adapter:
+        return objects
     link("shoe", None)
     top = {5: 14.5, 1: 10.4, 9: 13.9, 10: 12, 4: 8, 3: 9}[num] + z
     box(D, (1, 0, (top - 31) * 0.5), (16, 10, -31 - top + 1.6), 0.5)

@@ -483,10 +483,10 @@ def watchbill(drive=None, *, flight=False):
                     1.42,
                     0.52,
                 )
-    cradle()
+    cradle(flight)
 
 
-def cradle():
+def cradle(flight=False):
     # Four separate collar and yoke surfaces on a shared underbody pivot.
     link("swivel", (0, 0, -15), "chassis")
     for radius, z, h, mat in [
@@ -507,6 +507,24 @@ def cradle():
             cap(m, 2, s * y, -28, r, 1.04, "Y", 16)
         cap(E, 2, s * 11.85, -28, 1.34, 0.33, "Y", 6)
     link("shoe", (2, 0, -28), "swivel")
+    if flight:
+        # Keep the payload socket fixed. The raised bridge clears the service sight.
+        hull(S, [(-9, 0, -28, 6, 2), (1, 0, -27, 8, 4), (12, 0, -28, 5, 2)], 0.47)
+        box(D, (1, 0, -30.31), (16, 10, 4.1), 0.38)
+        for side in sides:
+            box(B, (1, side * 5.05, -30.3), (13, 0.65, 1.3), 0.16)
+            pipe(
+                R,
+                [
+                    (-23, side * 7, -12),
+                    (-20, side * 9, -21),
+                    (-11, side * 9, -25),
+                    (-7, side * 6, -27),
+                ],
+                1.5,
+                8,
+            )
+        return
     hull(S, [(-9, 0, -32, 7, 2), (0, 0, -30, 8, 5), (13, 0, -31, 6, 3)], 0.48)
     # Segmented flexible supply trunk, a visual prop only.
     for side in sides:

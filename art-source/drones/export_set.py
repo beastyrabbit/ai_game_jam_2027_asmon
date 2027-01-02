@@ -69,7 +69,7 @@ def skin(o, key):
 def group_meshes():
     reset()
     plan.assemble()
-    props = h.weapon(5) if pilot else []
+    props = h.weapon(5, study_adapter=False) if pilot else []
     _pts, _info = mesh(prefix, extent, 0, extent)
     assert abs(bpy.data.objects[prefix + "_chassis"].location.z - plan.datum) < 0.005
     bones = {
@@ -134,7 +134,8 @@ def export(rig, grouped):
                 obj.data = original.data.copy()
                 scene.collection.objects.link(obj)
                 if i == 1:
-                    delivery.decimate(obj, max(16, round(bk.tris(obj) * ratio)))
+                    weight = 0.36 if pilot and slot == "Drive" else ratio
+                    delivery.decimate(obj, max(16, round(bk.tris(obj) * weight)))
                     obj.data.validate()
                 objs.append(obj)
             name = prefix + "_" + slot
