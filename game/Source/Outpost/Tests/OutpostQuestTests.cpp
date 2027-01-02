@@ -4683,6 +4683,48 @@ bool FOutpostQuestHW1P7H1StartTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Lower level gate opens for H2"), LowerGate->IsOpen());
 	}
 
+	// 5. HW1 Nachtrag P4 (H1 Coop): Player A skips H1-09..H1-14 and kills the first monster while Player B is STILL in H1-09..H1-14.
+	//    When Player B finishes H1-14, the recorded early kill MUST be credited so Player B never hangs on h1_first_monster!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	AOutpostCharacter* HeroB = World->SpawnActor<AOutpostCharacter>(
+		AOutpostCharacter::StaticClass(), FVector(-3800.f, -21200.f, 900.f), FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("Coop HeroB spawned"), HeroB))
+	{
+		const FString KeyB = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(HeroB);
+		QuestSys->RegisterOrRestorePlayer(Key, 1);
+		QuestSys->RegisterOrRestorePlayer(KeyB, 1);
+		TestTrue(TEXT("HeroA completes h1_take_rifle"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+		TestTrue(TEXT("HeroB completes h1_take_rifle"), QuestSys->CompleteCurrentObjectiveForPlayer(KeyB));
+		// HeroA skips all H1-09..H1-14 lines so first monster spawns, while HeroB stays in H1-09..H1-14!
+		CollectQueuedAndActiveLineIds();
+		QuestSys->Tick(0.05f);
+		TestEqual(TEXT("First monster spawned once HeroA finished H1-14"), CountFirstMonster(), 1);
+
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.H1.FirstMonster")))
+			{
+				It->RecordDamageContributor(Hero);
+				It->ApplyHit(0, It->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Hero);
+			}
+		}
+		QuestSys->Tick(0.05f);
+
+		// Now HeroB finishes H1-09..H1-14 -> TickDeferredObjectiveStarts MUST credit early kill and advance HeroB!
+		FOutpostDialogActiveSubtitle SubB;
+		for (int32 g = 0; g < 32 && DialogSys->GetCurrentSubtitleForPlayer(KeyB, SubB); ++g)
+		{
+			DialogSys->SkipCurrentLineForPlayer(KeyB);
+		}
+		QuestSys->Tick(0.05f);
+
+		FOutpostReplicatedQuestSummary SumB;
+		TestTrue(TEXT("HeroB summary valid after finishing H1-14"), QuestSys->GetPlayerSummary(KeyB, SumB));
+		TestNotEqual(TEXT("HW1 N4: Coop HeroB does NOT hang on h1_first_monster"),
+			SumB.PrimaryObjectiveId, FName(TEXT("h1_first_monster")));
+	}
+
 	WorldWrapper.DestroyTestWorld(false);
 	return !HasAnyErrors();
 }
@@ -4798,19 +4840,53 @@ bool FOutpostQuestHW1P8H7OrderAndAftermathTest::RunTest(const FString& Parameter
 
 	if (TestNotNull(TEXT("Stage 3 enemy spawned"), Stage3Enemy))
 	{
-		// Kill with Patience -> fires H7-09 FIRST, followed strictly by H7-10, H7-11, H7-12, H7-13!
+		// HW1 Nachtrag P5: First SALVO fired with Patience (0 enemies killed!) MUST trigger H7-09 + H7-10..13
+		// for ALL wave participants (including coop teammate HeroB)!
+		AOutpostCharacter* HeroB = World->SpawnActor<AOutpostCharacter>(
+			AOutpostCharacter::StaticClass(), FVector(-1300.f, 5700.f, 92.f), FRotator::ZeroRotator, SpawnParams);
+		const FString KeyB = HeroB ? UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(HeroB) : FString();
+		if (HeroB)
+		{
+			FOutpostPlayerQuestSaveData SnapForB;
+			if (QuestSys->ExportPlayerQuestSave(Key, SnapForB))
+			{
+				SnapForB.PlayerKey = KeyB;
+				QuestSys->ImportPlayerQuestSave(SnapForB, /*bApplyWorldState=*/false);
+			}
+			FOutpostDialogActiveSubtitle SubB;
+			for (int32 g = 0; g < 32 && DialogSys->GetCurrentSubtitleForPlayer(KeyB, SubB); ++g)
+			{
+				DialogSys->SkipCurrentLineForPlayer(KeyB);
+			}
+		}
+
 		Hero->SelectWeaponForTest(0); // Patience is equipped in slot 0 after h7_take_patience
-		Stage3Enemy->RecordDamageContributor(Hero);
-		Stage3Enemy->ApplyHit(0, Stage3Enemy->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Hero);
+		WorldWrapper.TickTestWorld(0.5f); // let weapon swap settle
+		QuestSys->Tick(0.05f); // baseline Patience magazine observation
+		const int32 MagBefore = Hero->GetMagazine();
+		Hero->ServerShootForTest(0, Hero->GetActorLocation() + FVector(1000.f, 0.f, 0.f));
+		TestTrue(TEXT("Patience fired a real salvo shot without killing any enemy"), Hero->GetMagazine() < MagBefore);
 		QuestSys->Tick(0.05f);
 
 		const TArray<FName> SalvoLines = CollectLineIds();
 		const int32 Idx09 = SalvoLines.IndexOfByKey(FName(TEXT("H7-09")));
 		const int32 Idx10 = SalvoLines.IndexOfByKey(FName(TEXT("H7-10")));
 		const int32 Idx13 = SalvoLines.IndexOfByKey(FName(TEXT("H7-13")));
-		TestTrue(TEXT("H7-09 fired on first Patience salvo"), Idx09 != INDEX_NONE);
+		TestTrue(TEXT("H7-09 fired on first Patience salvo (no kill needed)"), Idx09 != INDEX_NONE);
 		TestTrue(TEXT("H7-10 fired after H7-09"), Idx10 != INDEX_NONE && Idx10 > Idx09);
 		TestTrue(TEXT("H7-13 fired after H7-10"), Idx13 != INDEX_NONE && Idx13 > Idx10);
+		if (HeroB)
+		{
+			TArray<FName> LinesB;
+			FOutpostDialogActiveSubtitle SubB;
+			for (int32 g = 0; g < 32 && DialogSys->GetCurrentSubtitleForPlayer(KeyB, SubB); ++g)
+			{
+				LinesB.Add(SubB.LineId);
+				DialogSys->SkipCurrentLineForPlayer(KeyB);
+			}
+			TestTrue(TEXT("Coop teammate HeroB also receives H7-09 on Patience salvo"), LinesB.Contains(FName(TEXT("H7-09"))));
+			TestTrue(TEXT("Coop teammate HeroB also receives H7-10..13 Calder death"), LinesB.Contains(FName(TEXT("H7-10"))) && LinesB.Contains(FName(TEXT("H7-13"))));
+		}
 	}
 
 	// 3. Complete h7_hold_south_wall and h7_bring_calder_rifle -> Dialog.H7.Aftermath opens in SafeConversation mode!
@@ -4818,6 +4894,40 @@ bool FOutpostQuestHW1P8H7OrderAndAftermathTest::RunTest(const FString& Parameter
 	CollectLineIds();
 	TestTrue(TEXT("Complete h7_bring_calder_rifle -> triggers Dialog.H7.Aftermath"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
 	TestTrue(TEXT("H7-15..H7-27 runs in calm SafeConversation mode"), DialogSys->IsPlayerInSafeConversation(Key));
+
+	// 4. HW1 Nachtrag P5 fallback: If NOBODY fires Patience during Stage 2, H7-10..H7-13 MUST still fire before H7-14 (WITHOUT H7-09)!
+	QuestSys->ResetAllProgress();
+	DialogSys->ResetDialogState();
+	TestTrue(TEXT("Jump to h7_great_wave for no-Patience fallback"), QuestSys->JumpToQuest(FName(TEXT("h7_great_wave")), Key, false));
+	TestTrue(TEXT("Complete h7_hold_gate"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h7_take_patience"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	CollectLineIds();
+	// Switch AWAY from Patience so player never fires Patience, then finish Stage 2 by clearing all Stage 3 wave enemies!
+	Hero->SelectWeaponForTest(1);
+	for (int32 t = 0; t < 200; ++t)
+	{
+		QuestSys->Tick(0.25f);
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Wave.Stage3")))
+			{
+				It->RecordDamageContributor(Hero);
+				It->ApplyHit(0, It->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Hero);
+			}
+		}
+		FOutpostReplicatedQuestSummary S;
+		if (QuestSys->GetPlayerSummary(Key, S) && S.PrimaryObjectiveId == FName(TEXT("h7_bring_calder_rifle")))
+		{
+			break;
+		}
+	}
+	const TArray<FName> FallbackLines = CollectLineIds();
+	const int32 Fb10 = FallbackLines.IndexOfByKey(FName(TEXT("H7-10")));
+	const int32 Fb13 = FallbackLines.IndexOfByKey(FName(TEXT("H7-13")));
+	const int32 Fb14 = FallbackLines.IndexOfByKey(FName(TEXT("H7-14")));
+	TestFalse(TEXT("No-Patience fallback omits H7-09"), FallbackLines.Contains(FName(TEXT("H7-09"))));
+	TestTrue(TEXT("No-Patience fallback STILL plays H7-10..H7-13"), Fb10 != INDEX_NONE && Fb13 != INDEX_NONE && Fb13 > Fb10);
+	TestTrue(TEXT("No-Patience fallback plays H7-10..H7-13 strictly BEFORE H7-14"), Fb14 == INDEX_NONE || Fb13 < Fb14);
 
 	WorldWrapper.DestroyTestWorld(false);
 	return !HasAnyErrors();
@@ -4985,21 +5095,46 @@ bool FOutpostDialogHW1P10CalloutsTest::RunTest(const FString& Parameters)
 	RescueSys->CompleteReviveOnServer(Hero, FVector(0.f, 0.f, 100.f), true);
 	TestEqual(TEXT("R-01 suppressed within 60s callout cooldown"), PopPlayerLine(), NAME_None);
 
-	// 2. R-02: Dunmore goes down -> Dunmore says R-02!
+	// 2. R-02 (HW1 Nachtrag P7 real path): During H7 wave, when an enemy approaches Dunmore,
+	//    he goes down briefly once, calls R-02, NEVER dies, and stands back up after a few seconds!
 	AdvancePastCalloutCooldown();
 	AOutpostNpc* Dunmore = World->SpawnActor<AOutpostNpc>(
 		AOutpostNpc::StaticClass(), FVector(200.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
-	if (TestNotNull(TEXT("Dunmore spawned"), Dunmore))
+	AOutpostEnemy* WaveThreat = World->SpawnActor<AOutpostEnemy>(
+		AOutpostEnemy::StaticClass(), FVector(500.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("Dunmore spawned"), Dunmore) && TestNotNull(TEXT("Nearby wave enemy spawned"), WaveThreat))
 	{
 		FOutpostNpcDef DunmoreDef;
 		DunmoreDef.Id = FName(TEXT("dunmore"));
 		DunmoreDef.DisplayName = TEXT("Dunmore");
 		Dunmore->InitializeWorker(DunmoreDef, nullptr);
-		Dunmore->ApplyEnemyDamage(9999.f);
+		WaveThreat->Activate(0, FVector(500.f, 0.f, 100.f));
 
+		FOutpostNpcLimitsDef Limits;
+		TArray<FVector> PlayerLocs;
+		// Calm world (bWaveActive=false) -> Dunmore does NOT drop.
+		Dunmore->StepServerBrain(0.3f, Limits, PlayerLocs, /*bWaveActive=*/false);
+		TestFalse(TEXT("Dunmore stays upright outside H7 wave"), Dunmore->IsDunmoreTemporarilyDowned());
+
+		// Active H7 wave with nearby enemy -> Dunmore drops once, calls R-02, stays alive!
+		Dunmore->StepServerBrain(0.3f, Limits, PlayerLocs, /*bWaveActive=*/true);
+		TestTrue(TEXT("Dunmore drops briefly when wave enemy approaches"), Dunmore->IsDunmoreTemporarilyDowned());
+		TestTrue(TEXT("Dunmore NEVER dies"), Dunmore->IsAlive());
 		FOutpostDialogActiveSubtitle GlobalSub;
-		TestTrue(TEXT("R-02 active when Dunmore goes down"), DialogSys->GetCurrentSubtitle(GlobalSub) && GlobalSub.LineId == FName(TEXT("R-02")));
+		TestTrue(TEXT("R-02 fires when Dunmore goes down in H7 wave"),
+			DialogSys->GetCurrentSubtitle(GlobalSub) && GlobalSub.LineId == FName(TEXT("R-02")));
 		DialogSys->SkipCurrentLine();
+
+		// After recovery seconds -> Dunmore stands back up and does not trigger a second time in the same wave!
+		for (int32 s = 0; s < 22; ++s)
+		{
+			Dunmore->StepServerBrain(0.25f, Limits, PlayerLocs, /*bWaveActive=*/true);
+		}
+		TestFalse(TEXT("Dunmore stood back up after a few seconds"), Dunmore->IsDunmoreTemporarilyDowned());
+		TestTrue(TEXT("Dunmore still alive after standing up"), Dunmore->IsAlive());
+		Dunmore->StepServerBrain(0.3f, Limits, PlayerLocs, /*bWaveActive=*/true);
+		TestFalse(TEXT("Dunmore does not drop a second time in the same wave"), Dunmore->IsDunmoreTemporarilyDowned());
+		WaveThreat->Destroy();
 	}
 
 	// 3. R-04: First weapon soul rise (>= 100 soul -> Common) triggers Ovid's R-04 (and respects quest line suppression!).

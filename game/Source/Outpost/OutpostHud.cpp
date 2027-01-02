@@ -996,14 +996,21 @@ namespace OutpostHudLayout
 		{
 			return false;
 		}
+		// HW1 Nachtrag P6: Never read an empty client UOutpostQuestSubsystem; remote clients must use replicated QuestState & LocalSummary.
+		const UOutpostQuestSubsystem* AuthQuestSys = (OptionalAuthorityQuestSys
+			&& OptionalAuthorityQuestSys->GetWorld()
+			&& OptionalAuthorityQuestSys->GetWorld()->GetNetMode() != NM_Client)
+			? OptionalAuthorityQuestSys
+			: nullptr;
+
 		float BestDistSq = TNumericLimits<float>::Max();
 		bool bFound = false;
 		for (const FOutpostSupplyCrateDef& Crate : QuestData->SupplyCrates())
 		{
 			bool bOpen = false;
-			if (OptionalAuthorityQuestSys)
+			if (AuthQuestSys)
 			{
-				bOpen = OptionalAuthorityQuestSys->IsSupplyCrateOpen(Crate.Id);
+				bOpen = AuthQuestSys->IsSupplyCrateOpen(Crate.Id);
 			}
 			else if (OptionalQuestState)
 			{
@@ -1011,9 +1018,9 @@ namespace OutpostHudLayout
 			}
 
 			bool bClaimed = false;
-			if (OptionalAuthorityQuestSys && !OptionalPlayerKey.IsEmpty())
+			if (AuthQuestSys && !OptionalPlayerKey.IsEmpty())
 			{
-				bClaimed = OptionalAuthorityQuestSys->HasPlayerClaimedSupplyCrate(OptionalPlayerKey, Crate.Id);
+				bClaimed = AuthQuestSys->HasPlayerClaimedSupplyCrate(OptionalPlayerKey, Crate.Id);
 			}
 			else if (OptionalLocalSummary)
 			{
@@ -5183,12 +5190,18 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	const FString LocalPlayerKey = PlayerOwner ? UOutpostQuestSubsystem::ResolvePlayerKey(PlayerOwner) : FString();
 	TArray<FOutpostQuestBookEntry> AuthorityEntries;
 
-	if (const UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(GetWorld()))
+	const bool bUseAuthorityQuestSub = !bSimulateRemoteClientForTests
+		&& GetWorld()
+		&& GetWorld()->GetNetMode() != NM_Client;
+	if (bUseAuthorityQuestSub)
 	{
-		if (!LocalPlayerKey.IsEmpty())
+		if (const UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(GetWorld()))
 		{
-			bHasLocalSummary = QuestSys->GetPlayerSummary(LocalPlayerKey, LocalSummary);
-			QuestSys->GetQuestbookEntries(LocalPlayerKey, AuthorityEntries);
+			if (!LocalPlayerKey.IsEmpty())
+			{
+				bHasLocalSummary = QuestSys->GetPlayerSummary(LocalPlayerKey, LocalSummary);
+				QuestSys->GetQuestbookEntries(LocalPlayerKey, AuthorityEntries);
+			}
 		}
 	}
 	if (!bHasLocalSummary)
@@ -5523,7 +5536,7 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 		FString SupplyCrateLabel;
 		const bool bHasSupplyCrate = !bHasQuestAction && OutpostHudLayout::FindSupplyCratePromptInRange(
 			QuestData,
-			UOutpostQuestSubsystem::Find(GetWorld()),
+			bUseAuthorityQuestSub ? UOutpostQuestSubsystem::Find(GetWorld()) : nullptr,
 			PlayerPos,
 			bGerman,
 			SupplyCrateLabel,

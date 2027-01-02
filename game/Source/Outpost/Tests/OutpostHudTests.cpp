@@ -2,6 +2,7 @@
 
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
+#include "GameFramework/PlayerController.h"
 #include "HAL/FileManager.h"
 #include "Internationalization/Culture.h"
 #include "Internationalization/Internationalization.h"
@@ -359,12 +360,51 @@ bool FOutpostHudHW1P6SupplyCratePromptTest::RunTest(const FString&)
 	TestFalse(TEXT("Claimed crate hides EN prompt"),
 		OutpostHudLayout::FindSupplyCratePromptInRange(QuestData, QuestSys, Crate.Location, false, LabelEn, Key));
 
-	// 4. Remote client summary path (no authority QuestSys pointer) also hides claimed crate.
-	FOutpostReplicatedQuestSummary ClientSum;
-	TestTrue(TEXT("Summary carries ClaimedSupplyCrateIds"), QuestSys->GetPlayerSummary(Key, ClientSum));
-	TestTrue(TEXT("Summary includes claimed crate id"), ClientSum.ClaimedSupplyCrateIds.Contains(Crate.Id));
-	TestFalse(TEXT("Client path hides claimed crate"),
-		OutpostHudLayout::FindSupplyCratePromptInRange(QuestData, nullptr, Crate.Location, true, LabelDe, Key, &ClientSum, AOutpostQuestState::Find(World)));
+	// 4. Real AOutpostHUD snapshot path on simulated remote client (client QuestSubsystem ignored;
+	//    replicated AOutpostQuestState + LocalSummary drive "öffnen" -> "nehmen" -> hidden!).
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	APlayerController* PC = World->SpawnActor<APlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(Crate.Location + FVector(0.f, 0.f, 92.f), FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("PC"), PC) && TestNotNull(TEXT("Hero"), Hero))
+	{
+		PC->Possess(Hero);
+		const FString RealKey = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
+		QuestSys->ResetAllProgress();
+		QuestSys->RegisterOrRestorePlayer(RealKey);
+		QuestSys->Tick(0.05f);
+
+		FActorSpawnParameters HudParams = SpawnParams;
+		HudParams.Owner = PC;
+		AOutpostHUD* Hud = World->SpawnActor<AOutpostHUD>(FVector::ZeroVector, FRotator::ZeroRotator, HudParams);
+		if (TestNotNull(TEXT("Real AOutpostHUD spawned"), Hud))
+		{
+			Hud->PlayerOwner = PC;
+			Hud->SetSimulateRemoteClientForTests(true);
+
+			// Closed crate on remote client HUD -> shows prompt ("Open" / "öffnen")
+			Hud->RefreshSnapshotForTest(0.016f);
+			TestTrue(TEXT("Client HUD shows prompt at closed crate"), Hud->GetSnapshot().bHasInteractPrompt);
+			TestTrue(TEXT("Client HUD closed crate prompt says Open/öffnen"),
+				Hud->GetSnapshot().InteractActionText.Contains(TEXT("Open"))
+				|| Hud->GetSnapshot().InteractActionText.Contains(TEXT("öffnen")));
+
+			// 1st interact opens lid -> sync replicated state -> client HUD shows "Take" / "nehmen"
+			TestTrue(TEXT("Server opens crate lid"), QuestSys->TryInteractSupplyCrateForPlayer(RealKey, Crate.Location, Crate.Id));
+			QuestSys->Tick(0.05f);
+			Hud->RefreshSnapshotForTest(0.016f);
+			TestTrue(TEXT("Client HUD shows prompt at open unclaimed crate"), Hud->GetSnapshot().bHasInteractPrompt);
+			TestTrue(TEXT("Client HUD open crate prompt says Take/nehmen"),
+				Hud->GetSnapshot().InteractActionText.Contains(TEXT("Take"))
+				|| Hud->GetSnapshot().InteractActionText.Contains(TEXT("nehmen")));
+
+			// 2nd interact claims contents -> sync replicated state -> client HUD HIDES prompt!
+			TestTrue(TEXT("Server claims crate contents"), QuestSys->TryInteractSupplyCrateForPlayer(RealKey, Crate.Location, Crate.Id));
+			QuestSys->Tick(0.05f);
+			Hud->RefreshSnapshotForTest(0.016f);
+			TestFalse(TEXT("Client HUD hides prompt after crate is claimed"), Hud->GetSnapshot().bHasInteractPrompt);
+		}
+	}
 
 	WorldWrapper.DestroyTestWorld(false);
 	return !HasAnyErrors();

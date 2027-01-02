@@ -1091,6 +1091,7 @@ private:
 		bool bResumedInAttempt = false;
 		bool bFailed = false;
 		bool bWon = false;
+		bool bStageFirstSalvoDialogFired = false;
 		float WarningTimer = 0.f;
 		float RetryTimer = 0.f;
 		float EastGunTimer = 0.f;
@@ -1100,6 +1101,7 @@ private:
 		FString FailNoticeDe;
 		TArray<FWaveSpawnRuntime> StageSpawns;
 		TArray<FWaveEnemyEntry> SpawnedEnemies;
+		TMap<FString, int32> LastObservedStageWeaponMagByPlayer;
 	};
 
 	bool IsServerWorld() const;
@@ -1152,6 +1154,7 @@ private:
 	void FailActiveWave(const FOutpostWaveConfigDef& Config, const FString& Reason);
 	void CleanupWaveEnemies();
 	void CompleteWaveStageObjectives(FName WaveId, int32 CompletedStageIndex);
+	void FireWaveStageFirstSalvoDialogs(FName WaveId, int32 StageIdx, bool bIncludeFirstSalvoLine);
 
 	// Tick checks
 	void TickPlayersProximityAndTimers(float DeltaSeconds);

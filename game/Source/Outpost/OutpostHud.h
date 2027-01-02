@@ -609,6 +609,7 @@ public:
 	void TriggerDevice();
 	int32 GetLastSnapshotEnemyScanPasses() const { return LastSnapshotEnemyScanPasses; }
 	void RefreshSnapshotForTest(float DeltaSeconds = 0.016f) { UpdateSnapshot(DeltaSeconds); }
+	void SetSimulateRemoteClientForTests(bool bSimulate) { bSimulateRemoteClientForTests = bSimulate; }
 
 private:
 	void LoadMapResources();
@@ -675,4 +676,5 @@ private:
 	double NextShotTime = 3.0;
 	FString LastAppliedCulture;
 	int32 LastSnapshotEnemyScanPasses = 0;
+	bool bSimulateRemoteClientForTests = false;
 };

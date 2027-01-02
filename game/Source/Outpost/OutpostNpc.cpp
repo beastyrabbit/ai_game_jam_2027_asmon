@@ -1040,10 +1040,34 @@ void AOutpostNpc::SetActivity(EOutpostNpcActivity NewActivity)
 	}
 }
 
+bool AOutpostNpc::IsDunmoreNpc() const
+{
+	return NpcId == FName(TEXT("dunmore"))
+		|| NpcId.ToString().Contains(TEXT("dunmore"), ESearchCase::IgnoreCase)
+		|| RepState.DisplayName.Contains(TEXT("Dunmore"), ESearchCase::IgnoreCase);
+}
+
 void AOutpostNpc::ApplyEnemyDamage(float Damage)
 {
 	if (!HasAuthority() || RepState.bDead || Damage <= 0.f)
 	{
+		return;
+	}
+	// HW1 Nachtrag P7: Dunmore never dies; he drops briefly, calls R-02, and stands back up after a few seconds.
+	if (IsDunmoreNpc())
+	{
+		RepState.Health = FMath::Max(1.f, RepState.Health - Damage);
+		if (RepState.Health <= 1.f && DunmoreDownedRecoveryTimer <= 0.f)
+		{
+			bDunmoreWaveDownedOnce = true;
+			DunmoreDownedRecoveryTimer = 5.0f;
+			SetActivity(EOutpostNpcActivity::RecoveringRifle);
+			ForceNetUpdate();
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+			{
+				Dialog->TriggerDialog(TEXT("Dialog.Callout.DunmoreDown"));
+			}
+		}
 		return;
 	}
 	RepState.Health = FMath::Max(0.f, RepState.Health - Damage);
@@ -1055,16 +1079,6 @@ void AOutpostNpc::ApplyEnemyDamage(float Damage)
 		ForceNetUpdate();
 		UE_LOG(LogTemp, Display, TEXT("outpost.Npc: patrol soldier '%s' (%s, rifle gen %d) fell in combat"),
 			*RepState.DisplayName, *NpcId.ToString(), RepState.RifleGeneration);
-
-		// HW1 P10: R-02 ("I'm fine! It's only blood!") when Dunmore goes down — respects 60s callout cooldown.
-		if (NpcId.ToString().Contains(TEXT("dunmore"), ESearchCase::IgnoreCase)
-			|| RepState.DisplayName.Contains(TEXT("Dunmore"), ESearchCase::IgnoreCase))
-		{
-			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
-			{
-				Dialog->TriggerDialog(TEXT("Dialog.Callout.DunmoreDown"));
-			}
-		}
 	}
 }
 
@@ -1779,9 +1793,86 @@ void AOutpostNpc::StepPatrolSoldier(float DeltaSeconds, const FOutpostNpcLimitsD
 	}
 }
 
+bool AOutpostNpc::StepDunmoreWaveIncident(float DeltaSeconds, bool bWaveActive)
+{
+	if (!bWaveActive)
+	{
+		bDunmoreWaveDownedOnce = false;
+		DunmoreWaveScanTimer = 0.f;
+		if (DunmoreDownedRecoveryTimer > 0.f)
+		{
+			DunmoreDownedRecoveryTimer = 0.f;
+			RepState.Health = 100.f;
+			SetActivity(EOutpostNpcActivity::Guarding);
+			ForceNetUpdate();
+		}
+		return false;
+	}
+
+	if (DunmoreDownedRecoveryTimer > 0.f)
+	{
+		DunmoreDownedRecoveryTimer = FMath::Max(0.f, DunmoreDownedRecoveryTimer - DeltaSeconds);
+		if (DunmoreDownedRecoveryTimer <= 0.f)
+		{
+			RepState.Health = 100.f;
+			SetActivity(EOutpostNpcActivity::Guarding);
+			ForceNetUpdate();
+			return false;
+		}
+		SetActivity(EOutpostNpcActivity::RecoveringRifle);
+		return true;
+	}
+
+	if (bDunmoreWaveDownedOnce)
+	{
+		return false;
+	}
+
+	// Throttled <= 4x/sec proximity check: when a Great Wave enemy closes within 5.5 m of Dunmore,
+	// he goes down briefly once, calls R-02, and stands back up after 5 seconds (never dies).
+	DunmoreWaveScanTimer += FMath::Clamp(DeltaSeconds, 0.f, 1.f);
+	if (DunmoreWaveScanTimer < 0.25f)
+	{
+		return false;
+	}
+	DunmoreWaveScanTimer = 0.f;
+
+	if (UWorld* World = GetWorld())
+	{
+		constexpr float DunmoreThreatRadiusSq = 550.f * 550.f;
+		const FVector MyLoc = GetActorLocation();
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			const AOutpostEnemy* Enemy = *It;
+			if (!Enemy || !Enemy->IsAlive())
+			{
+				continue;
+			}
+			if (FVector::DistSquared(MyLoc, Enemy->GetActorLocation()) <= DunmoreThreatRadiusSq)
+			{
+				bDunmoreWaveDownedOnce = true;
+				DunmoreDownedRecoveryTimer = 5.0f;
+				RepState.Health = 1.f;
+				SetActivity(EOutpostNpcActivity::RecoveringRifle);
+				ForceNetUpdate();
+				if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+				{
+					Dialog->TriggerDialog(TEXT("Dialog.Callout.DunmoreDown"));
+				}
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
 void AOutpostNpc::StepServerBrain(float DeltaSeconds, const FOutpostNpcLimitsDef& Limits, const TArray<FVector>& PlayerLocations, bool bWaveActive)
 {
 	if (!HasAuthority() || RepState.bDead)
+	{
+		return;
+	}
+	if (IsDunmoreNpc() && StepDunmoreWaveIncident(DeltaSeconds, bWaveActive))
 	{
 		return;
 	}

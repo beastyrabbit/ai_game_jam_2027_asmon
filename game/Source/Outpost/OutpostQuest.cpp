@@ -3734,29 +3734,74 @@ void UOutpostQuestSubsystem::TickDeferredObjectiveStarts()
 	for (TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
 	{
 		FPlayerProgress& Prog = Pair.Value;
-		for (FActiveQuestInstance& Inst : Prog.ActiveQuests)
+		for (int32 qIdx = Prog.ActiveQuests.Num() - 1; qIdx >= 0; --qIdx)
 		{
+			FActiveQuestInstance& Inst = Prog.ActiveQuests[qIdx];
 			const FOutpostQuestDef* Def = Data->FindQuest(Inst.QuestId);
 			if (!Def) continue;
 			TArray<int32> Actionable;
 			GetCurrentActionableObjectiveIndices(Inst, *Def, Actionable);
+			bool bProgressed = false;
 			for (int32 ObjIdx : Actionable)
 			{
 				const FOutpostQuestObjectiveDef& ObjDef = Def->Objectives[ObjIdx];
-				if (ObjDef.DeferStartUntilDialogLineId.IsNone() || ObjDef.OnStart.IsEmpty())
+				if (ObjDef.DeferStartUntilDialogLineId.IsNone())
 				{
 					continue;
 				}
-				const FName WorldKey(*FString::Printf(TEXT("OStart:%s:%s"), *Def->Id.ToString(), *ObjDef.Id.ToString()));
-				if (ExecutedWorldEffectKeys.Contains(WorldKey))
+				if (IsObjectiveStartDeferredByDialog(Prog.PlayerKey, ObjDef))
 				{
 					continue;
 				}
-				if (!IsObjectiveStartDeferredByDialog(Prog.PlayerKey, ObjDef))
+				if (!ObjDef.OnStart.IsEmpty())
 				{
-					ExecutedWorldEffectKeys.Add(WorldKey);
-					ExecuteEffects(ObjDef.OnStart, Prog.PlayerKey, Def->Id, ObjDef.Id);
+					const FName WorldKey(*FString::Printf(TEXT("OStart:%s:%s"), *Def->Id.ToString(), *ObjDef.Id.ToString()));
+					if (!ExecutedWorldEffectKeys.Contains(WorldKey))
+					{
+						ExecutedWorldEffectKeys.Add(WorldKey);
+						ExecuteEffects(ObjDef.OnStart, Prog.PlayerKey, Def->Id, ObjDef.Id);
+					}
 				}
+				// HW1 Nachtrag P4: Credit early kills recorded while this player's start was deferred
+				// (e.g. coop teammate skipped H1-14 and killed the first monster already).
+				if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies && ObjDef.WaveId.IsNone()
+					&& (!ObjDef.EnemyTag.IsEmpty() || !ObjDef.RequiredClearEnemyTag.IsEmpty()))
+				{
+					FObjectiveProgress& ObjProg = Inst.Objectives[ObjIdx];
+					auto ApplyDeferredEarlyTag = [&](const FString& TagStr)
+					{
+						if (TagStr.IsEmpty()) return;
+						const FName TagKey(*TagStr);
+						if (int32* Early = Prog.EarlyKillsByTag.Find(TagKey))
+						{
+							const int32 Apply = FMath::Min(*Early, FMath::Max(0, ObjDef.RequiredCount - ObjProg.Count));
+							if (Apply > 0)
+							{
+								ObjProg.Count += Apply;
+								*Early -= Apply;
+								bStateDirty = true;
+								bProgressed = true;
+							}
+							if (*Early <= 0)
+							{
+								Prog.EarlyKillsByTag.Remove(TagKey);
+							}
+						}
+					};
+					ApplyDeferredEarlyTag(ObjDef.EnemyTag);
+					if (!ObjDef.RequiredClearEnemyTag.IsEmpty() && !ObjDef.RequiredClearEnemyTag.Equals(ObjDef.EnemyTag, ESearchCase::IgnoreCase))
+					{
+						ApplyDeferredEarlyTag(ObjDef.RequiredClearEnemyTag);
+					}
+					if (bProgressed && IsDefeatEnemiesObjectiveReadyToComplete(ObjDef, ObjProg))
+					{
+						CompleteObjective(Prog, Inst, *Def, ObjIdx, true);
+					}
+				}
+			}
+			if (bProgressed)
+			{
+				TryCompleteQuest(Prog, qIdx, true);
 			}
 		}
 	}
@@ -4646,6 +4691,7 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 	{
 		const bool bIsDirectContributor = DirectRecipients.Contains(Progress) || Contributors.IsEmpty();
 		bool bMatchedActiveObjectiveForTag = false;
+		bool bDeferredMatchingObjective = false;
 		for (int32 qIdx = Progress->ActiveQuests.Num() - 1; qIdx >= 0; --qIdx)
 		{
 			FActiveQuestInstance& Inst = Progress->ActiveQuests[qIdx];
@@ -4660,8 +4706,14 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 			for (int32 ObjIdx : Actionable)
 			{
 				const FOutpostQuestObjectiveDef& ObjDef = Def->Objectives[ObjIdx];
-				if (IsObjectiveStartDeferredByDialog(PlayerKey, ObjDef))
+				if (IsObjectiveStartDeferredByDialog(Progress->PlayerKey, ObjDef))
 				{
+					if (ObjDef.Type == EOutpostObjectiveType::DefeatEnemies
+						&& ((!ObjDef.EnemyTag.IsEmpty() && KilledTag == FName(*ObjDef.EnemyTag))
+							|| (!ObjDef.RequiredClearEnemyTag.IsEmpty() && KilledTag == FName(*ObjDef.RequiredClearEnemyTag))))
+					{
+						bDeferredMatchingObjective = true;
+					}
 					continue;
 				}
 				if (ObjDef.Type != EOutpostObjectiveType::DefeatEnemies)
@@ -4671,8 +4723,8 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 				FObjectiveProgress& ObjProg = Inst.Objectives[ObjIdx];
 				if (!ObjDef.WaveId.IsNone())
 				{
-					// Wave-coupled objectives complete when their wave stage finishes,
-					// but fire an optional first-kill callout (e.g. H7-09 ONLY on first kill with Patience — Finding 12).
+					// Wave-coupled objectives complete when their wave stage finishes;
+					// HW1 Nachtrag P5: if a Patience kill arrives before TickWave observed the salvo, trigger for ALL participants.
 					const bool bWeaponMatches = ObjDef.FirstKillRequiredWeaponId.IsEmpty()
 						|| KillingWeaponId.ToString().Equals(ObjDef.FirstKillRequiredWeaponId, ESearchCase::IgnoreCase);
 					if (bIsDirectContributor
@@ -4680,18 +4732,11 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 						&& ActiveWave.WaveId == ObjDef.WaveId
 						&& ActiveWave.StageIndex == ObjDef.WaveStageIndex
 						&& !ObjDef.FirstKillDialogTrigger.IsEmpty()
+						&& !ActiveWave.bStageFirstSalvoDialogFired
 						&& !ObjProg.bFirstKillDialogFired
 						&& bWeaponMatches)
 					{
-						ObjProg.bFirstKillDialogFired = true;
-						if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
-						{
-							Dialog->TriggerDialogForPlayer(Progress->PlayerKey, ObjDef.FirstKillDialogTrigger);
-							if (!ObjDef.FirstKillFollowUpDialogTrigger.IsEmpty())
-							{
-								Dialog->TriggerDialogForPlayer(Progress->PlayerKey, ObjDef.FirstKillFollowUpDialogTrigger);
-							}
-						}
+						FireWaveStageFirstSalvoDialogs(ActiveWave.WaveId, ActiveWave.StageIndex, /*bIncludeFirstSalvoLine=*/true);
 					}
 					continue;
 				}
@@ -4749,8 +4794,8 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 			}
 		}
 
-		// Record early kills of specific quest-tagged enemies if a later objective in an active quest expects them.
-		if (bIsDirectContributor && bHasSpecificQuestTag && !bMatchedActiveObjectiveForTag)
+		// Record early kills of specific quest-tagged enemies if a later (or dialog-deferred coop) objective expects them.
+		if ((bIsDirectContributor || bDeferredMatchingObjective) && bHasSpecificQuestTag && !bMatchedActiveObjectiveForTag)
 		{
 			bool bNeededLater = false;
 			for (const FActiveQuestInstance& Inst : Progress->ActiveQuests)
@@ -5905,6 +5950,8 @@ void UOutpostQuestSubsystem::BeginWaveStage(const FOutpostWaveConfigDef& Config,
 	ActiveWave.bWaitingForResume = false;
 	ActiveWave.bFailed = false;
 	ActiveWave.bWon = false;
+	ActiveWave.bStageFirstSalvoDialogFired = false;
+	ActiveWave.LastObservedStageWeaponMagByPlayer.Reset();
 	ActiveWave.FailNoticeEn.Reset();
 	ActiveWave.FailNoticeDe.Reset();
 
@@ -6002,12 +6049,69 @@ bool UOutpostQuestSubsystem::ForceFailActiveWave()
 	return true;
 }
 
+void UOutpostQuestSubsystem::FireWaveStageFirstSalvoDialogs(FName WaveId, int32 StageIdx, bool bIncludeFirstSalvoLine)
+{
+	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
+	if (!Data || !Data->IsLoaded())
+	{
+		return;
+	}
+	UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this);
+	ActiveWave.bStageFirstSalvoDialogFired = true;
+
+	for (TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+	{
+		FPlayerProgress& Prog = Pair.Value;
+		if (!Prog.bConnected)
+		{
+			continue;
+		}
+		for (FActiveQuestInstance& Inst : Prog.ActiveQuests)
+		{
+			const FOutpostQuestDef* Def = Data->FindQuest(Inst.QuestId);
+			if (!Def) continue;
+			TArray<int32> Actionable;
+			GetCurrentActionableObjectiveIndices(Inst, *Def, Actionable);
+			for (int32 ObjIdx : Actionable)
+			{
+				const FOutpostQuestObjectiveDef& ObjDef = Def->Objectives[ObjIdx];
+				if (ObjDef.WaveId == WaveId && ObjDef.WaveStageIndex == StageIdx)
+				{
+					FObjectiveProgress& ObjProg = Inst.Objectives[ObjIdx];
+					if (ObjProg.bFirstKillDialogFired)
+					{
+						continue;
+					}
+					ObjProg.bFirstKillDialogFired = true;
+					if (Dialog)
+					{
+						if (bIncludeFirstSalvoLine && !ObjDef.FirstKillDialogTrigger.IsEmpty())
+						{
+							Dialog->TriggerDialogForPlayer(Prog.PlayerKey, ObjDef.FirstKillDialogTrigger);
+						}
+						if (!ObjDef.FirstKillFollowUpDialogTrigger.IsEmpty())
+						{
+							Dialog->TriggerDialogForPlayer(Prog.PlayerKey, ObjDef.FirstKillFollowUpDialogTrigger);
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
 void UOutpostQuestSubsystem::CompleteWaveStageObjectives(FName WaveId, int32 CompletedStageIndex)
 {
 	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
 	if (!Data || !Data->IsLoaded())
 	{
 		return;
+	}
+	// HW1 Nachtrag P5: If nobody fired Patience during the stage, still trigger Calder's death (H7-10..13)
+	// strictly BEFORE completing the stage and starting H7-14 (without H7-09).
+	if (!ActiveWave.bStageFirstSalvoDialogFired)
+	{
+		FireWaveStageFirstSalvoDialogs(WaveId, CompletedStageIndex, /*bIncludeFirstSalvoLine=*/false);
 	}
 	for (TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
 	{
@@ -6160,6 +6264,72 @@ void UOutpostQuestSubsystem::TickWave(float DeltaSeconds)
 			ExecuteEffects(Stage.OnStartEffects, GetPrimaryPlayerKeyInWorld(GetWorld()));
 		}
 		return;
+	}
+
+	// HW1 Nachtrag P5: Fire H7-09 (+ H7-10..13) on the FIRST SALVO fired with Patience by ANY wave participant
+	// (no kill required!), broadcasting to all participants on this wave stage.
+	if (!ActiveWave.bStageFirstSalvoDialogFired)
+	{
+		FString RequiredSalvoWeapon;
+		bool bStageHasSalvoTrigger = false;
+		for (const TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+		{
+			if (!Pair.Value.bConnected) continue;
+			for (const FActiveQuestInstance& Inst : Pair.Value.ActiveQuests)
+			{
+				const FOutpostQuestDef* QDef = Data->FindQuest(Inst.QuestId);
+				if (!QDef) continue;
+				TArray<int32> Actionable;
+				GetCurrentActionableObjectiveIndices(Inst, *QDef, Actionable);
+				for (int32 ObjIdx : Actionable)
+				{
+					const FOutpostQuestObjectiveDef& ObjDef = QDef->Objectives[ObjIdx];
+					if (ObjDef.WaveId == ActiveWave.WaveId
+						&& ObjDef.WaveStageIndex == ActiveWave.StageIndex
+						&& !ObjDef.FirstKillDialogTrigger.IsEmpty())
+					{
+						bStageHasSalvoTrigger = true;
+						RequiredSalvoWeapon = ObjDef.FirstKillRequiredWeaponId;
+						break;
+					}
+				}
+				if (bStageHasSalvoTrigger) break;
+			}
+			if (bStageHasSalvoTrigger) break;
+		}
+		if (bStageHasSalvoTrigger)
+		{
+			for (TActorIterator<AOutpostCharacter> It(GetWorld()); It; ++It)
+			{
+				const AOutpostCharacter* Char = *It;
+				if (!Char || !Char->IsAlive()) continue;
+				if (!RequiredSalvoWeapon.IsEmpty() && !Char->Weapon().Id.Equals(RequiredSalvoWeapon, ESearchCase::IgnoreCase))
+				{
+					continue;
+				}
+				const FString CharKey = ResolvePlayerKeyForCharacter(Char);
+				const int32 CurMag = Char->GetMagazine();
+				const int32 MaxMag = Char->GetEffectiveMagazineCapacity(Char->GetWeaponIndex());
+				if (int32* PrevMag = ActiveWave.LastObservedStageWeaponMagByPlayer.Find(CharKey))
+				{
+					if (CurMag < *PrevMag)
+					{
+						FireWaveStageFirstSalvoDialogs(ActiveWave.WaveId, ActiveWave.StageIndex, /*bIncludeFirstSalvoLine=*/true);
+						break;
+					}
+					*PrevMag = CurMag;
+				}
+				else
+				{
+					ActiveWave.LastObservedStageWeaponMagByPlayer.Add(CharKey, CurMag);
+					if (MaxMag > 0 && CurMag < MaxMag)
+					{
+						FireWaveStageFirstSalvoDialogs(ActiveWave.WaveId, ActiveWave.StageIndex, /*bIncludeFirstSalvoLine=*/true);
+						break;
+					}
+				}
+			}
+		}
 	}
 
 	// Check alive count, stuck wave enemy rescue/silent despawn (Finding 7) and breach condition at Porter's hall floor.
