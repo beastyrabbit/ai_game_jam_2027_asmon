@@ -18,6 +18,41 @@ Wörtliche Rückmeldungen in zeitlicher Folge:
 
 > Wir wollen richtig geile Charaktere haben. Wir wollen richtig geilen Stoff haben und wir wollen richtig geile Haut haben, und, und, und, und, und, alles.
 
+## Stand am 2. Januar 2027 · Hautzonen, Glanz, hagere Form, Ohr und Hand (Runde 2 · Gemini Neon)
+
+Arbeitsordner im lokalen Modellarchiv ist `ovid-neon-b3eac69`, die Datei heißt `Ovid_Neon2.blend` (137.908.611 Byte). `Ovid_Neon.blend`, `Ovid_Alter.blend` und alle älteren Fassungen bleiben unverändert.
+
+### Was in Runde 2 umgesetzt wurde
+
+1. **Haut nach Zonen statt Sandpapier:** Grobe Poren ausschließlich auf Nase, Nasenflügeln, Innenwangen und Kinnspitze (`PoreBig`), feinere Poren auf Stirn, Schläfen und Außenwangen (`PoreFine`), nahezu porenfrei auf Lidern, Lippen, Ohren und Hals. Gerichtete 50+-Falten in Geometrie und Shader an Stirn, Glabella, Augenwinkeln, Unterlidern, Mundwinkeln und Hals. Der bestätigte dunklere, verwitterte Hautton aus `concept-art-figuren/ovid-04.webp` bleibt erhalten.
+2. **Glanzverteilung:** Spürbar leicht fettiger Glanz auf Nasenrücken, Nasenspitze, Stirnmitte, Unterlidrand, Jochbein und Lippen (`Sebum` 0,26–0,36, `OilCoat` bis 0,40), während Wangen, Kiefer, Ohren und Hals matter bleiben (`Sebum` 0,56–0,68, `OilCoat` 0,01–0,05).
+3. **Hagere Form nach `ovid-04.webp`:** Höhere, klarere Wangenknochen, schmalerer Kiefer und sehniger Hals mit Kopfnickern, Kehlkopf, Halssträngen und Querfalten.
+4. **Ohr:** Ohrmuschel (Concha), Y-förmige Antihelix-Knorpelgabel, Scaphagrube und Tragus vertieft; Ohrläppchen gleichmäßig verkürzt und sauber an den Kopf angelegt (kein hängendes oder geknicktes Läppchen).
+5. **Rechtes Unterlid:** Tränenrinne weicher modelliert, Augen- und Unterlidbereich beim Altersflecken-Streuen ausgespart – der harte dunkle Fleck unter dem rechten Auge ist weg.
+6. **Hand:** Übertriebene Echsenhaut-Mikrostruktur stark zurückgenommen, trockene matte Handhaut mit feiner Grundstruktur, deutlichen Adern, Sehnen, Gelenkfalten, Nagelbetten und aktivem Fingerkuppendruck (`GripPressure`).
+7. **Prüfung nach Neubau:** `check.py` läuft auf `Ovid_Neon2.blend` über alle 56 Bilder (`0..55`) fehlerfrei durch (`head contact 0 0`, alle fünf Kontaktgruppen `[0, 0, 0, 0, 0]`; Kuppenabstände am Griff in der Haltepose: Zeigefinger 0,365 mm, Mittelfinger 0,146 mm, Ringfinger 0,351 mm, kleiner Finger 0,417 mm, Daumen 0,041 mm).
+
+### Vergleich je Bereich gegen Entwurf und echte Fotos
+
+| Bereich | Entwurf / Fotovorlage | Stand in `Ovid_Neon2.blend` | Was noch offen bleibt |
+| --- | --- | --- | --- |
+| Gesicht & Form | `ovid-04.webp`: hagerer älterer Priester, hohe Wangenknochen, schmaler Kiefer, sehniger Hals | Höhere Jochbeine, eingezogener schmalerer Kiefer, ausgeformte Kopfnicker, Kehlkopf und Halsfalten | Mimik und lebendiges Blinzeln folgen erst nach Freigabe der Grundform |
+| Haut & Poren | [Hautfoto](https://commons.wikimedia.org/wiki/File:Human_Skin.jpg) & ältere Männer im Seitenlicht ([Suche](https://commons.wikimedia.org/w/index.php?search=old+man+portrait&title=Special:MediaSearch&go=Go&type=image)): grobe Poren an Nase/Wange, feinere an Stirn, glatte Lider, 50+-Falten | Klar getrennte Zonen ohne gleichmäßiges Sandpapier; echte Stirn-, Glabella-, Augen-, Mund- und Halsfalten; kein dunkler Fleck unter dem rechten Auge | Übertragung und Prüfung des Hautshaders unter Unreal 5.9 / Vergleich mit MetaHuman |
+| Glanz | Nasenrücken, Stirn und Unterlid leicht fettig, Wangen und Hals matter | T-Zone und Unterlid mit feinem Sekundärglanz, untere Wangen, Kiefer und Hals spürbar matter | Verhalten unter laufendem Spiel-Licht (Lumen) noch offen |
+| Augen | [Braune Iris Makro](https://commons.wikimedia.org/w/index.php?search=human+brown+eye+macro+iris&title=Special:MediaSearch&go=Go&type=image): bernsteinbraune Fasern, tiefer Lidschatten, kleiner seitlicher Lichtpunkt, kein weißer Keil im Profil | Faserige bernsteinbraune Iris, tiefe schwarze Pupille, kleiner scharfer Reflex seitlich auf der Iris, kopfgebundener Lidschatten, sauberes Profil | Blick- und Lidschlaganimation erst nach Abnahme |
+| Ohr | Tiefes Innenrelief, anliegendes kurzes Ohrläppchen | Vertiefte Concha, Antihelix-Gabel, Scapha, Tragus und kurz anliegendes Läppchen im Grau- und Farbprofil geprüft | — |
+| Haare, Bart & Leder | Kurz geschorenes graumeliertes Haar, auslaufende Stoppeln, dunkles genarbtes Kalbsleder | Geschlossene Haarkante über dem Ohr, organischer Schläfenansatz, weich auslaufende Stoppeln, dunkles CC0-Kalbsleder ohne Holz- oder Rostwirkung | — |
+| Hand & Griff | [Alte Hände](https://commons.wikimedia.org/w/index.php?search=elderly+hands&title=Special:MediaSearch&go=Go&type=image): Adern, Sehnen, feine Gelenkfalten, flache Kuppen unter Last | Echsenhaut entfernt, matte gealterte Handhaut, Adern, Sehnen, Nägel und Kuppenabflachung, 56/56 Bilder überschneidungsfrei | Zwei winzige Goldschlaufen am unteren Saum von `Ovid_Sleeve_r` und leicht flache Werkzeugtasche gehören zum Gewand/Ausrüstungspass; Grifffilm erst nach Freigabe |
+
+Bilder in Originalauflösung (24 Samples je Pixel):
+- [Porträt](bilder/spare-ovid-neon2-portraet.webp) (1280 × 1280) · [Porträt im Seitenlicht](bilder/spare-ovid-neon2-seitenlicht-portraet.webp) (1280 × 1280)
+- [Profil](bilder/spare-ovid-neon2-profil.webp) (1050 × 1050) · [Profil im Seitenlicht](bilder/spare-ovid-neon2-seitenlicht-profil.webp) (1050 × 1050)
+- [Form in Grau](bilder/spare-ovid-neon2-grau.webp) (990 × 990) · [Profil in Grau](bilder/spare-ovid-neon2-grau-profil.webp) (990 × 990)
+- [Handrücken](bilder/spare-ovid-neon2-hand-ruecken.webp) (1080 × 960) · [Daumenseite](bilder/spare-ovid-neon2-hand-innen.webp) (1080 × 960)
+- [Ganzfigur](bilder/spare-ovid-neon2-figur.webp) (1040 × 1770)
+
+Nächster Schritt: Sichtprüfung durch 3D-Leitung und Main, danach Grifffilm (erst nach Freigabe der Form) und Ableitung der Spielfassung für Unreal 5.9.
+
 ## Zwischenstand am 2. Januar 2027 · Augen, Falten, Leder und 56-Bilder-Griffprüfung (Gemini Neon)
 
 Arbeitsordner im lokalen Modellarchiv ist `ovid-neon-1dee984`, die Datei heißt `Ovid_Neon.blend` (145.670.652 Byte). `Ovid_Alter.blend` und alle älteren Fassungen bleiben unverändert.
