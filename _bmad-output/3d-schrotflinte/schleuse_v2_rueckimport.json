@@ -1,18 +1,18 @@
 {
-  "high_poly_triangles": 111908,
+  "high_poly_triangles": 113164,
   "game_geometry_checks": {
     "triangles": {
-      "Schleuse_Body": 30068,
-      "Schleuse_Bolt": 5544,
+      "Schleuse_Body": 30210,
+      "Schleuse_Bolt": 6912,
       "Schleuse_Trigger": 220,
       "Schleuse_Magazine": 1008,
       "Schleuse_Stock": 3664,
       "Schleuse_Loops": 5512,
-      "Schleuse_Bells": 3980,
+      "Schleuse_Bells": 4145,
       "Schleuse_Sight": 1396,
       "Ammo_Schleuse": 4
     },
-    "triangles_total": 51396,
+    "triangles_total": 53071,
     "ue_bounds_cm": {
       "min": [
         -33.64,
@@ -51,7 +51,7 @@
       "Charm": 0.0,
       "Seal": 0.0,
       "ShellLoop": 0.3857,
-      "Foregrip_L_minus6cm": 0.3838,
+      "Foregrip_L_minus6cm": 0.4084,
       "Foregrip_L_minus10cm": 0.1133
     }
   },
@@ -79,60 +79,61 @@
     "fits_armored_glove": true
   },
   "uv_audit_source": {
-    "total_tris_checked": 51396,
+    "total_tris_checked": 53071,
     "flat_uv_tris": 0,
     "out_of_bounds_uv_corners": 0,
-    "atlas_coverage_fraction": 0.4442,
+    "atlas_coverage_fraction": 0.6306,
     "per_mesh": {
       "Schleuse_Body": {
-        "triangles": 30068,
+        "triangles": 30210,
         "flat_uv_tris": 0,
-        "uv_area": 0.2623
+        "uv_area": 0.36158
       },
       "Schleuse_Bolt": {
-        "triangles": 5544,
+        "triangles": 6912,
         "flat_uv_tris": 0,
-        "uv_area": 0.04349
+        "uv_area": 0.09344
       },
       "Schleuse_Trigger": {
         "triangles": 220,
         "flat_uv_tris": 0,
-        "uv_area": 0.00076
+        "uv_area": 0.00096
       },
       "Schleuse_Magazine": {
         "triangles": 1008,
         "flat_uv_tris": 0,
-        "uv_area": 0.01277
+        "uv_area": 0.01617
       },
       "Schleuse_Stock": {
         "triangles": 3664,
         "flat_uv_tris": 0,
-        "uv_area": 0.05628
+        "uv_area": 0.07129
       },
       "Schleuse_Loops": {
         "triangles": 5512,
         "flat_uv_tris": 0,
-        "uv_area": 0.02892
+        "uv_area": 0.03664
       },
       "Schleuse_Bells": {
-        "triangles": 3980,
+        "triangles": 4145,
         "flat_uv_tris": 0,
-        "uv_area": 0.03429
+        "uv_area": 0.04364
       },
       "Schleuse_Sight": {
         "triangles": 1396,
         "flat_uv_tris": 0,
-        "uv_area": 0.00542
+        "uv_area": 0.00686
       },
       "Ammo_Schleuse": {
         "triangles": 4,
         "flat_uv_tris": 0,
         "uv_area": 2.0
       }
-    }
+    },
+    "overlapping_uv_faces": 0
   },
   "fbx_roundtrip": {
-    "fbx_bytes": 1668556,
+    "fbx_bytes": 1736652,
     "bones_count": 8,
     "bones_hierarchy": {
       "root": null,
@@ -145,7 +146,7 @@
       "bells": "root"
     },
     "meshes_count": 9,
-    "triangles_total": 51382,
+    "triangles_total": 53054,
     "flat_uv_tris": 0,
     "out_of_bounds_uv_corners": 0,
     "embedded_image_paths": [],
@@ -171,7 +172,7 @@
         ]
       },
       "Schleuse_Bells.001": {
-        "triangles": 3966,
+        "triangles": 4128,
         "flat_uv_tris": 0,
         "materials_used": [
           "M_Schleuse_Brass",
@@ -183,7 +184,7 @@
         ]
       },
       "Schleuse_Body.001": {
-        "triangles": 30068,
+        "triangles": 30210,
         "flat_uv_tris": 0,
         "materials_used": [
           "M_Schleuse_Brass",
@@ -198,7 +199,7 @@
         ]
       },
       "Schleuse_Bolt.001": {
-        "triangles": 5544,
+        "triangles": 6912,
         "flat_uv_tris": 0,
         "materials_used": [
           "M_Schleuse_Brass",
@@ -277,6 +278,24 @@
         ]
       }
     },
+    "lods": {
+      "LOD1": {
+        "fbx_bytes": 1221804,
+        "bones_count": 8,
+        "meshes_count": 9,
+        "triangles_total": 24388,
+        "flat_uv_tris": 0,
+        "embedded_image_paths": []
+      },
+      "LOD2": {
+        "fbx_bytes": 703404,
+        "bones_count": 8,
+        "meshes_count": 9,
+        "triangles_total": 11123,
+        "flat_uv_tris": 0,
+        "embedded_image_paths": []
+      }
+    },
     "animations": {
       "Fire": {
         "file_bytes": 77180,
@@ -294,46 +313,46 @@
   },
   "pbr_stats": {
     "SteelDark": {
-      "pixels": 10039856,
-      "roughness_mean": 0.531,
-      "metallic_mean": 0.784,
-      "ao_mean": 0.347
+      "pixels": 2167156,
+      "roughness_mean": 0.555,
+      "metallic_mean": 0.75,
+      "ao_mean": 0.351
     },
     "SteelRaw": {
-      "pixels": 1328295,
-      "roughness_mean": 0.284,
-      "metallic_mean": 0.877,
-      "ao_mean": 0.433
+      "pixels": 282760,
+      "roughness_mean": 0.32,
+      "metallic_mean": 0.808,
+      "ao_mean": 0.26
     },
     "PlateIvory": {
-      "pixels": 1045518,
-      "roughness_mean": 0.668,
-      "metallic_mean": 0.042,
-      "ao_mean": 0.516
+      "pixels": 386232,
+      "roughness_mean": 0.763,
+      "metallic_mean": 0.037,
+      "ao_mean": 0.622
     },
     "Polymer": {
-      "pixels": 2350208,
-      "roughness_mean": 0.739,
+      "pixels": 893650,
+      "roughness_mean": 0.804,
       "metallic_mean": 0.0,
-      "ao_mean": 0.614
+      "ao_mean": 0.555
     },
     "Rubber": {
-      "pixels": 726562,
-      "roughness_mean": 0.878,
+      "pixels": 181811,
+      "roughness_mean": 0.901,
       "metallic_mean": 0.0,
-      "ao_mean": 0.45
+      "ao_mean": 0.49
     },
     "Brass": {
-      "pixels": 834530,
-      "roughness_mean": 0.431,
-      "metallic_mean": 0.796,
+      "pixels": 181431,
+      "roughness_mean": 0.563,
+      "metallic_mean": 0.761,
       "ao_mean": 0.381
     },
     "ShellRed": {
-      "pixels": 452247,
-      "roughness_mean": 0.579,
+      "pixels": 101264,
+      "roughness_mean": 0.656,
       "metallic_mean": 0.0,
-      "ao_mean": 0.374
+      "ao_mean": 0.25
     }
   }
 }

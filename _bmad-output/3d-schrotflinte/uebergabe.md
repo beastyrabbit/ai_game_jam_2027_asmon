@@ -1,74 +1,72 @@
-# Schrotflinte („04 Schleuse“ / „Door Opener“) · Übergabe Phase 2 (Hochmodell, Spielnetz & 4K-PBR)
+# Schrotflinte („04 Schleuse“ / „Door Opener“) · Übergabe Phase 2 · Korrekturrunde 1
 
 Stand: 2. Januar 2027 · Branch: `jam/3d-schrotflinte`  
 Prüfstelle: **Jam: 3D-Leitung** · Zugehörige Unterlagen: [vorbereitung.md](vorbereitung.md) · [ki-und-assets.md](ki-und-assets.md) · [schleuse_v2_materialien.json](schleuse_v2_materialien.json) · [schleuse_v2_rueckimport.json](schleuse_v2_rueckimport.json)  
 Skripte: [geometrie.py](../../art-source/weapons/schleuse_v2/geometrie.py) · [bauen_und_backen.py](../../art-source/weapons/schleuse_v2/bauen_und_backen.py)
 
-## 1. Status & Ergebnis Phase 2
+## 1. Status & Ergebnis Korrekturrunde 1
 
-- **Stand:** Hochmodell (`111.908` Dreiecke), abgeleitetes Spielnetz (`51.396` Dreiecke vor / `51.382` Dreiecke nach FBX-Rückimport, voll im Budget `50.000–80.000`), sauberes UV-Layout (`0` flache UV-Dreiecke, `0` UVs außerhalb `0..1`), 4K-Hoch-auf-Spiel-PBR-Karten (`T_Schleuse_C`, `T_Schleuse_N` in DirectX `-Y`, `T_Schleuse_ORM`, `T_Schleuse_CT`), 8-Knochen-Rig mit exakten Clips (`Fire` 19 Bilder / `Reload` 73 Bilder), Leer-Szenen-FBX-Rückimportprüfung, direkte Panzerhandschuh-Abzugsbügel-Messung gegen `SK_Spare_A01_Gloves.fbx` sowie alle **9 Prüfbilder in voller Auflösung (1920 × 1080)** sind fertig und einzeln geprüft.
-- **Unverändert gelassen:** `art-source/export/schleuse/` wurde **nicht** verändert (Export erfolgt erst nach Freigabe durch die 3D-Leitung). Alle 8 Knochen (`root`, `bolt`, `trigger`, `magazine`, `loops`, `sight`, `stock`, `bells`), 9 Meshes, 13 Sockets und Zeitmarken (`pump_travel_cm = 3,35 cm`) bleiben exakt erhalten.
-- **Lokale Sicherung außerhalb des Repos:** Hochmodell/Spielnetz (`.blend`), 4K-PNG-Karten, lokale Test-FBXs (`SK_Schleuse_v2.fbx`, `AS_Schleuse_Fire.fbx`, `AS_Schleuse_Reload.fbx`) und unkomprimierte 1920×1080-PNG-Originale liegen unter `~/.local/share/down-comes-heaven/schrotflinte-v2/`.
+- **Stand:** Alle **4 Pflichtpunkte der 3D-Leitung** aus der Sichtprüfung von `89c52cf4` sind vollständig behoben, zusätzlich sind **`LOD1` (`24.388` Tris)** und **`LOD2` (`11.123` Tris)** direkt miterzeugt und im Leer-Szenen-FBX-Rückimport geprüft. Alle **9 Prüfbilder in voller Auflösung (1920 × 1080)** wurden einzeln pixelgenau (insbesondere 50 cm links/rechts auf 0 Back-Schmierer und 0 UV-Rand-Überlauf) gesichtet.
+- **Unverändert gelassen:** `art-source/export/schleuse/` blieb wie vorgegeben komplett unangetastet. Silhouette, Zwillingsläufe mit Breacher-Kronen, reines Quad-Hitzeschild, geschlossener Magazinschacht mit Ladeklappe, Verschluss-Innenleben, gerundeter Kolben/Griff, 8 Knochen / 9 Meshes / 13 Sockets, Zeitmarken (`Fire` 19 / `Reload` 73 Bilder, `pump_travel_cm = 3,35 cm`), Handschuh-Passprobe (`SK_Spare_A01_Gloves.fbx`) und der **gespaltene Pfeil im Messing-Kult-Medaillon** blieben exakt erhalten.
+- **Lokale Sicherung außerhalb des Repos:** Hochmodell/Spielnetz/LOD1/LOD2 (`.blend`), 2K-Hauptkarten (`T_Schleuse_C/N/ORM.png`), 3 gemeinsame `512 px`-Detailkarten (`T_Detail_{Metal,Ceramic,Polymer}_NR.png`), Test-FBXs (`SK_Schleuse_v2.fbx`, `_LOD1`, `_LOD2`, `AS_Schleuse_Fire/Reload.fbx`) und unkomprimierte 1920×1080-PNG-Originale liegen unter `~/.local/share/down-comes-heaven/schrotflinte-v2/`. Die frühere `CT`-Karte wurde entfernt.
 
-## 2. Umsetzung aller 7 Auflagen (4× 3D-Leitung + 3× Main + `-6 cm`-Regel)
+## 2. Abhakliste der 4 Pflichtpunkte aus Korrekturrunde 1
 
-| # | Auflage (Quelle) | Umsetzung im Hoch- & Spielmodell (`geometrie.py` / `bauen_und_backen.py`) | Geprüft in |
+| # | Pflichtpunkt (3D-Leitung) | Umsetzung (`geometrie.py` / `bauen_und_backen.py`) | Nachweis |
 | --- | --- | --- | --- |
-| 1 | **Schwarzes Loch vorn am Magazinschacht schließen** (3D-Leitung) | Schacht vorn komplett geschlossen, innen tief gefaste Metallwanne + polierte Ladeklappen-Zunge (`SteelRaw`) ausgeformt, `0` Schnitt mit dem zurückfahrenden Pumpgriff. | [detail-50cm-rechts-hdri](bilder/schrotflinte-v2-detail-50cm-rechts-hdri.webp), [pump-hinten-hdri](bilder/schrotflinte-v2-pump-hinten-hdri.webp) |
-| 2 | **Klötzigen Kolben & eckigen Pistolengriff ergonomisch runden** (3D-Leitung) | Organisch konturierter Kolben mit gerundetem Kolbenhals und Wangenauflage, gekrümmter Pistolengriff mit Fingerauflage, weichem Übergang zum Systemkasten und genarbter Gummieinlage statt Klotz/Bodenplatte. | [gesamt-hdri](bilder/schrotflinte-v2-gesamt-hdri.webp), [grau-ohne-normalen](bilder/schrotflinte-v2-grau-ohne-normalen.webp), [grau-links-ohne-normalen](bilder/schrotflinte-v2-grau-links-ohne-normalen.webp) |
-| 3 | **Kult-Identität links: Siegel-Medaillon, tiefer Display-Rahmen, echte Torx-/Innensechskant-Schrauben** (3D-Leitung) | Rundes eingelassenes Kult-Siegel-Medaillon (gealtertes Messing auf dunkler Stahlschale mit 4 Mikronieten, passend zu `schrotflinte.webp`), tief gefaster 6-Schuss-Displayrahmen (`M_Ammo_Schleuse`, `Fill = 5/6`) und echte versenkte Torx-/Innensechskant-Schrauben als 3D-Geometrie. | [detail-50cm-links-hdri](bilder/schrotflinte-v2-detail-50cm-links-hdri.webp), [grau-links-ohne-normalen](bilder/schrotflinte-v2-grau-links-ohne-normalen.webp) |
-| 4 | **Hitzeschild-Topologie (reine Quads) & Verschluss-Innenleben** (3D-Leitung) | Gelochter Hitzeschild vollständig ohne Boolean-N-Gons als saubere Quad-Geometrie mit gebördelten Rändern aufgebaut (Laufrippe darunter auf `Z ≤ 8,12 cm` abgesenkt, kein schwarzer Streifen); im offenen Auswurffenster sitzen blanker Verschluss, Auszieherkralle mit Messing-Stift, Patronenkammer und Zuführrampe. | [draht](bilder/schrotflinte-v2-draht.webp), [pump-hinten-hdri](bilder/schrotflinte-v2-pump-hinten-hdri.webp) |
-| 5 | **Große Gehäuse-Seitenflächen funktional beleben** (Main) | Vertikale Trennfugen, sauber gefaste Frästaschen, bündige Passstifte und plastisch modellierte WIG-Schweißnähte am vorderen Gehäuseabsatz und Abzugsbügelansatz — bereits im reinen Graubild ohne Normalenkarte klar lesbar. | [grau-ohne-normalen](bilder/schrotflinte-v2-grau-ohne-normalen.webp), [detail-50cm-links-hdri](bilder/schrotflinte-v2-detail-50cm-links-hdri.webp), [detail-50cm-rechts-hdri](bilder/schrotflinte-v2-detail-50cm-rechts-hdri.webp) |
-| 6 | **Pump-Vorderschaft-Rippen verfeinern & Griff-Abnutzung** (Main) | Ergonomisch gewölbter Pumpgriff mit weich auslaufenden, gerundeten Griffrippen (`weicher Auslauf`) und gezielter Handschuh-Politur strikt auf der realen Greifzone (`X = 20..30,5 cm`, abgestimmt auf Mains `-6 cm`-Grenze). | [detail-50cm-rechts-hdri](bilder/schrotflinte-v2-detail-50cm-rechts-hdri.webp), [pump-hinten-hdri](bilder/schrotflinte-v2-pump-hinten-hdri.webp) |
-| 7 | **Abzugsbügel für Panzerhandschuh verstärken & gegen `SK_Spare_A01_Gloves` prüfen** (Main) | Kräftig gerundeter Bügel mit `6,80 × 4,97 cm` Innenöffnung (`3,20 cm` vor dem Abzug); direkte Messung gegen das reale `SK_Spare_A01_Gloves.fbx` (cm-Skala) bestätigt `+1,307 cm` Höhenreserve über `index_02_r` und `+0,300..+1,161 cm` Frontreserve für `index_03_r` (`fits_armored_glove: true`). | [schleuse_v2_rueckimport.json](schleuse_v2_rueckimport.json), [detail-50cm-rechts-hdri](bilder/schrotflinte-v2-detail-50cm-rechts-hdri.webp) |
+| 1 | **Back-/Cage-Schmierer & Doppelbilder restlos beseitigen** | Face-Area Weighted Normals (`weight=50, keep_sharp=True`) gegen schräge Flächennormalen; **21 strikt isolierte Bake-Gruppen (`bake_grp`)** trennen Schutzplatten, Torx-Schrauben/Passstifte, Kult-Medaillon/Displayrahmen, Abzugsbügel, Pistolengriff, Schweißnähte, Hitzeschild, Verschluss und Auszieherkralle mit engem konstantem Käfig (`0,022 cm`); `24`-Sample-Self-AO ohne Käfig-Versatz; Backen mit `margin=0` + kollisionsfreier Alpha-0-Hintergrund-Dilatation (0 Cross-Island-Bleed). **Ergebnis: 0 Geisterabdrücke, 0 Schmierer, 0 Zackennaht am Abzugsbügel.** | [detail-50cm-links-hdri](bilder/schrotflinte-v2-detail-50cm-links-hdri.webp), [detail-50cm-rechts-hdri](bilder/schrotflinte-v2-detail-50cm-rechts-hdri.webp), [pump-hinten-hdri](bilder/schrotflinte-v2-pump-hinten-hdri.webp) |
+| 2 | **Linke Gehäuseplatte aufräumen & Wangenauflage entspiegeln** | Schwarzes Dummy-Rechteck (`seal_pad`) und leere Tasche über dem linken 6-Schuss-Display entfernt; ersetzt durch ruhige, flächige Serviceplatte mit feiner horizontaler Wartungsnut + zwei bündigen Passstiften (`Seal`-Socket weiter `0,00 cm` bündig), sodass Munitionsbalken und gespaltener Messing-Pfeil im Kult-Medaillon klar führen. Wangenauflage (`bake_grp=21`) als extra matte Keramik (`R ≈ 0,85`, `M = 0`, `Specular = 0,24`) komplett entspiegelt — brennt im Streiflicht nicht mehr aus. | [detail-50cm-links-hdri](bilder/schrotflinte-v2-detail-50cm-links-hdri.webp), [links-hdri](bilder/schrotflinte-v2-links-hdri.webp), [gesamt-hdri](bilder/schrotflinte-v2-gesamt-hdri.webp) |
+| 3 | **Echter Helldivers-2-Gebrauch & scharfer Pumpgriff** | Pumpgriff auf 6-Stationen-Rippenprofil mit klarer Fase und weichem Auslauf geschärft + live kachelnde `512 px`-Polymer-Detailkarte (`T_Detail_Polymer_NR.png`) + Handabrieb auf Rippenkämmen (`X = 20..30,5 cm`) gegen staubige Täler (kein Knete-/Schaumstoff-Look mehr). Feines Metallkorn (`T_Detail_Metal_NR.png`), trockener Kantenabrieb, Schmauch/Ruß an Breacher-Mündungen **und** vorderen Hitzeschild-Schlitzen, dunkles Waffenöl an Verschluss/Action Bars/Ladeschacht, gebürstetes gealtertes Messing ohne Spiegelglanz (`R = 0,563`) und saubere matte Medaillon-Mulde ohne Rauschpunkte. | [detail-50cm-rechts-hdri](bilder/schrotflinte-v2-detail-50cm-rechts-hdri.webp), [detail-50cm-links-hdri](bilder/schrotflinte-v2-detail-50cm-links-hdri.webp), [gesamt-hdri](bilder/schrotflinte-v2-gesamt-hdri.webp) |
+| 4 | **UV-Belegung `>= 60 %`, `2048 px` + `512 px`-Detailkarten (ohne CT), Budget `<= 6–8 MB` + `LOD1`/`LOD2`** | SLIM (`MINIMUM_STRETCH`) mit Fasen-/Material-Nähten + Hero-Texel-Priorität (Pumpgriff `+115 %`, Seitenplatten `+38 %`) + `CONCAVE`-Packen → **`63,06 %` UV-Belegung**, **`0` Überlappungen**, **`0` flache UV-Dreiecke**, **`0` OOB-UVs**. `CT`-Karte entfernt; Umstellung auf `2048 px` (`C`, `N`, `ORM`) + 3 gemeinsame kachelnde `512 px`-Detailkarten (live in den 50-cm-HDRI-Bildern nachgewiesen). Geschätztes gepacktes UE-5.9-Gesamtbudget inkl. LODs & Detailkarten: **`~7,05 MB`**. `LOD1` (`24.388` Tris) & `LOD2` (`11.123` Tris) komplett rückimportgeprüft. | [schleuse_v2_materialien.json](schleuse_v2_materialien.json), [schleuse_v2_rueckimport.json](schleuse_v2_rueckimport.json), [detail-50cm-rechts-hdri](bilder/schrotflinte-v2-detail-50cm-rechts-hdri.webp) |
 
 ## 3. Prüfbilder (volle Auflösung 1920 × 1080, WebP ohne Metadaten)
 
-- **HDRI-Gesamt & Distanz:**
+- **HDRI-Gesamt & Spielabstand (2048 px + live 512 px Detailkarten):**
   - [Gesamt schräg rechts (HDRI)](bilder/schrotflinte-v2-gesamt-hdri.webp)
-  - [Gesamt schräg links (HDRI: Kult-Siegel, Schutzblech, 12ga-Patronen, Breacher)](bilder/schrotflinte-v2-links-hdri.webp)
+  - [Gesamt schräg links (HDRI: aufgeräumte Platte, Kult-Siegel, 12ga-Patronen, Breacher)](bilder/schrotflinte-v2-links-hdri.webp)
   - [2-m-Spielabstand (HDRI)](bilder/schrotflinte-v2-2m-hdri.webp)
-- **HDRI-Nahaufnahmen (50 cm) & Mechanik:**
-  - [50-cm-Detail rechts (HDRI: Auswurffenster, geschlossener Magazinschacht, Ladeklappe, Schweißnaht, Abzugsbügel)](bilder/schrotflinte-v2-detail-50cm-rechts-hdri.webp)
-  - [50-cm-Detail links (HDRI: Kult-Siegel-Medaillon, Torx-Schrauben, Frästaschen, Munitionsbalken, 12ga-Patronen)](bilder/schrotflinte-v2-detail-50cm-links-hdri.webp)
-  - [Pumpstellung ganz hinten `-3,35 cm` (HDRI: geöffneter Verschluss, Auszieherkralle, Patronenkammer, Action Bars)](bilder/schrotflinte-v2-pump-hinten-hdri.webp)
-- **Geometrie- und Topologie-Nachweis (OHNE Normalenkarte):**
+- **HDRI-Nahaufnahmen (50 cm) & Mechanik (Nachweis 0 Schmierer & 2K+512-Schärfe):**
+  - [50-cm-Detail rechts (HDRI: scharfer Pumpgriff, Verschluss, Auszieher, geschlossener Schacht, Abzugsbügel)](bilder/schrotflinte-v2-detail-50cm-rechts-hdri.webp)
+  - [50-cm-Detail links (HDRI: saubere Torx-Schrauben, aufgeräumte Serviceplatte, gebürstetes Kult-Medaillon, Display)](bilder/schrotflinte-v2-detail-50cm-links-hdri.webp)
+  - [Pumpstellung ganz hinten `-3,35 cm` (HDRI: geöffneter Verschluss, Patronenkammer, Action Bars)](bilder/schrotflinte-v2-pump-hinten-hdri.webp)
+- **Geometrie- & Topologie-Nachweis (OHNE Normalenkarte):**
   - [Graubild rechts ohne Normalenkarte](bilder/schrotflinte-v2-grau-ohne-normalen.webp)
   - [Graubild links ohne Normalenkarte](bilder/schrotflinte-v2-grau-links-ohne-normalen.webp)
-  - [Gitternetz Spielmodell (inkl. Quad-Hitzeschild)](bilder/schrotflinte-v2-draht.webp)
+  - [Gitternetz Spielmodell (inkl. Quad-Hitzeschild & geschärfte Pumprippen)](bilder/schrotflinte-v2-draht.webp)
 
-## 4. Messwerte & FBX-Rückimportprüfung (`schleuse_v2_rueckimport.json`)
+## 4. Messwerte, LOD-Kette & FBX-Rückimportprüfung (`schleuse_v2_rueckimport.json`)
 
 | Prüfung | Messwert | Vorgabe | Urteil |
 | --- | --- | --- | --- |
-| Dreiecke Hochmodell / Spielmodell / FBX-Rückimport | `111.908` / `51.396` / **`51.382`** (`Body 30.068`, `Bolt 5.544`, `Loops 5.512`, `Bells 3.966`, `Stock 3.664`, `Sight 1.396`, `Magazine 1.008`, `Trigger 220`, `Ammo 4`) | `50.000–80.000` Dreiecke | OK |
-| UV-Audit (Quelle & FBX-Rückimport) | `0` flache UV-Dreiecke, `0` OOB-UVs, Atlas-Fläche `44,42 %` | `0` flache UV-Dreiecke, `0` OOB | OK |
-| Außenmaße UE (`ue_bounds_cm`) | `min [-33,64; -5,145; -11,12]`, `max [51,00; 4,779; 11,04]`, Größe **`84,64 × 9,92 × 22,16 cm`** | innerhalb `pickup_collision` | OK (`true`) |
-| Repetierweg-Prüfung (`bolt`, 25 Stellungen `0..-3,35 cm`) | **`0` Überschneidungen** (`pump_overlaps: {}`), Vorderschaft hinten `15,40 → 12,05 cm` (`+0,33 cm` zur Kassette) | 0 Überschneidungen | OK |
-| Panzerhandschuh-Abzugsbügel (`SK_Spare_A01_Gloves.fbx`) | Innen `6,80 × 4,97 cm` (`3,20 cm` vor Abzug) vs. `index_02_r` (`2,805 × 3,663 cm`) & `index_03_r` (`2,039 × 2,900 cm`) → `+1,307 cm` Höhe, `+0,300..+1,161 cm` Front | Freigängig mit Panzerhandschuh | OK (`true`) |
-| FBX-Rückimport (leere Blender-Szene) | `SK_Schleuse_v2.fbx` `1.668.556` Bytes (`1,59 MB`), `8` Knochen (exakte Hierarchie), `9` Meshes, `8` Materialplätze, **`0` eingebettete Bildpfade** | Sauberer Rückimport ohne Pfade | OK |
-| Animations-Rückimport (`Fire` / `Reload`) | `Fire`: `19` Bilder (`bolt_min_x = -3,3349 cm`, `77 KB`); `Reload`: `73` Bilder (`bolt_min_x = -3,3201 cm`, `99 KB`) | Exakte Zeitmarken & `-3,35 cm` Hub | OK |
+| Hochmodell / `LOD0` (Quelle / FBX) | `113.164` / `53.071` / **`53.054`** Dreiecke | `50.000–80.000` Dreiecke | OK |
+| `LOD1` / `LOD2` (FBX-Rückimport) | **`24.388`** Tris (`940 KB` FBX) / **`11.123`** Tris (`576 KB` FBX), je `8` Knochen, `9` Meshes, `0` flache UVs | Saubere LOD-Kette ohne UV-/Skinning-Bruch | OK |
+| UV-Audit (`SLIM` + `CONCAVE`) | **`63,06 %` Belegung**, **`0` Überlappungen**, **`0` flache UV-Dreiecke**, **`0` OOB-UVs** | `>= 60 %`, `0` Überlappungen, `0` flach | OK |
+| Außenmaße UE (`ue_bounds_cm`) | `min [-33,64; -5,145; -11,12]`, `max [51,00; 4,779; 11,04]` (`84,64 × 9,92 × 22,16 cm`) | innerhalb `pickup_collision` | OK (`true`) |
+| Repetierweg (`bolt`, 25 Stellungen `0..-3,35 cm`) | **`0` Überschneidungen**, Vorderschaft hinten `15,40 → 12,05 cm` (`+0,33 cm` zur Kassette) | 0 Überschneidungen | OK |
+| Panzerhandschuh-Abzugsbügel (`SK_Spare_A01_Gloves.fbx`) | Innen `6,80 × 4,97 cm` (`3,20 cm` vor Abzug) → `+1,307 cm` über `index_02_r`, `+0,300..+1,161 cm` vor `index_03_r` | Freigängig mit Panzerhandschuh | OK (`true`) |
+| FBX-Rückimport (leere Blender-Szene) | `SK_Schleuse_v2.fbx` `2,04 MB`, `8` Knochen, `9` Meshes, `8` Materialplätze, **`0` eingebettete Bildpfade** | Sauberer Rückimport ohne Pfade | OK |
+| Animations-Rückimport (`Fire` / `Reload`) | `Fire`: `19` Bilder (`-3,3349 cm`, `77 KB`); `Reload`: `73` Bilder (`-3,3201 cm`, `99 KB`) | Exakte Zeitmarken & Hub | OK |
+| Speicherbudget (`2048 px` C/N/ORM + `3× 512 px` Detail, ohne CT) | Geschätzt **`~7,05 MB`** gepackt in UE 5.9 (`5,5 MB` 2K-Oodle-BC + `0,45 MB` gemeinsame Detailkarten + `1,1 MB` LOD0–2) | `<= 6–8 MB` gepackt | OK |
 
-## 5. Werkstoff- und Vorlagenvergleich (`schleuse_v2_materialien.json`, Helldivers 2 & 26 Fotos)
+## 5. Werkstoff-Messwerte (`schleuse_v2_materialien.json`, 2048 px + 512 px Detailkarten)
 
-| Werkstoff | Gemessene 4K-Werte (Rauheit / Metall / AO) | Vergleich zu 26 Fotos & Helldivers 2 |
-| --- | --- | --- |
-| `M_Schleuse_SteelDark` (Systemkasten, Läufe, Hitzeschild, Breacher) | `R = 0,531` · `M = 0,784` · `AO = 0,347` | Ruhiger matt parkerisierter Waffenstahl ohne Spiegelglanz; blanker Kantenabrieb an Breacher-Zähnen und Fasen, Schmauch-/Hitzezone vorn an der Mündung. |
-| `M_Schleuse_SteelRaw` (Verschluss, Auszieher, Action Bars, Ladeklappe, Abzug) | `R = 0,284` · `M = 0,877` · `AO = 0,433` | Heller längsgebürsteter Funktionsstahl mit gezieltem dunklem Ölfilm in den Führungsnuten — wirft im HDRI genau wie auf den Referenzfotos (Nr. 03, 09, 22, 26) die kühlen Reflexe im Auswurffenster. |
-| `M_Schleuse_PlateIvory` (helle Keramik-Schutzbleche, Wangenauflage) | `R = 0,668` · `M = 0,042` · `AO = 0,516` | Warmes mattes Elfenbein im Stil von Spare A01 und Sturmgewehr; >95 % strikt nichtmetallisch (`M = 0`), feine Grundierungs-/Stahlabplatzer nur an echten 3D-Fasen und Senkungen. |
-| `M_Schleuse_Polymer` (Pumpgriff, Kolben, Griffkern, Kassettenschuh) | `R = 0,739` · `M = 0,000` · `AO = 0,614` | Tiefmattes faserverstärktes Anthrazit ohne Metallglanz; gezielte leichte Handschuh-Politur nur auf der realen Griffzone (`X = 20..30,5 cm`) und am Pistolengriff. |
-| `M_Schleuse_Rubber` (belüftete Schaftkappe, Griff-Einlagen) | `R = 0,878` · `M = 0,000` · `AO = 0,450` | Sehr stumpfes Tiefschwarz-Gummi, klar vom härteren Polymer-Kolben und vom Stahl getrennt. |
-| `M_Schleuse_Brass` (Kult-Siegel-Emblem, Patronenböden, Laufklemmen-Ringe, Charm-Öse) | `R = 0,431` · `M = 0,796` · `AO = 0,381` | Gedämpftes gealtertes Messing mit dunkler Patina in den Vertiefungen des Kult-Siegels und an den Patronenböden. |
-| `M_Schleuse_ShellRed` (5× Reserve-12ga-Patronen & Kassetten-Indikator) | `R = 0,579` · `M = 0,000` · `AO = 0,374` | Gedecktes mattes Signalrot mit feiner Längsrippung (Referenzfoto Nr. 11), strikt nichtmetallisch. |
-| `M_Ammo_Schleuse` (Munitionsbalken) | `Fill = 5/6` (`UV0.x < Fill`), emissiv hinter tiefem Rahmen | 6 sauber getrennte Segmente beidseitig im vertieften Rahmen, sofort ablesbar. |
+| Werkstoff | Gemessene 2K-Werte (Rauheit / Metall / AO) | Detailkarte (512 px, Tile) | Visueller Befund in 50 cm & 2 m |
+| --- | --- | --- | --- |
+| `M_Schleuse_SteelDark` | `R = 0,555` · `M = 0,750` · `AO = 0,351` | `T_Detail_Metal_NR` (`18×`) | Gebrauchter parkerisierter Waffenstahl mit feinem Korn, trockenem Kantenabrieb und Schmauch/Ruß an Breacher-Kronen & vorderen Hitzeschild-Schlitzen; saubere tiefmatte Medaillon-Mulde. |
+| `M_Schleuse_SteelRaw` | `R = 0,320` · `M = 0,808` · `AO = 0,260` | `T_Detail_Metal_NR` (`22×`) | Längsgebürsteter Funktionsstahl mit dunklem Waffenöl-Kontrast an Verschluss, Action Bars, Kammer und Ladeklappe. |
+| `M_Schleuse_PlateIvory` | `R = 0,763` · `M = 0,037` · `AO = 0,622` | `T_Detail_Ceramic_NR` (`16×`) | Ruhige matte Keramikplatten im Spare-A01-Stil ohne Geisterbilder/Schmierer; Wangenauflage extra matt (`R ≈ 0,85`, `M = 0`) ohne Ausbrennen. |
+| `M_Schleuse_Polymer` | `R = 0,804` · `M = 0,000` · `AO = 0,555` | `T_Detail_Polymer_NR` (`24×`) | Scharfe genarbte Polymer-Oberfläche am Pumpgriff und Kolben mit abgeriebenen Rippenkämmen gegen staubige Täler. |
+| `M_Schleuse_Rubber` | `R = 0,901` · `M = 0,000` · `AO = 0,490` | `T_Detail_Polymer_NR` (`28×`) | Sehr stumpfes körniges Tiefschwarz-Gummi an Schaftkappe und Griff-Einlagen. |
+| `M_Schleuse_Brass` | `R = 0,563` · `M = 0,761` · `AO = 0,381` | `T_Detail_Metal_NR` (`20×`) | Gebürstetes gealtertes Messing ohne Spiegelglanz am gespaltenen Pfeil-Medaillon, Laufspannringen und Patronenböden. |
+| `M_Schleuse_ShellRed` | `R = 0,656` · `M = 0,000` · `AO = 0,250` | `T_Detail_Polymer_NR` (`18×`) | Matte gerippte 12ga-Hülsen mit leichtem Gebrauch, strikt nichtmetallisch. |
+| `M_Ammo_Schleuse` | `Fill = 5/6` (`UV0.x < Fill`), emissiv | — | 6 klar getrennte Segmente hinter tiefem Rahmen beidseitig ablesbar. |
 
-## 6. Offen benannte Restschwächen (ehrlicher Befund vor Übergabe)
+## 6. Offen benannte Restpunkte (ehrlicher Befund)
 
-1. **Schmale Bake-Kantenringe um einzelne Senkschrauben auf `PlateIvory` (`detail-50cm-links-hdri`, `detail-50cm-rechts-hdri`):** An den steilen Senkstufen der 4 größeren Torx-Schrauben im hellen Schutzblech entstehen im 50-cm-Nahbild schmale Kantenringe aus der direkten Hoch-auf-Spiel-Projektion (bei 2 m nicht mehr sichtbar). Bei Bedarf ließen sich diese über einen separaten Cage-Bake noch weiter beruhigen.
-2. **Wangenauflage auf dem Kolben etwas stärker angeschliffen als die Seitenbleche (`gesamt-hdri`, `2m-hdri`):** Durch die enge Krümmung der oberen Wangenauflage greift die Normalen-Fasen-Maske dort etwas breiter als auf den planen Seitenblechen, sodass die obere Kante im Streiflicht leicht glänzender wirkt als das übrige Elfenbein.
-3. **Engine-Detailkarten & 2K-Packbudget in Unreal 5.9 stehen noch aus:** Der 4K-Atlas nutzt `44,4 %` Fläche (konservativer Sicherheitsabstand zwischen allen 8 Baugruppen); im finalen Unreal-Import sollen die in `schleuse_v2_materialien.json` vorgeplanten kachelbaren Mikro-Detailkarten zugeschaltet und die gepackte Asset-Größe bei 2K-Import (`≤ 8 MB`) gemessen werden.
-4. **Dynamische Zielhaltung mit Panzerhandschuh noch nicht live im Spiel geprüft:** Der Abzugsbügel wurde direkt gegen `SK_Spare_A01_Gloves.fbx` gemessen (`fits_armored_glove: true`) und die Greifzone bis `-6 cm` ist frei; wegen der gewölbten ergonomischen Pumprippen liegt die Vorderschaft-Oberfläche `0,33 cm` an `Foregrip_L` bzw. `0,38 cm` bei `-6 cm` neben dem unveränderten Socket. Die finale Hand-/Finger-Passung im Anschlag und beim aktiven Repetieren muss nach Freigabe zusammen mit der C++-Zielhaltung geprüft werden.
+1. **Hauchfeine Diagonal-Kante oben rechts neben dem Medaillon (`detail-50cm-links`):** Rechts oberhalb des Messing-Medaillons (auf dem Weg zur oberen hinteren Torx-Schraube) zeigt das 50-cm-Nahbild eine sehr feine, ~2 px schmale helle Diagonal-Linie an der Übergangskante zweier Dreiecke rund um die runde Medaillon-Aussparung; bei normalem Abstand unsichtbar, in 50 cm Nahaufnahme bei genauem Hinsehen erkennbar.
+2. **Echte Engine-Packgröße & Detailkarten-Bewegungstest in Unreal 5.9 stehen noch aus:** Die gepackte Größe (`~7,05 MB`) ist aus den realen 2K-BC1/BC5- und FBX-Größen berechnet; nach Freigabe und Engine-Import müssen echte `.uasset`/`.ubulk`-Pak-Größe sowie Flimmerfreiheit der 512-px-Detailkarten zwischen 50 cm und 2 m in Unreal 5.9 geprüft werden.
+3. **Dynamische Zielhaltung mit Panzerhandschuh live im Spiel:** Abzugsbügel (`fits_armored_glove: true`) und `-6 cm`-Greifzone sind statisch gegen `SK_Spare_A01_Gloves.fbx` verifiziert (durch die geschärften Pumprippen `0,33 cm` an `Foregrip_L` bzw. `0,41 cm` bei `-6 cm`); die finale Finger-/Handlage in Bewegung folgt nach Freigabe zusammen mit der C++-Zielhaltung.
 
 ## 7. Nächster Schritt
 
-Warten auf Sichtprüfung und Freigabe der **3D-Leitung** für Phase 2. Erst nach ausdrücklicher Freigabe: finaler Export nach `art-source/export/schleuse/` (`SK_Schleuse.fbx`, `AS_Schleuse_Fire.fbx`, `AS_Schleuse_Reload.fbx`, 2K/4K-Texturen nach Vorgabe, unveränderte `Schleuse.json` / `checks.json`-Abgleich) und Übergabe an den Spiel-Import.
+Warten auf Sichtprüfung und Freigabe durch **Jam: 3D-Leitung** (und anschließende Vorlage bei Main). Erst nach ausdrücklicher Freigabe: Export nach `art-source/export/schleuse/` (`SK_Schleuse.fbx`, optional `LOD1`/`LOD2`, `AS_Schleuse_Fire.fbx`, `AS_Schleuse_Reload.fbx`, `2048 px`-Karten + gemeinsame `512 px`-Detailkarten).

@@ -162,7 +162,7 @@ def _bool_cut(target: bpy.types.Object, cutter: bpy.types.Object) -> None:
         bpy.data.meshes.remove(me)
 
 
-def _set_smooth(obj: bpy.types.Object, angle_deg: float = 36.0) -> None:
+def _set_smooth(obj: bpy.types.Object, angle_deg: float = 34.0) -> None:
     me = obj.data
     me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
     bm = bmesh.new()
@@ -176,6 +176,23 @@ def _set_smooth(obj: bpy.types.Object, angle_deg: float = 36.0) -> None:
     bm.to_mesh(me)
     bm.free()
     me.update()
+    # Face-Area Weighted Normals halten plane Panzerplatten/Fasen exakt eben (kein Schräg-Schattieren oder schiefe Bake-Strahlen!)
+    try:
+        mod = obj.modifiers.new("WeightedNormal", "WEIGHTED_NORMAL")
+        mod.mode = "FACE_AREA"
+        mod.weight = 50
+        mod.keep_sharp = True
+        _apply_modifiers(obj)
+    except Exception:
+        pass
+
+
+def _tag_bake_group(objs: bpy.types.Object | Iterable[bpy.types.Object], grp_id: int) -> None:
+    """Weist einem oder mehreren Teilobjekten eine eindeutige Bake-Gruppe zu (verhindert Übersprechen/Doppelbilder!)."""
+    if isinstance(objs, bpy.types.Object):
+        objs = [objs]
+    for o in objs:
+        o["bake_grp"] = int(grp_id)
 
 
 def _box(
@@ -471,7 +488,9 @@ def _join(name: str, objs: list[bpy.types.Object], col: bpy.types.Collection) ->
 
 def join_preserving_materials(name: str, objs: list[bpy.types.Object], col: bpy.types.Collection) -> bpy.types.Object:
     bm = bmesh.new()
+    grp_layer = bm.faces.layers.int.new("bake_grp")
     for o in objs:
+        grp_val = int(o.get("bake_grp", 0))
         me = o.data
         tbm = bmesh.new()
         tbm.from_mesh(me)
@@ -481,6 +500,7 @@ def join_preserving_materials(name: str, objs: list[bpy.types.Object], col: bpy.
             try:
                 nf = bm.faces.new([vmap[v.index] for v in f.verts])
                 nf.material_index = f.material_index
+                nf[grp_layer] = grp_val
             except ValueError:
                 pass
         tbm.free()
@@ -495,7 +515,7 @@ def join_preserving_materials(name: str, objs: list[bpy.types.Object], col: bpy.
         mesh.materials.append(m)
     out = bpy.data.objects.new(name, mesh)
     col.objects.link(out)
-    _set_smooth(out, 36.0)
+    _set_smooth(out, 34.0)
     return out
 
 
@@ -665,12 +685,15 @@ def _build_kult_siegel(col: bpy.types.Collection, high: bool) -> list[bpy.types.
         seg=2 if high else 1,
     )
     parts.extend([left_arm, right_arm])
-    # 4 kleine Messing-Fixierstifte im Außenring
+    # 4 kleine Messing-Fixierstifte im Außenring (eigene Schrauben-Bake-Gruppe 2!)
+    _tag_bake_group(parts, 3)
     for k in range(4):
         ang = k * math.pi * 0.5 + math.pi * 0.25
         px = cx + math.cos(ang) * 2.00
         pz = cz + math.sin(ang) * 2.00
-        parts.append(_torx_bolt_y(f"siegel_pin_{k}", px, cy + 0.11, 1, pz, 0.15, col, MAT_BRASS, high))
+        pin_obj = _torx_bolt_y(f"siegel_pin_{k}", px, cy + 0.11, 1, pz, 0.15, col, MAT_BRASS, high)
+        _tag_bake_group(pin_obj, 2)
+        parts.append(pin_obj)
     return parts
 
 
@@ -758,10 +781,13 @@ def _build_ergo_pistol_grip(col: bpy.types.Collection, high: bool) -> list[bpy.t
                         )
                     )
 
-    # 2 echte Torx-Griffschalen-Schrauben je Seite
+    # 2 echte Torx-Griffschalen-Schrauben je Seite (Bake-Gruppe 2, getrennt vom Griff Gruppe 5!)
+    _tag_bake_group(parts, 5)
     for side in (-1, 1):
         for gx, gz in [(-3.05, -2.55), (-4.15, -8.55)]:
-            parts.append(_torx_bolt_y(f"grip_bolt_{side}_{gz}", gx, side * 1.80, side, gz, 0.23, col, MAT_STEEL_DARK, high))
+            gb = _torx_bolt_y(f"grip_bolt_{side}_{gz}", gx, side * 1.80, side, gz, 0.23, col, MAT_STEEL_DARK, high)
+            _tag_bake_group(gb, 2)
+            parts.append(gb)
 
     return parts
 
@@ -841,7 +867,7 @@ def build_body(col: bpy.types.Collection, high: bool) -> bpy.types.Object:
     parts.append(_box("eject_rail_bot", 2.80, 12.60, -2.02, -1.60, 5.30, 5.54, col, MAT_STEEL_RAW, bevel=0.03, seg=1))
 
     # 2. Abgeschrägte seitliche Schutzbleche im Spare-A01-/Sturmgewehr-Stil (M_Schleuse_PlateIvory)
-    # Mit funktionalen Trennfugen, Frästaschen (Gewichtsersparnis/Steifigkeit), Passstiften & Schweißnaht!
+    # Mit funktionalen Trennfugen, Frästaschen, Passstiften & Schweißnaht – eigene Bake-Gruppe 1 (KEIN Übersprechen von Schrauben/Medaillon!)
     plate_l = _prism_xz(
         "armor_plate_l",
         [(-5.6, 2.0), (-2.2, 0.35), (11.82, 0.35), (11.92, 3.55), (13.30, 4.10), (13.30, 8.38), (-4.0, 8.38)],
@@ -855,16 +881,17 @@ def build_body(col: bpy.types.Collection, high: bool) -> bpy.types.Object:
     # Saubere runde Aussparung links für das Kult-Siegel-Medaillon
     siegel_recess = _cyl_y("siegel_rec", -0.35, 4.25, 4.65, 5.30, 2.15, 2.15, col, MAT_STEEL_DARK, segs=36, bevel=0.0)
     _bool_cut(plate_l, siegel_recess)
-    # Funktionale Frästaschen & Wartungs-Trennfuge auf der linken Schutzplatte
-    l_pocket_top = _box("l_pocket_top", 2.45, 5.55, 4.26, 4.65, 5.25, 7.15, col, MAT_PLATE_IVORY, bevel=0.16, seg=2)
-    _bool_cut(plate_l, l_pocket_top)
+    # KORREKTUR #2: Linke Oberseite aufgeräumt (KEIN schwarzes Dummy-Rechteck, KEINE leere Tasche über dem Display!)
+    # Stattdessen ruhige flächige Service-/Gravurplatte mit feiner Wartungsnut + flachem unterem Entlastungsfeld,
+    # sodass 6-Schuss-Display und Messing-Kult-Siegel klar führen (Socket Seal = (8.3, 4.45, 6.25) liegt 0.00 cm bündig!)
+    l_service_groove = _box("l_service_groove", 2.55, 11.20, 4.37, 4.65, 7.12, 7.22, col, MAT_PLATE_IVORY, bevel=0.02, seg=1)
+    _bool_cut(plate_l, l_service_groove)
     l_pocket_bot = _box("l_pocket_bot", 2.45, 9.25, 4.28, 4.65, 1.08, 2.18, col, MAT_PLATE_IVORY, bevel=0.14, seg=2)
     _bool_cut(plate_l, l_pocket_bot)
     l_seam = _box("l_seam", 1.72, 1.84, 4.28, 4.65, 0.25, 8.50, col, MAT_STEEL_DARK, bevel=0.02, seg=1)
     _bool_cut(plate_l, l_seam)
-    # Siegel-Auflageplattform links bei Seal = (8.3, +4.45, 6.25)
-    seal_frame = _box("seal_pad", 6.25, 10.35, 4.30, 4.48, 5.20, 7.30, col, MAT_STEEL_DARK, bevel=0.06, seg=bseg)
-    parts.extend([plate_l, seal_frame])
+    _tag_bake_group(plate_l, 1)
+    parts.append(plate_l)
     parts.extend(_build_kult_siegel(col, high))
 
     plate_r = _prism_xz(
@@ -888,34 +915,41 @@ def build_body(col: bpy.types.Collection, high: bool) -> bpy.types.Object:
     _bool_cut(plate_r, r_pocket_bot)
     r_seam = _box("r_seam", 1.72, 1.84, -4.65, -4.28, 0.25, 8.50, col, MAT_STEEL_DARK, bevel=0.02, seg=1)
     _bool_cut(plate_r, r_seam)
+    _tag_bake_group(plate_r, 1)
     parts.append(plate_r)
 
     # Horizontale Ober-/Untergehäuse-Trennfuge hinten am Systemkasten (X=-8.8..-4.2, Z=3.85)
     for side in (-1, 1):
         y_lo = 3.40 if side > 0 else -3.95
         y_hi = 3.95 if side > 0 else -3.40
-        parts.append(_box(f"rec_split_bead_{side}", -8.75, -4.80, y_lo, y_hi, 3.82, 3.94, col, MAT_STEEL_RAW, bevel=0.02, seg=1))
+        sb = _box(f"rec_split_bead_{side}", -8.75, -4.80, y_lo, y_hi, 3.82, 3.94, col, MAT_STEEL_RAW, bevel=0.02, seg=1)
+        _tag_bake_group(sb, 1)
+        parts.append(sb)
 
-    # Funktionale Schweißnähte (geschuppte WIG-Raupe) an der Verbindung Laufbrücke/Systemkasten & Magazinschacht-Ansatz!
+    # Funktionale Schweißnähte (geschuppte WIG-Raupe) – eigene Bake-Gruppe 6 (kein Geisterbild auf Schutzplatte!)
     for side in (-1, 1):
-        parts.extend(_weld_seam(f"weld_breech_{side}", (13.48, side * 3.74, 4.25), (13.48, side * 3.74, 7.85), 0.14, col, MAT_STEEL_DARK, high))
-        parts.extend(_weld_seam(f"weld_magwell_{side}", (7.52, side * 3.44, -0.95), (7.52, side * 3.44, 0.35), 0.12, col, MAT_STEEL_DARK, high))
+        wb = _weld_seam(f"weld_breech_{side}", (13.48, side * 3.74, 4.25), (13.48, side * 3.74, 7.85), 0.14, col, MAT_STEEL_DARK, high)
+        wm = _weld_seam(f"weld_magwell_{side}", (7.52, side * 3.44, -0.95), (7.52, side * 3.44, 0.35), 0.12, col, MAT_STEEL_DARK, high)
+        _tag_bake_group(wb, 6)
+        _tag_bake_group(wm, 6)
+        parts.extend(wb)
+        parts.extend(wm)
 
-    # Massiver Hülsenabweiser (Brass Deflector) hinter dem rechten Auswurffenster
-    parts.append(
-        _prism_xz(
-            "brass_deflector",
-            [(3.05, 5.32), (4.42, 5.32), (4.42, 7.68), (3.45, 7.68)],
-            -4.68,
-            -3.85,
-            col,
-            MAT_STEEL_DARK,
-            bevel=0.10,
-            seg=bseg,
-        )
+    # Massiver Hülsenabweiser (Brass Deflector) hinter dem rechten Auswurffenster (Bake-Gruppe 3)
+    defl = _prism_xz(
+        "brass_deflector",
+        [(3.05, 5.32), (4.42, 5.32), (4.42, 7.68), (3.45, 7.68)],
+        -4.68,
+        -3.85,
+        col,
+        MAT_STEEL_DARK,
+        bevel=0.10,
+        seg=bseg,
     )
+    _tag_bake_group(defl, 3)
+    parts.append(defl)
 
-    # Echte Torx-/Innensechskant-Senkschrauben & bündige Passstifte (Dowel Pins) am Systemkasten
+    # Echte Torx-/Innensechskant-Senkschrauben & bündige Passstifte (Bake-Gruppe 2, isoliert von Platte Gruppe 1!)
     for side in (-1, 1):
         bolt_pts = [
             (-3.7, 7.45, 0.28, MAT_STEEL_DARK),
@@ -924,8 +958,10 @@ def build_body(col: bpy.types.Collection, high: bool) -> bpy.types.Object:
             (12.35, 4.45, 0.24, MAT_BRASS),
         ]
         for bx, bz, r, mat_b in bolt_pts:
-            parts.append(_torx_bolt_y(f"rec_torx_{side}_{bx}_{bz}", bx, side * 4.44, side, bz, r, col, mat_b, high))
-        # Präzisions-Passstifte (Abzugsgruppe, Gehäuse-Zerlegestift, Verschluss-Anschlag)
+            tb = _torx_bolt_y(f"rec_torx_{side}_{bx}_{bz}", bx, side * 4.44, side, bz, r, col, mat_b, high)
+            _tag_bake_group(tb, 2)
+            parts.append(tb)
+        # Präzisions-Passstifte (Abzugsgruppe, Gehäuse-Zerlegestift, Verschluss-Anschlag, Serviceplatte links)
         dowel_pts = [
             (1.0, 1.45, 0.24, 4.44),
             (5.4, 1.45, 0.24, 4.44),
@@ -933,10 +969,14 @@ def build_body(col: bpy.types.Collection, high: bool) -> bpy.types.Object:
             (14.5, 4.65, 0.22, 3.74),
             (14.5, 7.65, 0.22, 3.74),
         ]
+        if side > 0:
+            dowel_pts.extend([(3.20, 7.72, 0.19, 4.44), (10.55, 7.72, 0.19, 4.44)])
         for dx, dz, dr, dy in dowel_pts:
-            parts.append(_dowel_pin_y(f"rec_dowel_{side}_{dx}_{dz}", dx, side * dy, side, dz, dr, col, MAT_STEEL_RAW, high))
+            dp = _dowel_pin_y(f"rec_dowel_{side}_{dx}_{dz}", dx, side * dy, side, dz, dr, col, MAT_STEEL_RAW, high)
+            _tag_bake_group(dp, 2)
+            parts.append(dp)
 
-    # Vertiefter gepanzerter Munitionsanzeige-Rahmen mit Blendschutz-Haube & Segmentstegen
+    # Vertiefter gepanzerter Munitionsanzeige-Rahmen mit Blendschutz-Haube & Segmentstegen (Bake-Gruppe 3!)
     for side in (-1, 1):
         y0, y1 = (4.24, 4.62) if side > 0 else (-4.62, -4.24)
         frame = _box(f"ammo_frame_{side}", 2.22, 9.18, y0, y1, 2.82, 4.08, col, MAT_STEEL_DARK, bevel=0.07, seg=bseg)
@@ -954,12 +994,15 @@ def build_body(col: bpy.types.Collection, high: bool) -> bpy.types.Object:
             seg=1,
         )
         _bool_cut(frame, cut)
+        _tag_bake_group(frame, 3)
         parts.append(frame)
-    # 5 dünne Trennstege für die 6 Schuss-Segmente über dem Display (sauber vor Ammo_Schleuse bei Y=±4.49!)
+        # 5 dünne Trennstege für die 6 Schuss-Segmente über dem Display (sauber vor Ammo_Schleuse bei Y=±4.49!)
         for seg_i in range(1, 6):
             sx = 2.75 + seg_i * (5.90 / 6.0)
             sy0, sy1 = (4.51, 4.58) if side > 0 else (-4.58, -4.51)
-            parts.append(_box(f"ammo_div_{side}_{seg_i}", sx - 0.045, sx + 0.045, sy0, sy1, 3.12, 3.78, col, MAT_STEEL_DARK, bevel=0.01, seg=1))
+            dv = _box(f"ammo_div_{side}_{seg_i}", sx - 0.045, sx + 0.045, sy0, sy1, 3.12, 3.78, col, MAT_STEEL_DARK, bevel=0.01, seg=1)
+            _tag_bake_group(dv, 3)
+            parts.append(dv)
 
     # 3. FIX #1: Vollständig geschlossener, tief gefaster Magazinschacht (KEIN schwarzes Loch vorn!)
     # Dicke durchgehende Stahlwand vorn (X = 11.70..11.98), Unterkante bündig über Kassetten-Schuh (-1.34)!
@@ -1044,16 +1087,22 @@ def build_body(col: bpy.types.Collection, high: bool) -> bpy.types.Object:
     parts.append(clamp)
     for side in (-1, 1):
         parts.append(_cyl_x(f"clamp_ring_{side}", 38.00, 40.40, 2.44 * side, 5.88, 2.10, 2.10, col, MAT_STEEL_DARK, segs=segs_cyl, bevel=0.06))
-        parts.append(_torx_bolt_y(f"clamp_bolt_{side}", 39.20, side * 2.22, side, 3.45, 0.36, col, MAT_STEEL_RAW, high))
+        cb = _torx_bolt_y(f"clamp_bolt_{side}", 39.20, side * 2.22, side, 3.45, 0.36, col, MAT_STEEL_RAW, high)
+        _tag_bake_group(cb, 2)
+        parts.append(cb)
     parts.append(_cyl_x("clamp_tube_ring", 38.00, 40.40, 0.0, 1.27, 1.94, 1.94, col, MAT_STEEL_DARK, segs=32, bevel=0.06))
 
-    # 6. FIX #4: 100 % Quad-Topologie Hitzeschild mit gebördelten Rändern (KEINE Booleans!)
-    parts.append(_build_quad_heat_shield(col, high))
+    # 6. FIX #4: 100 % Quad-Topologie Hitzeschild mit gebördelten Rändern (eigene Bake-Gruppe 7!)
+    hs_quad = _build_quad_heat_shield(col, high)
+    _tag_bake_group(hs_quad, 7)
+    parts.append(hs_quad)
     # Vordere & hintere verschraubte Hitzeschild-Spannschellen
     for bx in (17.70, 36.85):
         parts.append(_box(f"hs_band_{bx}", bx, bx + 0.85, -4.64, 4.64, 5.38, 5.88, col, MAT_STEEL_DARK, bevel=0.04, seg=1))
         for side in (-1, 1):
-            parts.append(_torx_bolt_y(f"hs_bolt_{bx}_{side}", bx + 0.42, side * 4.62, side, 5.63, 0.17, col, MAT_STEEL_RAW, high))
+            hb = _torx_bolt_y(f"hs_bolt_{bx}_{side}", bx + 0.42, side * 4.62, side, 5.63, 0.17, col, MAT_STEEL_RAW, high)
+            _tag_bake_group(hb, 2)
+            parts.append(hb)
 
     # 7. Zentrales unteres Führungs- & Magazinrohr (blanker Gleitbereich + dunkle gerändelte Endkappe!)
     # Hinterer/mittlerer Gleitbereich blanker Funktionsstahl (Abriebspur durch Pumpgriff!)
@@ -1120,6 +1169,7 @@ def build_body(col: bpy.types.Collection, high: bool) -> bpy.types.Object:
         seg=3,
     )
     _bool_cut(guard, guard_hole)
+    _tag_bake_group(guard, 4)  # Eigene Bake-Gruppe 4: strikt isoliert vom Pistolengriff Gruppe 5 (keine Zackennaht!)
     parts.append(guard)
 
     return join_preserving_materials("Schleuse_Body", parts, col)
@@ -1166,24 +1216,26 @@ def build_bolt(col: bpy.types.Collection, high: bool) -> bpy.types.Object:
             pts.append((y, z))
         return pts
 
-    # 39 feine Längsstationen erzeugen den bauchigen Vorderschaft + 9 organisch gerundete Rippen mit weichem Auslauf!
+    # KORREKTUR #3: Präzise, griffig gefaste taktische Pumpgriff-Rippen (kein Knete-/Schaumstoff-Look!)
+    # 9 ergonomisch gewölbte Rippen mit klarem Flachkamm, definierter 0.10-cm-Flanke und weichem Tiefenauslauf an beiden Enden!
     f_stations = [
         (15.40, forend_ergo_ring(2.45, 3.42, 2.24, -1.70, 3.22, 0.0)),
         (16.05, forend_ergo_ring(2.72, 3.92, 2.66, -2.02, 3.33, 0.0)),
         (16.85, forend_ergo_ring(2.78, 4.02, 2.74, -2.02, 3.35, 0.0)),
     ]
-    # 9 weiche, ergonomisch auslaufende Griffrippen (Tiefe nimmt zu den Enden hin sanft ab!)
     for i in range(9):
         xc = 18.10 + i * 1.82
-        # Glockenkurve für weichen Auslauf vorn/hinten (Mitte X=25.4 am tiefsten, Enden flach auslaufend)
-        env = 0.42 + 0.58 * math.sin(((i + 0.5) / 9.0) * math.pi)
+        env = 0.48 + 0.52 * math.sin(((i + 0.5) / 9.0) * math.pi)
         belly = 0.14 * math.sin(((i + 0.5) / 9.0) * math.pi)
-        depth = 0.34 * env
+        depth = 0.36 * env
         w_m = 4.04 + belly
-        f_stations.append((xc - 0.52, forend_ergo_ring(2.80, w_m, 2.76, -2.02, 3.35, 0.0)))
-        f_stations.append((xc - 0.20, forend_ergo_ring(2.80, w_m, 2.76, -2.02, 3.35, depth)))
-        f_stations.append((xc + 0.20, forend_ergo_ring(2.80, w_m, 2.76, -2.02, 3.35, depth)))
-        f_stations.append((xc + 0.52, forend_ergo_ring(2.80, w_m, 2.76, -2.02, 3.35, 0.0)))
+        # 6 Stationen pro Rippe: scharfer Kamm-Übergang -> definierte Nut -> scharfer Kamm-Übergang (kein schwammiger Verlauf!)
+        f_stations.append((xc - 0.56, forend_ergo_ring(2.80, w_m, 2.76, -2.02, 3.35, 0.0)))
+        f_stations.append((xc - 0.42, forend_ergo_ring(2.80, w_m, 2.76, -2.02, 3.35, depth * 0.82)))
+        f_stations.append((xc - 0.24, forend_ergo_ring(2.80, w_m, 2.76, -2.02, 3.35, depth)))
+        f_stations.append((xc + 0.24, forend_ergo_ring(2.80, w_m, 2.76, -2.02, 3.35, depth)))
+        f_stations.append((xc + 0.42, forend_ergo_ring(2.80, w_m, 2.76, -2.02, 3.35, depth * 0.82)))
+        f_stations.append((xc + 0.56, forend_ergo_ring(2.80, w_m, 2.76, -2.02, 3.35, 0.0)))
     f_stations.extend([
         (34.55, forend_ergo_ring(2.74, 3.96, 2.66, -2.00, 3.34, 0.0)),
         (35.60, forend_ergo_ring(2.42, 3.38, 2.20, -1.62, 3.22, 0.0)),
@@ -1191,40 +1243,41 @@ def build_bolt(col: bpy.types.Collection, high: bool) -> bpy.types.Object:
     forend = _loft_x("pump_forend", f_stations, col, MAT_POLYMER, bevel=0.0)
     bore = _cyl_x("forend_bore", 14.90, 36.10, 0.0, 1.27, 1.68, 1.68, col, MAT_POLYMER, segs=32, bevel=0.0)
     _bool_cut(forend, bore)
+    _tag_bake_group(forend, 10)
     parts.append(forend)
 
-    # Weich integrierte gummierte Handstopp-Wulste vorn & hinten am Pumpgriff
-    parts.append(
-        _prism_xz(
-            "pump_stop_rear",
-            [(15.48, -1.42), (16.55, -1.42), (16.35, -2.02), (15.65, -2.02)],
-            -2.38,
-            2.38,
-            col,
-            MAT_RUBBER,
-            bevel=0.14,
-            seg=bseg,
-        )
+    # Weich integrierte gummierte Handstopp-Wulste vorn & hinten am Pumpgriff (Bake-Gruppe 10)
+    stop_r = _prism_xz(
+        "pump_stop_rear",
+        [(15.48, -1.42), (16.55, -1.42), (16.35, -2.02), (15.65, -2.02)],
+        -2.38,
+        2.38,
+        col,
+        MAT_RUBBER,
+        bevel=0.14,
+        seg=bseg,
     )
-    parts.append(
-        _prism_xz(
-            "pump_stop_front",
-            [(34.35, -1.40), (35.55, -1.40), (35.38, -1.98), (34.55, -1.98)],
-            -2.38,
-            2.38,
-            col,
-            MAT_RUBBER,
-            bevel=0.14,
-            seg=bseg,
-        )
+    stop_f = _prism_xz(
+        "pump_stop_front",
+        [(34.35, -1.40), (35.55, -1.40), (35.38, -1.98), (34.55, -1.98)],
+        -2.38,
+        2.38,
+        col,
+        MAT_RUBBER,
+        bevel=0.14,
+        seg=bseg,
     )
-    # Vordere stählerne Spannmutter am Vorderschaft (hohl über Führungsrohr R=1.68 -> 0 Schnitt!)
+    _tag_bake_group([stop_r, stop_f], 10)
+    parts.extend([stop_r, stop_f])
+
+    # Vordere stählerne Spannmutter am Vorderschaft (Bake-Gruppe 11)
     fnut = _cyl_x("forend_nut", 35.45, 36.05, 0.0, 1.27, 2.15, 2.05, col, MAT_STEEL_DARK, segs=28, bevel=0.04)
     fnut_bore = _cyl_x("forend_nut_bore", 35.20, 36.30, 0.0, 1.27, 1.68, 1.68, col, MAT_STEEL_DARK, segs=28, bevel=0.0)
     _bool_cut(fnut, fnut_bore)
+    _tag_bake_group(fnut, 11)
     parts.append(fnut)
 
-    # 2. Doppelte blanke Stahl-Repetierschienen (Action Bars, Y = ±3.18, M_Schleuse_SteelRaw)
+    # 2. Doppelte blanke Stahl-Repetierschienen (Action Bars, Y = ±3.18, Bake-Gruppe 11)
     for side in (-1, 1):
         bar = _box(
             f"action_bar_{side}",
@@ -1239,37 +1292,34 @@ def build_bolt(col: bpy.types.Collection, high: bool) -> bpy.types.Object:
             bevel=0.04,
             seg=1,
         )
-        parts.append(bar)
-        # Nietstift zur Befestigung am Vorderschaft
-        parts.append(_cyl_y(f"bar_pin_{side}", 16.25, side * 3.30, side * 3.92, 2.85, 0.18, None, col, MAT_STEEL_DARK, segs=12, bevel=0.02))
+        pin = _cyl_y(f"bar_pin_{side}", 16.25, side * 3.30, side * 3.92, 2.85, 0.18, None, col, MAT_STEEL_DARK, segs=12, bevel=0.02)
+        _tag_bake_group([bar, pin], 11)
+        parts.extend([bar, pin])
 
-    # 3. FIX #4: Detaillierter blanker Verschlussblock im Auswurffenster (M_Schleuse_SteelRaw)
-    # In Ruhe X = 6.15..12.45, bei -3.35 cm auf X = 2.80..9.10 -> öffnet Kammer & Patronenrampe!
+    # 3. Detaillierter blanker Verschlussblock (Bake-Gruppe 12, strikt getrennt von Auszieherkralle Gruppe 13!)
     bolt_block = _box("bolt_carrier", 6.15, 12.45, -3.56, -2.05, 5.48, 7.54, col, MAT_STEEL_RAW, bevel=0.08, seg=bseg)
-    # Gefräste Erleichterungsnut + Auszieher-Bett
     bolt_flute = _box("bolt_flute", 6.80, 10.65, -3.82, -3.28, 6.22, 6.82, col, MAT_STEEL_RAW, bevel=0.05, seg=1)
     _bool_cut(bolt_block, bolt_flute)
     ext_slot = _box("ext_slot", 10.40, 12.60, -3.80, -3.12, 6.32, 6.96, col, MAT_STEEL_RAW, bevel=0.04, seg=1)
     _bool_cut(bolt_block, ext_slot)
+    _tag_bake_group(bolt_block, 12)
     parts.append(bolt_block)
 
-    # Echte gefederte Auszieherkralle (Extractor Claw, dunkler gehärteter Stahl) im gefrästen Bett!
-    parts.append(
-        _prism_xz(
-            "extractor_claw",
-            [(10.48, 6.40), (12.42, 6.40), (12.42, 6.88), (11.95, 6.88), (11.82, 6.78), (10.48, 6.78)],
-            -3.58,
-            -3.16,
-            col,
-            MAT_STEEL_DARK,
-            bevel=0.03,
-            seg=1,
-        )
+    # Echte gefederte Auszieherkralle + Verriegelungswarze + Messingstift (Bake-Gruppe 13!)
+    ext_claw = _prism_xz(
+        "extractor_claw",
+        [(10.48, 6.40), (12.42, 6.40), (12.42, 6.88), (11.95, 6.88), (11.82, 6.78), (10.48, 6.78)],
+        -3.58,
+        -3.16,
+        col,
+        MAT_STEEL_DARK,
+        bevel=0.03,
+        seg=1,
     )
-    # Verriegelungswarze (Locking Lug) oben auf dem Verschluss
-    parts.append(_box("bolt_lug", 7.40, 9.60, -3.30, -2.18, 7.42, 7.64, col, MAT_STEEL_DARK, bevel=0.04, seg=1))
-    # Querstift der Auszieherkralle
-    parts.append(_cyl_y("ext_pin", 11.10, -3.60, -3.10, 6.62, 0.12, None, col, MAT_BRASS, segs=12, bevel=0.02))
+    b_lug = _box("bolt_lug", 7.40, 9.60, -3.30, -2.18, 7.42, 7.64, col, MAT_STEEL_DARK, bevel=0.04, seg=1)
+    e_pin = _cyl_y("ext_pin", 11.10, -3.60, -3.10, 6.62, 0.12, None, col, MAT_BRASS, segs=12, bevel=0.02)
+    _tag_bake_group([ext_claw, b_lug, e_pin], 13)
+    parts.extend([ext_claw, b_lug, e_pin])
 
     return join_preserving_materials("Schleuse_Bolt", parts, col)
 
@@ -1354,18 +1404,22 @@ def build_stock(col: bpy.types.Collection, high: bool) -> bpy.types.Object:
     ]
     parts.append(_loft_x("stock_ergo_core", stock_stations, col, MAT_POLYMER, bevel=0.0))
 
-    # Abgesetzte helle Wangenauflage (Spare-Farbfamilie M_Schleuse_PlateIvory) oben auf dem Kolbenrücken!
+    # Abgesetzte helle Wangenauflage (Spare-Farbfamilie M_Schleuse_PlateIvory, eigene Bake-Gruppe 21!)
     cheek_stations = [
         (-26.8, stock_ring(2.32, 2.46, 2.40, 5.15, 6.62, pinch=0.0)),
         (-21.0, stock_ring(2.36, 2.48, 2.42, 5.65, 7.22, pinch=0.0)),
         (-15.2, stock_ring(2.28, 2.42, 2.36, 6.08, 7.56, pinch=0.0)),
     ]
-    parts.append(_loft_x("stock_cheek_pad", cheek_stations, col, MAT_PLATE_IVORY, bevel=0.0))
+    cheek = _loft_x("stock_cheek_pad", cheek_stations, col, MAT_PLATE_IVORY, bevel=0.0)
+    _tag_bake_group(cheek, 21)
+    parts.append(cheek)
 
     # Verschraubter Stahl-Anschlusskragen am Systemkasten
     parts.append(_box("stock_collar", -10.05, -8.85, -3.14, 3.14, 1.22, 8.20, col, MAT_STEEL_DARK, bevel=0.10, seg=bseg))
     for side in (-1, 1):
-        parts.append(_torx_bolt_y(f"stock_bolt_{side}", -9.45, side * 3.12, side, 4.75, 0.28, col, MAT_STEEL_RAW, high))
+        sb = _torx_bolt_y(f"stock_bolt_{side}", -9.45, side * 3.12, side, 4.75, 0.28, col, MAT_STEEL_RAW, high)
+        _tag_bake_group(sb, 22)
+        parts.append(sb)
 
     # Belüftete ergonomische Gummischaftkappe (M_Schleuse_Rubber, bündig auf Stock = (-33.54, +2.38, -4.25))
     pad_stations = [
@@ -1387,12 +1441,13 @@ def build_stock(col: bpy.types.Collection, high: bool) -> bpy.types.Object:
         _bool_cut(pad, hole)
     parts.append(pad)
 
-    # Charm- / Riemenöse links am Kolben bei Charm = (-28.13, +3.18, -1.34) (M_Schleuse_Brass)
-    parts.append(_cyl_y("charm_base", -28.13, 2.48, 3.18, -1.34, 0.70, 0.64, col, MAT_BRASS, segs=24, bevel=0.05))
+    # Charm- / Riemenöse links am Kolben bei Charm = (-28.13, +3.18, -1.34) (Bake-Gruppe 22)
+    cb_base = _cyl_y("charm_base", -28.13, 2.48, 3.18, -1.34, 0.70, 0.64, col, MAT_BRASS, segs=24, bevel=0.05)
     ring_o = _cyl_y("charm_ring_o", -28.13, 3.00, 3.30, -1.34, 0.50, 0.50, col, MAT_BRASS, segs=24, bevel=0.03)
     ring_i = _cyl_y("charm_ring_i", -28.13, 2.75, 3.55, -1.34, 0.28, 0.28, col, MAT_BRASS, segs=18, bevel=0.0)
     _bool_cut(ring_o, ring_i)
-    parts.append(ring_o)
+    _tag_bake_group([cb_base, ring_o], 22)
+    parts.extend([cb_base, ring_o])
 
     return join_preserving_materials("Schleuse_Stock", parts, col)
 
@@ -1414,9 +1469,12 @@ def build_loops(col: bpy.types.Collection, high: bool) -> bpy.types.Object:
         bevel=0.09,
         seg=bseg,
     )
+    _tag_bake_group(plate, 31)
     parts.append(plate)
     for bx, bz in [(-25.1, 3.0), (-12.1, 4.3)]:
-        parts.append(_torx_bolt_y(f"loop_bolt_{bx}", bx, 3.03, 1, bz, 0.26, col, MAT_STEEL_DARK, high))
+        lb = _torx_bolt_y(f"loop_bolt_{bx}", bx, 3.03, 1, bz, 0.26, col, MAT_STEEL_DARK, high)
+        _tag_bake_group(lb, 32)
+        parts.append(lb)
 
     for i in range(5):
         sx = -23.65 + i * 2.55
@@ -1443,23 +1501,25 @@ def build_loops(col: bpy.types.Collection, high: bool) -> bpy.types.Object:
         # Geklemmte Polymer-Halteschlaufe
         parts.append(shell_cyl(f"shell_loop_{i}", 1.55, 3.95, 1.05, 1.05, MAT_POLYMER, s=20))
 
-    # Durchgehende Klemmleiste + Nieten
-    parts.append(
-        _prism_xz(
-            "loop_strap",
-            [(-25.1, 2.38), (-11.9, 3.72), (-11.9, 4.52), (-25.1, 3.18)],
-            4.64,
-            5.06,
-            col,
-            MAT_POLYMER,
-            bevel=0.07,
-            seg=bseg,
-        )
+    # Durchgehende Klemmleiste + Nieten (getrennte Bake-Gruppen 31 & 32)
+    lstrap = _prism_xz(
+        "loop_strap",
+        [(-25.1, 2.38), (-11.9, 3.72), (-11.9, 4.52), (-25.1, 3.18)],
+        4.64,
+        5.06,
+        col,
+        MAT_POLYMER,
+        bevel=0.07,
+        seg=bseg,
     )
+    _tag_bake_group(lstrap, 31)
+    parts.append(lstrap)
     for i in range(4):
         rx = -22.38 + i * 2.55
         rz = 3.05 + i * 0.34
-        parts.append(_torx_bolt_y(f"strap_rivet_{i}", rx, 5.05, 1, rz, 0.17, col, MAT_BRASS, high))
+        sr = _torx_bolt_y(f"strap_rivet_{i}", rx, 5.05, 1, rz, 0.17, col, MAT_BRASS, high)
+        _tag_bake_group(sr, 32)
+        parts.append(sr)
     return join_preserving_materials("Schleuse_Loops", parts, col)
 
 

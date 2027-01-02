@@ -2,167 +2,158 @@
   "asset": "SK_Schleuse_v2",
   "item_id": "schrotflinte",
   "display_name": "Door Opener (04 Schleuse)",
-  "resolution_local_px": 4096,
-  "recommended_game_import_px": 2048,
+  "resolution_px": 2048,
+  "detail_resolution_px": 512,
+  "ct_map_omitted": true,
   "normal_format": "DirectX (-Y)",
+  "uv_atlas_coverage_fraction": 0.6306,
+  "uv_overlapping_faces": 0,
   "textures": {
     "BaseColor": {
       "file": "T_Schleuse_C.png",
+      "res_px": 2048,
       "colorspace": "sRGB",
-      "channels": "RGB"
+      "ue_compression": "TC_Default (BC1/DXT1)",
+      "png_kb": 2688.4
     },
     "Normal": {
       "file": "T_Schleuse_N.png",
+      "res_px": 2048,
       "colorspace": "Linear",
-      "channels": "RGB (DirectX -Y)"
+      "channels": "RGB (DirectX -Y)",
+      "ue_compression": "TC_Normalmap (BC5)",
+      "png_kb": 1969.0
     },
     "ORM": {
       "file": "T_Schleuse_ORM.png",
+      "res_px": 2048,
       "colorspace": "Linear",
       "channels": {
-        "R": "AmbientOcclusion",
+        "R": "Self-AmbientOcclusion",
         "G": "Roughness",
         "B": "Metallic"
-      }
-    },
-    "CT": {
-      "file": "T_Schleuse_CT.png",
-      "colorspace": "Linear",
-      "channels": {
-        "R": "Curvature",
-        "G": "Thickness (baked inside-AO)",
-        "B": "WearContactMask"
-      }
+      },
+      "ue_compression": "TC_Masks (BC1/DXT1)",
+      "png_kb": 3637.0
     }
   },
-  "shared_detail_maps_plan": {
-    "steel_micro": {
-      "tile_scale": 14.0,
-      "strength": 0.25
+  "shared_detail_maps": {
+    "T_Detail_Metal_NR.png": {
+      "res_px": 512,
+      "colorspace": "Linear",
+      "channels": "RG=DirectX(-Y) Normal, B=RoughnessDelta(0.5=neutral)",
+      "tile_scale_steel_dark": 18.0,
+      "tile_scale_steel_raw": 22.0,
+      "tile_scale_brass": 20.0,
+      "png_kb": 432.6
     },
-    "polymer_grain": {
-      "tile_scale": 18.0,
-      "strength": 0.35
+    "T_Detail_Ceramic_NR.png": {
+      "res_px": 512,
+      "colorspace": "Linear",
+      "channels": "RG=DirectX(-Y) Normal, B=RoughnessDelta(0.5=neutral)",
+      "tile_scale": 16.0,
+      "png_kb": 396.8
     },
-    "rubber_stipple": {
-      "tile_scale": 22.0,
-      "strength": 0.4
-    },
-    "ceramic_matte": {
-      "tile_scale": 12.0,
-      "strength": 0.2
+    "T_Detail_Polymer_NR.png": {
+      "res_px": 512,
+      "colorspace": "Linear",
+      "channels": "RG=DirectX(-Y) Normal, B=RoughnessDelta(0.5=neutral)",
+      "tile_scale_polymer": 24.0,
+      "tile_scale_rubber": 28.0,
+      "png_kb": 643.2
     }
+  },
+  "ue_storage_budget_estimate_mb": {
+    "target_budget_mb": "6.0 - 8.0",
+    "fbx_lod0_lod1_lod2_source_mb": 3.49,
+    "textures_2k_bc_uncompressed_vram_mb": 10.67,
+    "textures_2k_oodle_pak_estimated_mb": 5.5,
+    "shared_512_details_pak_estimated_mb": 0.45,
+    "mesh_lods_cooked_pak_estimated_mb": 1.1,
+    "total_weapon_pak_estimated_mb": 7.05
   },
   "materials": {
     "M_Schleuse_SteelDark": {
-      "role": "Parkerisierter Waffenstahl (Systemkasten, Läufe, Hitzeschild, Breacher)",
-      "metallic_nominal": 0.88,
-      "roughness_range": [
-        0.44,
-        0.58
-      ],
+      "role": "Gebrauchter parkerisierter Waffenstahl + Ruß an Breacher & Hitzeschild-Schlitzen",
+      "detail_map": "T_Detail_Metal_NR.png",
       "measured": {
-        "pixels": 10039856,
-        "roughness_mean": 0.531,
-        "metallic_mean": 0.784,
-        "ao_mean": 0.347
+        "pixels": 2167156,
+        "roughness_mean": 0.555,
+        "metallic_mean": 0.75,
+        "ao_mean": 0.351
       }
     },
     "M_Schleuse_SteelRaw": {
-      "role": "Blanker gebürsteter Funktionsstahl (Verschluss, Repetierschienen, Ladeklappe, Kammer)",
-      "metallic_nominal": 0.96,
-      "roughness_range": [
-        0.2,
-        0.35
-      ],
+      "role": "Längsgebürsteter Funktionsstahl + dunkles Waffenöl (Verschluss, Schienen, Ladeklappe)",
+      "detail_map": "T_Detail_Metal_NR.png",
       "measured": {
-        "pixels": 1328295,
-        "roughness_mean": 0.284,
-        "metallic_mean": 0.877,
-        "ao_mean": 0.433
+        "pixels": 282760,
+        "roughness_mean": 0.32,
+        "metallic_mean": 0.808,
+        "ao_mean": 0.26
       }
     },
     "M_Schleuse_PlateIvory": {
-      "role": "Matte helle Keramik-Schutzbleche im Stil von Spare A01 & Sturmgewehr",
-      "metallic_nominal": 0.0,
-      "roughness_range": [
-        0.58,
-        0.72
-      ],
-      "edge_chip_steel": true,
+      "role": "Matte helle Keramik-Schutzbleche + extra matte entspiegelte Wangenauflage",
+      "detail_map": "T_Detail_Ceramic_NR.png",
       "measured": {
-        "pixels": 1045518,
-        "roughness_mean": 0.668,
-        "metallic_mean": 0.042,
-        "ao_mean": 0.516
+        "pixels": 386232,
+        "roughness_mean": 0.763,
+        "metallic_mean": 0.037,
+        "ao_mean": 0.622
       }
     },
     "M_Schleuse_Polymer": {
-      "role": "Mattes faserverstärktes Anthrazit-Polymer (Pumpgriff, Kolben, Griffkern, Kassettenschuh)",
-      "metallic_nominal": 0.0,
-      "roughness_range": [
-        0.62,
-        0.78
-      ],
+      "role": "Scharf genarbtes Anthrazit-Polymer mit Handabrieb auf Pumpgriff-Rippenkämmen",
+      "detail_map": "T_Detail_Polymer_NR.png",
       "measured": {
-        "pixels": 2350208,
-        "roughness_mean": 0.739,
+        "pixels": 893650,
+        "roughness_mean": 0.804,
         "metallic_mean": 0.0,
-        "ao_mean": 0.614
+        "ao_mean": 0.555
       }
     },
     "M_Schleuse_Rubber": {
-      "role": "Tiefmattes Gummi (belüftete Schaftkappe, Griff-Einlagen)",
-      "metallic_nominal": 0.0,
-      "roughness_range": [
-        0.78,
-        0.9
-      ],
+      "role": "Tiefmattes körniges Gummi (belüftete Schaftkappe, Griff-Einlagen)",
+      "detail_map": "T_Detail_Polymer_NR.png",
       "measured": {
-        "pixels": 726562,
-        "roughness_mean": 0.878,
+        "pixels": 181811,
+        "roughness_mean": 0.901,
         "metallic_mean": 0.0,
-        "ao_mean": 0.45
+        "ao_mean": 0.49
       }
     },
     "M_Schleuse_Brass": {
-      "role": "Gedämpftes gealtertes Messing (Kult-Siegel-Emblem, Patronenböden, Charm-Öse)",
-      "metallic_nominal": 0.94,
-      "roughness_range": [
-        0.3,
-        0.44
-      ],
+      "role": "Gebürstetes gealtertes Messing ohne Spiegelglanz (Kult-Siegel-Pfeil, Patronenböden)",
+      "detail_map": "T_Detail_Metal_NR.png",
       "measured": {
-        "pixels": 834530,
-        "roughness_mean": 0.431,
-        "metallic_mean": 0.796,
+        "pixels": 181431,
+        "roughness_mean": 0.563,
+        "metallic_mean": 0.761,
         "ao_mean": 0.381
       }
     },
     "M_Schleuse_ShellRed": {
-      "role": "Mattes gedecktes Signalrot (12-Gauge-Patronenhülsen, Kassetten-Indikatoren)",
-      "metallic_nominal": 0.0,
-      "roughness_range": [
-        0.48,
-        0.58
-      ],
+      "role": "Matte gerippte 12-Gauge-Patronenhülsen mit leichtem Gebrauch",
+      "detail_map": "T_Detail_Polymer_NR.png",
       "measured": {
-        "pixels": 452247,
-        "roughness_mean": 0.579,
+        "pixels": 101264,
+        "roughness_mean": 0.656,
         "metallic_mean": 0.0,
-        "ao_mean": 0.374
+        "ao_mean": 0.25
       }
     },
     "M_Ammo_Schleuse": {
-      "role": "Munitionsbalken hinter dunklem Glas (Fill = saturate(rounds/6), UV0.x < Fill)",
+      "role": "Munitionsbalken hinter tiefem Rahmen (Fill = saturate(rounds/6), UV0.x < Fill)",
       "parameter": "Fill",
       "capacity": 6,
       "emissive": true
     }
   },
   "ue_shader_notes": [
-    "T_Schleuse_N.png liegt bereits im DirectX-Format (-Y) vor; in Unreal Normal Map Compression (BC5) ohne erneutes FlipGreen verwenden.",
-    "ORM und CT linear (sRGB aus), BaseColor in sRGB.",
+    "T_Schleuse_N.png und die 3 Detailkarten liegen bereits im DirectX-Format (-Y) vor; in Unreal ohne erneutes FlipGreen importieren.",
+    "CT-Karte entfällt vollständig; ORM linear (sRGB aus), BaseColor in sRGB.",
+    "Die 3 gemeinsamen 512px-Detailkarten werden im Master-Material über UV0 (Tile 16..28x) zugeschaltet (bereits live in den 50-cm-Prüfbildern nachgewiesen).",
     "Keine Bildpfade im FBX; Materialzuordnung erfolgt über diese JSON."
   ]
 }
