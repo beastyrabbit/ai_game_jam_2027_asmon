@@ -67,3 +67,14 @@ Ein Grund ist die linke Hand: Der Vordergriff liegt beim Sturmgewehr rund 60 cm 
 - Das Sturmgewehr prüft, ob die echte Fläche von A01 in diesem Bereich liegt.
 - Alle Lösungen rücken die linke Hand fast die vollen 10 cm nach hinten. Bei der Schrotflinte sind nur 6 cm erlaubt, dort neu rechnen.
 - Der Kopf ist in allen besten Lösungen um die erlaubten 25 Grad geneigt, das linke Schlüsselbein am Anschlag. Am Bild prüfen, ob das natürlich aussieht. Lieber 2 cm seitlicher Fehler als eine verkrampfte Haltung.
+
+## Fünfte Runde, nach der Messung an den echten Flächen
+
+Das Sturmgewehr hat Variante B (bb9062e) in Blender an den echten Flächen gemessen: `jam/3d-sturmgewehr` 7a702c7, `3d-sturmgewehr/uebergabe.md` Abschnitt 11 und `zielhaltung-varB-messung.json`. **Der Schulterpunkt ist (12 / 6 / 162) cm.** Der Kopf neigt sich dort nur 16 bis 21 Grad. [Main]
+
+1. **Die linke Hand greift heute ins Magazin.** Neue Grenzen für das Zurückrücken je Waffe: Sturmgewehr 6,0 cm, Schrotflinte 6,0 cm, Patience 2,5 cm. Als Werte je Waffe in die Daten, nicht fest im Code, denn die neuen Modelle bekommen mehr Platz.
+2. Damit neu rechnen, der Schulterpunkt bleibt fest. Abnahme wie bisher: seitlich höchstens 4 cm, Höhe höchstens 1,5 cm, Kopf höchstens 25 Grad, linker Arm mit 4 Prozent Reserve. Geht es bei einer Waffe nicht, die beste Lösung und den Grund melden, keine Grenze still lockern.
+3. **Echte Fingerwinkel** für alle vier Waffen aus den JSON-Dateien desselben Commits statt der Platzhalter einsetzen.
+4. Neue Referenz als JSON schreiben, das Sturmgewehr stellt sie noch einmal in Blender nach.
+
+Der Helm berührt beim alten Modell den Schaft. Das löst das neue Modell von Spare 01, nicht der Code.
