@@ -117,7 +117,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | W1: echte Welt und Pflanzen laden | `welt-modelle/einbau.md`, `pflanzen/README.md`, Importwerkzeug | geschrieben, gegengelesen und korrigiert, Commit ec3a02b. Erster Import folgt auf dem Bau-PC |
 | W3: Jede Lampe gibt echtes Licht | `technik/auftrag-licht.md`, neue Lichtliste auf `jam/welt` | **Lichtquellen gesetzt, `jam/welt` 69a7811**, 1.277 neue Punkte, Erklärung in `welt-modelle/lichtquellen.md`. Diese Listen nur zusammen mit W3 laden. Das Einlesen übernimmt Bau und Test nach der Gemini-Pause |
 | K1: Kernteile an die Quests anschließen | `technik/auftrag-kernteile.md`, Modelle auf `jam/welt` ab ffb8765 | bereit. Anzeige bei Bau und Test zusammen mit W3, Auslöser bei Quests vor I6 |
-| F1: Kompilierfehler vor dem sechsten gemeinsamen Stand | `technik/auftrag-kompilierfehler.md` | **läuft** bei Programmierung, Gegner und Quests. Keine neuen Funktionen, bis der Stand einmal gebaut ist |
+| F1: Kompilierfehler vor dem sechsten gemeinsamen Stand | `technik/auftrag-kompilierfehler.md` | **Gegner 2193b27, Quests 4f833d7 und Menüs ad6bbe6 fertig.** Programmierung hat sieben behoben, 885c8c8, sechs Stellen fehlen noch. Danach sechster gemeinsamer Stand. Keine neuen Funktionen, bis er einmal gebaut ist |
 | S1: Militärstraße und fahrende Trucks | `technik/auftrag-trucks.md`, Wunsch des Users | Straße c6d927a, Truck 668e8f3 und Fahrt e95ac4b **geschrieben**. Kommt in den sechsten gemeinsamen Stand, Test im Spiel steht aus |
 | W2: Luke, Bulldozer, Uhr mit Glocke, Bodenbruch | W1 | geschrieben, wartet auf den ersten Bau |
 | Auftrag 9: Aufzug aus dem Nest | W2 | geschrieben, d70ebf7, gegengelesen, **Korrekturen laufen**. Vorerst ein gemeinsamer Aufzug für alle |
