@@ -89,3 +89,5 @@ Nachgestellt in Blender, `jam/3d-sturmgewehr` 402a84b, `3d-sturmgewehr/uebergabe
 2. **Linke Stulpe am Magazin** bei Sturmgewehr und Patience: Den linken Ellbogen etwas weiter nach außen drehen, bis Handgelenk und Unterarm frei sind. Die Hand bleibt, wo sie ist. Reicht das nicht, so lassen, die neuen Modelle bekommen mehr Platz.
 
 Danach wieder eine Referenz als JSON für Blender.
+
+**Ergebnis f6a4f5f:** Im Liegen liegen Becken und Bauch jetzt laut Rechnung auf dem Boden, beide Ellbogen stehen auf. Nachmessung in Blender läuft. Im Spiel sitzt die Kamera der Ich-Ansicht im Liegen mit 62 cm rund 14 cm über dem Auge der Figur, und der Kollisionskörper ist mit 120 cm so hoch wie im Hocken. **Entscheidung: nichts davon ändern.** Kamera und Mündung gehören zum angenommenen Schießgefühl 7f5a804. Beim ersten Spieltest gezielt ansehen: Wird man im Liegen getroffen, obwohl der Schuss sichtbar über einen hinweggeht? [Main]
