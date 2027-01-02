@@ -35,3 +35,18 @@ Gegenprüfung durch einen zweiten Neon-Thread. Die Punkte 1 bis 4, 6 und 8 hat M
 12. **Tests mit echtem Server und zwei Clients**, soweit Unreal das ohne Fenster erlaubt. Geht es nicht, sagen warum, und einen festen Ablauf für einen Test von Hand mit zwei gestarteten Spielen schreiben.
 
 **Nur untersuchen, nicht bauen:** Was geschieht, wenn auf einem Server ein neuer Spieler in H1 und ein fertiger in H9 zusammen sind? Liste je Ort und Quest, was für den Neuen kaputt oder verwirrend ist: Tore, Hof, Nacht, Bosse, Figuren. Geplant sind dafür getrennte Phasen (`game-design.md`). Dazu zwei Vorschläge mit Aufwand, als `technik/phasen-analyse.md`. Entschieden wird danach.
+
+## Zweite Nachbesserung nach der Gegenprüfung von fa7afde
+
+Gemini Neon hat fa7afde gelesen, nicht gebaut. Spielen allein wird nicht schlechter, das Schießgefühl ist unberührt, Spielstände und Sicherheit sind bis auf Punkt 5 in Ordnung. **Noch nicht reif für `jam/spiel`.** Main hat 1 bis 6 am Code bestätigt. Zeilen gelten für fa7afde.
+
+1. **Kompilierfehler** (`Tests/OutpostCoopTests.cpp:1026, 1087`): `UOutpostSaveSubsystem::Get` gibt es nicht, es heißt `Find`.
+2. **Kritisch: Nach dem Anmelden fehlen Quest und Gruppe** (`OutpostGameMode.cpp:640–661`, `OutpostQuest.cpp:2321`). Der Abgleich läuft, bevor das Inventar die Kennung des Spielers kennt. `ResolvePlayerKey` fragt deshalb zuerst die Anmeldung im GameMode, und nach dem Anmelden wird der Stand einmal ausdrücklich übertragen. Die Reihenfolge "Questfortschritt vor Inventar" bleibt, sie ist Absicht.
+3. **Hoch: "Einladungen ablehnen" wirkt nach dem Beitritt nicht** (`OutpostQuestController.cpp:125, 583`). Die Einstellung kommt an, bevor der Spieler angemeldet ist, und wird verworfen. Nach dem ersten Empfang des eigenen Stands noch einmal senden, auch nach einem Wiederverbinden.
+4. **Hoch: Nach H7 bleibt es für immer Nacht** (`OutpostQuest.cpp:5101–5111`). Während der Welle bleibt Nacht. Danach wird ein Lichtwechsel nur verworfen, wenn er aus einer früheren Quest kommt als das aktuelle Licht. H8 und H9 schalten normal um.
+5. **Spielerkennung im Log** (`OutpostQuest.cpp:3912`): `RedactPlayerKeyForLog` verwenden.
+6. **Mittel: Ein Neuer in H1 schaltet Dinge in der Welt aus** (`OutpostQuest.cpp:5043`): `bruch`, `luke`, `zeichen` und `bolzen`. Sind auf dem Server schon andere weiter, darf H1 diese Schalter nicht zurücksetzen.
+7. **Dialoge der großen Welle hört nur der erste Spieler** (`OutpostQuest.cpp:7127, 7244, 7262`, nur gemeldet, zuerst prüfen). Alle Teilnehmer der Welle hören sie. H7-09 bis H7-13 gehören dem Hauptweg, dort nichts ändern.
+8. **Tests über den echten Weg:** Anmelden über `RegisterAuthenticatedPlayer` mit anschließender Prüfung von Quest und Gruppe, Ablehnen über die Einstellung, Licht von H7 über H8 nach H9, Patience auf dem Client ohne vorheriges `SetPatienceUnlocked`, Einladung ohne Sichtkontakt.
+
+Danach baut der Mac den Zweig, vor dem Zusammenführen mit dem Hauptweg.
