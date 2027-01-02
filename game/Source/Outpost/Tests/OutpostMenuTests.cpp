@@ -937,7 +937,7 @@ bool FOutpostMenuHW1P5NewGameTest::RunTest(const FString&)
 		UOutpostMenuSubsystem* Menu = GI ? GI->GetSubsystem<UOutpostMenuSubsystem>() : nullptr;
 		if (TestNotNull(TEXT("Save"), Save) && TestNotNull(TEXT("Session"), Session) && TestNotNull(TEXT("Menu"), Menu))
 		{
-			Session->SetSuppressTravelAndExitForTests(true);
+			Session->ConfigureForTests(TEXT(""), true);
 			Save->SetStorageDirectoryOverrideForTests(TempDir);
 			TestFalse(TEXT("Fresh dir has no existing save"), Menu->HasExistingSaveForMainMenu());
 
@@ -1029,7 +1029,7 @@ bool FOutpostMenuHW1P5NewGameTest::RunTest(const FString&)
 			UOutpostMenuSubsystem* Menu = GI ? GI->GetSubsystem<UOutpostMenuSubsystem>() : nullptr;
 			if (TestNotNull(TEXT("Reload Save"), Save) && TestNotNull(TEXT("Reload Session"), Session) && TestNotNull(TEXT("Reload Menu"), Menu))
 			{
-				Session->SetSuppressTravelAndExitForTests(true);
+				Session->ConfigureForTests(TEXT(""), true);
 				Save->SetStorageDirectoryOverrideForTests(TempDir);
 				Save->SetActiveProfile(EOutpostProfileMode::Offline);
 
