@@ -2422,7 +2422,8 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 				}
 				if (LastKillingWeaponDefId.IsNone())
 				{
-					const FName ActiveDef = PS->GetActiveWeaponDefId(false);
+					const bool bSidearm = AttackerChar && AttackerChar->GetWeaponIndex() == 1;
+					const FName ActiveDef = PS->GetActiveWeaponDefId(bSidearm);
 					if (!ActiveDef.IsNone())
 					{
 						LastKillingWeaponDefId = ActiveDef;
