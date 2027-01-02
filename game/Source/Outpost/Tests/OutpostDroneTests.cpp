@@ -576,7 +576,7 @@ bool FOutpostDronePeerLightAndDeathTest::RunTest(const FString&)
 	FOutpostDamageHitEntry FatalHit;
 	FatalHit.AttackerTypeId = FName(TEXT("runner"));
 	FatalHit.AttackId = FName(TEXT("bite"));
-	FatalHit.Damage = 120.f;
+	FatalHit.DamageAmount = 120.f;
 	Rig.RescueSys->NotifyCharacterDowned(Char, FatalHit, {});
 	TestTrue(TEXT("Character is downed"), Char->IsDowned());
 
@@ -799,7 +799,7 @@ bool FOutpostDroneWatchbillTargetGuardTest::RunTest(const FString&)
 	FOutpostDamageHitEntry FatalHit;
 	FatalHit.AttackerTypeId = FName(TEXT("runner"));
 	FatalHit.AttackId = FName(TEXT("bite"));
-	FatalHit.Damage = 150.f;
+	FatalHit.DamageAmount = 150.f;
 	Rig.RescueSys->NotifyCharacterDowned(OwnerChar, FatalHit, {});
 	const float HpWhenDowned = EnemyEngaged->GetHealth();
 	Rig.DroneSys->SyncAndStepAllForTest(0.1f, 8.0);
@@ -1394,7 +1394,7 @@ bool FOutpostDroneCraftSecurityLegacySaveAndReconnectTest::RunTest(const FString
 	FOutpostDamageHitEntry FatalHit;
 	FatalHit.AttackerTypeId = FName(TEXT("runner"));
 	FatalHit.AttackId = FName(TEXT("bite"));
-	FatalHit.Damage = 150.f;
+	FatalHit.DamageAmount = 150.f;
 	Rig.RescueSys->NotifyCharacterDowned(Char, FatalHit, {});
 	TestTrue(TEXT("Player is downed"), Char->IsDowned());
 	TestEqual(TEXT("Craft while downed rejected with PlayerDead"),
