@@ -18,6 +18,7 @@
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
+#include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
 #include "ImageUtils.h"
@@ -36,6 +37,9 @@
 #include "OutpostNpc.h"
 #include "OutpostSettings.h"
 #include "Rendering/DrawElements.h"
+#include "Rendering/SlateRenderer.h"
+#include "Stats/Stats.h"
+#include "Styling/CoreStyle.h"
 #include "Widgets/SLeafWidget.h"
 
 namespace
@@ -63,14 +67,40 @@ namespace
 		return LoadObject<USkeletalMesh>(nullptr, *AssetPath);
 	}
 
-	FSlateFontInfo MakeBenchFont(const FString& RelativeFontPath, int32 SizePt)
+	struct FBenchRect
 	{
-		const FString FullPath = FPaths::ProjectContentDir() / RelativeFontPath;
-		if (FPaths::FileExists(FullPath))
+		float Left = 0.f;
+		float Top = 0.f;
+		float Right = 0.f;
+		float Bottom = 0.f;
+
+		bool Contains(const FVector2f& Pt) const
 		{
-			return FSlateFontInfo(FullPath, SizePt);
+			return Pt.X >= Left && Pt.X <= Right && Pt.Y >= Top && Pt.Y <= Bottom;
 		}
-		return FCoreStyle::GetDefaultFontStyle("Regular", SizePt);
+	};
+
+	void AppendBenchLineVerts(
+		TArray<FSlateVertex>& Verts,
+		TArray<SlateIndex>& Indices,
+		const FSlateRenderTransform& Transform,
+		const FVector2f& A,
+		const FVector2f& B,
+		float Thick,
+		const FLinearColor& Col)
+	{
+		const FVector2f Diff = B - A;
+		const float Len = Diff.Size();
+		if (Len <= 0.1f) { return; }
+		const FVector2f N(-Diff.Y / Len * Thick * 0.5f, Diff.X / Len * Thick * 0.5f);
+		const FColor C = Col.ToFColor(true);
+		const SlateIndex Base = static_cast<SlateIndex>(Verts.Num());
+		Verts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Transform, A - N, FVector2f::ZeroVector, C));
+		Verts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Transform, B - N, FVector2f::ZeroVector, C));
+		Verts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Transform, B + N, FVector2f::ZeroVector, C));
+		Verts.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Transform, A + N, FVector2f::ZeroVector, C));
+		Indices.Add(Base + 0); Indices.Add(Base + 1); Indices.Add(Base + 2);
+		Indices.Add(Base + 0); Indices.Add(Base + 2); Indices.Add(Base + 3);
 	}
 
 	FAutoConsoleCommandWithWorld GOutpostDroneBenchCmd(
@@ -481,6 +511,26 @@ public:
 	{
 		OwnerPtr = InArgs._OwnerSubsystem;
 		SetVisibility(EVisibility::Visible);
+		if (const UOutpostDroneBenchSubsystem* Sub = OwnerPtr.Get())
+		{
+			const FString DisplayPath = FPaths::ProjectContentDir() / Sub->GetConfig().DisplayFontFile;
+			if (IFileManager::Get().FileExists(*DisplayPath))
+			{
+				DisplayFont = MakeShared<FStandaloneCompositeFont>(FName(TEXT("Rokkitt")), DisplayPath, EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
+			}
+			const FString BodyPath = FPaths::ProjectContentDir() / Sub->GetConfig().BodyFontFile;
+			if (IFileManager::Get().FileExists(*BodyPath))
+			{
+				BodyFont = MakeShared<FStandaloneCompositeFont>(FName(TEXT("LibreFranklin")), BodyPath, EFontHinting::Default, EFontLoadingPolicy::LazyLoad);
+			}
+		}
+	}
+
+	FSlateFontInfo MakeFont(const TSharedPtr<FStandaloneCompositeFont>& FontAsset, const FName& FaceName, float Px, float Scale) const
+	{
+		const float Pt = FMath::Max(10.5f, Px * Scale * 0.75f);
+		const FFontOutlineSettings Out(FMath::Max(1, FMath::RoundToInt(1.2f * Scale)), FLinearColor(0.02f, 0.02f, 0.02f, 0.85f));
+		return FontAsset.IsValid() ? FSlateFontInfo(FontAsset, Pt, FaceName, Out) : FCoreStyle::GetDefaultFontStyle(TEXT("Regular"), Pt, Out);
 	}
 
 	virtual bool SupportsKeyboardFocus() const override { return true; }
@@ -526,8 +576,8 @@ public:
 		const float WinY = 0.5f * (ViewSize.Y - WinH);
 
 		CachedHitRegions.Reset();
-		CachedStageRect = FSlateRect(0.f, 0.f, 0.f, 0.f);
-		CachedListRect = FSlateRect(0.f, 0.f, 0.f, 0.f);
+		CachedStageRect = FBenchRect{};
+		CachedListRect = FBenchRect{};
 
 		const FLinearColor PanelBg = FOutpostDroneBenchColorsConfig::ToLinear(C.PanelBg, FLinearColor(0.055f, 0.051f, 0.047f, 0.95f));
 		const FLinearColor HeaderBg = FOutpostDroneBenchColorsConfig::ToLinear(C.HeaderBg, FLinearColor(0.086f, 0.078f, 0.071f, 0.98f));
@@ -543,10 +593,10 @@ public:
 		const FLinearColor InvalidBg = FOutpostDroneBenchColorsConfig::ToLinear(C.InvalidRed, FLinearColor(0.824f, 0.239f, 0.188f, 0.32f));
 
 		const FSlateBrush* WhiteBrush = FCoreStyle::Get().GetBrush(TEXT("WhiteBrush"));
-		const FSlateFontInfo TitleFont = MakeBenchFont(Cfg.DisplayFontFile, FMath::RoundToInt(22.f * S));
-		const FSlateFontInfo HeadFont = MakeBenchFont(Cfg.DisplayFontFile, FMath::RoundToInt(16.f * S));
-		const FSlateFontInfo BodyFont = MakeBenchFont(Cfg.BodyFontFile, FMath::RoundToInt(13.f * S));
-		const FSlateFontInfo SmallFont = MakeBenchFont(Cfg.BodyFontFile, FMath::RoundToInt(11.f * S));
+		const FSlateFontInfo TitleFont = MakeFont(DisplayFont, FName(TEXT("Rokkitt")), 28.f, S);
+		const FSlateFontInfo HeadFont = MakeFont(DisplayFont, FName(TEXT("Rokkitt")), 21.f, S);
+		const FSlateFontInfo BodyFontInfo = MakeFont(BodyFont, FName(TEXT("LibreFranklin")), 17.f, S);
+		const FSlateFontInfo SmallFont = MakeFont(BodyFont, FName(TEXT("LibreFranklin")), 14.5f, S);
 
 		auto DrawBox = [&](float X, float Y, float W, float H, const FLinearColor& Fill, const FLinearColor& Stroke, float StrokePx = 1.f)
 		{
@@ -590,7 +640,7 @@ public:
 		const float CloseY = WinY + 9.f * S;
 		DrawBox(CloseX, CloseY, CloseSz, CloseSz, SlotBg, BorderCol, 1.f);
 		DrawText(TEXT("X"), CloseX + 9.f * S, CloseY + 5.f * S, HeadFont, InkBright);
-		CachedHitRegions.Add({ FSlateRect(CloseX, CloseY, CloseX + CloseSz, CloseY + CloseSz), EHitKind::Close, NAME_None, NAME_None, 0 });
+		CachedHitRegions.Add({ FBenchRect{ CloseX, CloseY, CloseX + CloseSz, CloseY + CloseSz }, EHitKind::Close, NAME_None, NAME_None, 0 });
 
 		const UOutpostDroneDatabase* DroneDb = Sub->GetDroneDatabase();
 		const UOutpostInventoryComponent* Inv = Sub->GetInventory();
@@ -625,12 +675,12 @@ public:
 			DrawBox(TX, ContentTop, TabW, TabH, bActiveTab ? HeaderBg : SlotBg, bActiveTab ? GoldCol : BorderCol, 1.f);
 			DrawText(OutpostDroneBenchRules::GetLocalizedText(TabKeys[i], TabFallbacks[i]).ToString(),
 				TX + 6.f * S, ContentTop + 6.f * S, SmallFont, bActiveTab ? GoldCol : InkCol);
-			CachedHitRegions.Add({ FSlateRect(TX, ContentTop, TX + TabW, ContentTop + TabH), EHitKind::FilterTab, NAME_None, NAME_None, i });
+			CachedHitRegions.Add({ FBenchRect{ TX, ContentTop, TX + TabW, ContentTop + TabH }, EHitKind::FilterTab, NAME_None, NAME_None, i });
 		}
 
 		const float ListTop = ContentTop + TabH + 8.f * S;
 		const float ListH = ContentH - TabH - 8.f * S;
-		CachedListRect = FSlateRect(LeftX, ListTop, LeftX + LeftW, ListTop + ListH);
+		CachedListRect = FBenchRect{ LeftX, ListTop, LeftX + LeftW, ListTop + ListH };
 		DrawBox(LeftX, ListTop, LeftW, ListH, SlotBg, BorderCol, 1.f);
 
 		const TArray<FName> FilteredIds = OutpostDroneBenchRules::FilterBlueprints(*DroneDb, Inv, Sub->GetFilter());
@@ -657,14 +707,14 @@ public:
 				bSelected ? HeaderBg : PanelBg, bSelected ? GoldCol : BorderCol, bSelected ? 1.5f : 1.f);
 
 			const FString RowTitle = FString::Printf(TEXT("%s  %s"), *Bp->Id.ToString(), *Bp->Name);
-			DrawText(RowTitle, LeftX + 12.f * S, RY + 4.f * S, BodyFont, bSelected ? GoldCol : (bUnlocked ? InkBright : DimCol));
+			DrawText(RowTitle, LeftX + 12.f * S, RY + 4.f * S, BodyFontInfo, bSelected ? GoldCol : (bUnlocked ? InkBright : DimCol));
 
 			const FString RowMeta = FString::Printf(TEXT("Lv %d · %s · %d cm · %s"),
 				Bp->Level, *OutpostDroneRules::FormatDriveBadge(*Bp), Bp->SizeCm,
 				bModelOk ? (bUnlocked ? TEXT("OK") : TEXT("LOCK")) : TEXT("NO 3D"));
 			DrawText(RowMeta, LeftX + 12.f * S, RY + 20.f * S, SmallFont, bModelOk ? DimCol : WorseCol);
 
-			CachedHitRegions.Add({ FSlateRect(LeftX + 4.f * S, RY, LeftX + LeftW - 4.f * S, RY + RowH - 3.f * S), EHitKind::BlueprintRow, Bp->Id, NAME_None, 0 });
+			CachedHitRegions.Add({ FBenchRect{ LeftX + 4.f * S, RY, LeftX + LeftW - 4.f * S, RY + RowH - 3.f * S }, EHitKind::BlueprintRow, Bp->Id, NAME_None, 0 });
 		}
 
 		// --- CENTER PANEL: Stage preview (on-demand 3D capture or procedural schematic wireframe) ---
@@ -672,7 +722,7 @@ public:
 		const FOutpostDroneCraftReadiness Readiness = Sub->EvaluateCurrentReadiness();
 
 		const float StageH = ContentH * 0.66f;
-		CachedStageRect = FSlateRect(CenterX, ContentTop, CenterX + CenterW, ContentTop + StageH);
+		CachedStageRect = FBenchRect{ CenterX, ContentTop, CenterX + CenterW, ContentTop + StageH };
 		DrawBox(CenterX, ContentTop, CenterW, StageH, PanelBg, BorderCol, 1.f);
 
 		if (const FSlateBrush* StageBg = Sub->GetStageBgBrush())
@@ -708,21 +758,30 @@ public:
 				return Center + FVector2f(RX, RY);
 			};
 
-			TArray<FVector2D> HullLoop;
-			HullLoop.Add(FVector2D(Project(HullR, 0.f)));
-			HullLoop.Add(FVector2D(Project(0.f, HullR * 0.65f)));
-			HullLoop.Add(FVector2D(Project(-HullR * 0.85f, 0.f)));
-			HullLoop.Add(FVector2D(Project(0.f, -HullR * 0.65f)));
-			HullLoop.Add(HullLoop[0]);
-			FSlateDrawElement::MakeLines(OutDrawElements, LayerId + 3, AllottedGeometry.ToPaintGeometry(), HullLoop, ESlateDrawEffect::None, GoldCol, true, 2.f * S);
+			TArray<FSlateVertex> LineVerts;
+			TArray<SlateIndex> LineIndices;
+			const FSlateRenderTransform RenderTransform = AllottedGeometry.GetAccumulatedRenderTransform();
+
+			const FVector2f P0 = Project(HullR, 0.f);
+			const FVector2f P1 = Project(0.f, HullR * 0.65f);
+			const FVector2f P2 = Project(-HullR * 0.85f, 0.f);
+			const FVector2f P3 = Project(0.f, -HullR * 0.65f);
+			AppendBenchLineVerts(LineVerts, LineIndices, RenderTransform, P0, P1, 2.f * S, GoldCol);
+			AppendBenchLineVerts(LineVerts, LineIndices, RenderTransform, P1, P2, 2.f * S, GoldCol);
+			AppendBenchLineVerts(LineVerts, LineIndices, RenderTransform, P2, P3, 2.f * S, GoldCol);
+			AppendBenchLineVerts(LineVerts, LineIndices, RenderTransform, P3, P0, 2.f * S, GoldCol);
 
 			for (const FVector2D& Anchor : SelectedBp->DriveAnchorsCm)
 			{
 				const float NormScale = HullR / FMath::Max(25.f, static_cast<float>(SelectedBp->SizeCm) * 0.38f);
 				const FVector2f Pt = Project(static_cast<float>(Anchor.X) * NormScale, static_cast<float>(Anchor.Y) * NormScale);
-				TArray<FVector2D> Arm = { FVector2D(Center), FVector2D(Pt) };
-				FSlateDrawElement::MakeLines(OutDrawElements, LayerId + 3, AllottedGeometry.ToPaintGeometry(), Arm, ESlateDrawEffect::None, BorderCol, true, 1.5f * S);
+				AppendBenchLineVerts(LineVerts, LineIndices, RenderTransform, Center, Pt, 1.6f * S, BorderCol);
 				DrawBox(Pt.X - 6.f * S, Pt.Y - 6.f * S, 12.f * S, 12.f * S, SlotBg, GoldCol, 1.5f);
+			}
+			if (!LineVerts.IsEmpty() && FSlateApplication::IsInitialized() && FSlateApplication::Get().GetRenderer())
+			{
+				const FSlateResourceHandle ResHandle = FSlateApplication::Get().GetRenderer()->GetResourceHandle(*WhiteBrush);
+				FSlateDrawElement::MakeCustomVerts(OutDrawElements, LayerId + 3, ResHandle, LineVerts, LineIndices, nullptr, 0, 0, ESlateDrawEffect::None);
 			}
 
 			DrawText(OutpostDroneBenchRules::GetLocalizedText(TEXT("SchematicOnlyNote"), TEXT("Blueprint schematic (3D model not installed)")).ToString(),
@@ -742,7 +801,7 @@ public:
 				CenterX + 14.f * S, InfoTop + 10.f * S, TitleFont, InkBright);
 
 			const FString RoleText = bGerman ? SelectedBp->RoleDe : SelectedBp->RoleEn;
-			DrawText(RoleText, CenterX + 14.f * S, InfoTop + 40.f * S, BodyFont, InkCol);
+			DrawText(RoleText, CenterX + 14.f * S, InfoTop + 40.f * S, BodyFontInfo, InkCol);
 
 			const FString SpecsLine = FString::Printf(TEXT("%s: %d cm (%s)  ·  %s: %d  ·  %s: %s"),
 				*OutpostDroneBenchRules::GetLocalizedText(TEXT("SizeLabel"), TEXT("Size")).ToString(),
@@ -813,7 +872,7 @@ public:
 						? FString::Printf(TEXT("%s %s"), *PartId.ToString(), *(bGerman ? Part->NameDe : Part->NameEn))
 						: PartId.ToString();
 					DrawText(Label, BX + 6.f * S, CurY + 7.f * S, SmallFont, bChosen ? GoldCol : InkCol);
-					CachedHitRegions.Add({ FSlateRect(BX, CurY, BX + BtnW, CurY + BtnH), EHitKind::PartButton, Slot.SlotId, PartId, 0 });
+					CachedHitRegions.Add({ FBenchRect{ BX, CurY, BX + BtnW, CurY + BtnH }, EHitKind::PartButton, Slot.SlotId, PartId, 0 });
 				}
 				CurY += BtnH + 4.f * S;
 
@@ -842,7 +901,7 @@ public:
 				const FString MatName = MatDef ? MatDef->Name : Cost.ItemDefId.ToString();
 				const bool bEnough = Owned >= Cost.Count;
 				DrawText(FString::Printf(TEXT("%s:  %d / %d"), *MatName, Owned, Cost.Count),
-					RightX + 18.f * S, CurY, BodyFont, bEnough ? BetterCol : WorseCol);
+					RightX + 18.f * S, CurY, BodyFontInfo, bEnough ? BetterCol : WorseCol);
 				CurY += 20.f * S;
 			}
 
@@ -862,13 +921,13 @@ public:
 				Readiness.bCanBuild ? HeaderBg : PanelBg, Readiness.bCanBuild ? GoldCol : BorderCol, Readiness.bCanBuild ? 2.f : 1.f);
 			DrawText(OutpostDroneBenchRules::GetLocalizedText(TEXT("BuildButton"), TEXT("Build Drone")).ToString(),
 				RightX + 28.f * S, BuildY + 10.f * S, HeadFont, Readiness.bCanBuild ? GoldCol : DimCol);
-			CachedHitRegions.Add({ FSlateRect(RightX + 12.f * S, BuildY, RightX + 12.f * S + BuildW, BuildY + BuildH), EHitKind::BuildButton, NAME_None, NAME_None, 0 });
+			CachedHitRegions.Add({ FBenchRect{ RightX + 12.f * S, BuildY, RightX + 12.f * S + BuildW, BuildY + BuildH }, EHitKind::BuildButton, NAME_None, NAME_None, 0 });
 
 			const float ResetX = RightX + 20.f * S + BuildW;
 			DrawBox(ResetX, BuildY, ResetW, BuildH, PanelBg, BorderCol, 1.f);
 			DrawText(OutpostDroneBenchRules::GetLocalizedText(TEXT("ResetPartsButton"), TEXT("Reset parts")).ToString(),
 				ResetX + 10.f * S, BuildY + 12.f * S, SmallFont, InkCol);
-			CachedHitRegions.Add({ FSlateRect(ResetX, BuildY, ResetX + ResetW, BuildY + BuildH), EHitKind::ResetButton, NAME_None, NAME_None, 0 });
+			CachedHitRegions.Add({ FBenchRect{ ResetX, BuildY, ResetX + ResetW, BuildY + BuildH }, EHitKind::ResetButton, NAME_None, NAME_None, 0 });
 
 			if (!Sub->GetStatusNotice().IsEmpty())
 			{
@@ -893,7 +952,7 @@ public:
 		{
 			for (const FHitRegion& Hit : CachedHitRegions)
 			{
-				if (!Hit.Rect.ContainsPoint(FVector2D(LocalPos)))
+				if (!Hit.Rect.Contains(LocalPos))
 				{
 					continue;
 				}
@@ -925,7 +984,7 @@ public:
 				}
 			}
 
-			if (CachedStageRect.ContainsPoint(FVector2D(LocalPos)))
+			if (CachedStageRect.Contains(LocalPos))
 			{
 				bDraggingOrbit = true;
 				LastDragScreenPos = MouseEvent.GetScreenSpacePosition();
@@ -973,12 +1032,12 @@ public:
 		}
 		const FVector2f LocalPos = FVector2f(MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition()));
 		const float Delta = MouseEvent.GetWheelDelta();
-		if (CachedListRect.ContainsPoint(FVector2D(LocalPos)))
+		if (CachedListRect.Contains(LocalPos))
 		{
 			ListScrollOffset = FMath::Max(0, ListScrollOffset + (Delta > 0.f ? -2 : 2));
 			return FReply::Handled();
 		}
-		if (CachedStageRect.ContainsPoint(FVector2D(LocalPos)))
+		if (CachedStageRect.Contains(LocalPos))
 		{
 			Sub->AdjustOrbit(0.f, 0.f, Delta * 0.14f);
 			return FReply::Handled();
@@ -1011,7 +1070,7 @@ private:
 
 	struct FHitRegion
 	{
-		FSlateRect Rect;
+		FBenchRect Rect;
 		EHitKind Kind = EHitKind::Close;
 		FName IdA = NAME_None;
 		FName IdB = NAME_None;
@@ -1019,9 +1078,11 @@ private:
 	};
 
 	TWeakObjectPtr<UOutpostDroneBenchSubsystem> OwnerPtr;
+	TSharedPtr<FStandaloneCompositeFont> DisplayFont;
+	TSharedPtr<FStandaloneCompositeFont> BodyFont;
 	mutable TArray<FHitRegion> CachedHitRegions;
-	mutable FSlateRect CachedStageRect;
-	mutable FSlateRect CachedListRect;
+	mutable FBenchRect CachedStageRect;
+	mutable FBenchRect CachedListRect;
 	mutable int32 ListScrollOffset = 0;
 	bool bDraggingOrbit = false;
 	FVector2D LastDragScreenPos = FVector2D::ZeroVector;

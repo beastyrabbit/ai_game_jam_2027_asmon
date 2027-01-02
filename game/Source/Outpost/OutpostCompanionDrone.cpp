@@ -4,7 +4,6 @@
 #include "Components/PointLightComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/SkeletalMeshComponent.h"
-#include "Engine/CollisionProfile.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -18,6 +17,7 @@
 #include "OutpostEnemyRules.h"
 #include "OutpostInventory.h"
 #include "OutpostShapes.h"
+#include "Stats/Stats.h"
 
 namespace
 {
