@@ -1777,6 +1777,8 @@ bool FOutpostQuestReviewRound3Test::RunTest(const FString&)
 	const FString StalledKey = TEXT("StalledLineTester");
 	TestTrue(TEXT("Jump to h9_report for stalled-line recovery test"), QuestSys->JumpToQuest(TEXT("h9_report"), StalledKey, false));
 	TestTrue(TEXT("Complete h9_walk_outpost (stalled test)"), QuestSys->CompleteCurrentObjectiveForPlayer(StalledKey));
+	// Clear CourtyardWalk dialog (H9-01..H9-02) before talking to Foreman so RoofEnding (H9-03..H9-14) starts immediately.
+	DialogSys->ResetDialogState();
 	TestTrue(TEXT("Complete h9_report_foreman (stalled test)"), QuestSys->CompleteCurrentObjectiveForPlayer(StalledKey));
 	// Advance twice so we are at H9-05, then stall it via Log-open pause.
 	DialogSys->AdvanceLineForPlayer(StalledKey); // finishes H9-03 -> H9-04
