@@ -739,7 +739,7 @@ namespace OutpostTrafficRules
 		bool bVehicleLoaded = false;
 		if (!OutConfig.VehicleFile.IsEmpty())
 		{
-			const FString ExternalVehPath = FPaths::IsRelative(OutConfig.VehicleFile)
+			const FString ExternalVehPath = (FPaths::IsRelative(OutConfig.VehicleFile) && !IFileManager::Get().FileExists(*OutConfig.VehicleFile))
 				? (FPaths::ProjectContentDir() / OutConfig.VehicleFile)
 				: OutConfig.VehicleFile;
 			if (!LoadVehicleSpecFromFile(ExternalVehPath, OutConfig.Vehicle, &Warn))
@@ -751,7 +751,7 @@ namespace OutpostTrafficRules
 		}
 		else if (!OutConfig.CoreVehicleFile.IsEmpty())
 		{
-			const FString CorePath = FPaths::IsRelative(OutConfig.CoreVehicleFile)
+			const FString CorePath = (FPaths::IsRelative(OutConfig.CoreVehicleFile) && !IFileManager::Get().FileExists(*OutConfig.CoreVehicleFile))
 				? (FPaths::ProjectContentDir() / OutConfig.CoreVehicleFile)
 				: OutConfig.CoreVehicleFile;
 			if (!LoadVehicleSpecFromFile(CorePath, OutConfig.Vehicle, &Warn))
