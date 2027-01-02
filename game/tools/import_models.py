@@ -21,6 +21,7 @@ import json
 import math
 import os
 import pathlib
+import posixpath
 import struct
 import subprocess
 import sys
@@ -2350,6 +2351,17 @@ def process_skeletal_character(
                 if m_slot is not None:
                     slot_materials[slot_key] = m_slot
                     slot_materials[f"M_{slot_key}"] = m_slot
+            gauge_slot = str(entry.get("gaugeSlot", "")).strip()
+            if gauge_slot:
+                m_ammo, ch_g, er_g = ue_ensure_gauge_material(
+                    tex_dest_dir, gauge_slot, (1.0, 0.068, 0.012), state, force
+                )
+                changed_count += int(ch_g)
+                mismatches.extend(er_g)
+                if m_ammo is not None:
+                    gauge_short = gauge_slot[2:] if gauge_slot.startswith("M_") else gauge_slot
+                    slot_materials[gauge_slot] = m_ammo
+                    slot_materials[gauge_short] = m_ammo
     elif mat_profile == "beetle" or (not mat_profile and mat_name == "M_Beetle"):
         if IN_UNREAL and "diffuse" in tex_by_role:
             char_material, m_changed, m_errs = ue_ensure_beetle_material(
@@ -2535,7 +2547,12 @@ def process_skeletal_character(
         bundle_imported = True
 
     for clip_name, cmeta in meta.get("clips", {}).items():
-        afile = anim_bundle_file if anim_bundle_file is not None else (src_dir / f"{anim_prefix}{clip_name}.fbx")
+        if anim_bundle_file is not None:
+            afile = anim_bundle_file
+        elif isinstance(cmeta, dict) and cmeta.get("file"):
+            afile = (src_dir / str(cmeta["file"])).resolve()
+        else:
+            afile = src_dir / f"{anim_prefix}{clip_name}.fbx"
         if isinstance(cmeta, dict):
             if "frames" in cmeta:
                 expected_frames = int(cmeta["frames"])
@@ -2605,10 +2622,20 @@ def process_skeletal_character(
             arow["status"] = "DRY_RUN_OK"
         anim_rows.append(arow)
 
-    # 5. Broken parts
+    # 5. Broken parts / fragments (inline meta["parts"] OR separate fragmentsJson like Runner02/Spitter02)
     part_prefix = str(entry.get("partPrefix", "SM_"))
+    parts_map: dict[str, Any] = dict(meta.get("parts", {}))
+    frag_rel = entry.get("fragmentsJson")
+    if frag_rel:
+        frag_path = resolve_staged_file(staging_root, entry_id, frag_rel)
+        if not frag_path.is_file():
+            mismatches.append(f"Bruchstueck-Metadaten fehlen: {frag_rel}")
+        else:
+            frag_data = load_json(frag_path)
+            if isinstance(frag_data, dict):
+                parts_map.update(frag_data)
     part_rows = []
-    for part_name, pmeta in meta.get("parts", {}).items():
+    for part_name, pmeta in parts_map.items():
         pfile = src_dir / str(pmeta.get("file") or f"{part_prefix}{part_name}.fbx")
         expected_tris = int(pmeta["triangles"])
         pivot_cm = pmeta.get("pivot_cm", [])
@@ -3753,6 +3780,15 @@ def stage_entry_from_git(entry: dict[str, Any], repo_root: pathlib.Path, staging
             line = line.strip()
             if line:
                 paths.add(line)
+        if entry.get("metadataJson"):
+            meta_dest = entry_dir / entry["metadataJson"]
+            _export_git_file(repo_root, commit, entry["metadataJson"], meta_dest, resolve_lfs=False)
+            meta_data = load_json(meta_dest)
+            base_posix = pathlib.PurePosixPath(entry["sourceDir"])
+            for cmeta in (meta_data.get("clips") or {}).values():
+                if isinstance(cmeta, dict) and cmeta.get("file"):
+                    joined = posixpath.normpath(str(base_posix / str(cmeta["file"])))
+                    paths.add(joined)
     elif etype == "static_mesh":
         paths.add(f"{entry['sourceDir']}/{entry['staticMesh']}")
     elif etype == "modular_kit":

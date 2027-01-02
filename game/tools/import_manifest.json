@@ -48,10 +48,10 @@
 		},
 		{
 			"id": "world_assets",
-			"label": "Echte Welt + Gelaende + Kernteile (20acda0: 17 Kits inkl. Truck mit getrennten Raedern, props, ringfall, service, horizon/sun & terrain)",
+			"label": "Echte Welt + Gelaende + Kernteile (90ba62e: 17 Kits inkl. Nest v3 brut+ringfall Lichter 51..74, props, Truck-Raeder & terrain)",
 			"type": "world_bundle",
 			"sourceBranch": "origin/jam/welt",
-			"sourceCommit": "20acda0",
+			"sourceCommit": "90ba62e",
 			"sourceDir": "art-source/export/world",
 			"metadataDir": "_bmad-output/welt-modelle",
 			"kits": [
@@ -341,10 +341,10 @@
 		},
 		{
 			"id": "shepherd_02",
-			"label": "Hirte 02 (c361d76: SK_Shepherd02 + 2 LODs + 9 Takes in AS_Shepherd02.fbx + 41 Knochen + capsule_light + 13 gemeinsame stock02-Karten)",
+			"label": "Hirte 02 (d4373b6: SK_Shepherd02 + 2 LODs + 9 Takes in AS_Shepherd02.fbx + 41 Knochen + capsule_light + 13 gemeinsame stock02-Karten)",
 			"type": "skeletal_character",
 			"sourceBranch": "origin/jam/gegner-3d",
-			"sourceCommit": "c361d76",
+			"sourceCommit": "d4373b6",
 			"sourceDir": "art-source/export/enemies/Shepherd02",
 			"metadataJson": "art-source/export/enemies/Shepherd02/Shepherd02.json",
 			"destContentPath": "/Game/Enemies/Shepherd",
@@ -381,10 +381,10 @@
 		},
 		{
 			"id": "shooter_02",
-			"label": "Schuetze 02 (c361d76: SK_Shooter02 + 2 LODs + 10 Takes in AS_Shooter02.fbx + 41 Knochen + 13 gemeinsame stock02-Karten)",
+			"label": "Schuetze 02 (d4373b6: SK_Shooter02 + 2 LODs + 10 Takes in AS_Shooter02.fbx + 41 Knochen + 13 gemeinsame stock02-Karten)",
 			"type": "skeletal_character",
 			"sourceBranch": "origin/jam/gegner-3d",
-			"sourceCommit": "c361d76",
+			"sourceCommit": "d4373b6",
 			"sourceDir": "art-source/export/enemies/Shooter02",
 			"metadataJson": "art-source/export/enemies/Shooter02/Shooter02.json",
 			"destContentPath": "/Game/Enemies/Shooter",
@@ -421,10 +421,10 @@
 		},
 		{
 			"id": "drone_watchbill",
-			"label": "Drohne Watchbill (4471e03: SK_WB_Frame als fuehrendes Skelett + 5 Folgeteile je 3 LODs + 5 Clips + SM_WB_Sky, nur Import)",
+			"label": "Drohne Watchbill (7d186d2: SK_WB_Frame + 4 Folgeteile je 3 LODs + 5 Clips, traegt echte Patience ohne Waffendubletten)",
 			"type": "skeletal_character",
 			"sourceBranch": "origin/jam/drohnen",
-			"sourceCommit": "4471e03",
+			"sourceCommit": "7d186d2",
 			"sourceDir": "art-source/export/drones/Watchbill",
 			"metadataJson": "art-source/export/drones/Watchbill/Watchbill.json",
 			"destContentPath": "/Game/Drones/Watchbill",
@@ -442,10 +442,8 @@
 				{ "file": "SK_WB_Face_LOD0.fbx", "lodFiles": ["SK_WB_Face_LOD1.fbx", "SK_WB_Face_LOD2.fbx"] },
 				{ "file": "SK_WB_Antenna_LOD0.fbx", "lodFiles": ["SK_WB_Antenna_LOD1.fbx", "SK_WB_Antenna_LOD2.fbx"] },
 				{ "file": "SK_WB_Drive_LOD0.fbx", "lodFiles": ["SK_WB_Drive_LOD1.fbx", "SK_WB_Drive_LOD2.fbx"] },
-				{ "file": "SK_WB_Mount_LOD0.fbx", "lodFiles": ["SK_WB_Mount_LOD1.fbx", "SK_WB_Mount_LOD2.fbx"] },
-				{ "file": "SK_WB_Weapon_LOD0.fbx", "lodFiles": ["SK_WB_Weapon_LOD1.fbx", "SK_WB_Weapon_LOD2.fbx"] }
+				{ "file": "SK_WB_Mount_LOD0.fbx", "lodFiles": ["SK_WB_Mount_LOD1.fbx", "SK_WB_Mount_LOD2.fbx"] }
 			],
-			"staticFarMesh": "SM_WB_Sky.fbx",
 			"textures": [],
 			"importOptions": {
 				"uniformScale": 1.0,
@@ -456,12 +454,13 @@
 		},
 		{
 			"id": "runner_02",
-			"label": "Laeufer 02 in 3 Arten Chalk/Reed/Flint (98ad0af: SK_Runner02 + 3 LODs + 13 Takes in AS_Runner02.fbx + 51 Knochen + 10 husk02-Karten)",
+			"label": "Laeufer 02 in 3 Arten Chalk/Reed/Flint (d4373b6: SK_Runner02 + 3 LODs + 13 Takes + 8 Bruchstuecke + 10 gemeinsame husk02-Karten)",
 			"type": "skeletal_character",
 			"sourceBranch": "origin/jam/gegner-3d",
-			"sourceCommit": "98ad0af",
+			"sourceCommit": "d4373b6",
 			"sourceDir": "art-source/export/enemies/Runner02",
 			"metadataJson": "art-source/export/enemies/Runner02/Runner02.json",
+			"fragmentsJson": "art-source/export/enemies/Runner02/fragments.json",
 			"destContentPath": "/Game/Enemies/Runner02",
 			"skeletalMesh": "SK_Runner02.fbx",
 			"lodFiles": [
@@ -471,19 +470,60 @@
 			],
 			"animBundleFile": "AS_Runner02.fbx",
 			"animPrefix": "AS_Runner02_",
+			"partPrefix": "SM_Runner02_",
 			"expectedRootBone": "root",
 			"expectedAnimFps": 30,
 			"textures": [
-				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Carapace.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
-				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Facet.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
-				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Frond.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
-				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Ivory.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
-				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Joint.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
-				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Lichen.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
-				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Lining.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
-				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Marrow.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
-				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Resin.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
-				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Tendon.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" }
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Carapace.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Facet.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Frond.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Ivory.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Joint.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Lichen.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Lining.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Marrow.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Resin.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Tendon.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" }
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
+		},
+		{
+			"id": "spitter_02",
+			"label": "Spucker 02 (d4373b6: SK_Spitter02 + 3 LODs + 11 Takes + 8 Bruchstuecke + 51 Knochen + 10 gemeinsame husk02-Karten)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/gegner-3d",
+			"sourceCommit": "d4373b6",
+			"sourceDir": "art-source/export/enemies/Spitter02",
+			"metadataJson": "art-source/export/enemies/Spitter02/Spitter02.json",
+			"fragmentsJson": "art-source/export/enemies/Spitter02/fragments.json",
+			"destContentPath": "/Game/Enemies/Spitter02",
+			"skeletalMesh": "SK_Spitter02.fbx",
+			"lodFiles": [
+				"SK_Spitter02_LOD1.fbx",
+				"SK_Spitter02_LOD2.fbx",
+				"SK_Spitter02_LOD3.fbx"
+			],
+			"animBundleFile": "AS_Spitter02.fbx",
+			"animPrefix": "AS_Spitter02_",
+			"partPrefix": "SM_Spitter02_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"textures": [
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Carapace.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Facet.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Frond.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Ivory.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Joint.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Lichen.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Lining.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Marrow.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Resin.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Tendon.png", "destContentPath": "/Game/Enemies/HuskShared", "role": "mask_linear" }
 			],
 			"importOptions": {
 				"uniformScale": 1.0,
@@ -494,10 +534,10 @@
 		},
 		{
 			"id": "drone_sextant",
-			"label": "Drohne Sextant (13e6de5: SK_SX_Frame als fuehrendes Skelett + 3 Folgeteile je 3 LODs + 5 Clips + SM_SX_Sky)",
+			"label": "Drohne Sextant (7d186d2: SK_SX_Frame als fuehrendes Skelett + 3 Folgeteile je 3 LODs + 5 Clips)",
 			"type": "skeletal_character",
 			"sourceBranch": "origin/jam/drohnen",
-			"sourceCommit": "13e6de5",
+			"sourceCommit": "7d186d2",
 			"sourceDir": "art-source/export/drones/Sextant",
 			"metadataJson": "art-source/export/drones/Sextant/Sextant.json",
 			"destContentPath": "/Game/Drones/Sextant",
@@ -516,7 +556,6 @@
 				{ "file": "SK_SX_Antenna_LOD0.fbx", "lodFiles": ["SK_SX_Antenna_LOD1.fbx", "SK_SX_Antenna_LOD2.fbx"] },
 				{ "file": "SK_SX_Drive_LOD0.fbx", "lodFiles": ["SK_SX_Drive_LOD1.fbx", "SK_SX_Drive_LOD2.fbx"] }
 			],
-			"staticFarMesh": "SM_SX_Sky.fbx",
 			"textures": [],
 			"importOptions": {
 				"uniformScale": 1.0,
@@ -527,10 +566,10 @@
 		},
 		{
 			"id": "drone_skim",
-			"label": "Drohne Skim (13e6de5: SK_SKM_Frame als fuehrendes Skelett + 4 Folgeteile je 3 LODs + 5 Clips + SM_SKM_Sky)",
+			"label": "Drohne Skim (7d186d2: SK_SKM_Frame als fuehrendes Skelett + 4 Folgeteile je 3 LODs + 5 Clips)",
 			"type": "skeletal_character",
 			"sourceBranch": "origin/jam/drohnen",
-			"sourceCommit": "13e6de5",
+			"sourceCommit": "7d186d2",
 			"sourceDir": "art-source/export/drones/Skim",
 			"metadataJson": "art-source/export/drones/Skim/Skim.json",
 			"destContentPath": "/Game/Drones/Skim",
@@ -550,7 +589,6 @@
 				{ "file": "SK_SKM_Wing_LOD0.fbx", "lodFiles": ["SK_SKM_Wing_LOD1.fbx", "SK_SKM_Wing_LOD2.fbx"] },
 				{ "file": "SK_SKM_Drive_LOD0.fbx", "lodFiles": ["SK_SKM_Drive_LOD1.fbx", "SK_SKM_Drive_LOD2.fbx"] }
 			],
-			"staticFarMesh": "SM_SKM_Sky.fbx",
 			"textures": [],
 			"importOptions": {
 				"uniformScale": 1.0,
@@ -561,10 +599,10 @@
 		},
 		{
 			"id": "drone_towline",
-			"label": "Drohne Towline Nahmodell (fefda57: SK_TW_Frame als fuehrendes Skelett + 5 Folgeteile je 3 LODs + 5 Clips)",
+			"label": "Drohne Towline Nahmodell (7d186d2: SK_TW_Frame als fuehrendes Skelett + 5 Folgeteile je 3 LODs + 5 Clips)",
 			"type": "skeletal_character",
 			"sourceBranch": "origin/jam/drohnen",
-			"sourceCommit": "fefda57",
+			"sourceCommit": "7d186d2",
 			"sourceDir": "art-source/export/drones/Towline",
 			"metadataJson": "art-source/export/drones/Towline/Towline.json",
 			"destContentPath": "/Game/Drones/Towline",
@@ -594,11 +632,77 @@
 			}
 		},
 		{
+			"id": "drone_mote",
+			"label": "Drohne Mote (7d186d2: SK_MT_Frame als fuehrendes Skelett 6 Knochen + 4 Folgeteile je 3 LODs + 5 Clips)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/drohnen",
+			"sourceCommit": "7d186d2",
+			"sourceDir": "art-source/export/drones/Mote",
+			"metadataJson": "art-source/export/drones/Mote/Mote.json",
+			"destContentPath": "/Game/Drones/Mote",
+			"moduleDestContentPath": "/Game/Drones/Mote/Parts",
+			"skeletalMesh": "SK_MT_Frame_LOD0.fbx",
+			"skeletalLodPart": "Frame",
+			"lodFiles": [
+				"SK_MT_Frame_LOD1.fbx",
+				"SK_MT_Frame_LOD2.fbx"
+			],
+			"animPrefix": "AS_MT_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"moduleMeshes": [
+				{ "file": "SK_MT_Face_LOD0.fbx", "lodFiles": ["SK_MT_Face_LOD1.fbx", "SK_MT_Face_LOD2.fbx"] },
+				{ "file": "SK_MT_Antenna_LOD0.fbx", "lodFiles": ["SK_MT_Antenna_LOD1.fbx", "SK_MT_Antenna_LOD2.fbx"] },
+				{ "file": "SK_MT_Drive_LOD0.fbx", "lodFiles": ["SK_MT_Drive_LOD1.fbx", "SK_MT_Drive_LOD2.fbx"] },
+				{ "file": "SK_MT_Tool_LOD0.fbx", "lodFiles": ["SK_MT_Tool_LOD1.fbx", "SK_MT_Tool_LOD2.fbx"] }
+			],
+			"textures": [],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
+		},
+		{
+			"id": "drone_telltale",
+			"label": "Drohne Telltale (7d186d2: SK_TT_Frame als fuehrendes Skelett 6 Knochen + 4 Folgeteile je 3 LODs + 5 Clips)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/drohnen",
+			"sourceCommit": "7d186d2",
+			"sourceDir": "art-source/export/drones/Telltale",
+			"metadataJson": "art-source/export/drones/Telltale/Telltale.json",
+			"destContentPath": "/Game/Drones/Telltale",
+			"moduleDestContentPath": "/Game/Drones/Telltale/Parts",
+			"skeletalMesh": "SK_TT_Frame_LOD0.fbx",
+			"skeletalLodPart": "Frame",
+			"lodFiles": [
+				"SK_TT_Frame_LOD1.fbx",
+				"SK_TT_Frame_LOD2.fbx"
+			],
+			"animPrefix": "AS_TT_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"moduleMeshes": [
+				{ "file": "SK_TT_Face_LOD0.fbx", "lodFiles": ["SK_TT_Face_LOD1.fbx", "SK_TT_Face_LOD2.fbx"] },
+				{ "file": "SK_TT_Antenna_LOD0.fbx", "lodFiles": ["SK_TT_Antenna_LOD1.fbx", "SK_TT_Antenna_LOD2.fbx"] },
+				{ "file": "SK_TT_Drive_LOD0.fbx", "lodFiles": ["SK_TT_Drive_LOD1.fbx", "SK_TT_Drive_LOD2.fbx"] },
+				{ "file": "SK_TT_Tool_LOD0.fbx", "lodFiles": ["SK_TT_Tool_LOD1.fbx", "SK_TT_Tool_LOD2.fbx"] }
+			],
+			"textures": [],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
+		},
+		{
 			"id": "drone_sky_catalog",
-			"label": "Drohnen-Fernformen Katalog (fefda57: himmel.json, 11 Modelle 0,24 MB, M_DCH_Sky mit SkyColor, keine Kollision)",
+			"label": "Drohnen-Fernformen Katalog (7d186d2: himmel.json, 13 Modelle inkl. Mote & Telltale, M_DCH_Sky mit SkyColor, keine Kollision)",
 			"type": "drone_sky_catalog",
 			"sourceBranch": "origin/jam/drohnen",
-			"sourceCommit": "fefda57",
+			"sourceCommit": "7d186d2",
 			"sourceDir": "art-source/export/drones",
 			"catalogJson": "art-source/export/drones/himmel.json",
 			"destContentPath": "/Game/Drones/Sky",
@@ -772,6 +876,55 @@
 				"uniformScale": 1.0,
 				"importMeshLods": true,
 				"autoGenerateCollision": false
+			}
+		},
+		{
+			"id": "weapon_patience",
+			"label": "Schweres MG Patience (ce823c7: SK_Patience + 2 LODs + Fire/Reload + Ammo_Patience + T_Service_Wear + 6 gemeinsame Stock-Karten)",
+			"type": "skeletal_character",
+			"materialProfile": "multi_orm",
+			"gaugeSlot": "M_Ammo_Patience",
+			"sourceBranch": "origin/jam/modelle",
+			"sourceCommit": "ce823c7",
+			"sourceDir": "art-source/export/patience",
+			"metadataJson": "art-source/export/patience/Patience.json",
+			"destContentPath": "/Game/Weapons/Patience",
+			"skeletalMesh": "SK_Patience.fbx",
+			"lodFiles": [
+				"SK_Patience_LOD1.fbx",
+				"SK_Patience_LOD2.fbx"
+			],
+			"animPrefix": "AS_Patience_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"checkGroundContact": false,
+			"minAxisSizeCm": 3.0,
+			"textures": [
+				{ "sourceFile": "art-source/export/field/T_Service_Wear.png", "destContentPath": "/Game/Weapons/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Brass_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Brass_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Brass_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Ceramic_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Ceramic_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Ceramic_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Paint_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Paint_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Paint_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Rubber_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Rubber_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Rubber_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Steel_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Steel_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Steel_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Visor_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Visor_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Visor_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" }
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
 			}
 		}
 	]
