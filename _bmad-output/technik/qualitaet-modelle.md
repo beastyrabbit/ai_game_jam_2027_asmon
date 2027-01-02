@@ -79,6 +79,13 @@ Daraus folgt für **alle** Modelle:
 
 Nach dem Ja in dieser Reihenfolge: Spare mit Rüstung, Sturmgewehr und Patience, übrige Gegner, Bosse, Trupp, Drohnen, danach die Welt an den Stellen, die man aus der Nähe sieht.
 
+## Zwei Fragen vor jeder Abnahme
+
+Anlass: Das Blockmodell von Spare 01 Mittel 790e07a war sauber gebaut, sah aber aus wie ein Klonkrieger aus Star Wars. [Main, 2. Januar 2027]
+
+1. **Woran erinnert das auf den ersten Blick?** Fällt jemandem ein bekanntes Spiel, ein Film oder eine Marke ein, geht es zurück. Das gilt für Umriss, Helm, Abzeichen, Farben und Namen, auch bei Waffen, Drohnen und Gegnern.
+2. **Erkennt man den bestätigten Entwurf wieder?** Modell und Entwurf im selben Ausschnitt nebeneinander, dazu beide nur als schwarzer Umriss. Weicht der Umriss ab, beginnt kein Hochmodell.
+
 ## Platz
 
 Das ZIP darf 512 MiB haben. Lieber weniger Modelle und Varianten als viele schlechte. Ein Satz aus drei Karten mit 2048 Pixeln kostet im Spiel grob 8 bis 12 MB, mit 4096 Pixeln grob das Vierfache. Das ist eine Schätzung, gemessen wird in Unreal. Gespart wird bei der Zahl der Varianten, bei weit entfernten Dingen und bei doppelten Karten, nicht bei dem, was man direkt vor sich hat.
