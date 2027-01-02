@@ -1571,8 +1571,12 @@ bool FOutpostQuestReviewRound3Test::RunTest(const FString&)
 	if (TestNotNull(TEXT("PlayerState"), PS) && TestNotNull(TEXT("Character"), Char))
 	{
 		Char->SetPlayerState(PS);
+		if (SaveSys)
+		{
+			SaveSys->DeleteProfile(EOutpostProfileMode::Offline);
+		}
 		UOutpostInventoryComponent* Inv = PS->GetInventory();
-		Inv->InitializeLoadout(TEXT("SoloFullBagHero"), false);
+		Inv->InitializeLoadout(TEXT("local"), true);
 
 		TestNull(TEXT("Spare starts WITHOUT main rifle equipped"), Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main));
 		TestTrue(TEXT("Spare starts WITH starter pistol equipped"),
@@ -1601,83 +1605,74 @@ bool FOutpostQuestReviewRound3Test::RunTest(const FString&)
 		TestTrue(TEXT("Inventory has zero duplicates after H1 quest weapon"), Inv->VerifyNoDuplicates());
 		TestTrue(TEXT("Inventory has zero overlaps after H1 quest weapon"), Inv->VerifyNoOverlaps());
 
-		// Advance to H7 Patience handover with full bag -> Patience equips AND displaced karabiner survives in bag overflow!
+		// Advance to H7 Patience handover with full bag -> Patience equips in dedicated WeaponSet2Main while karabiner stays equipped in WeaponSet1Main!
 		QuestSys->JumpToQuest(FName(TEXT("h7_great_wave")), HeroKey, false);
 		QuestSys->CompleteCurrentObjectiveForPlayer(HeroKey); // h7_hold_gate -> h7_take_patience
 		Char->SetActorLocation(FVector(1400.f, 1400.f, 200.f), false, nullptr, ETeleportType::TeleportPhysics);
 		TestTrue(TEXT("H7 Patience handover succeeds even with full bag"),
 			QuestSys->NotifyPlayerInteract(Char, NAME_None));
 
-		const FOutpostItemInstance* EquippedPatience = Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main);
-		TestTrue(TEXT("H7 shrine granted AND equipped patience"),
+		const FOutpostItemInstance* EquippedPatience = Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet2Main);
+		TestTrue(TEXT("H7 shrine granted AND equipped patience in WeaponSet2Main"),
 			EquippedPatience != nullptr && EquippedPatience->DefId == FName(TEXT("patience")));
 		TestTrue(TEXT("Patience unlocked flag set on character"), Char->HasPatienceUnlocked());
 		TestTrue(TEXT("Wave resumed AFTER Patience grant & equip"),
 			QuestSys->GetWaveState().bActive && !QuestSys->GetWaveState().bWaitingForResume);
 
-		bool bFoundDisplacedCarbine = false;
-		int64 DisplacedCarbineId = 0;
+		const FOutpostItemInstance* KeptCarbine = Inv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main);
+		const bool bCarbineStayedEquipped = (KeptCarbine != nullptr && KeptCarbine->DefId == FName(TEXT("karabiner")));
+		const int64 KeptCarbineId = bCarbineStayedEquipped ? KeptCarbine->InstanceId : 0;
 		bool bCarbineHasIronSight = false;
-		for (const FOutpostItemInstance& BagItem : Inv->GetBagItems())
+		if (bCarbineStayedEquipped)
 		{
-			if (BagItem.DefId == FName(TEXT("karabiner")))
+			for (const FOutpostAttachedPart& Att : KeptCarbine->Attachments)
 			{
-				bFoundDisplacedCarbine = true;
-				DisplacedCarbineId = BagItem.InstanceId;
-				for (const FOutpostAttachedPart& Att : BagItem.Attachments)
+				if (Att.Slot == EOutpostWeaponAttachSlot::Sight && Att.PartDefId == FName(TEXT("visier-eisen")))
 				{
-					if (Att.Slot == EOutpostWeaponAttachSlot::Sight && Att.PartDefId == FName(TEXT("visier-eisen")))
-					{
-						bCarbineHasIronSight = true;
-					}
+					bCarbineHasIronSight = true;
 				}
-				break;
 			}
 		}
-		TestTrue(TEXT("Displaced karabiner preserved in bag overflow (never lost)"), bFoundDisplacedCarbine);
-		TestTrue(TEXT("Displaced karabiner keeps visier-eisen before save"), bCarbineHasIronSight);
-		TestTrue(TEXT("Inventory still has zero duplicates after overflow"), Inv->VerifyNoDuplicates());
-		TestTrue(TEXT("Inventory still has zero overlaps after overflow"), Inv->VerifyNoOverlaps());
+		TestTrue(TEXT("Existing karabiner stays equipped in WeaponSet1Main alongside Patience"), bCarbineStayedEquipped);
+		TestTrue(TEXT("Equipped karabiner keeps visier-eisen before save"), bCarbineHasIronSight);
+		TestTrue(TEXT("Inventory still has zero duplicates after Patience grant"), Inv->VerifyNoDuplicates());
+		TestTrue(TEXT("Inventory still has zero overlaps after Patience grant"), Inv->VerifyNoOverlaps());
 
-		// Review b69f198 Finding 1: save full bag + overflow karabiner and reload into a fresh inventory — SAME InstanceId and sight MUST survive!
-		TestTrue(TEXT("Save overflow inventory to profile"), Inv->SaveToProfile());
+		// Review b69f198 Finding 1: save full bag + both equipped rifles and reload into a fresh inventory — SAME InstanceId and sight MUST survive!
+		TestTrue(TEXT("Save full-bag inventory with Patience to profile"), Inv->SaveToProfile());
 		if (SaveSys)
 		{
 			TestTrue(TEXT("Reload Offline profile from disk"), SaveSys->LoadProfile(EOutpostProfileMode::Offline));
 		}
 		AOutpostPlayerState* FreshPS = World->SpawnActor<AOutpostPlayerState>(AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
-		if (TestNotNull(TEXT("Spawned fresh PlayerState for overflow reload verification"), FreshPS))
+		if (TestNotNull(TEXT("Spawned fresh PlayerState for reload verification"), FreshPS))
 		{
 			UOutpostInventoryComponent* FreshInv = FreshPS->GetInventory();
 			if (TestNotNull(TEXT("Fresh inventory component exists"), FreshInv))
 			{
 				FreshInv->InitializeLoadout(TEXT("local"), true);
-				const FOutpostItemInstance* ReloadedMain = FreshInv->ResolveMainWeaponForSet(0);
-				TestTrue(TEXT("Patience remains equipped after fresh reload"),
-					ReloadedMain != nullptr && ReloadedMain->DefId == FName(TEXT("patience")));
-				bool bFoundReloadedCarbine = false;
-				bool bSameId = false;
+				const FOutpostItemInstance* ReloadedPatience = FreshInv->GetEquippedItem(EOutpostEquipSlot::WeaponSet2Main);
+				TestTrue(TEXT("Patience remains equipped in WeaponSet2Main after fresh reload"),
+					ReloadedPatience != nullptr && ReloadedPatience->DefId == FName(TEXT("patience")));
+				const FOutpostItemInstance* ReloadedCarbine = FreshInv->GetEquippedItem(EOutpostEquipSlot::WeaponSet1Main);
+				const bool bSameId = (ReloadedCarbine != nullptr
+					&& ReloadedCarbine->DefId == FName(TEXT("karabiner"))
+					&& ReloadedCarbine->InstanceId == KeptCarbineId);
 				bool bSameSight = false;
-				for (const FOutpostItemInstance& BagItem : FreshInv->GetBagItems())
+				if (bSameId)
 				{
-					if (BagItem.DefId == FName(TEXT("karabiner")) && BagItem.InstanceId == DisplacedCarbineId)
+					for (const FOutpostAttachedPart& Att : ReloadedCarbine->Attachments)
 					{
-						bFoundReloadedCarbine = true;
-						bSameId = true;
-						for (const FOutpostAttachedPart& Att : BagItem.Attachments)
+						if (Att.Slot == EOutpostWeaponAttachSlot::Sight && Att.PartDefId == FName(TEXT("visier-eisen")))
 						{
-							if (Att.Slot == EOutpostWeaponAttachSlot::Sight && Att.PartDefId == FName(TEXT("visier-eisen")))
-							{
-								bSameSight = true;
-							}
+							bSameSight = true;
 						}
-						break;
 					}
 				}
-				TestTrue(TEXT("Overflow karabiner survives fresh reload with exact same InstanceId"), bFoundReloadedCarbine && bSameId);
-				TestTrue(TEXT("Overflow karabiner preserves visier-eisen sight across fresh reload"), bSameSight);
-				TestTrue(TEXT("Reloaded overflow inventory has zero duplicates"), FreshInv->VerifyNoDuplicates());
-				TestTrue(TEXT("Reloaded overflow inventory has zero overlaps"), FreshInv->VerifyNoOverlaps());
+				TestTrue(TEXT("Equipped karabiner survives fresh reload with exact same InstanceId"), bSameId);
+				TestTrue(TEXT("Equipped karabiner preserves visier-eisen sight across fresh reload"), bSameSight);
+				TestTrue(TEXT("Reloaded full-bag inventory has zero duplicates"), FreshInv->VerifyNoDuplicates());
+				TestTrue(TEXT("Reloaded full-bag inventory has zero overlaps"), FreshInv->VerifyNoOverlaps());
 			}
 			FreshPS->Destroy();
 		}
