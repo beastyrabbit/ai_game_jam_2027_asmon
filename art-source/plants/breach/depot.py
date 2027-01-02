@@ -6,10 +6,10 @@ from numpy import cos, exp, sin
 from breach.common import R, grid, material, patch, rock, rod, xyz
 from breach.plants import husk
 from breach.road import rust
+from breach.sacks import stack
 
-cement = material(
-    "Sichtbeton", (1.13, 1.08, 0.96), 0.78, scan="chipped_concrete", bump=0.016
-)
+cement = material("Sichtbeton", (0.43, 0.409, 0.37), 0.81, scale=49, bump=0.00045)
+face = material("Schalung", baked=True, scale=12)
 cloth = material("Jute", (1, 1, 1), baked=True, scale=37)
 rubber = material("Kautschuk", (0.025, 0.027, 0.024), 0.34, scale=43)
 reel = material("Zink", (0.19, 0.21, 0.17), 0.45, 0.78, scale=107)
@@ -31,32 +31,24 @@ u, v = grid(410, 144)
 z = v * 0.85
 profile = np.interp(z, [0, 0.14, 0.41, 0.81, 0.85], [0.298, 0.287, 0.135, 0.11, 0.08])
 x = (u - 0.5) * 2.87
-wear = (
-    0.0018 * sin(128 * x + 19 * z) * cos(93 * z)
-    + 0.0014 * cos(115 * x - 43 * z)
-    + 0.0011 * sin(513 * x + 43 * z) * cos(337 * z)
-)
-chip = exp(-(((x - 0.86) / 0.31) ** 2) - ((z - 0.84) / 0.052) ** 2) * (
-    0.05 + 0.032 * sin(58 * x) + wear * 2
-)
+damage = np.random.default_rng(763)
+wear = damage.normal(0, 0.00016, x.shape)
+loss = np.zeros_like(x)
+for center, width, depth in [
+    (-1.39, 0.075, 0.026),
+    (-0.49, 0.12, 0.021),
+    (0.71, 0.088, 0.034),
+    (0.92, 0.165, 0.078),
+    (1.04, 0.05, 0.024),
+]:
+    loss += depth * np.maximum(0, 1 - abs(x - center) / width) ** 0.74
+loss *= np.interp(u, np.linspace(0, 1, 160), damage.uniform(0.61, 1.22, 160))
 for sign in (-1, 1):
-    p = world(x, sign * (profile + wear - chip), z - chip)
-    patch("Leitwand", p, cement, u, v, reverse=sign > 0)
+    chip = loss * v**6 * (1 if sign < 0 else 0.36)
+    p = world(x, sign * (profile + wear - chip * 0.34), z - chip)
+    patch("Leitwand", p, face if sign < 0 else cement, u, v, reverse=sign > 0)
     if sign < 0:
         front = p
-        baseband = (v > 0.51) & (v < 0.87) & (abs(x) < 1.32) & (wear > -0.0031)
-        for test, m in [
-            (baseband, ink),
-            (baseband & (((x + z * 0.75) % 0.38) < 0.19) & (wear < 0.0027), ochre),
-        ]:
-            patch(
-                "Warnfeld",
-                p + xyz(-0.002, -(0.005 if m == ochre else 0.003), 0),
-                m,
-                u,
-                v,
-                test,
-            )
     else:
         back = p
 for strip in (
@@ -85,43 +77,9 @@ for side in (-1, 1):
             (0.025, 0.015, 0.025),
             rust,
         )
-# Sand settles away from the seam. Two courses with staggered joints.
-for i in range(7):
-    top = i >= 4
-    a = R(-0.38, 0.21)
-    u, v = grid(122, 63)
-    q = u * 2 * pi
-    l = (v - 0.5) * pi
+# Settle the two courses in order so the lower bags support the upper ones.
 
-    def soft(x):
-        return np.sign(x) * abs(x) ** 0.48
-
-    squeeze = (0.95 + 0.065 * sin(i * 7.42 + 3 * q)) - 0.089 * cos(
-        25 * q + 4 * v
-    ) * abs(2 * v - 1) ** 3
-    x = 0.348 * soft(cos(q) * cos(l)) * squeeze
-    y = 0.206 * soft(sin(q) * cos(l)) * squeeze
-    z = (
-        0.145 * soft(sin(l))
-        + 0.021 * sin(17 * x + 7 * y + i)
-        + 0.007 * sin(71 * y + 16 * x)
-        + x * 0.078 * sin(i * 2.7)
-    )
-    p = xyz(
-        -3.26 + (i % 4) * 0.595 + 0.29 * top + x * cos(a) - y * sin(a),
-        1.25 - i % 4 * 0.19 + 0.055 * sin(i * 4) + x * sin(a) + y * cos(a),
-        0.186 + z + 0.203 * top,
-    )
-    patch("Sandsack", p, cloth, u, v)
-    rod("Keder", p[32], 0.005, husk, 6)
-    for j in range(0, 120, 3):
-        rod(
-            "Stich",
-            [p[31, j], p[32, j] + xyz(0.003, 0.003, 0.004), p[33, j + 1]],
-            0.0018,
-            paint,
-            4,
-        )
+stack(cloth, husk)
 # Portable field cable drum with a real helical winding and bolted flanges.
 center = np.array([-0.62, 0.71, 0.438])
 

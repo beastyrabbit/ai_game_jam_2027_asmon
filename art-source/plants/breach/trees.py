@@ -73,18 +73,19 @@ for j in range(110):
         p = trunk(aa, zz)
         r = R(0.004, 0.033)
         o = rock(p, (r * 0.33, r, r * R(0.31, 1.4)), rng.choice([lichen, moss, lichen]))
-        # A scalloped thallus follows the relief and lifts only at its margin.
-        u0, t0 = grid(40, 8)
-        ang = u0 * 2 * pi
-        spread = t0 * r * (1 + 0.19 * sin(ang * 7 + zz * 13) + 0.09 * sin(ang * 17))
-        aa1 = aa + spread * cos(ang) / skin(aa, zz)
-        zz1 = zz + spread * sin(ang)
+        # A cupped lobe on a tangent plane, anchored at the bark sample.
+        u0, t0 = grid(42, 12)
+        ang = (u0 - 0.5) * 3.95 + aa * 14 + zz * 23
+        spread = t0 * r * (1 + 0.12 * cos(ang * 3 + aa) + 0.054 * sin(ang * 8 + zz))
+        lift = r * (0.12 * t0 + 0.29 * t0**3 + 0.08 * t0**2 * sin(ang * 5 + zz * 8))
         vv = (
-            trunk(aa1, zz1)
-            + xyz(cos(aa1), sin(aa1), 0)
-            * (0.0019 + 0.0014 * sin(ang * 9) * t0 + 0.003 * t0**3)[..., None]
+            p
+            + xyz(-sin(aa), cos(aa), 0) * (spread * cos(ang))[..., None]
+            + xyz(cos(aa), sin(aa), 0) * lift[..., None]
+            + xyz(0, 0, spread * sin(ang))
         )
         patch("Thallus", vv, lichen, u0, t0, reverse=True)
+        rod("Lappensaum", vv[-1], r * 0.026, moss, 4)
         o.scale = (r * 0.095, r * 0.29, r * 0.22)
         o.rotation_euler = (0, 0, aa)
 for j in range(21):
@@ -92,37 +93,48 @@ for j in range(21):
     z = R(0.36, 1.29)
     rootpoint = trunk(a, z)
     size = R(0.055, 0.185)
-    u, t = grid(90, 36)
-    angle = (u - 0.5) * 3.95
+    u, t = grid(264, 52)
+    angle = (u - 0.5) * (3.45 + 0.45 * sin(j))
     radius = size * (
         1
-        + 0.075 * sin(9 * angle + j)
-        + 0.046 * sin(22 * angle)
-        + 0.024 * cos(43 * angle)
+        + 0.077 * sin(6 * angle + j)
+        + 0.035 * sin(12 * angle - j)
+        + 0.011 * cos(28 * angle + j)
     )
-    for side in (-1, 1):
-        reach = t * radius
-        z1 = (
-            0.036 * t
-            + 0.011 * cos(5 * angle) * t
-            + 0.005 * sin(t * 15 + angle) * t
-            + 0.0013 * sin(38 * t + angle * 4) * t
-            + 0.00064 * sin(73 * angle) * t
+    reach = t * radius
+    fold = angle + 0.045 * sin(t * 4 + angle * 3 + j)
+    z1 = (
+        size
+        * t
+        * (
+            0.28
+            + 0.11 * cos(4 * angle + j)
+            + 0.025 * sin(14 * t + angle)
+            + 0.014 * sin(32 * t + angle * 4)
+            + 0.04 * t**4 * sin(11 * angle)
         )
-        if side < 0:
-            z1 -= size * 0.26 * (1 - t) + 0.003 * sin(angle * 75) * t
-        patch(
-            "Fächer",
-            rootpoint + xyz(reach * cos(angle + a), reach * sin(angle + a), z1),
-            cap if side == 1 else pore,
-            u,
-            t,
-            reverse=side == 1,
-        )
-    pts = rootpoint + xyz(
-        reach[-1] * cos(angle[-1] + a), reach[-1] * sin(angle[-1] + a), z1[-1]
     )
-    rod("Saum", pts, 0.00155, rimcap, 5)
+
+    def surface(z, rootpoint=rootpoint, reach=reach, angle=angle, a=a):
+        return rootpoint + xyz(reach * cos(angle + a), reach * sin(angle + a), z)
+
+    top = surface(z1)
+    ribs = (0.5 + 0.5 * cos(fold * 54)) ** 3
+    bottom = surface(
+        z1 - size * (0.28 * (1 - t) ** 1.3 + 0.065 * ribs * sin(pi * t) ** 2)
+    )
+    patch("Fächer", top, cap, u, t, reverse=True)
+    patch("Lamellen", bottom, pore, u, t)
+    rod(
+        "Saum",
+        [
+            (*pt, 1 + 0.46 * sin(8 * q + j) + 0.13 * cos(22 * q))
+            for pt, q in zip(top[-1], angle[-1])
+        ],
+        size * 0.010,
+        rimcap,
+        8,
+    )
 # Woody litter follows ground contact along each joint.
 for i in range(92):
     x = R(0.32, 3.8)

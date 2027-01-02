@@ -16,6 +16,7 @@ from breach.common import (
     rod,
     xyz,
 )
+from breach.tracks import clearance
 
 soil = material("Boden", baked=True, scale=18)
 slab = material("Platten", (1.56, 1.42, 1.27), baked=True, scale=8)
@@ -38,15 +39,19 @@ y = 8 * v - 4
 patch("Fahrspuren", xyz(x, y, ground(x, y)), soil, u, v)
 
 
+fracture = np.random.default_rng(971)
+faults = [
+    (np.linspace(-4.2, 4.2, n), fracture.normal(0, h, n))
+    for n, h in [(63, 0.048), (243, 0.019), (920, 0.007)]
+]
+
+
 def edge(y):
     return (
         0.14
         + 0.116 * y
         + 0.081 * sin(y * 5)
-        + 0.07 * sin(13 * y)
-        + 0.036 * sin(y * 42)
-        + 0.026 * sin(y * 114)
-        + 0.012 * sin(y * 213)
+        + sum(np.interp(y, X, H) for X, H in faults)
         - 1.44 * exp(-(((y + 0.73) / 0.67) ** 4))
         - 0.33 * exp(-(((y - 1.94) / 0.28) ** 2))
     )
@@ -72,23 +77,34 @@ for j in range(4):
         Vv = y / 8 + 0.5
         z = slope(x, y, j) + height("Platten", U, Vv)
         rim = np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v))
-        z -= 0.014 * exp(-rim * 75) * (
-            0.94 + 0.42 * sin(x * 84 + y * 118)
-        ) + 0.006 * exp(-rim * 27) * sin(143 * y + x * 105)
+        z -= exp(-rim * 67) * (
+            0.012
+            + 0.006 * np.interp(y, *faults[1]) / 0.019
+            + 0.002 * fracture.normal(size=z.shape)
+        )
         p = xyz(x, y, z)
         patch("Scholle", p, slab, U, Vv)
         ring = np.concatenate([p[0, :-1], p[:-1, -1], p[-1, :0:-1], p[::-1, 0]])
-        s, t = grid(len(ring) - 1, 28)
+        s, t = grid(len(ring) - 1, 32)
         a, b, c = ring.T
-        rough = (
-            0.003 * sin(216 * a + 132 * b + 41 * t)
-            + 0.004 * sin(84 * a - 134 * b - 18 * t)
-            + 0.002 * sin(844 * b + 71 * t)
-        )
-        r = rough * sin(pi * t)
+        rough = 0
+        for n, m, amp in [(106, 4, 0.013), (341, 11, 0.007), (861, 24, 0.0035)]:
+            h = fracture.normal(0, amp, (m + 1, n + 1))
+            h[:, -1] = h[:, 0]
+            rows = np.array(
+                [np.interp(s[0], np.linspace(0, 1, n + 1), row) for row in h]
+            )
+            idx = np.minimum((t * m).astype(int), m - 1)
+            rough += rows[idx, np.arange(len(a))] * (1 - (t * m - idx)) + rows[
+                idx + 1, np.arange(len(a))
+            ] * (t * m - idx)
+        r = (rough - 0.009) * np.minimum(1, 8 * t) * np.minimum(1, 8 * (1 - t))
+        nx, ny = np.repeat(
+            [[0, -1], [1, 0], [0, 1], [-1, 0], [0, -1]], [390, 360, 390, 360, 1], axis=0
+        ).T
         patch(
             "Bruchkante",
-            xyz(a + r, b + r * 0.6, c - 0.225 * t + 0.42 * r),
+            xyz(a + r * nx, b + r * ny, c - 0.225 * t + 0.24 * r),
             stone,
             s,
             t,
@@ -158,6 +174,7 @@ for i in range(830):
     y = R(-3.9, 3.9)
     x = min(3.9, edge(y) + rng.expovariate(2.6))
     r = 0.009 + 0.115 * rng.random() ** 3
+    r *= 0.085 + 0.915 * clearance(x, y)
     rock(
         (x, y, ground(x, y) + r * 0.14),
         (r, 0.73 * r, 0.61 * r),

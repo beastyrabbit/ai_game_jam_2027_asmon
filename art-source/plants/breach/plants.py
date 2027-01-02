@@ -9,9 +9,12 @@ from breach.road import edge
 foliage = [
     material(k, baked=True, scale=37, trans=t)
     for k, t in zip(
-        ("Faltenblatt", "Lanzette", "Nessel", "Huelle"), (0.53, 0.44, 0.49, 0.79)
+        ("Faltenblatt", "Lanzette", "Nessel", "Huelle"), (0.53, 0.44, 0.49, 0.96)
     )
 ]
+foliage[3].node_tree.nodes["Principled BSDF"].inputs[
+    "Specular IOR Level"
+].default_value = 0.16
 vein = material("Leitgefäß", (0.23, 0.27, 0.078), 0.53, trans=0.28, scale=91)
 stalk = material("Bast", (0.096, 0.14, 0.037), 0.55, scale=141)
 husk = material("Trockenrand", (0.22, 0.094, 0.027), 0.77, scale=76)
@@ -176,31 +179,30 @@ def rosette(x, y, s, k, detail):
             )
         for idx in range(3):
             start = arch(1 - 0.065 * idx)
-            u, t = grid(56, 58)
-            ang = 2 * pi * u + 0.72 * t
+            u, t = grid(104, 96)
+            phase = idx * 2.1 + a
+            opening = (0.15 + 0.12 * cos(phase)) * np.sqrt(
+                np.maximum(0, 1 - ((t - 0.59) / 0.32) ** 2)
+            )
+            ang = pi + 0.72 * t + opening + 2 * (pi - opening) * u
             r = (
                 0.055
                 * s
-                * (0.042 + sin(pi * t).clip(0) ** 0.77)
-                * (0.89 + 0.123 * cos(7 * ang - 3 * t))
+                * (1 + 0.21 * sin(phase))
+                * (0.019 + sin(pi * t).clip(0) ** (0.72 + 0.16 * cos(phase)))
+                * (0.91 + 0.102 * cos(7 * ang - 3 * t) + 0.035 * sin(13 * ang + phase))
             )
-            direction = a + 2.1 * idx
+            direction = phase + 0.21 * sin(t * 3 + phase)
             pod = start + xyz(
                 r * cos(ang) + 0.121 * s * t * cos(direction),
                 r * sin(ang) + 0.121 * s * t * sin(direction),
-                -0.213 * s * t + 0.042 * s * sin(t * pi),
+                -(0.21 + 0.037 * cos(phase)) * s * t + 0.042 * s * sin(t * pi),
             )
-            patch(
-                "Spaltkapsel",
-                pod,
-                foliage[3],
-                u,
-                t,
-                abs(u - 0.48) > 0.027 * exp(-(((t - 0.61) / 0.18) ** 2)),
-                reverse=True,
-            )
-            for i in (0, 11, 22, 33, 44):
-                rod("Kapselgrat", pod[:, i], 0.0012, vein, 4)
+            shell = patch("Spaltkapsel", pod, foliage[3], u, t, reverse=True)
+            shell.modifiers.new("Membran", "SOLIDIFY").thickness = 0.00031
+            for i in (0, 15, 30, 45, 60, 75, 90, -1):
+                rod("Kapselgrat", pod[:, i], 0.00054, vein, 4)
+            direction = direction[-1, 0]
             rod(
                 "Griffel",
                 [

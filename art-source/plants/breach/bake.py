@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 from numpy import cos, exp, pi, sin
 from PIL import Image
+from tracks import wheel_offset
 
 out = Path(sys.argv[1])
 rng = np.random.default_rng(8143)
@@ -113,8 +114,8 @@ for i, k in enumerate(["Faltenblatt", "Lanzette", "Nessel", "Huelle"]):
         k,
         h,
         color,
-        0.47 + 0.09 * broad + 0.12 * edge,
-        0.21 + 0.56 * rib + 0.19 * branch + 0.11 * sick,
+        (0.73 if i == 3 else 0.47) + 0.055 * broad + 0.12 * edge,
+        (0.065 if i == 3 else 0.21) + 0.43 * rib + 0.17 * branch + 0.11 * sick,
         0.26,
         0.56,
     )
@@ -139,11 +140,31 @@ def ground():
     h += 0.034 * (scan("forest_floor", "Displacement", 2) / 255 - 0.5)
     h += 0.032 * (scan("brown_mud_rocks_01", "Displacement", 2) / 255 - 0.5)
     # A lorry left the slab on a curve and dug two chevron ruts.
-    rut = abs(abs(x - 0.09 - 0.29 * y - 0.08 * sin(2 * y)) - 0.72)
-    wheel = exp(-((rut / 0.205) ** 4))
-    h += 0.032 * exp(-(((rut - 0.225) / 0.053) ** 2)) - wheel * (
-        0.059 + 0.033 * sat(8 * sin(y * 38 + rut * 15))
+    # Place staggered blocks on both sides of each tread, smearing the exit under slip.
+    track = x - 0.09 - 0.29 * y - 0.08 * sin(2 * y)
+    lateral = wheel_offset(x, y) + 0.012 * n
+    rut = abs(lateral)
+    wheel = sat((0.218 - rut) * 28)
+    slip = sat(0.49 + 0.38 * n + 0.16 * sin(4 * y))
+    phase = (
+        y + 0.041 * n + 0.012 * noise(36) + 0.047 * (lateral > 0) + 0.072 * (track > 0)
     )
+    shoulder = exp(-(((rut - 0.253 + 0.021 * n) / 0.067) ** 2))
+    lug = np.zeros_like(x)
+    for j in (-1, 1):
+        across = sat((0.079 - abs(lateral - j * 0.115)) * 80)
+        along = (phase - 0.39 * rut) % 0.212
+        lug += across * sat((0.065 + 0.021 * slip - abs(along - 0.103)) * 58)
+    center = sat((0.043 - rut) * 85) * sat(
+        (0.054 - abs((phase - 0.064) % 0.212 - 0.106)) * 53
+    )
+    imprint = (lug + center) * wheel * (1 - 0.83 * slip)
+    h += (
+        shoulder * (0.047 + 0.017 * n + 0.009 * noise(93))
+        - 0.046 * wheel
+        - 0.036 * imprint
+    )
+    wet = sat(wet + 0.24 * imprint - 0.18 * shoulder)
     h -= 0.13 * exp(-((x + 0.73) ** 2 + (y + 0.74) ** 2) / 0.39)
     h -= 0.08 * sat(-x * 3)
     rgb = mix(
@@ -152,7 +173,7 @@ def ground():
     rgb = mix(
         rgb, scan("forest_leaves_03", "Diffuse", 2), sat(m * (0.31 + 0.4 * noise(11)))
     )
-    rgb *= (0.97 + 0.12 * n - 0.24 * wheel - 0.19 * wet)[..., None]
+    rgb *= (0.97 + 0.12 * n - 0.13 * wheel - 0.17 * imprint - 0.19 * wet)[..., None]
     bake("Boden", h, rgb, sat(0.78 - 0.49 * wet - 0.12 * wheel), sat(h + 0.43), 8, 0.52)
 
 
@@ -204,7 +225,13 @@ weave = sin(2 * pi * 356 * u) * cos(2 * pi * 169 * v) + 0.45 * sin(
 )
 stamp = ((abs(v - 0.32) < 0.009) | (abs(v - 0.35) < 0.004)) & (grain + dirt > -0.94)
 fiber = (
-    0.7 + 0.11 * dirt + 0.098 * grain + 0.15 * weave + 0.18 * cos(v * pi) - 0.32 * stamp
+    0.7
+    + 0.11 * dirt
+    + 0.098 * grain
+    + 0.15 * weave
+    + 0.18 * cos(v * pi)
+    - 0.36 * sat(1.7 * noise(8) - 1.12)
+    - 0.32 * stamp
 )
 bake(
     "Jute",
@@ -214,4 +241,37 @@ bake(
     0.6 + 0.1 * weave,
     1.53,
     0.81,
+)
+
+# Formwork pores and paint share the unwrapped front face of the barricade.
+N = 2048
+v, u = (np.indices((N, N), dtype="f") + 0.5) / N
+v = 1 - v
+x = (u - 0.5) * 2.87
+z = 0.85 * v
+grain = noise(1520)
+cloud = noise(14, 6) + 0.52 * noise(76, 24) + 0.24 * noise(285, 91)
+pits = sat((noise(593, 171) - 2.34) * 2.7) + sat((noise(182, 55) - 2.52) * 2.2)
+dust = sat(0.26 + cloud * 0.12 + 0.51 * (1 - v) ** 6)
+color = (181 + cloud * 7 + grain * 5 - pits * 66 - dust * 47)[..., None] * np.array(
+    [1, 0.98, 0.93], "f"
+)
+zone = sat((0.161 - abs(z - 0.585)) * 2800) * sat((1.33 - abs(x)) * 1150)
+yellow = sat((0.095 - abs((x + 0.73 * z) % 0.38 - 0.19)) * 700)
+chip = sat((noise(188, 53) + 0.67 * cloud + 0.35 * grain + 1.6 * pits - 2.27) * 3)
+paint = zone * (1 - chip)
+color = mix(
+    color,
+    mix(np.array([37, 37, 33], "f"), np.array([221, 146, 34], "f"), yellow)
+    * (1 + 0.046 * cloud + 0.035 * grain)[..., None],
+    paint,
+)
+bake(
+    "Schalung",
+    0.00019 * grain - 0.0022 * pits + 0.00047 * paint,
+    color,
+    0.81 - 0.31 * paint + 0.055 * cloud,
+    0.82 - 0.23 * pits,
+    1.34,
+    0.66,
 )

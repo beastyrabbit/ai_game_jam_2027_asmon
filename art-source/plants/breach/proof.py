@@ -14,6 +14,7 @@ for key in (
     "Lanzette",
     "Huelle",
     "Jute",
+    "Schalung",
     "Boden",
     "Platten",
     "Borke",
@@ -35,7 +36,10 @@ for key in (
     print(key, n, flush=True)
 for name in [
     "Auge",
+    "Abend",
+    "Sperre",
     "Spur",
+    "Profil",
     "Bruch",
     "Rinde",
     "Blatt",

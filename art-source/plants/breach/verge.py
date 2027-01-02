@@ -5,6 +5,7 @@ from numpy import cos, sin
 
 from breach.common import R, ground, height, material, mesh, rng, rock, sc
 from breach.road import edge, grit, lichen, moss, slope, stone
+from breach.tracks import clearance
 
 grass = material("Segge", (0.167, 0.206, 0.042), 0.58, trans=0.46, scale=92)
 dry = material("Halme", (0.31, 0.229, 0.093), 0.7, trans=0.28, scale=56)
@@ -37,8 +38,8 @@ for i in range(310):
         a, b = x + R(-0.095, 0.095), y + R(-0.095, 0.095)
         blade(
             np.array([a, b, ground(a, b) - 0.008]),
-            h * R(0.38, 1.13),
-            R(0.003, 0.012),
+            h * R(0.38, 1.13) * (0.045 + 0.955 * clearance(a, b)),
+            R(0.003, 0.012) * (0.15 + 0.85 * clearance(a, b)),
             rng.choice([grass, grass, dry]),
         )
 for ob in list(sc.objects):

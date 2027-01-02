@@ -154,7 +154,7 @@ OpenAI Codex (GPT-6.3-Astra) hat für die [neuen Oberflächen](zufahrt.md) den N
 
 ## Bruchstelle, Einzelprobe vom 2. Januar 2027
 
-OpenAI Codex (GPT-6.3-Astra) hat die Szene, Modelle, Verformungen, Textur- und Materialrezepte, Kameras sowie die Prüfskripte für das [8 × 8 m große Musterstück](bruchstelle.md) erstellt. Verwendet wurden Blender 5.3.1 mit Cycles, Python, NumPy, Pillow, curl und die öffentliche Poly-Haven-API. Die Referenz Helldivers diente als Qualitätsmaßstab. Formen, Markierungen, Bekleidung der Straße und Vegetation wurden für diese Probe entworfen. Der Wald hinter dem Ausschnitt und das Umgebungslicht stammen aus dem Rundumbild.
+OpenAI Codex (GPT-6.3-Astra) hat die Szene, Modelle, Verformungen, Textur- und Materialrezepte, Kameras sowie die Prüfskripte für das [8 × 8 m große Musterstück](bruchstelle.md) erstellt. Verwendet wurden Blender 5.3.1 mit Cycles, Python, NumPy, Pillow, curl und die öffentliche Poly-Haven-API. Die Referenz Helldivers diente als Qualitätsmaßstab. Formen, Markierungen, Bekleidung der Straße und Vegetation wurden für diese Probe entworfen. Bei Tageslicht stammen Wald und Umgebungslicht aus dem Rundumbild. Codex hat für die zweite Fassung den projektinternen Himmel aus `sunset.py` und die Lichtwerte aus `hain/light.py` übernommen, die Horizontkulisse ergänzt und Schalungsbeton, Warnlack, Sackgewebe, Reifenabdrücke, Bruchflächen, Pilze, Flechten und Kapseln überarbeitet.
 
 Alle folgenden Quellen stehen unter [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), siehe auch [Poly Haven](https://polyhaven.com/license). Die Karten dienen als Ausgangsmaterial für die Höhenfelder, für Farb- und Reliefmischungen und als Materialdetails.
 
@@ -167,6 +167,6 @@ Alle folgenden Quellen stehen unter [CC0 1.0](https://creativecommons.org/public
 | [Brown Mud Rocks 01](https://polyhaven.com/a/brown_mud_rocks_01) | Rob Tuytel | Schlamm, Erde an Wurzelballen |
 | [Gravel Stones](https://polyhaven.com/a/gravel_stones) | Amal Kumar | Zuschlag und lose Steine |
 | [Forest Leaves 03](https://polyhaven.com/a/forest_leaves_03) | Dimitrios Savva und Rob Tuytel | Laub im Boden |
-| [Chipped Concrete](https://polyhaven.com/a/chipped_concrete) | Amal Kumar | Betonsperre und Abbruchflächen |
+| [Chipped Concrete](https://polyhaven.com/a/chipped_concrete) | Amal Kumar | Abbruchflächen |
 | [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) | Rob Tuytel | Rippenstahl, Schild und Kabeltrommel |
 | [Mossy Rock](https://polyhaven.com/a/mossy_rock) | Rob Tuytel | Flechtenbewuchs |
