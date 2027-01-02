@@ -3035,7 +3035,7 @@ bool FOutpostQuestReviewRound4Findings4To6Test::RunTest(const FString& Parameter
 				if (It->GetQuestEnemyTag() == FName(TEXT("Enemy.H2.PorterAdds"))) PorterAddCount++;
 			}
 			TestEqual(TEXT("Finding 4a: Porter restored after fresh reload"), PorterCount, 1);
-			TestTrue(TEXT("Finding 4a: Porter's 3 adds restored after fresh reload"), PorterAddCount >= 3);
+			TestEqual(TEXT("HW1 P3: quests.json spawns 0 Porter adds on reload (bosses.json owns all 6 adds)"), PorterAddCount, 0);
 			W2.DestroyTestWorld(false);
 		}
 	}
@@ -3639,11 +3639,11 @@ bool FOutpostQuestReview28441c8ImportAndResetTest::RunTest(const FString& Parame
 
 	TestTrue(TEXT("First ImportPlayerQuestSave at Porter"), QuestSys->ImportPlayerQuestSave(PorterSave, true));
 	TestEqual(TEXT("Exact 1 Porter after first import"), CountLivingByTag(FName(TEXT("Enemy.Miniboss.Porter"))), 1);
-	TestEqual(TEXT("Exact 3 Porter adds after first import"), CountLivingByTag(FName(TEXT("Enemy.H2.PorterAdds"))), 3);
+	TestEqual(TEXT("HW1 P3: 0 quest-spawned Porter adds after first import (bosses.json owns adds)"), CountLivingByTag(FName(TEXT("Enemy.H2.PorterAdds"))), 0);
 
 	TestTrue(TEXT("Second ImportPlayerQuestSave of SAME Porter snapshot"), QuestSys->ImportPlayerQuestSave(PorterSave, true));
 	TestEqual(TEXT("Still exact 1 Porter after double import"), CountLivingByTag(FName(TEXT("Enemy.Miniboss.Porter"))), 1);
-	TestEqual(TEXT("Still exact 3 Porter adds after double import"), CountLivingByTag(FName(TEXT("Enemy.H2.PorterAdds"))), 3);
+	TestEqual(TEXT("HW1 P3: still 0 quest-spawned Porter adds after double import"), CountLivingByTag(FName(TEXT("Enemy.H2.PorterAdds"))), 0);
 
 	// --- Finding 2b: ImportPlayerQuestSave at H8 shaft -> load exact same snapshot TWICE => exact 4 runners + 1 spitter! ---
 	QuestSys->ResetAllProgress();
@@ -4167,6 +4167,134 @@ bool FOutpostQuestHW1P2LiftDoorsTest::RunTest(const FString& Parameters)
 	{
 		TestTrue(TEXT("porter_sperre opens once cabin arrives at top"), PorterSperre->IsOpen());
 		TestFalse(TEXT("nest_sperre closes once cabin is at top"), NestSperre->IsOpen());
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestHW1P3PorterAddsTest,
+	"Outpost.Quest.HW1P3_PorterAddsOnlyFromBossesJson",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostQuestHW1P3PorterAddsTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for HW1 P3"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+	const UOutpostData* OutpostData = UOutpostData::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys)
+		|| !TestNotNull(TEXT("QuestData"), QuestData)
+		|| !TestNotNull(TEXT("OutpostData"), OutpostData))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	// 1. Data check: h2_kill_porter in quests.json MUST NOT spawn any Enemy.H2.PorterAdds.
+	const FOutpostQuestDef* H2 = QuestData->FindQuest(FName(TEXT("h2_lower_level")));
+	if (TestNotNull(TEXT("H2 quest exists"), H2))
+	{
+		const FOutpostQuestObjectiveDef* KillPorter = H2->Objectives.FindByPredicate(
+			[](const FOutpostQuestObjectiveDef& O) { return O.Id == FName(TEXT("h2_kill_porter")); });
+		if (TestNotNull(TEXT("h2_kill_porter exists"), KillPorter))
+		{
+			auto CountQuestAddSpawns = [](const TArray<FOutpostQuestEffectDef>& Effects) -> int32
+			{
+				int32 N = 0;
+				for (const FOutpostQuestEffectDef& E : Effects)
+				{
+					if (E.Type == EOutpostEffectType::SpawnEnemies && E.EnemyTag.Equals(TEXT("Enemy.H2.PorterAdds"), ESearchCase::IgnoreCase))
+					{
+						N += FMath::Max(1, E.IntValue);
+					}
+				}
+				return N;
+			};
+			TestEqual(TEXT("h2_kill_porter.onStart spawns 0 quest adds"), CountQuestAddSpawns(KillPorter->OnStart), 0);
+			TestEqual(TEXT("h2_kill_porter.encounterSpawns spawns 0 quest adds"), CountQuestAddSpawns(KillPorter->EncounterSpawns), 0);
+			int32 HtAdds = 0;
+			for (const FOutpostHealthTriggerDef& Ht : KillPorter->HealthTriggers)
+			{
+				HtAdds += CountQuestAddSpawns(Ht.Effects);
+			}
+			TestEqual(TEXT("h2_kill_porter.healthTriggers spawns 0 quest adds"), HtAdds, 0);
+		}
+	}
+
+	// 2. Boss data check: bosses.json defines exactly 6 Porter adds (2 waves of 3).
+	const FOutpostBossDef* PorterDef = OutpostData->FindBossById(TEXT("porter"));
+	if (TestNotNull(TEXT("Porter boss def exists"), PorterDef))
+	{
+		int32 BossAddTotal = 0;
+		for (const FOutpostBossAddWaveDef& W : PorterDef->AddWaves)
+		{
+			BossAddTotal += W.Count;
+		}
+		TestEqual(TEXT("bosses.json defines exact 6 Porter adds"), BossAddTotal, 6);
+	}
+
+	// 3. Live check: starting h2_kill_porter spawns 1 Porter and 0 Enemy.H2.PorterAdds;
+	//    damaging Porter past 75% and 40% HP spawns exact 6 Enemy.Miniboss.PorterAdd (never 12).
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(
+		AOutpostCharacter::StaticClass(), FVector(-4600.f, 0.f, 92.f), FRotator::ZeroRotator, SpawnParams);
+	if (!TestNotNull(TEXT("Hero spawned in Porter arena"), Hero))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Hero);
+	TestTrue(TEXT("Jump to h2_lower_level"), QuestSys->JumpToQuest(FName(TEXT("h2_lower_level")), Key, false));
+	TestTrue(TEXT("Complete h2_talk_garrity"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("Complete h2_clear_rooms -> h2_kill_porter"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+
+	AOutpostEnemy* Porter = nullptr;
+	int32 QuestAddCount = 0;
+	for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+	{
+		if (It->IsStateDead()) continue;
+		if (It->GetQuestEnemyTag() == FName(TEXT("Enemy.Miniboss.Porter"))) { Porter = *It; }
+		if (It->GetQuestEnemyTag() == FName(TEXT("Enemy.H2.PorterAdds"))) { ++QuestAddCount; }
+	}
+	TestNotNull(TEXT("Porter spawned"), Porter);
+	TestEqual(TEXT("0 Enemy.H2.PorterAdds spawned by quests.json"), QuestAddCount, 0);
+
+	if (Porter)
+	{
+		// Drive Porter HP below 40% (from behind) to trigger both bosses.json add waves (3 + 3 = 6), and tick quest + boss.
+		Porter->RecordDamageContributor(Hero);
+		const FVector BackHitDir = Porter->GetActorForwardVector();
+		for (int32 Hit = 0; Hit < 30 && Porter->IsAlive() && Porter->GetHealthFraction() > 0.35f; ++Hit)
+		{
+			Porter->ApplyHit(9, Porter->GetMaxHealth() * 0.08f, BackHitDir, 0.f, Hero);
+		}
+		TestTrue(TEXT("Porter HP driven below 40% while still alive"), Porter->IsAlive() && Porter->GetHealthFraction() < 0.40f);
+		for (int32 i = 0; i < 8; ++i)
+		{
+			WorldWrapper.TickTestWorld(0.1f);
+		}
+		int32 BossAddCount = 0;
+		QuestAddCount = 0;
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (It->IsStateDead()) continue;
+			if (It->GetQuestEnemyTag() == FName(TEXT("Enemy.Miniboss.PorterAdd"))) { ++BossAddCount; }
+			if (It->GetQuestEnemyTag() == FName(TEXT("Enemy.H2.PorterAdds"))) { ++QuestAddCount; }
+		}
+		TestEqual(TEXT("Exact 6 Porter adds spawned from bosses.json"), BossAddCount, 6);
+		TestEqual(TEXT("Still 0 Enemy.H2.PorterAdds from quests.json after 50% HP"), QuestAddCount, 0);
 	}
 
 	WorldWrapper.DestroyTestWorld(false);

@@ -1195,19 +1195,6 @@
               "overrideAttackDamage": 28.0,
               "overrideAttackRange": 280.0,
               "soulValue": 25
-            },
-            {
-              "type": "spawn_enemies",
-              "enemyId": "runner",
-              "enemyTag": "Enemy.H2.PorterAdds",
-              "intValue": 3,
-              "perExtraPlayer": 0,
-              "location": [
-                -5100.0,
-                350.0,
-                0.0
-              ],
-              "spreadRadiusCm": 550.0
             }
           ],
           "onComplete": [
@@ -1222,42 +1209,7 @@
             }
           ],
           "targetKind": "point",
-          "mapLayer": "hall",
-          "onStart": [
-            {
-              "type": "spawn_enemies",
-              "enemyId": "runner",
-              "enemyTag": "Enemy.H2.PorterAdds",
-              "intValue": 3,
-              "perExtraPlayer": 0,
-              "location": [
-                -5100.0,
-                350.0,
-                0.0
-              ],
-              "spreadRadiusCm": 550.0
-            }
-          ],
-          "healthTriggers": [
-            {
-              "fraction": 0.5,
-              "effects": [
-                {
-                  "type": "spawn_enemies",
-                  "enemyId": "runner",
-                  "enemyTag": "Enemy.H2.PorterAdds",
-                  "intValue": 3,
-                  "perExtraPlayer": 0,
-                  "location": [
-                    -5100.0,
-                    -350.0,
-                    0.0
-                  ],
-                  "spreadRadiusCm": 550.0
-                }
-              ]
-            }
-          ]
+          "mapLayer": "hall"
         },
         {
           "id": "h2_open_last_door",
