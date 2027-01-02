@@ -28,29 +28,26 @@ Dieser Aufbauplan leitet alle fehlenden Ansichten (Seite, Rücken, Draufsicht, K
 ### 1. Helm (`Helmet` · `head`, `neck_02`)
 
 - **Front & Seite (streng nach `trupp-06.png` ganz links + Fotos 29–48):**
-  - Facettierte, flach-kuppige Verbundschale **OHNE Mittelkamm** (klare ebene Achteck-Facetten, flaches Dachplateau bis Z 190,2 cm, deutlich abgegrenzt von jeder runden Sci-Fi-Helmschale mit Kamm).
-  - Breites, hohes, durchgehend dunkles Visier (Z 172–180) unter einem nach vorn abgeschrägten Stirnschirm (`Mount_NightVision` bei X 19, Y 0, Z 184). Umlaufende dunkle Gummidichtung trennt Scheibe und Schale.
-  - Markante blockige **Ohrkapseln** am Visierende (Z 176) und darunter nach vorn-außen abgeschrägte, kantige **Wangen-/Filterpods** (Z 168), streng innerhalb des Helm-Freigangprofils (`|Y| ≤ 18` bis Z 174, `|Y| ≤ 26` ab Z 190). Nach der A01-Zielhaltungsprüfung (`jam/3d-sturmgewehr` `7a702c77`) bleibt die **untere rechte Wangen-/Kinnpartie (Schaftseite, Z 164,5–170,5 cm) bewusst ca. 2 cm schlanker** als links (flach anliegende Wangenkapsel, Filterpod voll auf der linken Seite – analog zu realen taktischen Schutzmasken für Rechtsschützen), damit die Wange im Anschlag sauber anliegt, ohne in den Hinterschaft zu schneiden.
-  - Kantig-trapezförmiger, nach unten leicht zulaufender Kinnschutz vorn (Z 164,5–171,6) mit zurückgesetztem Atemgitter.
+  - Großer, runder Dom **OHNE Klonkrieger-Mittelkamm** (24-Segment-Schädelkuppel bis Z 192,0 cm, steiler Hinterkopf) mit **deutlich nach vorn überstehender, dicker Stirnkante / Visierbraue** (X bis 20,7 cm).
+  - **Schmaleres, tief eingelassenes, gekrümmtes Visier** (Z 173,4–179,0 cm, 5,6 cm hoch) im Schatten des Stirnschirms, getrennt durch eine umlaufende dunkle Gummidichtung.
+  - Nach vorn gezogener, hoher, kantig-trapezförmiger Kinnschutz (Z 164,3–173,4 cm) mit zurückgesetztem Atemgitter.
+  - **Seitlich tief sitzende Kapseln** auf Kieferhöhe (Z 165,4–172,0 cm): große markante Kapsel links (`|Y| = 15,73 cm`, 2,36 cm seitliche Reserve zur Schulter), während die **untere rechte Wangen-/Kinnpartie (Schaftseite)** nach `7a702c77` bewusst um 3,05 cm schlanker bleibt (`|Y| = 12,68 cm`), damit die Wange im Anschlag sauber anliegt, ohne in den Hinterschaft zu schneiden.
 - **Rücken & Unterseite:**
-  - Der Hinterhelm zieht facettiert über den Hinterkopf (X bis −13,0), schließt aber oberhalb **Z 164,5** ab und ist im Nacken bogenförmig ausgenommen, damit Kopfneigen (`head Y −20°` in Hocke) und Kopfdrehen (`±35°`) nicht am Kragen anstoßen.
-  - Darunter schließt ein weicher, dunkler Halseinsatz (`neck_02`, Radius ≤ 8,0 cm) bündig an den 20-Punkte-Halsring (`(0, 0, 165)`, Radius 7,2 cm, Tiefe +4 cm) an.
+  - Der Hinterhelm schließt oberhalb **Z 164,3 cm** mit bogenförmigem Nacken-Freigang ab (`head Y −20°` in Hocke, `±35°` Kopfdrehen).
+  - Darunter schließt ein weicher, dunkler Halseinsatz (`neck_02`, Radius ≤ 7,8 cm) bündig an den 20-Punkte-Halsring (`(0, 0, 165)`, Radius 7,2 cm, Tiefe +4 cm) an.
 - **Draufsicht:**
-  - Klar facettierte, kompakte Achteck-Krone mit flacher Deckplatte (kein Kamm), symmetrische Ohrkapseln und Wangenpods.
+  - Großer runder Dom ohne Kamm, ausgeprägte Stirn-Überhangkante, links große tiefe Seitenkapsel, rechts schlanke Anschlagwange.
 
 ### 2. Brust, Kragen, Schultern und Rücken (`Chest` · `pelvis`, `spine_01..05`, `neck_01`, `neck_02`, `clavicle`, `upperarm`, `lowerarm`)
 
 - **Schutzkragen inkl. Unterseite & symmetrische Schultertasche (Fotos 9–12, 101–106; Vorgabe `7a702c77` auf `jam/3d-sturmgewehr`, Variante B `12 / 6 / 162` cm UE):**
-  - **Symmetrischer, integrierter Kragen:** Zentrales Kehl-Schloss und eben-facettierter vorderer Kehlschild streng innerhalb `|Y| ≤ 5,5 cm` (`Z 152,6–158,6 cm`), untere abgeschrägte Kragen-Übergangsleiste unterhalb `Z = 155,4 cm`, äußerer/hinterer Nackenkragen ab `|Y| ≥ 14,2 cm` bzw. `X ≤ 7 cm` (`Z 152,0–158,0 cm`). Beidseits optisch 100 % symmetrisch und nicht zerschnitten!
-  - **Unterseite & Halsanschluss:** Ein kompakter dunkler Hals-Dichtungskragen (`|Y| ≤ 5,8 cm` vorn) schließt den Raum zwischen Kragen und Kinn sauber ab, ohne in den Schaftbereich `UE Y ∈ [6; 12] cm` einzudringen.
-  - **Rechte Schultertasche / Schaftauflage (`7a702c77` Variante B, offiziell beschlossen auf `(12 / 6 / 162)` cm UE):** Exakt planare, leicht zurückgesetzte, rutschfeste Auflagefläche auf beiden Seiten bei **`UE Y ∈ [6; 12] cm`** (Abdeckung `5,9–13,6 cm`), **`Z ∈ [156; 166] cm`**, **`X = 12,4–12,8 cm`** (Normale ~2,3° zu `+X`, streng `≤ 10°`). Der gesamte Bereich `UE Y ∈ [6; 12], Z ∈ [156; 166] cm` bleibt vollständig frei von Kragen (`0` Hindernisse) und Schulterpolster (`clavicle` erst ab `|Y| ≥ 18,1 cm > 14 cm`). **Kein hochstehender Schulter-Aufsatz/Kasten** (anders als beim alten `kit.PAD`): Die Schulterplatten bleiben bewusst tief (`Z ≤ 161,3 cm`, deutlich unterhalb der Helm-Unterkante `Z ≥ 164,5 cm`) und weit außen (`|Y| ≥ 18,1 cm`), sodass zwischen rechter Schulter und gedrehtem/geneigtem Helm im Anschlag reichlich Freiraum bleibt. `Chest.core` in `envelopes.json` deckelt feste Geometrie bei `Z = 163 cm`; der Bereich `Z = 163–166 cm` bleibt komplett leer ohne Stufe. Bestehende Exporte und `Shoulder_R` bleiben unangetastet.
-- **Front (streng nach `trupp-06.png` ganz links):**
-  - **Geschichteter, dicker V-Brustpanzer ohne Bauch- oder Gürtellücke:** Breite, stark gefaste cremeweiße Haupt-Brustkeile (Z 131–153) über einer eigenständigen, weit vorstehenden **oxidroten V-Unterplatte** (`Mount_Tags` bei X 21,6 / Y 0 / Z 151, `Mount_Badge` bei X 20,6 / Y +10 / Z 145 in Blender-Koordinaten).
-  - Darunter greifen zwei weitere überlappende, dick gefaste V-Rippen- und Bauchplatten (Z 106,8–136,4) samt Mittelkeilen **lückenlos bis direkt an den Gürtel** herunter – kein nackter Streifen über der Koppel.
+  - **Zwei durchgehende, schräge, helle Kragenplatten:** Rahmen den Hals innen bis `Z = 159,4 cm` (`|Y| ≤ 5,6 cm`) und ziehen als zusammenhängende dick gefaste Platten unterhalb `Z = 155,5 cm` nach außen zur Schulter (keine losen Kacheln, keine schwarzen Quader!).
+  - **Rechte Schultertasche / Schaftauflage (`7a702c77` Variante B, offiziell beschlossen auf `(12 / 6 / 162)` cm UE):** Flacher, weich nach hinten-außen abfallender Schulter-Träger mit ebener Schaftauflage bei **`UE Y ∈ [6; 12] cm`**, **`Z ∈ [156; 166] cm`**, **`X = 12,54 cm`** (Normale ~2,3° zu `+X`, streng `≤ 10°`), **`0` Kragen-Hindernissen** und Schulterpolster (`clavicle`) erst ab `|Y| ≥ 18,09 cm > 14 cm`. **Kein hochstehender Schulter-Aufsatz/Kasten**: Die Schulterplatten bleiben tief (`Z ≤ 161,26 cm`) mit `2,36 cm` seitlicher Profilreserve zum Helm. `Chest.core` in `envelopes.json` deckelt feste Geometrie bei `Z = 163 cm`; `Z = 163–166 cm` bleibt komplett leer ohne Stufe.
+- **Front (streng nach `trupp-06.png` ganz links – KEIN Fass-Bauch!):**
+  - **Wuchtiger, dicker V-Brustpanzer:** Zwei 3,2 cm dicke, breit gefaste cremeweiße Haupt-Brustkeile (Z 129–153) über einer weit vorstehenden, dicken **oxidroten V-Unterplatte** bis Z 123,8 (`Mount_Tags` bei X 21,6 / Y 0 / Z 151, `Mount_Badge` bei X 20,6 / Y +10 / Z 145 in Blender).
+  - **Schlanker dunkler Bauch statt Fass-Platten:** Unter dem V-Brustpanzer zeigt sich der athletisch taillierte, quer-gerippte dunkle Unteranzug mit höchstens einer schmalen, dunklen beweglichen Rippen-Spange direkt unter dem V und seitlichen Gurten bis zur dichten Gürteltaschenreihe.
 - **Seitenansicht, Schultern & Achselraum (Fotos 25–28, 89–94):**
-  - Unter den Armen bleibt ein offener Bewegungsraum im dunklen Unteranzug (`upperarm`/`spine_04`).
-  - Flankenpanzer und kräftige Kummerbund-Seitentaschen (Z 107–125) schließen den Rumpf nahtlos bis zur vollen Gürteltaschenreihe.
-  - **Breite, abstehende Schulterplatten:** Zweilagige, dicke, gebrochen-kantige Schulterpanzerung (cremeweiße Oberplatte über weit ausladender **oxidroter Unterplatte**, bis `|Y| ≈ 39 cm`, streng innerhalb `Chest.clavicle ≤ 62` und `clearance.py ≥ 18 cm`), verbunden über breite Deltoid-Träger. Darunter sitzt eine kantig-facettierte Oberarmplatte mit umlaufendem Haltegurt; der Ärmel läuft nahtlos in die 20-Punkte-Ellenbogenringe (`(−2, ±40, 130)`, Radius 6,2 cm).
+  - Breite, dick gefaste 2-lagige Schulterplatten (cremeweiß über ausladender **oxidroter Unterplatte**, `|Y|` bis `40,5 cm`, `Z ≤ 161,26 cm`), darunter dicke Oberarm-Panzerplatten und offener Achsel-Bewegungsraum bis zu den 20-Punkte-Ellenbogenringen (`(−2, ±40, 130)`, Radius 6,2 cm).
 - **Rückenansicht & bündige `M_Health`-Rückeneinheit (Fotos 107–112):**
   - Zwei eng am Rückenprofil anliegende, doppelt gefaste cremeweiße Schulterblatt-Platten (mit oxidroter Oberkante, ohne Luftspalt zum Torso) rahmen einen schräg abgefasten, direkt aus dem Rücken wachsenden **Wirbelsäulen-Träger** ein.
   - An diesem Träger auf `spine_04` sitzt die Lebensanzeige **`M_Health`** exakt an **X = −25,58 cm, Z = 127…143 cm, halbe Breite bis 4,4 cm** (UV0.U = `(Z − 127) / 16`).
@@ -65,28 +62,22 @@ Dieser Aufbauplan leitet alle fehlenden Ansichten (Seite, Rücken, Draufsicht, K
   - Schwerer dunkler Einsatzgürtel mit zentraler Koppelschnalle und **voller, lückenloser Reihe kastenförmiger Gürteltaschen** rings um Front und Flanken (Respektierung von `Mount_Pouches` bei `(−17,5, 0, 105)` und `Mount_Holster` bei `(0, −27, 86)` in Blender).
   - Dicker, kantig gefaster Tiefschutzblock vorn, über Gurtlaschen eingehängt; hinten bündiger zweigeteilter Gesäß-/Lendenschutz.
 - **Oberschenkel & Plattenhalter (Seite & Rücken):**
-  - Oben-außen sitzt eine dick gefaste Hüft-/Tasset-Platte über dem Hüftgelenk.
-  - Darunter greift eine breite, gebrochen-kantige cremeweiße Oberschenkel-Panzerplatte mit dicker **oxidroter Unterkante** (`Z 64–92`) über das Bein.
-  - **Rückseite Oberschenkel:** Keine starren Hinterplatten (Bewegungsfreiheit in Hocke und Lauf). Zwei sauber unter der Platte geführte Haltegurte mit echten 3-teiligen Klemmschnallen hinten-außen fixieren die Oberschenkelplatte ohne jedes Durchblitzen.
-- **Kantig-facettierte Knieblöcke (Fotos 95–100, `trupp-06.png`):**
-  - Breite, dick gefaste sechseckige Kniepanzerblöcke (`Z 52–65`, flache Front mit 45°-Pyramiden-Fase – **keine runden Kuppeln**) auf dunklem Trägerpolster mit 4 Ecknieten.
-  - Gehalten durch zwei parallele Gurte ober- und unterhalb der Kniekehle; die eigentliche **Kniekehle (hinter Z 55–61)** bleibt komplett frei für 91°-Beugung.
+  - Oben-außen sitzt eine dicke, bündig auf dem Hüftpolster aufliegende Hüft-/Tasset-Platte (kein Schweben in der Seitenansicht!).
+  - Darunter sitzen **mehrere getrennte dick gefaste Oberschenkelplatten nebeneinander mit klarer dunkler Fuge dazwischen**: vordere-äußere Hauptplatte + eigenständige vordere-innere Platte (beide mit dickem **oxidrotem Streifen unten**) + seitlich-hintere Flankenplatte für ein volles Beinprofil.
+  - **Rückseite Oberschenkel:** Keine starren Hinterplatten; zwei Haltegurte mit 3-teiligen Klemmschnallen hinten fixieren die Platten.
+- **Massiver, vorstehender Knieblock (Fotos 95–100, `trupp-06.png`):**
+  - Dicker, weit nach vorn vorstehender, groß-facettierter 3D-Knieblock (Tiefe ~5,5 cm, bis `X = 18,8 cm`), tief und bündig im Knie-Trägerpolster verankert (0 Luftspalt in der Seitenansicht); Kniekehle hinten frei für 91°-Beugung.
 
-### 4. Unterschenkel, Schienbeinkeile und Stiefel (`Boots` · `calf`, `foot`, `ball`)
+### 4. Unterschenkel, Schienbein-Hörner, volle Waden und Stiefel (`Boots` · `calf`, `foot`, `ball`)
 
 - **Anschlüsse & Hüllgrenzen:** Deckungsgleich an beiden 20-Punkte-Knieringen (`(2,4, ±17,8, 50)`, Radius 7,7 cm, Tiefe +7 cm); streng innerhalb `Boots.calf` (`X −16..19, |Y| 4..36, Z 10..59`) und `Boots.foot` (`X −14..27, |Y| 7..35, Z 0..23`).
-- **Spitz zulaufende Schienbeinkeile (aus `trupp-06.png` & `vergleich-v3-1.webp`, Fotos 95–96):**
-  - Markante V-Kerbe an der Oberkante (`Z 44–50`), die unterhalb der Knieschale Platz lässt und optisch die Kniekappe aufnimmt.
-  - Kräftiger, ausgeprägter Mittelgrat läuft vorn spitz keilförmig nach unten bis **Z 17–18** (klar über dem Knöchel-Biegebereich!).
-  - Beiderseits flankiert von abgesetzten **oxidroten Seitenkeilen** (`Z 22–41`), die in die cremeweiße Frontschale eingreifen.
-  - **Rückseite Wade & Halterung:** Dunkler Stiefel-/Wadenschaft mit gerippter Fersenbeuge; zwei horizontale dunkle Haltegurte mit außenliegenden Schnellverschlüssen (`Z 25` und `Z 40`) ziehen die starre Keilschale fest an den Unterschenkel. Hintere Schaftkante fällt oben nach hinten ab (`Z ≤ 46`), um die Kniekehle beim Hocken nicht einzuklemmen.
-- **Spann, Knöchel und Stiefelkörper (Fotos 69–88):**
-  - Über dem Knöchel (`Z 11–18`) liegt eine flexible, quer gerippte dunkle Spannfalte mit zwei schmalen cremeweißen Überlappungs-Spangen (wie bei Panzer-Riot-Schützern), damit der Fuß bei `foot −29°` ungehindert abrollt.
-  - Kräftige, mehrflächige cremeweiße Zehen-Panzerkappe über dunklem Zehen-Gummirand (Foxing), seitlich flankiert von dunklen Knöchel-Schutzpolstern und einer formstabilen, hochgezogenen Fersenkappe mit Achillessehnen-Aussparung.
-- **Profilsohle / Stollenaufbau (Fotos 77–80, 113–118):**
-  - Aufstandsfläche plan auf **Z = 0,0 cm** (keine künstliche Bodenverschiebung im Render nötig).
-  - Zweigeteilte Vibram-inspirierte Profilsohle: massiver **Fersenblock** (`X −11,5..−2,5`) mit klarer vorderer Absatzstufe (Heel Breast), eingezogene, um 1,2 cm angehobene **Mittelfuß-Gelenkbrücke (Shank)** (`X −2,5..+5,0`) und breiter **Vorfuß-/Ballenblock** (`X +5,0..+21,5`) mit leicht angehobener Abrollspitze (`X +21,5..+24,5`).
-  - Sichtbar ausmodellierte 1,0–1,4 cm tiefe Randstollen, schräge Ablaufrillen und Mittelblöcke (keine glatte Sohlenbox).
+- **Scharfkantiger Schienbeinkeil mit zwei spitzen Hörnern (streng nach `trupp-06.png`):**
+  - Messerscharfer Mittelkiel (`X` bis `18,5 cm`), der in der Mitte tief eingeschnitten ist (`Z = 42,6 cm`) und oben links und rechts in **zwei spitze Hörner bis `Z = 54,6 cm` neben dem Knieblock** ausläuft; unten spitze Keilkante bei `Z = 18,0 cm`.
+  - Dahinter sitzen dicke, plastisch abgesetzte **oxidrote Seitenflanken** (`Z 24,8–47,6 cm`).
+  - **Kräftige Waden im Seiten- & Rückprofil:** Muskulöser gepolsterter Wadenschaft (`X` hinten bis `−14,2 cm`) und **dicke seitliche/hintere Waden-Panzerplatten** (`Z 21–43 cm`, unterhalb der Kniekehle), gehalten von zwei Gurten mit 3-teiligen Klemmschnallen.
+- **Breite, hohe Stiefel mit geteilter Kappe & dicker Vibram-Sohle (Fotos 69–88, 113–118):**
+  - **Geteilte Kappe (bündig ohne Schweben):** Vordere hohe, dick gefaste Zehenkappe (`Z 5,0–13,5 cm`) + dahinter überlappende hohe Spann-Panzerkappe (`Z 10,6–20,3 cm`) mit klarer dunkler Trennfuge dazwischen, flankiert von hohen seitlichen Knöchel-Panzerblöcken und bündiger Fersenkappe.
+  - **Dicke anatomische Vibram-Sohle (5,2 cm Gesamthöhe, exakt auf `Z = 0,0000 cm`):** Breite Links-/Rechts-Fußform mit 23 abgeschrägten 1,95-cm-Stollen, angehobener Gelenkbrücke und seitlich gerippter schwerer Zwischensohle.
 
 ---
 
