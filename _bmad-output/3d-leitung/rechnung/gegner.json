@@ -1,0 +1,88 @@
+{
+ "netze": {
+  "runner": {
+   "dreiecke": 170536,
+   "netz": 2440259,
+   "bewegung": 297785
+  },
+  "spitter": {
+   "dreiecke": 169746,
+   "netz": 2425629,
+   "bewegung": 291424
+  },
+  "shepherd": {
+   "dreiecke": 163796,
+   "netz": 2315543,
+   "bewegung": 607369
+  },
+  "shooter": {
+   "dreiecke": 163796,
+   "netz": 2315543,
+   "bewegung": 525727
+  },
+  "brood": {
+   "dreiecke": 31494,
+   "netz": 529524,
+   "bewegung": 36295
+  },
+  "porter": {
+   "dreiecke": 187216,
+   "netz": 2798277,
+   "bewegung": 1009475
+  },
+  "broodmother": {
+   "dreiecke": 460006,
+   "netz": 5633298,
+   "bewegung": 2091671
+  }
+ },
+ "kopf06": {
+  "dreiecke": 79620,
+  "netz": 1040386
+ },
+ "karten": {
+  "ue03/Runner_Body_ARCT/2048": 3211962,
+  "ue03/Runner_Body_ARCT/1024": 928282,
+  "ue03/Runner_Body_ARCT/512": 255158,
+  "ue03/Runner_Body_Color/2048": 1450704,
+  "ue03/Runner_Body_Color/1024": 412327,
+  "ue03/Runner_Body_Color/512": 110852,
+  "ue03/Runner_Body_Normal/2048": 3042310,
+  "ue03/Runner_Body_Normal/1024": 884503,
+  "ue03/Runner_Body_Normal/512": 247826,
+  "ue03/Runner_Chitin_Detail/512": 298387,
+  "ue03/Runner_Horn_Relief/512": 120738,
+  "ue03/Runner_Joint_Relief/512": 122802,
+  "ue03/Runner_Membrane_Relief/512": 118750,
+  "ue03/Runner_Moss_ARCT/512": 251702,
+  "ue03/Runner_Moss_Color/512": 109113,
+  "ue03/Runner_Moss_Normal/512": 259877,
+  "ue03/Runner_Moss_Relief/512": 125657,
+  "ue03/Runner_Mouth_Relief/512": 122837,
+  "ue03/Runner_Plate_ARCT/2048": 3659269,
+  "ue03/Runner_Plate_ARCT/1024": 1043623,
+  "ue03/Runner_Plate_ARCT/512": 284485,
+  "ue03/Runner_Plate_Color/2048": 2000526,
+  "ue03/Runner_Plate_Color/1024": 522437,
+  "ue03/Runner_Plate_Color/512": 135736,
+  "ue03/Runner_Plate_Normal/2048": 3899071,
+  "ue03/Runner_Plate_Normal/1024": 1050495,
+  "ue03/Runner_Plate_Normal/512": 277481,
+  "ue03/Runner_Skin_Relief/512": 122904,
+  "ue03/Runner_Tendon_Relief/512": 118918,
+  "kopf06/Head06_ARCT/2048": 3405938,
+  "kopf06/Head06_ARCT/1024": 921638,
+  "kopf06/Head06_ARCT/512": 249023,
+  "kopf06/Head06_Color/2048": 1602391,
+  "kopf06/Head06_Color/1024": 444272,
+  "kopf06/Head06_Color/512": 121339,
+  "kopf06/Head06_Hide/512": 173542,
+  "kopf06/Head06_Mineral/512": 173832,
+  "kopf06/Head06_Normal/2048": 3454664,
+  "kopf06/Head06_Normal/1024": 941575,
+  "kopf06/Head06_Normal/512": 248543,
+  "boss/Runner_Plate_ARCT/4096": 12881915,
+  "boss/Runner_Plate_Color/4096": 7617058,
+  "boss/Runner_Plate_Normal/4096": 13864062
+ }
+}
