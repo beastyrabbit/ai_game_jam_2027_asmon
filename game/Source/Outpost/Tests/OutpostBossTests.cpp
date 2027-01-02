@@ -1865,7 +1865,7 @@ bool FOutpostBossBroodReleaseEventResetReloadLateJoinTest::RunTest(const FString
 		QuestSys->RegisterOrRestorePlayer(SavedKey, 0);
 		FOutpostPlayerQuestSaveData SaveData;
 		SaveData.PlayerKey = SavedKey;
-		SaveData.CompletedQuests.Add(FName(TEXT("h8_down_into_nest")));
+		SaveData.CompletedQuestIds.Add(FName(TEXT("h8_down_into_nest")));
 		TestTrue(TEXT("Import saved quest progress with H8 already completed"), QuestSys->ImportPlayerQuestSave(SaveData, true));
 
 		AOutpostBroodReleaseState* ReloadRelease = AOutpostBroodReleaseState::FindOrSpawn(ReloadHarness.World);

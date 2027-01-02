@@ -5642,11 +5642,10 @@ void UOutpostQuestSubsystem::FailActiveWave(const FOutpostWaveConfigDef& Config,
 	FailNotice.Speaker = TEXT("Post Relief");
 	FailNotice.TextEn = ActiveWave.FailNoticeEn;
 	FailNotice.TextDe = ActiveWave.FailNoticeDe;
-	FailNotice.Priority = EOutpostDialogPriority::Critical;
+	FailNotice.Priority = OutpostDialogRules::PriorityCritical;
 	FailNotice.bRadio = true;
 	FailNotice.DurationSeconds = 5.0f;
 	FailNotice.RemainingSeconds = 5.0f;
-	FailNotice.ServerEndWorldTime = GetWorld() ? (GetWorld()->GetTimeSeconds() + 5.0) : 5.0;
 	BroadcastDialogLine(FailNotice);
 
 	ExecuteEffects(Config.OnFailEffects, GetPrimaryPlayerKeyInWorld(GetWorld()));

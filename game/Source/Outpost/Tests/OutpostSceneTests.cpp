@@ -1629,22 +1629,22 @@ bool FOutpostSceneH8BroodReleaseCrossSystemSyncTest::RunTest(const FString&)
 	// 3) Re-triggering after reset cleanly enters Release/After again.
 	FOutpostCoreConfig Cfg;
 	FOutpostTimedTrackEventDef& Ev = Cfg.TimedTrackEvents.Add(OutpostBossRules::BroodReleaseWorldEventName);
-	Ev.EventName = OutpostBossRules::BroodReleaseWorldEventName;
+	Ev.Name = OutpostBossRules::BroodReleaseWorldEventName;
 	Ev.DurationSec = 1.59f;
 	Ev.CaveIndices = { 133 };
 	Ev.CaveLightIndices = { 50 };
-	Ev.ResetSwitches.bIntact = true;
-	Ev.ResetSwitches.Hide = { TEXT("ring_torn") };
-	Ev.ReleaseSwitches.bIntact = false;
-	Ev.ReleaseSwitches.Show = { TEXT("ring_torn") };
-	Ev.AfterSwitches.bIntact = false;
-	Ev.AfterSwitches.Show = { TEXT("ring_torn") };
+	Ev.ResetState.bIntact = true;
+	Ev.ResetState.Hide = { TEXT("ring_torn") };
+	Ev.ReleaseState.bIntact = false;
+	Ev.ReleaseState.Show = { TEXT("ring_torn") };
+	Ev.AfterState.bIntact = false;
+	Ev.AfterState.Show = { TEXT("ring_torn") };
 	FOutpostTimedTrackDef Track;
 	Track.SourceIndex = 133;
 	Track.InstanceIndex = 100;
 	Track.GroundIndex = 200;
-	FOutpostTimedTrackKey K0; K0.TimeSec = 0.0f;  K0.Location = FVector(-1500.f, 1800.f, -1500.f);
-	FOutpostTimedTrackKey K1; K1.TimeSec = 1.59f; K1.Location = FVector(-1500.f, 1800.f, -2600.f);
+	FOutpostTimedTrackKey K0; K0.TimeSec = 0.0f;  K0.PosCm = FVector(-1500.f, 1800.f, -1500.f);
+	FOutpostTimedTrackKey K1; K1.TimeSec = 1.59f; K1.PosCm = FVector(-1500.f, 1800.f, -2600.f);
 	Track.Keys = { K0, K1 };
 	Ev.Tracks.Add(Track);
 
