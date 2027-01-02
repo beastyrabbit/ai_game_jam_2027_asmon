@@ -11,7 +11,6 @@
 #include "OutpostData.h"
 #include "OutpostInventory.h"
 #include "OutpostNpc.h"
-#include "OutpostPlayerState.h"
 #include "Tests/AutomationCommon.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
