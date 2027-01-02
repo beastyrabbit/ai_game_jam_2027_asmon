@@ -4587,6 +4587,24 @@ def audit_game_asset_paths(
         else:
             object_name_mismatches_active.append(item)
 
+    # Verify every /Game/<TopDir> referenced actively by C++ or JSON is covered by DirectoriesToAlwaysCook in DefaultGame.ini.
+    missing_cook_dirs: list[str] = []
+    default_game_ini = repo_root / "game" / "Config" / "DefaultGame.ini"
+    if default_game_ini.is_file():
+        ini_txt = default_game_ini.read_text(encoding="utf-8", errors="replace")
+        cooked_dirs = {
+            m.group(1).rstrip("/").lower()
+            for m in re.finditer(r'DirectoriesToAlwaysCook=\(Path="([^"]+)"\)', ini_txt)
+        }
+        referenced_tops: set[str] = set()
+        for ref_p in list(active_refs.keys()) + list(prefix_refs.keys()):
+            parts = [seg for seg in ref_p.split("/") if seg]
+            if len(parts) >= 2 and parts[0] == "Game" and not parts[1].startswith("."):
+                referenced_tops.add(f"/Game/{parts[1]}")
+        for top in sorted(referenced_tops):
+            if top.lower() not in cooked_dirs:
+                missing_cook_dirs.append(top)
+
     return {
         "audit_sources": git_refs if git_refs else ["working_tree"],
         "active_refs_count": len(active_refs),
@@ -4597,6 +4615,7 @@ def audit_game_asset_paths(
         "missing_fallback": missing_fallback,
         "object_name_mismatches_active": object_name_mismatches_active,
         "object_name_mismatches_fallback": object_name_mismatches_fallback,
+        "missing_cook_dirs": missing_cook_dirs,
         "case_warnings": case_warnings,
         "unused_by_entry": unused_by_entry,
     }
@@ -4732,6 +4751,7 @@ def main() -> int:
             f"- Importziele gesamt: **{path_audit['import_targets_count']}**",
             f"- Fehlende aktive Ziele: **{len(path_audit['missing_active'])}**",
             f"- Falsche Objektnamen hinter dem Punkt (aktiv): **{len(path_audit.get('object_name_mismatches_active', []))}**",
+            f"- Fehlende Cook-Ordner in DefaultGame.ini: **{len(path_audit.get('missing_cook_dirs', []))}**",
             f"- Fehlende optionale Fallback-Ziele: **{len(path_audit['missing_fallback'])}**",
             f"- Gross-/Kleinschreibung-Hinweise: **{len(path_audit['case_warnings'])}**",
             f"- Nie benutzte Importziele (Eintraege): **{sum(len(v) for v in path_audit['unused_by_entry'].values())}**",
@@ -4746,6 +4766,10 @@ def main() -> int:
                 audit_lines.append(
                     f"- `{item['raw']}` (erwartet `.{item['expected_object']}`, ist `.{item['actual_object']}` in {', '.join(item['sources'])})"
                 )
+        if path_audit.get("missing_cook_dirs"):
+            audit_lines.extend(["", "### Fehlende DirectoriesToAlwaysCook in DefaultGame.ini (FEHLER)", ""])
+            for cdir in path_audit["missing_cook_dirs"]:
+                audit_lines.append(f"- `{cdir}`")
         if path_audit["missing_fallback"]:
             audit_lines.extend(["", "### Fehlende optionale Fallback-Pfade", ""])
             for item in path_audit["missing_fallback"]:
@@ -4769,14 +4793,15 @@ def main() -> int:
     total_mismatches = sum(len(r["mismatches"]) for r in results)
     missing_active_count = len(path_audit["missing_active"]) if path_audit else 0
     bad_obj_count = len(path_audit.get("object_name_mismatches_active", [])) if path_audit else 0
+    missing_cook_count = len(path_audit.get("missing_cook_dirs", [])) if path_audit else 0
     total_changed = sum(int(r["changed_assets"]) for r in results)
     print(
         f"Importtest abgeschlossen ({mode_label}): {len(results)} Eintraege, {total_changed} geaenderte Assets, "
         f"{total_mismatches} Import-Abweichungen, {missing_active_count} fehlende Spiel-Pfade, "
-        f"{bad_obj_count} falsche Objektnamen."
+        f"{bad_obj_count} falsche Objektnamen, {missing_cook_count} fehlende Cook-Ordner."
     )
     print(f"Bericht: {report_path}")
-    return 1 if (total_mismatches > 0 or missing_active_count > 0 or bad_obj_count > 0) else 0
+    return 1 if (total_mismatches > 0 or missing_active_count > 0 or bad_obj_count > 0 or missing_cook_count > 0) else 0
 
 
 if __name__ == "__main__":

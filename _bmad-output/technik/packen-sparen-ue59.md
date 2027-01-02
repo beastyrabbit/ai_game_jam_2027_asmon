@@ -72,19 +72,23 @@ Verifiziert in `Engine/Config/BaseGame.ini:93–106`:
 - `Outpost.uproject` setzt **`"DisableEnginePluginsByDefault": true`** → alle **188** standardmäßig aktiven Engine-Plugins sind bereits abgeschaltet.
 - `PythonScriptPlugin` und `EditorScriptingUtilities` haben `"TargetAllowList": ["Editor"]` → werden **nicht** in Shipping/Client gepackt.
 - `DefaultGame.ini` setzt `IncludePrerequisites=False` und `IncludeCrashReporter=False`; `build.ps1` nutzt `-nodebuginfo`.
+- `DefaultGame.ini` deckt jetzt alle per C++/JSON geladenen Asset-Wurzelordner ab:
+  - `DirectoriesToAlwaysCook`: `/Game/World`, `/Game/Characters`, `/Game/Enemies`, `/Game/Weapons`, `/Game/Drone`, **`/Game/Drones`** (ergänzt, damit die 6 Drohnen + 13 Fernformen + `M_DCH_Sky` im Paket landen).
+  - `DirectoriesToNeverCook`: **`/Game/QualityTest`** (Testkarte Qualität landet niemals im Spielpaket).
+  - `DirectoriesToAlwaysStageAsUFS`: `Data` (alle JSONs, `credits.txt`, UI-Bilder unter `Data/Menu`, `Data/QuestUi`, `Data/Ending`, `Data/Inventory`, `Data/Maps`, `Data/World`, `Data/Plants`), `Fonts` (`Rokkitt[wght].ttf`, `LibreFranklin[wght].ttf`) und `Sounds` (alle `.wav`-Dateien inkl. `Sounds/T1/`). Kein weiterer UFS- oder `/Game/`-Wurzelordner wird aus C++ oder JSON geladen.
 
 ### Prüfliste möglicher Einsparungen im Paket
 
 | Nr. | Bereich / Einstellung | Ist-Stand | Geschätzter Einfluss | Risiko / Hinweis |
 | ---: | --- | --- | --- | --- |
 | 1 | **Vulkan Validation Layers** (`Engine/Binaries/ThirdParty/Vulkan/Win64`) | `39,28 MiB` roh im Engine-Ordner; in Development mitgestaged | Hoch (~40 MB in Dev; prüfen, ob in Shipping schon weg) | Gering — Spiel nutzt `DefaultGraphicsRHI_DX12`; falls in Shipping noch vorhanden, im Staging ausschließen |
-| 2 | **Shader-Formate** (`DefaultEngine.ini`, `[WindowsTargetSettings]`) | 3 Formate aktiv: `D3D12 PCD3D_SM6`, `D3D12 PCD3D_SM5`, `D3D11 PCD3D_SM5` | Mittel–Hoch (Material- & Global-Shader mehrfach im `.ucas`) | Mittel — D3D11 SM5 bzw. D3D12 SM5 streichen spart viel Shader-Bytecode, erfordert aber DX12-SM6-fähige Jury-GPU |
+| 2 | **Shader-Formate** (`DefaultEngine.ini`, `[WindowsTargetSettings]`) | 3 Formate aktiv: `D3D12 PCD3D_SM6`, `D3D12 PCD3D_SM5`, `D3D11 PCD3D_SM5` | Mittel–Hoch (Material- & Global-Shader mehrfach im `.ucas`) | **Bleiben vorerst unverändert** (Entscheidung Main) |
 | 3 | **`bSkipEditorContent`** (`DefaultGame.ini`, `ProjectPackagingSettings`) | Nicht gesetzt (UE-5.9-Default: `false` in `BaseGame.ini:114`) | Klein–Mittel (`EditorMaterials`, `EditorMeshes`, `SlateDebug`, `Tutorial`) | Gering — `bSkipEditorContent=true` verhindert versehentliches Mitkochen von Editor-Assets; testen, ob Platzhalter-Shapes (`/Engine/BasicShapes/*`) davon unberührt bleiben |
 | 4 | **Internationalization / ICU** (`DefaultGame.ini`) | `InternationalizationPreset=EFIGS` (`10,24 MiB` roh) | Klein (~2 MiB roh gegenüber `English` `8,19 MiB`) | Gering — prüfen, ob deutsche Sortierung/Umlaute mit `English` oder `EFIGS` benötigt werden |
 | 5 | **Plugin `Cascade`** (`Outpost.uproject`) | Aktiv (Runtime), zieht transitiv **`Takes`** sowie `CascadeRuntime` & `CascadeVertexFactories` mit | Klein–Mittel (Code + Modul-Abhängigkeiten) | Mittel — aktuell nötig wegen zweier `fx.GPUSimulationTextureSize`-Cook-Fehler; nur abschaltbar, wenn Ursache behoben |
 | 6 | **Plugin `OnlineSubsystemUtils`** (`Outpost.uproject`) | Aktiv (Runtime), zieht `OnlineSubsystem` & `OnlineServices` mit | Pflicht für Coop (`IpNetDriver`) | **Nicht abschalten** |
 | 7 | **Plugin `ACLPlugin`** (`Outpost.uproject`) | Aktiv (Runtime) | Pflicht für Animationskompression (spart selbst Platz) | **Nicht abschalten** |
-| 8 | **Engine-Inhalte & `DirectoriesToAlwaysCook`** (`DefaultGame.ini`) | Kocht `/Game/World`, `/Game/Characters`, `/Game/Enemies`, `/Game/Weapons`, `/Game/Drone` | Mittel–Hoch (verhindert unnötige Platzhalter & Testinhalte) | Gering — später: veraltete Platzhalter (`beetle_runner`, `Schirmbaum_Whole`) und `/Game/QualityTest` strikt aus `AlwaysCook` heraushalten bzw. per `DirectoriesToNeverCook` ausschließen. **Hinweis für später:** Drohnen liegen teils unter `/Game/Drones` (im Gegensatz zu `/Game/Drone`), vor dem Final-Pack abgleichen! |
+| 8 | **Engine-Inhalte & Platzhalter** (`DefaultGame.ini`) | Alle genutzten Ordner in `DirectoriesToAlwaysCook` (`/Game/World`, `Characters`, `Enemies`, `Weapons`, `Drone`, `Drones`); `/Game/QualityTest` in `DirectoriesToNeverCook` | Mittel–Hoch (spart veraltete Platzhalter) | Gering — veraltete Platzhalter (`beetle_runner`, `Schirmbaum_Whole`) nach Ablösung über `DirectoriesToNeverCook` / Manifest ausschließen |
 | 9 | **Oodle Pak-Level & Blockgröße** (`DefaultGame.ini`) | `Kraken` Level 4, 64-KB-Blöcke | Mittel (verlustfrei) | Sehr gering — reiner Kochzeit-Mehraufwand |
 | 10 | **Oodle Textur-RDO** (`DefaultEngine.ini`) | Aus (`bFinalUsesRDO=false`) | Hoch (oft 20–50 % kleinere Texturen im Paket) | Gering–Mittel — zwingend Nahbilder vergleichen (Messung 2) |
 
@@ -113,10 +117,13 @@ Die Jam-Regeln (`docs/rules.md`) geben Binärgrößen vor (**512 MiB** ZIP = **5
 
 ## 5. Geplante Messungen nach `"PC frei"`
 
+Die drei Shader-Formate (`D3D12 SM6`, `D3D12 SM5`, `D3D11 SM5`) bleiben bei allen Messungen vorerst unverändert.
+
 1. **Messung 1 (Engine + Programm leer, direkt nachdem Shipping linkt):**
    - `build.ps1 -Config Shipping -SkipCoreCheck` ohne importierte Modelle.
    - Ergebnis an Main: ZIP-Größe (MB & MiB), Anteil Engine & Programm, Top-20-Dateien im ZIP. Paket wird weder gespielt noch weitergegeben.
-2. **Messung 2 (Oodle Texture RDO A/B nach erstem Import):**
-   - Lauf A: aktuelle Standard-Einstellungen (`bFinalUsesRDO=false`).
-   - Lauf B: Oodle Texture RDO (`bFinalUsesRDO=true`, `FinalRDOLambda=20` bzw. `30`, `FinalEffortLevel=High`, `FinalUniversalTiling=Disabled`).
-   - Ergebnis an Main: Größenvergleich (gesamt, je Bereich, Top-20) und Nahbilder nebeneinander — keine Einstellung ohne Mains Freigabe ins Repo übernehmen.
+2. **Messung 2 (drei getrennte Läufe auf denselben importierten Inhalten):**
+   - **Lauf 2a (Ist-Stand):** aktuelle Standard-Einstellungen (`Kraken` Level 4, 64-KB-Blöcke, `bFinalUsesRDO=false`).
+   - **Lauf 2b (nur verlustfrei):** `PackageCompressionLevel_TestShipping=7`, `PackageAdditionalCompressionOptions=-compressionblocksize=256KB`, `bFinalUsesRDO=false` — **inklusive Ladezeit-Messung** gegen Lauf 2a.
+   - **Lauf 2c (verlustfrei + Oodle-RDO):** wie Lauf 2b, zusätzlich `bFinalUsesRDO=true` (`FinalRDOLambda=20` bzw. `30`, `FinalEffortLevel=High`, `FinalUniversalTiling=Disabled`) — Größenvergleich, Ladezeit und **Nahbilder nebeneinander** gegen Lauf 2a/2b.
+   - Keine Einstellung ohne Mains Freigabe ins Repo übernehmen.
