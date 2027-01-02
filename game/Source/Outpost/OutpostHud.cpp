@@ -30,6 +30,7 @@
 #include "Misc/Paths.h"
 #include "OutpostCharacter.h"
 #include "OutpostBoss.h"
+#include "OutpostCompanionDrone.h"
 #include "OutpostData.h"
 #include "OutpostDialog.h"
 #include "OutpostEndingUi.h"
@@ -539,6 +540,18 @@ namespace
 			AppendRectMesh(M.Vertices, M.Indices, 0.62f, 0.08f, 0.07f, 0.28f);
 			AppendCircleMesh(M.Vertices, M.Indices, FVector2f(0.655f, 0.08f), 0.06f, 8);
 			OutMap.Add(TEXT("gadget_radio"), MoveTemp(M));
+		}
+		{
+			// Companion drone icon (central chassis diamond + 4 field-drive pods)
+			FOutpostVectorMesh M;
+			AppendPolygonTriangulated(M.Vertices, M.Indices, {
+				{0.50f,0.22f},{0.74f,0.50f},{0.50f,0.78f},{0.26f,0.50f}
+			});
+			AppendCircleMesh(M.Vertices, M.Indices, FVector2f(0.20f, 0.24f), 0.11f, 10);
+			AppendCircleMesh(M.Vertices, M.Indices, FVector2f(0.80f, 0.24f), 0.11f, 10);
+			AppendCircleMesh(M.Vertices, M.Indices, FVector2f(0.20f, 0.76f), 0.11f, 10);
+			AppendCircleMesh(M.Vertices, M.Indices, FVector2f(0.80f, 0.76f), 0.11f, 10);
+			OutMap.Add(TEXT("gadget_drone"), MoveTemp(M));
 		}
 		{
 			// Stairs icon for quest targets located on a different map layer
@@ -4630,7 +4643,22 @@ void AOutpostHUD::ToggleGoggles()
 
 void AOutpostHUD::TriggerDevice()
 {
-	if (Snapshot.DeviceGadget.bVisible && DeviceCooldownSeconds <= 0.f)
+	if (!Snapshot.DeviceGadget.bVisible)
+	{
+		return;
+	}
+	if (!LastDeviceDefId.IsNone() && LastDeviceDefId.ToString().StartsWith(TEXT("drone_")))
+	{
+		if (AOutpostCharacter* Char = PlayerOwner ? Cast<AOutpostCharacter>(PlayerOwner->GetPawn()) : nullptr)
+		{
+			if (UOutpostCompanionDroneSubsystem* DroneSys = UOutpostCompanionDroneSubsystem::Find(this))
+			{
+				DroneSys->TriggerDeviceToggleForCharacter(Char);
+			}
+		}
+		return;
+	}
+	if (DeviceCooldownSeconds <= 0.f)
 	{
 		if (LastDeviceDefId == FName(TEXT("laterne")))
 		{
@@ -5715,6 +5743,18 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			Snapshot.DeviceGadget.bVisible = true;
 			Snapshot.DeviceGadget.bActive = bDeviceActive;
 			Snapshot.DeviceGadget.CooldownSeconds = DeviceCooldownSeconds;
+			if (!DeviceDefId.IsNone() && DeviceDefId.ToString().StartsWith(TEXT("drone_")))
+			{
+				if (const AOutpostCharacter* Char = PlayerOwner ? Cast<AOutpostCharacter>(PlayerOwner->GetPawn()) : nullptr)
+				{
+					if (const UOutpostCompanionDroneSubsystem* DroneSys = UOutpostCompanionDroneSubsystem::Find(this))
+					{
+						const AOutpostCompanionDrone* LiveDrone = DroneSys->FindCompanionForCharacter(Char);
+						Snapshot.DeviceGadget.bActive = LiveDrone != nullptr && LiveDrone->IsFeatureActive() && !LiveDrone->IsParked();
+						Snapshot.DeviceGadget.CooldownSeconds = DroneSys->GetRemainingCooldownSeconds(Char);
+					}
+				}
+			}
 			Snapshot.DeviceGadget.IconName = OutpostHudLayout::ResolveGadgetIconName(DeviceDefId);
 			Snapshot.DeviceGadget.KeyLabel = ResolveKeyStr(TEXT("Device"), TEXT("G"), TEXT("D-Down"));
 		}
