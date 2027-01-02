@@ -166,4 +166,77 @@ Bedingungen je Punkt: Auge → Visier **≤ 1,5 cm seitlich und ≤ 1,5 cm in de
 - **`X` ist empfindlicher als `Y`:** Durch Oberkörperdrehung (`48°`) plus `clavicle_r`-Rückzug (`20°`) schwenkt jeder zusätzliche Zentimeter in `+X` den Schulterpunkt um `sin(68°) ≈ 0,93 cm` weiter nach rechts und verlängert zugleich den Weg zum Vordergriff. Ab `X ≥ 9 cm` liegt keine der drei Langwaffen mehr innerhalb von 1,5 cm.
 - **Höhenfenster:** Schrotflinte braucht wegen des tiefer sitzenden Schafts (`Sight_Z − Stock_Z = 14,17 cm`) niedrigere Werte (`Z = 155..164`), Sturmgewehr und Patience höhere (`Z = 159..168`). Das gemeinsame Höhenband liegt bei **`Z = 159..164 cm`** (am weitesten offen bei `Z = 161..163 cm`).
 
-Sobald der neue `Shoulder_R`-Punkt der 3D-Leitung vorliegt, wird er als Vorgabe in `GetDefaultAimBodyMetrics()` eingetragen und die Langwaffen-Tests in `OutpostCharacterAnimTests.cpp` werden auf `<= 1,5 cm` seitlich umgestellt.
+Sobald der neue `Shoulder_R`-Punkt der 3D-Leitung vorliegt, wird er als Vorgabe in `GetDefaultAimBodyMetrics()` eingetragen und die Langwaffen-Tests in `OutpostCharacterAnimTests.cpp` werden auf die finale Abnahmegrenze umgestellt.
+
+---
+
+## 9. Dritte Runde: Vorderschaft-Rückzug (bis 10 cm), Mehrstart-Suche & Oberflächentabelle (`X = 12..20 cm`)
+
+### 9.1 Änderungen am Löser & Laufzeitkosten
+
+- **9. Variable (`ForegripSlideX ∈ [-10,0 .. 0,0] cm`):** Die linke Hand darf entlang des Vorderschafts (Waffen-`-X`) bis zu 10 cm nach hinten rücken (`OutpostCharacterAnimRules::MaxAimForegripSlideRearCm = 10.0f`, ausgegeben in `FOutpostSolvedCharacterPose::ActiveForegripSlideXCm`). Der Versatz wird über `AimSmooth` weich eingeblendet und nach dem LUT-Lookup auf `ForegripOnWeapon` angewendet; der bewegte Vorderschaft der Schrotflinte (`ActivePumpTravelOffsetCm`) und der Rückstoß bleiben weiterhin außerhalb der Tabelle.
+- **Mehrstart-Suche ab `ChestYaw = 0°`:** `ChestYaw ∈ [0° .. 48°]` (statt `20° .. 48°`) und `ClavicleRYaw ∈ [-20° .. +20°]` (Vorziehen und Zurückziehen der rechten Schulter). Der Löser startet deterministisch aus 5 verschiedenen Ausgangshaltungen (fast gerader Oberkörper `ChestYaw = 4°` bis klassisch seitlich `46°`) und wählt global das beste Minimum (`SoftArmLimit = 0,955 · ArmTotal` für sicher `≥ 4 %` Reserve).
+- **Keine Haltungssprünge über den Höhenwinkel:** Im Ziel-Koordinatensystem (`AimQuat`) ist die optimierte Haltung über `AimPitch ∈ [-60° .. +60°]` konstant, sodass zwischen benachbarten LUT-Stützstellen **0,000°** Sprung auftreten (explizit per Test in `AimingPitchLutAccuracyAndThreadSafety` und `export_aim_pose.py --check` abgesichert).
+- **Kosten:** Bei einem einmaligen Cache-Miss (je Waffe × Körper × Haltung) laufen `~2.810–2.870` Zielauswertungen (5 Startpunkte × 9 Variablen × 14 Durchgänge); danach im Spiel weiterhin **0 Zielauswertungen** (1 Lock-Lookup + 9 `Lerp`s).
+
+### 9.2 Empfindlichkeitstabelle auf der möglichen Oberfläche (`X = 12..20`, `Y = 6..20`, `Z = 155..168 cm`)
+
+Reproduzierbar über `python3 game/tools/export_aim_pose.py --sensitivity` (1-cm-Raster, 1.890 Punkte je Waffe). Bedingungen je Punkt: Auge → Visier **≤ 4,0 cm seitlich und ≤ 1,5 cm in der Höhe**, `Stock → Shoulder_R < 0,05 cm`, Hände `< 0,05 cm`, Armreserve links & rechts `≥ 4 %`, Kopfneigung `≤ 25°`, Hals+Kopf-Drehung `≤ 50°`, Auge hinter dem Visier (`X < 0`), `ForegripSlideX ∈ [-10 .. 0] cm`.
+
+| `X` (cm) | Sturmgewehr (`Y` / `Z`, Punkte) | Schrotflinte (`Y` / `Z`, Punkte) | Patience (`Y` / `Z`, Punkte) | **Alle 3 gemeinsam (`Y` / `Z`, Punkte)** |
+| ---: | --- | --- | --- | --- |
+| **12** | `Y = 6..12`, `Z = 160..168` (46) | `Y = 6..10`, `Z = 156..164` (35) | `Y = 6..10`, `Z = 160..167` (33) | **`Y = 6..10`, `Z = 160..164` (13)** |
+| **13** | `Y = 6..11`, `Z = 160..168` (40) | `Y = 6..10`, `Z = 156..163` (33) | `Y = 6..10`, `Z = 160..167` (28) | **`Y = 6..10`, `Z = 160..163` (11)** |
+| **14** | `Y = 6..11`, `Z = 160..168` (38) | `Y = 6..9`, `Z = 156..163` (26) | `Y = 6..9`, `Z = 160..166` (22) | **`Y = 6..9`, `Z = 161..163` (8)** |
+| **15** | `Y = 6..10`, `Z = 160..167` (29) | `Y = 6..9`, `Z = 156..162` (22) | `Y = 6..9`, `Z = 160..165` (18) | **`Y = 6..8`, `Z = 161..162` (5)** |
+| **16** | `Y = 6..10`, `Z = 160..166` (24) | `Y = 6..8`, `Z = 156..162` (19) | `Y = 6..8`, `Z = 160..165` (14) | **`Y = 6..8`, `Z = 161..162` (4)** |
+| **17** | `Y = 6..9`, `Z = 160..166` (19) | `Y = 6..7`, `Z = 156..160` (8) | `Y = 6..7`, `Z = 160..164` (8) | — |
+| **18** | `Y = 6..8`, `Z = 161..165` (12) | `Y = 6`, `Z = 156..158` (3) | `Y = 6`, `Z = 160..162` (3) | — |
+| **19** | `Y = 6..7`, `Z = 160..163` (6) | — | — | — |
+| **20** | `Y = 6`, `Z = 161..162` (2) | — | — | — |
+
+Gesamt gültige Punkte auf `X = 12..20`: Sturmgewehr **216**, Schrotflinte **146**, Patience **126**, **alle drei gemeinsam: 41 Punkte** (`X = 12..16`, `Y = 6..10`, `Z = 160..164`).
+
+### 9.3 Die drei besten Punkte je Waffe (mit allen 9 gelösten Winkeln/Werten)
+
+Abkürzungen: `cy` = `ChestYaw`, `cr` = `ChestRoll`, `clavR = (Pitch, Yaw, Roll)`, `np` = `NeckPitch`, `hr` = `HeadRoll`, `cly` = `ClavicleLYaw` (alle in Grad), `slide` = `ForegripSlideX` (cm). `BaseChestPitch = -2,0°` (stehend).
+
+| Waffe | Rang & Punkt `(X/Y/Z)` cm | Auge seitl. / Höhe (cm) | Reserve L / R | `cy` | `cr` | `clavR (P / Y / R)` | `np` | `hr` | `cly` | `slide` (cm) |
+| --- | --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| **Sturmgewehr** | 1. `(12 / 6 / 164)` | `-0,01` / `+0,01` | `9,9 %` / `25,3 %` | `35,7°` | `+5,6°` | `4,7° / -20,0° / -3,4°` | `-5,8°` | `25,0°` | `21,8°` | `-9,9` |
+| **Sturmgewehr** | 2. `(13 / 6 / 163)` | `-0,00` / `+0,02` | `9,0 %` / `24,9 %` | `35,7°` | `+4,2°` | `8,9° / -20,0° / -3,3°` | `-5,9°` | `25,0°` | `21,8°` | `-9,9` |
+| **Sturmgewehr** | 3. `(12 / 6 / 165)` | `-0,03` / `-0,00` | `7,5 %` / `23,5 %` | `34,8°` | `+7,1°` | `0,0° / -20,0° / -4,5°` | `-5,7°` | `25,0°` | `21,8°` | `-9,9` |
+| **Schrotflinte** | 1. `(12 / 6 / 159)` | `-0,06` / `+0,01` | `7,1 %` / `18,9 %` | `35,3°` | `+5,0°` | `7,0° / -20,0° / -3,7°` | `-5,9°` | `25,0°` | `21,8°` | `-9,9` |
+| **Schrotflinte** | 2. `(12 / 6 / 160)` | `-0,07` / `+0,00` | `5,8 %` / `17,8 %` | `34,7°` | `+6,5°` | `2,2° / -20,0° / -4,1°` | `-5,7°` | `25,0°` | `21,8°` | `-9,9` |
+| **Schrotflinte** | 3. `(13 / 6 / 159)` | `-0,16` / `+0,01` | `4,5 %` / `17,2 %` | `34,4°` | `+5,9°` | `6,5° / -20,0° / -4,4°` | `-5,8°` | `25,0°` | `21,9°` | `-9,9` |
+| **Patience** | 1. `(12 / 6 / 163)` | `-0,12` / `+0,01` | `5,5 %` / `43,5 %` | `32,6°` | `+3,7°` | `5,8° / -20,0° / -6,7°` | `-5,8°` | `25,0°` | `21,8°` | `-9,9` |
+| **Patience** | 2. `(12 / 6 / 162)` | `-0,10` / `+0,09` | `6,6 %` / `44,2 %` | `33,3°` | `+0,4°` | `10,0° / -20,0° / -5,2°` | `-6,5°` | `25,0°` | `21,8°` | `-9,9` |
+| **Patience** | 3. `(12 / 6 / 164)` | `-0,20` / `-0,01` | `4,5 %` / `42,0 %` | `32,5°` | `+6,1°` | `1,2° / -20,0° / -7,8°` | `-5,6°` | `25,0°` | `21,9°` | `-10,0` |
+
+### 9.4 Beste gemeinsame Punkte für alle drei Langwaffen (mit allen Winkeln)
+
+1. **Bester gemeinsamer Punkt insgesamt (`X = 12..20`): `(12 / 6 / 161) cm`** (`max |lat| = 0,72 cm`, `max |vert| = 1,16 cm` — sogar unter der strengen 1,5-cm-Grenze; Alternative `(12 / 6 / 162)` liegt bei `max |lat| = 1,26 cm`, `max |vert| = 0,41 cm`):
+
+| Waffe | Auge seitl. / Höhe (cm) | Reserve L / R | `cy` | `cr` | `clavR (P / Y / R)` | `np` | `hr` | `cly` | `slide` (cm) |
+| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| **Sturmgewehr** | `-0,72` / `+1,16` | `4,5 %` / `23,3 %` | `30,9°` | `-6,0°` | `10,0° / -10,7° / +1,8°` | `-18,4°` | `25,0°` | `21,9°` | `-9,9` |
+| **Schrotflinte** | `-0,41` / `-0,07` | `4,5 %` / `17,7 %` | `33,2°` | `+8,8°` | `0,0° / -20,0° / -5,8°` | `-5,2°` | `22,4°` | `21,9°` | `-10,0` |
+| **Patience** | `-0,59` / `+0,74` | `4,5 %` / `42,4 %` | `33,1°` | `-6,0°` | `10,0° / -18,4° / -0,8°` | `-11,4°` | `25,0°` | `21,9°` | `-9,9` |
+
+2. **Bester gemeinsamer Punkt ab `X ≥ 14 cm` (Brustplatten-Vorderfläche): `(14 / 6 / 161) cm`** (`max |lat| = 1,65 cm`, `max |vert| = 1,14 cm`):
+
+| Waffe | Auge seitl. / Höhe (cm) | Reserve L / R | `cy` | `cr` | `clavR (P / Y / R)` | `np` | `hr` | `cly` | `slide` (cm) |
+| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| **Sturmgewehr** | `-0,48` / `+1,14` | `4,5 %` / `19,5 %` | `35,3°` | `-6,0°` | `10,0° / -16,9° / -0,6°` | `-15,9°` | `25,0°` | `22,0°` | `-10,0` |
+| **Schrotflinte** | `-1,65` / `-0,29` | `4,5 %` / `12,3 %` | `37,2°` | `+7,0°` | `2,5° / -20,0° / -10,0°` | `-4,1°` | `19,6°` | `22,0°` | `-10,0` |
+| **Patience** | `-0,76` / `+0,82` | `4,5 %` / `40,1 %` | `34,3°` | `+3,9°` | `10,0° / -20,0° / -7,7°` | `-11,1°` | `25,0°` | `22,0°` | `-10,0` |
+
+3. **Bester gemeinsamer Punkt außerhalb des A01-Halskragens (`X ≥ 14`, `Y ≥ 8`): `(14 / 8 / 161) cm`** (`max |lat| = 2,59 cm`, `max |vert| = 1,08 cm`; auch `(15 / 8 / 161)` bleibt mit `max |lat| = 3,25 cm`, `max |vert| = 1,03 cm` klar innerhalb 4,0 / 1,5 cm):
+
+| Waffe | Auge seitl. / Höhe (cm) | Reserve L / R | `cy` | `cr` | `clavR (P / Y / R)` | `np` | `hr` | `cly` | `slide` (cm) |
+| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| **Sturmgewehr** | `-0,62` / `+1,08` | `4,5 %` / `21,9 %` | `34,1°` | `-1,7°` | `10,0° / -20,0° / -10,0°` | `-15,0°` | `25,0°` | `22,0°` | `-10,0` |
+| **Schrotflinte** | `-2,59` / `-0,39` | `4,5 %` / `13,5 %` | `37,9°` | `+12,0°` | `0,0° / -20,0° / -10,0°` | `-4,1°` | `24,7°` | `22,0°` | `-10,0` |
+| **Patience** | `-2,44` / `+0,67` | `4,5 %` / `40,9 %` | `34,7°` | `+4,2°` | `10,0° / -20,0° / -10,0°` | `-10,6°` | `25,0°` | `22,0°` | `-10,0` |
+
+**Hinweis für Sturmgewehr (Blender-Nachmessung an A01):** `_bmad-output/technik/zielhaltung-referenz.json` enthält zusätzlich zu den Standardfällen jetzt auch die 6 Oberflächen-Fälle `*_idle_aim_surface_12_6_161` und `*_idle_aim_surface_14_6_161` inklusive `active_foregrip_slide_x_cm` und `solved_aim_params`. Alle guten Oberflächen-Lösungen nutzen nahezu volle `-10 cm` Vorderschaft-Rückzug und `-20°` vorgezogene rechte Schulter (`clavicle_r`), wodurch der Oberkörper nur noch `~31–38°` statt `48°` drehen muss. Sobald die echte A01-Oberfläche vermessen ist, tragen wir den finalen `Shoulder_R`-Punkt als Vorgabe ein.
