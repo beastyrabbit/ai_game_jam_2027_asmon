@@ -239,4 +239,61 @@ Abkürzungen: `cy` = `ChestYaw`, `cr` = `ChestRoll`, `clavR = (Pitch, Yaw, Roll)
 | **Schrotflinte** | `-2,59` / `-0,39` | `4,5 %` / `13,5 %` | `37,9°` | `+12,0°` | `0,0° / -20,0° / -10,0°` | `-4,1°` | `24,7°` | `22,0°` | `-10,0` |
 | **Patience** | `-2,44` / `+0,67` | `4,5 %` / `40,9 %` | `34,7°` | `+4,2°` | `10,0° / -20,0° / -10,0°` | `-10,6°` | `25,0°` | `22,0°` | `-10,0` |
 
-**Hinweis für Sturmgewehr (Blender-Nachmessung an A01):** `_bmad-output/technik/zielhaltung-referenz.json` enthält zusätzlich zu den Standardfällen jetzt auch die 6 Oberflächen-Fälle `*_idle_aim_surface_12_6_161` und `*_idle_aim_surface_14_6_161` inklusive `active_foregrip_slide_x_cm` und `solved_aim_params`. Alle guten Oberflächen-Lösungen nutzen nahezu volle `-10 cm` Vorderschaft-Rückzug und `-20°` vorgezogene rechte Schulter (`clavicle_r`), wodurch der Oberkörper nur noch `~31–38°` statt `48°` drehen muss. Sobald die echte A01-Oberfläche vermessen ist, tragen wir den finalen `Shoulder_R`-Punkt als Vorgabe ein.
+**Hinweis für Sturmgewehr (Blender-Nachmessung an A01):** `_bmad-output/technik/zielhaltung-referenz.json` enthält zusätzlich zu den Standardfällen jetzt auch die Oberflächen-Fälle inklusive `active_foregrip_slide_x_cm` und `solved_aim_params`.
+
+---
+
+## 10. Vierte Runde: Schrotflinte max 6 cm, natürlichere Haltung & Merge `24dcb29`
+
+### 10.1 Einarbeitung & Code-Änderungen
+
+- **`origin/jam/spiel` `24dcb29` eingearbeitet:** Konfliktfreier Merge mit den 7 Korrekturen aus `jam/spiel` (`OutpostEnemy`, `OutpostBoss`, `OutpostMenu`, `OutpostQuality`, `OutpostQuest`, `OutpostBossTests`, `OutpostEnemyModelTests`).
+- **Vorderschaft-Rückzug je Waffe (`FOutpostWeaponPoseParams::MaxForegripSlideRearCm`):**
+  - Sturmgewehr & Patience: **`10,0 cm`** (`OutpostCharacterAnimRules::MaxAimForegripSlideRearCm`).
+  - Schrotflinte (`schrotflinte` / `PumpTravelCm > 0`): **`6,0 cm`** (`OutpostCharacterAnimRules::ShotgunMaxAimForegripSlideRearCm`), automatisch gesetzt über `GetDefaultMaxForegripSlideRearCm()` in `BuildWeaponPoseParamsFromWeaponDef()` und `ParseWeaponExportJson()` (optional per JSON-Feld `max_foregrip_slide_rear_cm` überschreibbar).
+  - `MaxForegripSlideRearCm` und `bUseSoftJointLimitPenalty` sind Teil von `FCharAnimAimLutKey` (37 Wörter), sodass jede Kombination sauber getrennt im threadsicheren LUT gecacht wird.
+- **Weiche Strafe nah am Gelenkanschlag (`bUseSoftJointLimitPenalty = true`, Standard):**
+  - Seitlich `0,25 · dy² + 1,0 · soft(dy, ±1,5 cm)` (nimmt bis ca. 1,5–2 cm seitlichen Versatz in Kauf, statt Kopf und linkes Schlüsselbein an den Anschlag zu zwingen).
+  - Höhe `2,0 · dz² + 80,0 · soft(dz, ±1,15 cm)` (hält den Höhenfehler überall zuverlässig unter `1,5 cm`, selbst bei Default A01 M190 max `1,28 cm`).
+  - Quadratische Komfortbarrieren: `HeadRoll ≤ 14°` (hart `25°`), `ClavicleLYaw ≤ 12°` (hart `22°`), `ClavicleRYaw ∈ [-14°, +14°]` (hart `±20°`), `ChestRoll ∈ [-4°, +7°]`, `ClavicleRPitch ≤ 7°`, `ClavicleRRoll ∈ [-7°, +5°]`, `NeckPitch ∈ [-14°, +8°]`.
+  - Laufzeitkosten unverändert: **0 Zielauswertungen / Bild** bei LUT-Treffer (`9 Lerps`), kein Haltungssprung über `-60°..+60°`.
+
+### 10.2 Vergleich: Variante A (ohne Anschlag-Strafe) vs. Variante B (weiche Anschlag-Strafe, Standard)
+
+Beide Varianten rechnen mit **Schrotflinte max `6 cm`**, Sturmgewehr & Patience max `10 cm`, `Stock < 0,05 cm`, Hände `< 0,05 cm`, Armreserve `≥ 4 %`.
+
+| Punkt `(X/Y/Z)` & Waffe | **A (ohne Strafe):** lat / vert (cm) | **A:** `hr` / `cly` / `cy` / `slide` | **B (weiche Strafe):** lat / vert (cm) | **B:** `hr` / `cly` / `cy` / `slide` |
+| --- | ---: | --- | ---: | --- |
+| `(12 / 6 / 161)` **Sturmgewehr** | `-0,99` / `+1,20` | `25,0°` / `15,9°` / `34,5°` / `-9,9` | **`-1,39` / `+1,17`** | `25,0°` / **`13,5°`** / `35,8°` / `-10,0` |
+| `(12 / 6 / 161)` **Schrotflinte (6 cm)** | `-2,25` / `-0,43` | `17,9°` / `16,5°` / `41,9°` / `-6,0` | **`-2,52` / `-0,56`** | **`16,5°`** / **`15,9°`** / `42,1°` / `-6,0` |
+| `(12 / 6 / 161)` **Patience** | `-0,46` / `+0,91` | `25,0°` / `16,1°` / `34,6°` / `-10,0` | **`-1,41` / `+1,20`** | **`23,4°`** / **`14,9°`** / `34,7°` / `-10,0` |
+| `(12 / 6 / 162)` **Sturmgewehr** | `-0,27` / `+0,44` | `25,0°` / `15,8°` / `35,7°` / `-9,9` | **`-0,97` / `+1,19`** | **`21,1°`** / **`12,7°`** / `35,5°` / `-10,0` |
+| `(12 / 6 / 162)` **Schrotflinte (6 cm)** | `-3,64` / `-0,88` | `12,6°` / `15,9°` / `42,0°` / `-6,0` | **`-2,77` / `-1,15`** | **`15,8°`** / **`16,3°`** / `42,1°` / `-6,0` |
+| `(12 / 6 / 162)` **Patience** | `-0,15` / `+0,11` | `25,0°` / `15,9°` / `33,9°` / `-9,9` | **`-1,72` / `+1,16`** | **`19,0°`** / **`13,4°`** / `34,3°` / `-10,0` |
+| `(14 / 6 / 161)` **Sturmgewehr** | `-0,28` / `+1,26` | `25,0°` / `16,2°` / `37,3°` / `-10,0` | **`-0,33` / `+1,30`** | `25,0°` / **`13,4°`** / `37,8°` / `-10,0` |
+| `(14 / 6 / 161)` **Schrotflinte (6 cm)** | `-4,24` / `-1,00` *(> 4 cm)* | `13,1°` / `22,0°` / `42,2°` / `-6,0` | **`-3,81` / `-1,20`** | **`14,8°`** / `21,7°` / `42,4°` / `-6,0` |
+| `(14 / 6 / 161)` **Patience** | `-1,12` / `+0,81` | `25,0°` / `16,0°` / `38,0°` / `-10,0` | **`-1,97` / `+1,18`** | **`22,2°`** / **`15,4°`** / `38,9°` / `-10,0` |
+
+**Wichtige Beobachtung zu `Z = 161` vs. `Z = 162`:**
+- Bei `Z = 161` zwingt allein die Visierhöhe des Sturmgewehrs den Kopf nahe an `25°` (weil das Auge durch die Neigung ~1 cm tiefer kommt), während `ClavicleLYaw` bereits von `21,9°` auf `13,5°` entspannt.
+- Nur 1 cm höher bei **`(12 / 6 / 162)`** lösen sich **alle drei Langwaffen deutlich von beiden Anschlägen** (`HeadRoll` **`21,1° / 15,8° / 19,0°`** statt `25°`, `ClavicleLYaw` **`12,7° / 16,3° / 13,4°`** statt `22°`) — und `Schrotflinte` verbessert sich seitlich sogar von `-3,64 cm` (A) auf **`-2,77 cm`** (B).
+
+### 10.3 Gültige Oberflächenpunkte (`X = 12..20`, `Y = 6..20`, `Z = 155..168 cm`, Schrotflinte max 6 cm)
+
+| Variante | Sturmgewehr | Schrotflinte (6 cm) | Patience | **Alle 3 gemeinsam** |
+| --- | ---: | ---: | ---: | --- |
+| **A (ohne Anschlag-Strafe)** | 186 | 62 | 102 | **4 Punkte:** `(12,6,161)`, `(12,6,162)`, `(12,7,161)`, `(13,6,161)` (`X = 12..13`) |
+| **B (weiche Anschlag-Strafe, Standard)** | 164 | 55 | 82 | **9 Punkte:** `X = 12..14`, `Y = 6..8`, `Z = 161..163` — u. a. `(12,6,161)`, `(12,6,162)`, `(12,8,161)`, `(13,6,161)`, **`(14,6,161)`** |
+
+Reproduzierbar per:
+- Variante B (Standard): `python3 game/tools/export_aim_pose.py --sensitivity`
+- Variante A (Rohsuche): `python3 game/tools/export_aim_pose.py --sensitivity --raw`
+
+### 10.4 Blender-Referenz (`zielhaltung-referenz.json`)
+
+`_bmad-output/technik/zielhaltung-referenz.json` wurde neu erzeugt (**34 Posen**, per `python3 game/tools/export_aim_pose.py --check` verifiziert) und enthält für die Nachmessung an A01:
+- Alle drei Langwaffen am gemeinsamen Punkt **`(12 / 6 / 161)`** (`*_idle_aim_surface_12_6_161` in Variante B + `*_raw` in Variante A zum direkten Bildvergleich),
+- Alle drei Langwaffen an **`(12 / 6 / 162)`** (`*_idle_aim_surface_12_6_162` + `*_raw`) als natürlichere Alternative ohne 25°-Kopfneigung,
+- Alle drei Langwaffen an **`(14 / 6 / 161)`** (`*_idle_aim_surface_14_6_161`) auf der Brustplatten-Vorderfläche.
+
+Sobald das Sturmgewehr den endgültigen `Shoulder_R`-Punkt an der echten A01-Brustplatte vermessen hat, tragen wir ihn als Vorgabe in `GetDefaultAimBodyMetrics()` ein.
