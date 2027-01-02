@@ -27,54 +27,50 @@ Dieser Aufbauplan leitet alle fehlenden Ansichten (Seite, Rücken, Draufsicht, K
 
 ### 1. Helm (`Helmet` · `head`, `neck_02`)
 
-- **Front & Seite (aus Vorlagen + Fotos 29–48):**
-  - Kompakte, kantig-gewölbte Verbundschale mit angehobenem Mittelscheitel-Kamm und zwei seitlichen Dachkanten, die nach hinten bis zum Hinterkopf durchlaufen.
-  - Breites, tief sitzendes, durchgehend dunkles Visier (Z 172–180) unter einer vorspringenden Stirnkante (`Mount_NightVision` bei X 19, Y 0, Z 184). Umlaufende dunkle Gummidichtung trennt Scheibe und Schale.
-  - Seitliche Visierscharnier-Blöcke (Y ±11,6, Z 176) und darunter nach vorn geschrägte Wangen-/Filtergehäuse (X 6,65, Y ±12,2, Z 169,7), streng innerhalb des Helm-Freigangprofils (`|Y| ≤ 18` bis Z 174, `|Y| ≤ 26` ab Z 190).
-  - Markante trapezförmige Kinnschale vorn (Z 164,5–171,8) mit zurückgesetzten Belüftungsschlitzen.
+- **Front & Seite (streng nach `trupp-06.png` ganz links + Fotos 29–48):**
+  - Facettierte, flach-kuppige Verbundschale **OHNE Mittelkamm** (klare ebene Achteck-Facetten, flaches Dachplateau bis Z 190,2 cm, deutlich abgegrenzt von jeder runden Sci-Fi-Helmschale mit Kamm).
+  - Breites, hohes, durchgehend dunkles Visier (Z 172–180) unter einem nach vorn abgeschrägten Stirnschirm (`Mount_NightVision` bei X 19, Y 0, Z 184). Umlaufende dunkle Gummidichtung trennt Scheibe und Schale.
+  - Markante blockige **Ohrkapseln** am Visierende (Z 176) und darunter nach vorn-außen abgeschrägte, kantige **Wangen-/Filterpods** (Z 168), streng innerhalb des Helm-Freigangprofils (`|Y| ≤ 18` bis Z 174, `|Y| ≤ 26` ab Z 190). Nach der A01-Zielhaltungsprüfung (`jam/3d-sturmgewehr` `7a702c77`) bleibt die **untere rechte Wangen-/Kinnpartie (Schaftseite, Z 164,5–170,5 cm) bewusst ca. 2 cm schlanker** als links (flach anliegende Wangenkapsel, Filterpod voll auf der linken Seite – analog zu realen taktischen Schutzmasken für Rechtsschützen), damit die Wange im Anschlag sauber anliegt, ohne in den Hinterschaft zu schneiden.
+  - Kantig-trapezförmiger, nach unten leicht zulaufender Kinnschutz vorn (Z 164,5–171,6) mit zurückgesetztem Atemgitter.
 - **Rücken & Unterseite:**
-  - Der Hinterhelm zieht schützend über den Hinterkopf (X bis −13,5), schließt aber oberhalb **Z 164,5** ab und ist im Nacken bogenförmig ausgenommen, damit Kopfneigen (`head Y −20°` in Hocke) und Kopfdrehen (`±35°`) nicht am Kragen anstoßen.
-  - Darunter schließt ein weicher, dunkler Halseinsatz (`neck_02`, Radius ≤ 8,5 cm) bündig an den 20-Punkte-Halsring (`(0, 0, 165)`, Radius 7,2 cm, Tiefe +4 cm) an.
+  - Der Hinterhelm zieht facettiert über den Hinterkopf (X bis −13,0), schließt aber oberhalb **Z 164,5** ab und ist im Nacken bogenförmig ausgenommen, damit Kopfneigen (`head Y −20°` in Hocke) und Kopfdrehen (`±35°`) nicht am Kragen anstoßen.
+  - Darunter schließt ein weicher, dunkler Halseinsatz (`neck_02`, Radius ≤ 8,0 cm) bündig an den 20-Punkte-Halsring (`(0, 0, 165)`, Radius 7,2 cm, Tiefe +4 cm) an.
 - **Draufsicht:**
-  - Birnenförmig nach hinten leicht breiter, klar ablesbare Mittelrippe und seitliche Montagerinnen, symmetrische Scharnierkapseln.
+  - Klar facettierte, kompakte Achteck-Krone mit flacher Deckplatte (kein Kamm), symmetrische Ohrkapseln und Wangenpods.
 
 ### 2. Brust, Kragen, Schultern und Rücken (`Chest` · `pelvis`, `spine_01..05`, `neck_01`, `neck_02`, `clavicle`, `upperarm`, `lowerarm`)
 
-- **Schutzkragen inkl. Unterseite (Fotos 9–12, 101–106):**
-  - Segmentierter, hufeisenförmiger Schutzkragen (cremeweiß mit dunklem Polsterfutter), der vorn am Brustbein (Z 153–160,5) und seitlich am Schlüsselbein (Z 155–161,5) hochzieht, im **Nacken jedoch deutlich tiefer auf Z 154–156 abfällt** (Nackenfreigang wie bei Osprey/MTV).
-  - **Unterseite des Kragens:** Kein loses Schweben – an der Unterkante sitzen ein 1,2 cm starker dunkler Polsterwulst, zwei vordere Gurtlaschen mit Schnellverschlüssen zum Brustträger und zwei hintere Riemen zum Rückenträger (analog zur flach gelegten MTV in Foto 101). Zwischen Krageninnenrand (`r ≥ 9,5`) und weichem Halsring (`r = 7,2..8,5`) bleibt umlaufend Luft für Kopfdrehungen.
-- **Front (aus `trupp-06.png` & `vergleich-v3-1.webp`):**
-  - **Geteilte Brustkeile:** Zwei schräg nach unten-innen laufende, stark gefaste cremeweiße Brustplatten (Z 131–153), getrennt durch eine tiefe dunkle Brustbein-Fuge (`Mount_Tags` bei X 21,6 / Y 0 / Z 151, `Mount_Badge` bei X 20,6 / Y +10 / Z 145 in Blender-Koordinaten).
-  - Darunter steht eine eigenständige **oxidrote Keil-Unterplatte** (3–5 mm tiefer/breiter als die weiße Oberschale) an Unter- und Außenkante plastisch hervor.
-  - Darunter dunkler, gerippter Bauchpanzer mit zwei kompakten Bauch-Traumaplatten und breitem seitlichem Kummerbund (mit Klemmschnallen vorn), der sauber zum 20-Punkte-Taillenring (`(0, 0, 106)`, Radien 12 × 16 cm) übergeht.
-- **Seitenansicht & Achselraum (Fotos 25–28, 89–94):**
-  - Unter den Armen bleibt ein offener, keilförmiger Bewegungsraum im dunklen Unteranzug (`upperarm`/`spine_04`).
-  - Der seitliche Kummerbund umschließt die Flanken unter den Rippen und trägt dort kompakte Seitenschutzplatten mit zwei horizontalen Spanngurten.
-  - **Schulter- und Oberarmschalen:** Gewölbte, facettierte cremeweiße Schulterkappe mit separater **oxidroter Unterlippe**, über breite Schulterträger-Gurte am Joch aufgehängt und streng außerhalb der Schulter-Freigangsgrenze (`|Y| ≥ 15` bei Z 139–154, `≥ 17` bei Z 162, `≥ 20` bei Z 164, `≥ 22` bei Z 170). Darunter sitzt eine eigene cremeweiße Oberarm-/Bizepsschale mit umlaufendem dunklem Haltegurt und Schnalle; der Unteranzug-Ärmel läuft nahtlos in die 20-Punkte-Ellenbogenringe (`(−2, ±40, 130)`, Radius 6,2 cm).
-  - **Rechte Schultertasche / Schaftauflage (Vorgabe `db652b6` auf `jam/zielhaltung` + Präzisierung „Dritte Runde“ aus `technik/auftrag-zielhaltung.md`):** Der alte `Shoulder_R`-Punkt bei `Y = 26 cm` lag zu weit außen auf der Schulterplatte (16,5–19,6 cm Augenversatz beim Zielen). Für die neue **A01 Mittel** ist eine klar definierte, flache **Schultertasche / Schaftauflage** im Zielbereich **UE `Y = 6–20 cm, Z = 155–168 cm`** (Blender `Y = −6 bis −20 cm`) vor dem Brustkorb auf der echten Oberfläche ohne störende starre Stufen oder Kanten vorgesehen (Schaftauflage ≤ 1 cm Spalt, 0 Eindringen, Auge innerhalb 4 cm seitlich / 1,5 cm Höhe am Visier).
-    - **Umsetzung im Blockmodell & Hüllgrenzen-Abgleich:** Rechts entfallen die vorstehende Brustgurt-Schnalle, jeder äußere Metallanschlag und eine starre Kragenstufe im Schaftfenster; die obere Außenkante des rechten Brustkeils ist sanft abgeflacht und geht fließend in eine flache, gerippte Gummiauflage auf dem Brust-/Schlüsselbeinträger (`spine_05`) über. **Wichtiger Technikhinweis:** `Chest.core` in `envelopes.json` endet bei `Z = 163 cm` und `Chest.clavicle` fordert ab `Z = 164 cm` `|Y| ≥ 20 cm` (`clearance.py`). Die feste Schaftauflagefläche im Blockmodell deckt deshalb den erlaubten Torsobereich bis `Z = 162,5 cm` flach ab, während der obere Bereich `Z = 163–168 cm` über dem Schlüsselbein bewusst frei von starren Kanten bleibt, damit der obere Schaftrücken ohne Durchdringung anliegt. Genauere Flächenmaße folgen nach Prüfung durch `Jam: 3D · Sturmgewehr`; bestehende Exporte und `Shoulder_R` bleiben unangetastet.
-- **Rückenansicht & `M_Health`-Rückeneinheit (Fotos 107–112):**
-  - Abgeleitet aus der realen UK-Virtus-DWD-Rückenstrebe und dem MTV-Rückenträger:
-    - Oben verbinden zwei 5 cm breite, gepolsterte Schulterbrücken-Gurte mit Metall-Umlenkschnallen den Front- mit dem Rückenträger.
-    - Zwei symmetrische, schräg gefaste cremeweiße Schulterblatt-Platten (mit schmalem oxidrotem Oberrand) rahmen mittig eine vertikale, dunkle **Wirbelsäulen-Trägerschiene** ein.
-    - Direkt an dieser Trägerschiene auf `spine_04` sitzt das geschützte **Rückengehäuse für die Lebensanzeige `M_Health`**: streng an den Spielkoordinaten **X = −25,58 cm, Z = 127…143 cm, halbe Breite bis 6,4 cm**, eingefasst von zwei seitlichen Schutzstegen und mit korrektem UV0-Mapping (`UV0.U = (Z − 127) / 16`).
-    - Über der Anzeige sitzt ein stabiler Bergegriff (Drag Handle) zwischen den Schulterblättern; unterhalb der Anzeige bindet ein unterer Lendenblock mit Kummerbund-Ankern und Gurtkanälen den Rückenträger an die Taille.
+- **Schutzkragen inkl. Unterseite & symmetrische Schultertasche (Fotos 9–12, 101–106; Vorgabe `7a702c77` auf `jam/3d-sturmgewehr`, Variante B `12 / 6 / 162` cm UE):**
+  - **Symmetrischer, integrierter Kragen:** Zentrales Kehl-Schloss und eben-facettierter vorderer Kehlschild streng innerhalb `|Y| ≤ 5,5 cm` (`Z 152,6–158,6 cm`), untere abgeschrägte Kragen-Übergangsleiste unterhalb `Z = 155,4 cm`, äußerer/hinterer Nackenkragen ab `|Y| ≥ 14,2 cm` bzw. `X ≤ 7 cm` (`Z 152,0–158,0 cm`). Beidseits optisch 100 % symmetrisch und nicht zerschnitten!
+  - **Unterseite & Halsanschluss:** Ein kompakter dunkler Hals-Dichtungskragen (`|Y| ≤ 5,8 cm` vorn) schließt den Raum zwischen Kragen und Kinn sauber ab, ohne in den Schaftbereich `UE Y ∈ [6; 12] cm` einzudringen.
+  - **Rechte Schultertasche / Schaftauflage (`7a702c77` Variante B, offiziell beschlossen auf `(12 / 6 / 162)` cm UE):** Exakt planare, leicht zurückgesetzte, rutschfeste Auflagefläche auf beiden Seiten bei **`UE Y ∈ [6; 12] cm`** (Abdeckung `5,9–13,6 cm`), **`Z ∈ [156; 166] cm`**, **`X = 12,4–12,8 cm`** (Normale ~2,3° zu `+X`, streng `≤ 10°`). Der gesamte Bereich `UE Y ∈ [6; 12], Z ∈ [156; 166] cm` bleibt vollständig frei von Kragen (`0` Hindernisse) und Schulterpolster (`clavicle` erst ab `|Y| ≥ 18,1 cm > 14 cm`). **Kein hochstehender Schulter-Aufsatz/Kasten** (anders als beim alten `kit.PAD`): Die Schulterplatten bleiben bewusst tief (`Z ≤ 161,3 cm`, deutlich unterhalb der Helm-Unterkante `Z ≥ 164,5 cm`) und weit außen (`|Y| ≥ 18,1 cm`), sodass zwischen rechter Schulter und gedrehtem/geneigtem Helm im Anschlag reichlich Freiraum bleibt. `Chest.core` in `envelopes.json` deckelt feste Geometrie bei `Z = 163 cm`; der Bereich `Z = 163–166 cm` bleibt komplett leer ohne Stufe. Bestehende Exporte und `Shoulder_R` bleiben unangetastet.
+- **Front (streng nach `trupp-06.png` ganz links):**
+  - **Geschichteter, dicker V-Brustpanzer ohne Bauch- oder Gürtellücke:** Breite, stark gefaste cremeweiße Haupt-Brustkeile (Z 131–153) über einer eigenständigen, weit vorstehenden **oxidroten V-Unterplatte** (`Mount_Tags` bei X 21,6 / Y 0 / Z 151, `Mount_Badge` bei X 20,6 / Y +10 / Z 145 in Blender-Koordinaten).
+  - Darunter greifen zwei weitere überlappende, dick gefaste V-Rippen- und Bauchplatten (Z 106,8–136,4) samt Mittelkeilen **lückenlos bis direkt an den Gürtel** herunter – kein nackter Streifen über der Koppel.
+- **Seitenansicht, Schultern & Achselraum (Fotos 25–28, 89–94):**
+  - Unter den Armen bleibt ein offener Bewegungsraum im dunklen Unteranzug (`upperarm`/`spine_04`).
+  - Flankenpanzer und kräftige Kummerbund-Seitentaschen (Z 107–125) schließen den Rumpf nahtlos bis zur vollen Gürteltaschenreihe.
+  - **Breite, abstehende Schulterplatten:** Zweilagige, dicke, gebrochen-kantige Schulterpanzerung (cremeweiße Oberplatte über weit ausladender **oxidroter Unterplatte**, bis `|Y| ≈ 39 cm`, streng innerhalb `Chest.clavicle ≤ 62` und `clearance.py ≥ 18 cm`), verbunden über breite Deltoid-Träger. Darunter sitzt eine kantig-facettierte Oberarmplatte mit umlaufendem Haltegurt; der Ärmel läuft nahtlos in die 20-Punkte-Ellenbogenringe (`(−2, ±40, 130)`, Radius 6,2 cm).
+- **Rückenansicht & bündige `M_Health`-Rückeneinheit (Fotos 107–112):**
+  - Zwei eng am Rückenprofil anliegende, doppelt gefaste cremeweiße Schulterblatt-Platten (mit oxidroter Oberkante, ohne Luftspalt zum Torso) rahmen einen schräg abgefasten, direkt aus dem Rücken wachsenden **Wirbelsäulen-Träger** ein.
+  - An diesem Träger auf `spine_04` sitzt die Lebensanzeige **`M_Health`** exakt an **X = −25,58 cm, Z = 127…143 cm, halbe Breite bis 4,4 cm** (UV0.U = `(Z − 127) / 16`).
+  - Darüber liegt flach ein kompakter Bergegriff; darunter schmiegt sich eine bündige trapezförmige Lendenpanzerung direkt an den unteren Rücken (Z 106,8–125,2, ohne Abstehen in der Seitenansicht).
 - **Draufsicht:**
   - Klare V-förmige Schulterlinie; Kragen bildet ein geschlossenes, hinten abgesenktes Oval um die Halsöffnung; breite Schulterträger laufen sichtbar zwischen Kragen und Schulterkappen hindurch; Rückenanzeige liegt bündig in der hinteren Rumpfkontur (`X ≥ −27,5`, innerhalb `Chest.core X ≥ −28`).
 
 ### 3. Hüfte, Oberschenkel und Knie (`Legs` · `pelvis`, `thigh`, `calf`)
 
 - **Anschlüsse:** Deckungsgleich am 20-Punkte-Taillenring (`(0, 0, 106)`, Radien 12 × 16 cm, Tiefe −6 cm) und an beiden 20-Punkte-Knieringen unter dem Knie (`(2,4, ±17,8, 50)`, Achse `(−3, ±4, −44)`, Radius 7,7 cm, Tiefe −8 cm).
-- **Hüfte & Gürtel (aus Vorlagen + Fotos 101, 111):**
-  - Schwerer dunkler Einsatzgürtel mit zentraler Koppelschnalle, umlaufenden kompakten Gürteltaschen (Respektierung von `Mount_Pouches` bei `(−17,5, 0, 105)` und `Mount_Holster` bei `(0, −27, 86)` in Blender).
-  - Trapezförmige cremeweiße Tiefschutz-/Leistenplatte vorn, am Gürtel über zwei breite Gurtlaschen eingehängt; hinten zweigeteilter, abgeschrägter Gesäß-/Lendenschutz über weichem Schritt-/Sitzbereich.
+- **Hüfte, Gürtel & volle Taschenreihe (aus `trupp-06.png` + Fotos 101, 111):**
+  - Schwerer dunkler Einsatzgürtel mit zentraler Koppelschnalle und **voller, lückenloser Reihe kastenförmiger Gürteltaschen** rings um Front und Flanken (Respektierung von `Mount_Pouches` bei `(−17,5, 0, 105)` und `Mount_Holster` bei `(0, −27, 86)` in Blender).
+  - Dicker, kantig gefaster Tiefschutzblock vorn, über Gurtlaschen eingehängt; hinten bündiger zweigeteilter Gesäß-/Lendenschutz.
 - **Oberschenkel & Plattenhalter (Seite & Rücken):**
-  - Oben-außen sitzt eine leicht abgewinkelte Hüft-/Tasset-Schale über dem Hüftgelenk.
-  - Darunter umschließt eine hohe, zweifach geknickte cremeweiße Oberschenkel-Frontplatte mit **oxidroter Unterkante** die Vorder- und Außenseite des Oberschenkels (`Z 64–92`).
-  - **Rückseite Oberschenkel:** Keine starren Hinterplatten (Bewegungsfreiheit in Hocke und Lauf). Stattdessen laufen zwei 3,5 cm breite dunkle Haltegurte mit seitlichen Steckschnallen um den gerippten Unteranzug und fixieren die Oberschenkelplatte sichtbar.
-- **Starre Knieschalen (Fotos 95–100):**
-  - Eigenständige, sechseckig facettierte cremeweiße Knieschalen (`Z 53–64`, `X` bis `+15,5`), auf ein dunkles Cordura-Trägerpolster aufgesetzt und mit sichtbaren Ecknieten fixiert.
-  - Gehalten durch zwei parallele Elastik-/Webbinggurte ober- und unterhalb der Kniekehle; die eigentliche **Kniekehle (hinter Z 55–61)** bleibt komplett frei von harten Kanten für 91°-Beugung.
+  - Oben-außen sitzt eine dick gefaste Hüft-/Tasset-Platte über dem Hüftgelenk.
+  - Darunter greift eine breite, gebrochen-kantige cremeweiße Oberschenkel-Panzerplatte mit dicker **oxidroter Unterkante** (`Z 64–92`) über das Bein.
+  - **Rückseite Oberschenkel:** Keine starren Hinterplatten (Bewegungsfreiheit in Hocke und Lauf). Zwei sauber unter der Platte geführte Haltegurte mit echten 3-teiligen Klemmschnallen hinten-außen fixieren die Oberschenkelplatte ohne jedes Durchblitzen.
+- **Kantig-facettierte Knieblöcke (Fotos 95–100, `trupp-06.png`):**
+  - Breite, dick gefaste sechseckige Kniepanzerblöcke (`Z 52–65`, flache Front mit 45°-Pyramiden-Fase – **keine runden Kuppeln**) auf dunklem Trägerpolster mit 4 Ecknieten.
+  - Gehalten durch zwei parallele Gurte ober- und unterhalb der Kniekehle; die eigentliche **Kniekehle (hinter Z 55–61)** bleibt komplett frei für 91°-Beugung.
 
 ### 4. Unterschenkel, Schienbeinkeile und Stiefel (`Boots` · `calf`, `foot`, `ball`)
 
