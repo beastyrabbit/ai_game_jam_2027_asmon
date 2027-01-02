@@ -104,11 +104,12 @@ struct FOutpostDialogActiveSubtitle
 	UPROPERTY() bool bHasAudio = false;
 	UPROPERTY() EOutpostDialogSceneMode SceneMode = EOutpostDialogSceneMode::SubtitleOnly;
 	UPROPERTY() bool bWaitingForChoice = false;
+	UPROPERTY() bool bHoldUntilAdvance = false;
 	UPROPERTY() float DurationSeconds = 0.f;
 	UPROPERTY() float RemainingSeconds = 0.f;
 	UPROPERTY() uint32 Serial = 0;
 
-	bool IsActive() const { return !LineId.IsNone() && (RemainingSeconds > 0.f || bWaitingForChoice); }
+	bool IsActive() const { return !LineId.IsNone() && (RemainingSeconds > 0.f || bWaitingForChoice || bHoldUntilAdvance); }
 };
 
 /** One chronological entry in the per-player conversation log (includes spoken, skipped lines, and Spare's silent gestures). */

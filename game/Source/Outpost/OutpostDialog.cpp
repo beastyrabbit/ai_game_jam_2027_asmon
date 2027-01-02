@@ -812,6 +812,7 @@ void UOutpostDialogSubsystem::CompleteActiveLineForPlayer(const FString& PlayerK
 
 	Channel.ActiveSubtitle.RemainingSeconds = 0.f;
 	Channel.ActiveSubtitle.bWaitingForChoice = false;
+	Channel.ActiveSubtitle.bHoldUntilAdvance = false;
 	Channel.ActiveSubtitle.LineId = NAME_None;
 	Channel.bWaitingForManualAdvance = false;
 	Channel.bWaitingForChoice = false;
@@ -897,6 +898,7 @@ void UOutpostDialogSubsystem::StartLineForPlayer(const FString& PlayerKey, FPlay
 	Channel.ActiveSubtitle.bHasAudio = bHasAudio;
 	Channel.ActiveSubtitle.SceneMode = Line.SceneMode;
 	Channel.ActiveSubtitle.bWaitingForChoice = false;
+	Channel.ActiveSubtitle.bHoldUntilAdvance = false;
 	Channel.ActiveSubtitle.DurationSeconds = DurationSeconds;
 	Channel.ActiveSubtitle.RemainingSeconds = DurationSeconds;
 	Channel.ActiveSubtitle.Serial = NextSerial++;
@@ -906,7 +908,7 @@ void UOutpostDialogSubsystem::StartLineForPlayer(const FString& PlayerKey, FPlay
 	AppendLogEntry(Channel, Line, false);
 
 	UE_LOG(LogTemp, Display, TEXT("outpost.Dialog [%s][%s] %s%s: %s (%.1fs%s)"),
-		*PlayerKey,
+		*UOutpostQuestSubsystem::RedactPlayerKeyForLog(PlayerKey),
 		*Line.Id.ToString(),
 		*Line.Speaker,
 		Channel.ActiveSubtitle.bRadio ? TEXT(" [Radio]") : TEXT(""),
@@ -1142,7 +1144,7 @@ bool UOutpostDialogSubsystem::SelectDialogChoiceForPlayer(const FString& PlayerK
 
 	PlayerDialogGestureEvent.Broadcast(PlayerKey, LineId, Choice.Id, Choice.GestureAnim);
 	UE_LOG(LogTemp, Display, TEXT("OUTPOST_DIALOG_GESTURE [%s] line=%s choice=%s anim=%s"),
-		*PlayerKey, *LineId.ToString(), *Choice.Id.ToString(), *Choice.GestureAnim.ToString());
+		*UOutpostQuestSubsystem::RedactPlayerKeyForLog(PlayerKey), *LineId.ToString(), *Choice.Id.ToString(), *Choice.GestureAnim.ToString());
 
 	// Gestures at H2-14 never alter the story outcome: continue smoothly to H2-15.
 	CompleteActiveLineForPlayer(PlayerKey, *Channel, false, false);
@@ -1241,7 +1243,7 @@ void UOutpostDialogSubsystem::EndConversationCleanlyForPlayer(const FString& Pla
 		}
 	}
 	UE_LOG(LogTemp, Display, TEXT("outpost.Dialog [%s]: conversation ended cleanly (reason=%s)"),
-		*PlayerKey, *Reason.ToString());
+		*UOutpostQuestSubsystem::RedactPlayerKeyForLog(PlayerKey), *Reason.ToString());
 }
 
 bool UOutpostDialogSubsystem::RestartDialogFromLineForPlayer(
@@ -1351,7 +1353,7 @@ bool UOutpostDialogSubsystem::RestartDialogFromLineForPlayer(
 	if (bStartedAny)
 	{
 		UE_LOG(LogTemp, Display, TEXT("outpost.Dialog [%s]: restarted '%s' from line '%s' (%d lines)"),
-			*PlayerKey, *TriggerOrLineId, *Channel.ActiveSubtitle.LineId.ToString(), QueuedCount);
+			*UOutpostQuestSubsystem::RedactPlayerKeyForLog(PlayerKey), *TriggerOrLineId, *Channel.ActiveSubtitle.LineId.ToString(), QueuedCount);
 	}
 	return bStartedAny;
 }
@@ -1562,9 +1564,10 @@ void UOutpostDialogSubsystem::ApplyReplicatedDialog(
 	}
 	LastAppliedReplicatedSerial = Serial;
 
-	// Discard expired broadcasts so late joiners never replay old lines, UNLESS the server is waiting for a player choice.
+	// Discard expired broadcasts so late joiners never replay old lines, UNLESS the server is waiting for a player choice
+	// or holding a SafeConversation line (e.g. H9-12..H9-14) until the server advances or clears it.
 	double EffectiveDuration = static_cast<double>(DurationSeconds);
-	if (!bWaitingForChoice && ServerEndTimeSeconds > 0.0)
+	if (!bWaitingForChoice && !bIsSafeConversation && ServerEndTimeSeconds > 0.0)
 	{
 		const UWorld* World = GetWorld();
 		const AGameStateBase* GS = World ? World->GetGameState() : nullptr;
@@ -1581,6 +1584,7 @@ void UOutpostDialogSubsystem::ApplyReplicatedDialog(
 	if (ActiveSubtitle.IsActive() && ActiveSubtitle.LineId == LineId && ActiveSubtitle.Serial == Serial)
 	{
 		ActiveSubtitle.bWaitingForChoice = bWaitingForChoice;
+		ActiveSubtitle.bHoldUntilAdvance = bIsSafeConversation;
 		return;
 	}
 
@@ -1610,6 +1614,7 @@ void UOutpostDialogSubsystem::ApplyReplicatedDialog(
 	ActiveSubtitle.bHasAudio = bHasAudio;
 	ActiveSubtitle.SceneMode = ResolvedSceneMode;
 	ActiveSubtitle.bWaitingForChoice = bWaitingForChoice;
+	ActiveSubtitle.bHoldUntilAdvance = bIsSafeConversation || (ResolvedSceneMode == EOutpostDialogSceneMode::SafeConversation);
 	ActiveSubtitle.DurationSeconds = FMath::Max(0.25f, static_cast<float>(EffectiveDuration));
 	ActiveSubtitle.RemainingSeconds = ActiveSubtitle.DurationSeconds;
 	ActiveSubtitle.Serial = Serial;
@@ -1741,7 +1746,7 @@ void UOutpostDialogSubsystem::TickInternal(float DeltaTime)
 	}
 	const float Dt = FMath::Max(0.f, DeltaTime);
 
-	if (ActiveSubtitle.IsActive() && !ActiveSubtitle.bWaitingForChoice)
+	if (ActiveSubtitle.IsActive() && !ActiveSubtitle.bWaitingForChoice && !ActiveSubtitle.bHoldUntilAdvance)
 	{
 		ActiveSubtitle.RemainingSeconds = FMath::Max(0.f, ActiveSubtitle.RemainingSeconds - Dt);
 		if (ActiveSubtitle.RemainingSeconds <= 0.f)
@@ -1851,6 +1856,8 @@ void UOutpostDialogSubsystem::TickInternal(float DeltaTime)
 			}
 			else if (bIsSafeScene)
 			{
+				// KO1-N11: Keep SafeConversation subtitles (incl. H9-12..H9-14) visible until actually advanced!
+				Channel->ActiveSubtitle.bHoldUntilAdvance = true;
 				if (Channel->bAutoAdvance)
 				{
 					// I6a rule: Auto waits for voice/line duration + exact 0.5 seconds before advancing.
@@ -1860,6 +1867,10 @@ void UOutpostDialogSubsystem::TickInternal(float DeltaTime)
 				else
 				{
 					Channel->bWaitingForManualAdvance = true;
+				}
+				if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
+				{
+					QuestSys->BroadcastDialogLineForPlayer(Key, Channel->ActiveSubtitle);
 				}
 			}
 			else

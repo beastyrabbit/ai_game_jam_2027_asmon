@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 #include "GameFramework/PlayerController.h"
+#include "OutpostQuest.h"
 #include "OutpostQuestController.generated.h"
 
 class UInputComponent;
@@ -22,6 +23,12 @@ public:
 
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+
+	/** Owner-only replicated personal quest/party/invite/dialog summary (KO1-N8 & N9: never broadcast to other clients; PlayerKey stripped on wire). */
+	const FOutpostReplicatedQuestSummary& GetPersonalQuestSummary() const { return PersonalQuestSummary; }
+	bool HasPersonalQuestSummary() const { return bHasPersonalQuestSummary; }
+	void SetPersonalQuestSummaryOnServer(const FOutpostReplicatedQuestSummary& InSummary);
 
 	/** Registers the 'Use' action (E / Controller X hold) on UOutpostInputRouter (direct E binding disabled). */
 	void BindRouterInput();
@@ -136,6 +143,15 @@ public:
 
 private:
 	void SyncDeclinePartyInvitesSettingToServer();
+
+	UFUNCTION()
+	void OnRep_PersonalQuestSummary();
+
+	UPROPERTY(ReplicatedUsing = OnRep_PersonalQuestSummary)
+	FOutpostReplicatedQuestSummary PersonalQuestSummary;
+
+	UPROPERTY(Replicated)
+	bool bHasPersonalQuestSummary = false;
 
 	bool bDirectInputBindingEnabled = false;
 	FDelegateHandle UseActionHandle;

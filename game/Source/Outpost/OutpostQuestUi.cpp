@@ -1507,7 +1507,7 @@ void UOutpostQuestUiSubsystem::QueryQuestbookEntries(TArray<FOutpostQuestBookEnt
 	// Remote-client fallback: synthesize entries from replicated TrackedQuests until full client Questbook replication lands.
 	if (const AOutpostQuestState* QuestState = AOutpostQuestState::Find(World))
 	{
-		const FOutpostReplicatedQuestSummary* Summary = !PlayerKey.IsEmpty() ? QuestState->FindPlayerSummary(PlayerKey) : nullptr;
+		const FOutpostReplicatedQuestSummary* Summary = QuestState->FindPlayerSummary(PlayerKey);
 		if (!Summary && PlayerKey.IsEmpty() && QuestState->GetPlayerSummaries().Num() == 1)
 		{
 			Summary = &QuestState->GetPlayerSummaries()[0];

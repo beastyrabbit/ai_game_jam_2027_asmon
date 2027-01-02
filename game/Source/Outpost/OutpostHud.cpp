@@ -5383,15 +5383,12 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 	{
 		if (const AOutpostQuestState* QuestState = AOutpostQuestState::Find(GetWorld()))
 		{
-			if (!LocalPlayerKey.IsEmpty())
+			if (const FOutpostReplicatedQuestSummary* Found = QuestState->FindPlayerSummary(LocalPlayerKey))
 			{
-				if (const FOutpostReplicatedQuestSummary* Found = QuestState->FindPlayerSummary(LocalPlayerKey))
-				{
-					LocalSummary = *Found;
-					bHasLocalSummary = true;
-				}
+				LocalSummary = *Found;
+				bHasLocalSummary = true;
 			}
-			else if (QuestState->GetPlayerSummaries().Num() == 1)
+			else if (LocalPlayerKey.IsEmpty() && QuestState->GetPlayerSummaries().Num() == 1)
 			{
 				LocalSummary = QuestState->GetPlayerSummaries()[0];
 				bHasLocalSummary = true;

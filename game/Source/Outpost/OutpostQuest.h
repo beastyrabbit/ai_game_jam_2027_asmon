@@ -709,6 +709,9 @@ namespace OutpostQuestRules
 
 	/** Returns the canonical save flag name for a one-time world event ("Event:<name>"). */
 	FName MakeWorldEventFlagName(FName EventName);
+
+	/** Compares two replicated quest summaries for real gameplay/UI changes (ignoring sub-second playtime drift) to avoid redundant network traffic. */
+	bool AreReplicatedSummariesEqual(const FOutpostReplicatedQuestSummary& A, const FOutpostReplicatedQuestSummary& B);
 }
 
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostQuestbookChanged, const FString& /*PlayerKey*/);
@@ -923,6 +926,8 @@ public:
 	bool HasPendingPartyInvite(const FString& TargetKey, FString* OutInviterKey = nullptr, uint32* OutInviteId = nullptr) const;
 	static FString SanitizePlayerDisplayName(const FString& RawName, int32 FallbackIndex = 1);
 	static FString ResolveSafePlayerDisplayName(const UWorld* World, const FString& PlayerKey, int32 FallbackIndex = 1);
+	/** Returns a non-identifying log tag so raw PlayerKey / identity hashes never appear in logs (KO1-N9). */
+	static FString RedactPlayerKeyForLog(const FString& PlayerKey);
 
 	// --- Save/load integration with UOutpostSaveSubsystem (Offline & Online separated by UOutpostSaveSubsystem) ---
 	bool ExportPlayerQuestSave(const FString& PlayerKey, FOutpostPlayerQuestSaveData& OutSave) const;
@@ -1212,7 +1217,14 @@ private:
 	AOutpostEnemy* SpawnQuestEnemy(const FOutpostQuestEffectDef& Effect, const FVector& SpawnLoc);
 	int32 ResolveEnemyDefIndex(const FString& EnemyId) const;
 	int32 CountActivePlayers() const;
+	bool IsPlayerParticipatingInWave(
+		const FPlayerProgress& Progress,
+		const FOutpostWaveConfigDef& Config,
+		const UOutpostQuestData& Data,
+		bool bRequireActionableObjective = true,
+		bool bRequireAlivePawn = false) const;
 	int32 CountWaveParticipants(const FOutpostWaveConfigDef& Config) const;
+	bool CheckPartyOrInviteVisualChanged();
 	bool ShouldSkipWavePause(const FOutpostWaveConfigDef& Config) const;
 	int32 CountLivingEnemiesForObjective(const FOutpostQuestObjectiveDef& ObjDef) const;
 	int32 CountLivingEnemiesWithTag(FName EnemyTag) const;
@@ -1284,6 +1296,8 @@ private:
 	TMap<int32, FPartyRecord> PartiesById;
 	TArray<FPendingPartyInvite> PendingPartyInvites;
 	TArray<FPartyInviteCooldown> PartyInviteCooldowns;
+	TMap<FString, uint32> LastPartyMemberVisualHashByKey;
+	TMap<FString, int32> LastPendingInviteSecondByTarget;
 	int32 NextPartyId = 100;
 	uint32 NextPartyInviteId = 1;
 	float PartyHudRefreshTimer = 0.f;

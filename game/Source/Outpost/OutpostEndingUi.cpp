@@ -1711,7 +1711,10 @@ void UOutpostEndingSubsystem::SyncLiveDialogAndQuest(UWorld* World, const FStrin
 	}
 	if (ActiveLineId.IsNone() && LocalSummary && !LocalSummary->ActiveDialog.LineId.IsNone())
 	{
-		if (LocalSummary->ActiveDialog.ServerEndTimeSeconds <= 0.0 || LocalSummary->ActiveDialog.ServerEndTimeSeconds > ServerNow + 0.05)
+		// KO1-N11: SafeConversation lines (H9-07..H9-14) remain visible until the server explicitly advances or clears them.
+		if (LocalSummary->ActiveDialog.bIsSafeConversation
+			|| LocalSummary->ActiveDialog.ServerEndTimeSeconds <= 0.0
+			|| LocalSummary->ActiveDialog.ServerEndTimeSeconds > ServerNow + 0.05)
 		{
 			ActiveLineId = LocalSummary->ActiveDialog.LineId;
 			ActiveLineSerial = LocalSummary->ActiveDialog.Serial;

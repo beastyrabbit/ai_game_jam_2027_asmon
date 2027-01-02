@@ -5,6 +5,7 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerState.h"
 #include "InputCoreTypes.h"
+#include "Net/UnrealNetwork.h"
 #include "OutpostBoss.h"
 #include "OutpostCharacter.h"
 #include "OutpostDialog.h"
@@ -30,6 +31,50 @@ void UOutpostQuestControllerComponent::EndPlay(const EEndPlayReason::Type EndPla
 {
 	UnbindRouterInput();
 	Super::EndPlay(EndPlayReason);
+}
+
+void UOutpostQuestControllerComponent::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+	Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+	DOREPLIFETIME_CONDITION(UOutpostQuestControllerComponent, PersonalQuestSummary, COND_OwnerOnly);
+	DOREPLIFETIME_CONDITION(UOutpostQuestControllerComponent, bHasPersonalQuestSummary, COND_OwnerOnly);
+}
+
+void UOutpostQuestControllerComponent::SetPersonalQuestSummaryOnServer(const FOutpostReplicatedQuestSummary& InSummary)
+{
+	if (GetOwnerRole() != ROLE_Authority)
+	{
+		return;
+	}
+	// KO1-N9: Strip PlayerKey before putting personal summary on the owner-only wire.
+	FOutpostReplicatedQuestSummary WireSummary = InSummary;
+	WireSummary.PlayerKey.Empty();
+
+	if (bHasPersonalQuestSummary && OutpostQuestRules::AreReplicatedSummariesEqual(PersonalQuestSummary, WireSummary))
+	{
+		return;
+	}
+	PersonalQuestSummary = MoveTemp(WireSummary);
+	bHasPersonalQuestSummary = true;
+	if (AActor* OwnerActor = GetOwner())
+	{
+		OwnerActor->ForceNetUpdate();
+	}
+	if (const APlayerController* PC = Cast<APlayerController>(GetOwner()); PC && PC->IsLocalController())
+	{
+		if (AOutpostQuestState* State = AOutpostQuestState::Find(GetWorld()))
+		{
+			State->RefreshLocalClientState();
+		}
+	}
+}
+
+void UOutpostQuestControllerComponent::OnRep_PersonalQuestSummary()
+{
+	if (AOutpostQuestState* State = AOutpostQuestState::Find(GetWorld()))
+	{
+		State->RefreshLocalClientState();
+	}
 }
 
 void UOutpostQuestControllerComponent::BindRouterInput()
