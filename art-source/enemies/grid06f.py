@@ -26,16 +26,20 @@ def _cap_wear(p, u, t, idx):
     )
     # Stepped transverse fracture terrace across the cap.
     step = 0.16 * np.tanh((u - 0.48 + 0.08 * np.sin(1.8 * y + idx)) * 9.0)
-    # Punched micro-pits matching the surrounding chitin.
-    pit = -0.11 * np.maximum(
-        0.0, np.sin(4.6 * y + 1.9 * z + idx) * np.sin(4.2 * z - 2.3 * y) - 0.30
+    # Punched micro-pits (two scales) & oblique wear scratches across the front beak/chin cap.
+    pit = -0.14 * np.maximum(
+        0.0, np.sin(4.6 * y + 1.9 * z + idx) * np.sin(4.2 * z - 2.3 * y) - 0.26
+    ) - 0.08 * np.maximum(
+        0.0, np.sin(9.2 * y - 4.1 * z + 1.3 * idx) * np.sin(8.7 * z + 3.8 * y) - 0.38
     )
+    scratch = -0.10 * np.exp(-(((y - 0.45 * (z - (26.0 if idx == 0 else 15.0)) - 0.15) / 0.11) ** 2))
+    scratch += -0.09 * np.exp(-(((y + 0.62 * (z - (27.5 if idx == 0 else 16.0)) + 0.22) / 0.10) ** 2))
     dz = (
         0.18 * np.sin(1.5 * y + 0.9 * z + idx)
         + 0.22 * chip1
         - 0.16 * chip2
     )
-    return env * (dx + chip1 + chip2 + step + pit), env * dz
+    return env * (dx + chip1 + chip2 + step + pit + scratch), env * dz
 
 
 def read(root, low=False):

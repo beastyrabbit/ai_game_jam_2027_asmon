@@ -1,0 +1,241 @@
+{
+  "mesh": "SM_RunnerHead06f.fbx",
+  "lods": [
+    "SM_RunnerHead06f_LOD1.fbx",
+    "SM_RunnerHead06f_LOD2.fbx"
+  ],
+  "units": "cm",
+  "pose": "Static head and neck attachment only",
+  "channels": {
+    "Color": "sRGB base color",
+    "Normal": "linear tangent -Y (DirectX, Unreal native; do NOT flip green on Unreal import)",
+    "ARCT": "linear R occlusion, G roughness, B curvature, A thickness. Disable sRGB. Preserve alpha.",
+    "Detail": "linear scalar height (shared across enemies)"
+  },
+  "unreal": {
+    "basis": "Use imported normals and MikkTSpace, UV0. Normal map is already DirectX -Y.",
+    "detail": "Use linear height with a derivative bump, not a normal texture input. Keep scale and strength separate. Preserve the baked base normal.",
+    "thickness": "Mean of five inward rays, normalized at 16 cm. Thicker is brighter.",
+    "status": "Material reference for integration. Tested in Cycles with green channel flipped back to +Y."
+  },
+  "slots": {
+    "Head06f_Carapace": {
+      "images": {
+        "Color": "Head06f_Color.png",
+        "Normal": "Head06f_Normal.png",
+        "ARCT": "Head06f_ARCT.png"
+      },
+      "detail": {
+        "map": "Head06f_Mineral.png",
+        "projection": "triplanar in rest space",
+        "cm": 16.9,
+        "blend": 0.4,
+        "distance_cm": 0.072,
+        "strength": 0.57
+      },
+      "values": {
+        "IOR": 1.46,
+        "Metallic": 0.0,
+        "Specular IOR Level": 0.5,
+        "Subsurface Weight": 0.0,
+        "Subsurface Scale": 0.005,
+        "Coat Weight": 0.0,
+        "Coat IOR": 1.5,
+        "Coat Roughness": 0.03
+      }
+    },
+    "Head06f_Fan": {
+      "images": {
+        "Color": "Head06f_Color.png",
+        "Normal": "Head06f_Normal.png",
+        "ARCT": "Head06f_ARCT.png"
+      },
+      "detail": {
+        "map": "Head06f_Mineral.png",
+        "projection": "triplanar in rest space",
+        "cm": 16.9,
+        "blend": 0.4,
+        "distance_cm": 0.02,
+        "strength": 0.57
+      },
+      "values": {
+        "IOR": 1.46,
+        "Metallic": 0.0,
+        "Specular IOR Level": 0.5,
+        "Subsurface Weight": 0.085,
+        "Subsurface Scale": 0.14,
+        "Coat Weight": 0.0,
+        "Coat IOR": 1.5,
+        "Coat Roughness": 0.03
+      }
+    },
+    "Head06f_Temple": {
+      "images": {
+        "Color": "Head06f_Color.png",
+        "Normal": "Head06f_Normal.png",
+        "ARCT": "Head06f_ARCT.png"
+      },
+      "detail": {
+        "map": "Head06f_Hide.png",
+        "projection": "triplanar in rest space",
+        "cm": 13.7,
+        "blend": 0.4,
+        "distance_cm": 0.024,
+        "strength": "saturate(2.8 * roughness - 1)"
+      },
+      "values": {
+        "IOR": 1.39,
+        "Metallic": 0.0,
+        "Specular IOR Level": 0.5,
+        "Subsurface Weight": 0.085,
+        "Subsurface Scale": 0.14,
+        "Coat Weight": 0.0,
+        "Coat IOR": 1.5,
+        "Coat Roughness": 0.03
+      }
+    },
+    "Head06f_Lens": {
+      "images": {
+        "Color": "Head06f_Color.png",
+        "Normal": "Head06f_Normal.png",
+        "ARCT": "Head06f_ARCT.png"
+      },
+      "detail": null,
+      "values": {
+        "IOR": 1.43,
+        "Metallic": 0.0,
+        "Specular IOR Level": 0.68,
+        "Subsurface Weight": 0.0,
+        "Subsurface Scale": 0.005,
+        "Coat Weight": 1.0,
+        "Coat IOR": 1.5,
+        "Coat Roughness": 0.022
+      }
+    },
+    "Head06f_Tusk": {
+      "images": {
+        "Color": "Head06f_Color.png",
+        "Normal": "Head06f_Normal.png",
+        "ARCT": "Head06f_ARCT.png"
+      },
+      "detail": {
+        "map": "Head06f_Mineral.png",
+        "projection": "triplanar in rest space",
+        "cm": 16.9,
+        "blend": 0.4,
+        "distance_cm": 0.02,
+        "strength": 0.57
+      },
+      "values": {
+        "IOR": 1.46,
+        "Metallic": 0.0,
+        "Specular IOR Level": 0.5,
+        "Subsurface Weight": 0.0,
+        "Subsurface Scale": 0.005,
+        "Coat Weight": 0.0,
+        "Coat IOR": 1.5,
+        "Coat Roughness": 0.03
+      }
+    },
+    "Head06f_Gum": {
+      "images": {
+        "Color": "Head06f_Color.png",
+        "Normal": "Head06f_Normal.png",
+        "ARCT": "Head06f_ARCT.png"
+      },
+      "detail": {
+        "map": "Head06f_Hide.png",
+        "projection": "triplanar in rest space",
+        "cm": 13.7,
+        "blend": 0.4,
+        "distance_cm": 0.007,
+        "strength": 0.57
+      },
+      "values": {
+        "IOR": 1.46,
+        "Metallic": 0.0,
+        "Specular IOR Level": 0.5,
+        "Subsurface Weight": 0.085,
+        "Subsurface Scale": 0.14,
+        "Coat Weight": 0.44,
+        "Coat IOR": 1.5,
+        "Coat Roughness": 0.115
+      }
+    },
+    "Head06f_Tooth": {
+      "images": {
+        "Color": "Head06f_Color.png",
+        "Normal": "Head06f_Normal.png",
+        "ARCT": "Head06f_ARCT.png"
+      },
+      "detail": {
+        "map": "Head06f_Mineral.png",
+        "projection": "triplanar in rest space",
+        "cm": 16.9,
+        "blend": 0.4,
+        "distance_cm": 0.018,
+        "strength": 0.57
+      },
+      "values": {
+        "IOR": 1.46,
+        "Metallic": 0.0,
+        "Specular IOR Level": 0.5,
+        "Subsurface Weight": 0.0,
+        "Subsurface Scale": 0.005,
+        "Coat Weight": 0.0,
+        "Coat IOR": 1.5,
+        "Coat Roughness": 0.03
+      }
+    },
+    "Head06f_Palate": {
+      "images": {
+        "Color": "Head06f_Color.png",
+        "Normal": "Head06f_Normal.png",
+        "ARCT": "Head06f_ARCT.png"
+      },
+      "detail": {
+        "map": "Head06f_Hide.png",
+        "projection": "triplanar in rest space",
+        "cm": 13.7,
+        "blend": 0.4,
+        "distance_cm": 0.007,
+        "strength": 0.57
+      },
+      "values": {
+        "IOR": 1.46,
+        "Metallic": 0.0,
+        "Specular IOR Level": 0.5,
+        "Subsurface Weight": 0.085,
+        "Subsurface Scale": 0.14,
+        "Coat Weight": 0.44,
+        "Coat IOR": 1.5,
+        "Coat Roughness": 0.115
+      }
+    },
+    "Head06f_Tongue": {
+      "images": {
+        "Color": "Head06f_Color.png",
+        "Normal": "Head06f_Normal.png",
+        "ARCT": "Head06f_ARCT.png"
+      },
+      "detail": {
+        "map": "Head06f_Hide.png",
+        "projection": "triplanar in rest space",
+        "cm": 13.7,
+        "blend": 0.4,
+        "distance_cm": 0.008,
+        "strength": 0.57
+      },
+      "values": {
+        "IOR": 1.46,
+        "Metallic": 0.0,
+        "Specular IOR Level": 0.5,
+        "Subsurface Weight": 0.085,
+        "Subsurface Scale": 0.14,
+        "Coat Weight": 0.44,
+        "Coat IOR": 1.5,
+        "Coat Roughness": 0.115
+      }
+    }
+  }
+}

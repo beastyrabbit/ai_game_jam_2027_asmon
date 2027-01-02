@@ -569,33 +569,33 @@ def horn(label, base, side, kind, j):
         groove = 0 * u
         for i in range(15):
             at = i * 0.4189 + 0.13 * sin(i * 5.1 + side) + 0.10 * sin(4 * u + i)
-            broad = 0.055 + 0.035 * (0.5 + 0.5 * sin(i * 3.7 + side))
-            reach = 0.62 + 0.32 * sin(i * 2.3 + 0.8 * side)
+            broad = 0.042 + 0.026 * (0.5 + 0.5 * sin(i * 3.7 + side))
+            reach = 0.66 + 0.30 * sin(i * 2.3 + 0.8 * side)
             groove += (
-                (0.55 + 0.45 * sin(i * 4.3))
-                * bump(sin(0.5 * (theta - at)) / broad)
+                (0.60 + 0.40 * sin(i * 4.3))
+                * (bump(sin(0.5 * (theta - at)) / broad) ** 0.82)
                 * smooth((reach - u) * 5)
             )
-        groove *= 1 - 0.62 * polish
+        groove *= 1 - 0.56 * polish
         # Oblique battle scratches and small spall chips along the working tip.
-        tip_zone = smooth((u - 0.45) * 4.5) * smooth((0.97 - u) * 14)
+        tip_zone = smooth((u - 0.42) * 4.5) * smooth((0.97 - u) * 14)
         tip_scratch = 0 * u
         for idx_sc, (u0_sc, th0_sc, slope_sc, w_sc) in enumerate(
             [
-                (0.58, 0.4, 0.28, 0.016),
-                (0.67, -0.9, -0.24, 0.014),
-                (0.74, 1.3, 0.22, 0.015),
-                (0.81, -0.2, -0.20, 0.013),
-                (0.86, 0.9, 0.18, 0.012),
-                (0.63, 2.3, -0.26, 0.016),
-                (0.78, -2.1, 0.24, 0.014),
+                (0.58, 0.4, 0.28, 0.013),
+                (0.67, -0.9, -0.24, 0.011),
+                (0.74, 1.3, 0.22, 0.012),
+                (0.81, -0.2, -0.20, 0.010),
+                (0.86, 0.9, 0.18, 0.010),
+                (0.63, 2.3, -0.26, 0.013),
+                (0.78, -2.1, 0.24, 0.011),
             ]
         ):
             ang_d = sin(0.5 * (theta - (th0_sc * side + slope_sc * (u - u0_sc) * 6.0)))
             tip_scratch += (
                 bump((u - u0_sc - 0.06 * sin(theta * 2 + idx_sc)) / w_sc)
-                * smooth((0.45 - abs(ang_d)) * 4.5)
-                * (0.65 + 0.35 * sin(idx_sc * 3.1 + side))
+                * smooth((0.45 - abs(ang_d)) * 4.8)
+                * (0.68 + 0.32 * sin(idx_sc * 3.1 + side))
             )
         tip_scratch = sat(tip_scratch) * tip_zone
         bands = sample("lambis_shell", 1.5, 11, 16 + 330 * u, 20 + 60 * v)
@@ -607,10 +607,10 @@ def horn(label, base, side, kind, j):
         )
         ivory = (
             -0.24 * bump((ring - 0.166) / 0.032)
-            - 0.19 * groove
-            - 0.10 * split * (1 - 0.65 * polish)
-            - 0.10 * tip_scratch
-            - 0.11 * tip_chip
+            - 0.23 * groove
+            - 0.12 * split * (1 - 0.60 * polish)
+            - 0.12 * tip_scratch
+            - 0.12 * tip_chip
             + (0.048 * bands + 0.026 * k + 0.010 * g) * (1 - 0.65 * polish)
             - 0.050 * chip_base
             - 0.030 * facet
@@ -1036,8 +1036,27 @@ def rostrum(a, t, yf, zf, n, side, lower):
         * smooth((cracked - 0.35) * 2.0)
         * smooth((a - (end - 15.0)) / 3.0)
     )
-    # Blunt battered impact facets and deep beetle punctation all the way to tip.
-    worn = smooth((a - end + 3.2) / 3.0)
+    # Blunt battered impact facets, crisp fine micro-pores and oblique wear
+    # scratches right across the front beak surface (Main feedback on 06f).
+    worn = smooth((a - end + 3.8) / 3.4)
+    fine_pits = punctation_3d(a + 0.23, sy - 0.19, zf + 0.31, 0.58, 0.21, seed=8.7)
+    beak_scratch = 0 * a
+    for sc_a, sc_y, sc_ang, sc_w, sc_len in [
+        (end - 5.2, 0.8, 0.55, 0.14, 2.8),
+        (end - 3.6, -0.6, -0.48, 0.12, 2.4),
+        (end - 2.3, 0.4, 0.72, 0.11, 1.9),
+        (end - 6.8, -1.6, 0.38, 0.15, 3.1),
+        (end - 4.4, 2.1, -0.62, 0.13, 2.5),
+    ]:
+        da_s = a - sc_a
+        dy_s = sy - sc_y
+        u_sc = da_s * cos(sc_ang) + dy_s * sin(sc_ang)
+        v_sc = -da_s * sin(sc_ang) + dy_s * cos(sc_ang)
+        beak_scratch = np.maximum(
+            beak_scratch,
+            bump(v_sc / sc_w) * bump(u_sc / sc_len),
+        )
+    beak_scratch *= smooth((a - (end - 9.0)) / 2.2) * dorsal
     relief = (
         cap
         * (
@@ -1050,7 +1069,9 @@ def rostrum(a, t, yf, zf, n, side, lower):
             + 0.03 * granule * (0.4 + 0.6 * crust_cov)
             - 0.46 * spall
             - 0.36 * nick
-            - 0.40 * pits * (1 - 0.62 * crust_cov) * (1 - 0.25 * worn)
+            - 0.42 * pits * (1 - 0.62 * crust_cov) * (1 - 0.12 * worn)
+            - 0.16 * fine_pits * (1 - 0.75 * crust_cov) * (0.35 + 0.65 * worn)
+            - 0.14 * beak_scratch * (1 - 0.65 * crust_cov)
             - 0.20 * rim_edge
         )
         + 0.26 * rim_step * dorsal
@@ -1061,7 +1082,11 @@ def rostrum(a, t, yf, zf, n, side, lower):
         [100, 79, 56],
         0.44 + 0.16 * rock + 0.12 * cracked + 0.08 * shell + 0.26 * step_lip,
     )
-    chitin = tone(chitin, [30, 22, 16], sat(0.48 * pits))
+    chitin = tone(
+        chitin,
+        [30, 22, 16],
+        sat(0.48 * pits + 0.36 * fine_pits * worn + 0.42 * beak_scratch),
+    )
     chitin = tone(
         chitin,
         [140, 128, 104],

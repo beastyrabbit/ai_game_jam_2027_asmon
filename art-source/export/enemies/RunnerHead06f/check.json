@@ -1,0 +1,284 @@
+{
+  "triangles": 79916,
+  "vertices": 40082,
+  "extent_cm": [
+    76.9501,
+    126.6231,
+    86.8382
+  ],
+  "basis_max_error": {
+    "n": 9.778727871889714e-07,
+    "t": 1.823760976549238e-05
+  },
+  "slots": {
+    "Carapace": {
+      "triangles": 32744,
+      "stretch_p50_p95_p99": [
+        1.0908,
+        1.4551,
+        1.8761
+      ]
+    },
+    "Fan": {
+      "triangles": 2520,
+      "stretch_p50_p95_p99": [
+        1.0323,
+        1.2072,
+        1.3959
+      ]
+    },
+    "Temple": {
+      "triangles": 16603,
+      "stretch_p50_p95_p99": [
+        1.057,
+        1.329,
+        2.0164
+      ]
+    },
+    "Lens": {
+      "triangles": 3365,
+      "stretch_p50_p95_p99": [
+        1.1025,
+        1.8096,
+        2.4771
+      ]
+    },
+    "Tusk": {
+      "triangles": 7728,
+      "stretch_p50_p95_p99": [
+        1.0714,
+        1.2006,
+        1.2958
+      ]
+    },
+    "Gum": {
+      "triangles": 4116,
+      "stretch_p50_p95_p99": [
+        1.0146,
+        1.0621,
+        1.1385
+      ]
+    },
+    "Tooth": {
+      "triangles": 8208,
+      "stretch_p50_p95_p99": [
+        1.0463,
+        1.1661,
+        1.2649
+      ]
+    },
+    "Palate": {
+      "triangles": 2688,
+      "stretch_p50_p95_p99": [
+        1.0174,
+        1.0454,
+        1.0706
+      ]
+    },
+    "Tongue": {
+      "triangles": 1944,
+      "stretch_p50_p95_p99": [
+        1.0162,
+        1.0516,
+        1.077
+      ]
+    }
+  },
+  "neck_edges": 246,
+  "unexpected_open": 0,
+  "flipped": 0,
+  "nonmanifold": 0,
+  "intersections": 0,
+  "uv_min_px2": 0.016094179823994637,
+  "uv_coverage": 0.638285219669342,
+  "uv_stretch_p50_p95_p99": [
+    1.0571,
+    1.3572,
+    1.7626
+  ],
+  "lods": {
+    "LOD1": {
+      "file": "SM_RunnerHead06f_LOD1.fbx",
+      "triangles": 31966,
+      "vertices": 16032,
+      "flat_uv": 0,
+      "neck_edges": 96,
+      "unexpected_open": 0,
+      "flipped": 0,
+      "nonmanifold": 0,
+      "bytes": 1119292
+    },
+    "LOD2": {
+      "file": "SM_RunnerHead06f_LOD2.fbx",
+      "triangles": 12785,
+      "vertices": 6421,
+      "flat_uv": 0,
+      "neck_edges": 55,
+      "unexpected_open": 0,
+      "flipped": 0,
+      "nonmanifold": 0,
+      "bytes": 465164
+    }
+  },
+  "closing_arc": {
+    "pivot_cm": [
+      67.88,
+      0,
+      41.88
+    ],
+    "pitch_degrees": [
+      0,
+      -6.5
+    ],
+    "xy_window_cm": [
+      [
+        72,
+        112
+      ],
+      [
+        -20,
+        20
+      ]
+    ],
+    "rigid_dental_rows_only": true,
+    "bounds": {
+      "game": {
+        "min_vertical_gap_cm": 0.27047304995195276,
+        "at_xy_cm": [
+          84.9375,
+          -9.9375
+        ],
+        "max_sag_cm": 0.07750420639754324,
+        "ambiguous_cells": 0
+      },
+      "high": {
+        "min_vertical_gap_cm": 0.5162723064392551,
+        "at_xy_cm": [
+          84.625,
+          -9.75
+        ],
+        "max_sag_cm": 0.07750420639754324,
+        "ambiguous_cells": 0
+      }
+    }
+  },
+  "surface_distance_upper_bound_mm_p50_p95_max": {
+    "Beak": [
+      0.109,
+      0.551,
+      1.214
+    ],
+    "Brow": [
+      0.303,
+      1.829,
+      8.865
+    ],
+    "Cheek": [
+      0.266,
+      1.491,
+      5.081
+    ],
+    "Chin": [
+      0.335,
+      1.763,
+      5.648
+    ],
+    "ChinTip": [
+      0.148,
+      0.841,
+      2.144
+    ],
+    "Crown": [
+      0.433,
+      2.083,
+      7.752
+    ],
+    "Fan": [
+      0.262,
+      2.427,
+      4.768
+    ],
+    "Hinge": [
+      0.292,
+      1.522,
+      2.881
+    ],
+    "Lower": [
+      0.065,
+      0.259,
+      0.878
+    ],
+    "LowerGum": [
+      0.26,
+      1.363,
+      2.57
+    ],
+    "Mandible": [
+      0.396,
+      2.114,
+      7.068
+    ],
+    "Palate": [
+      0.119,
+      0.434,
+      1.055
+    ],
+    "Temple": [
+      0.292,
+      1.493,
+      6.49
+    ],
+    "Tongue": [
+      0.288,
+      1.432,
+      3.087
+    ],
+    "Tusk": [
+      0.187,
+      0.916,
+      4.157
+    ],
+    "TuskSheath": [
+      0.256,
+      1.301,
+      4.157
+    ],
+    "Upper": [
+      0.071,
+      0.302,
+      1.086
+    ],
+    "UpperGum": [
+      0.283,
+      1.418,
+      3.65
+    ]
+  },
+  "atlas": {
+    "high_triangles": 11434248,
+    "covered": 2677298,
+    "overlap": 0,
+    "normal_convention": "DirectX -Y"
+  },
+  "uv_outliers": {
+    "above_3": 362,
+    "area_fraction_above_3": 0.0006673167226836085,
+    "max": 10.596494674682617,
+    "center_cm": [
+      112.6985,
+      3.3417,
+      29.025
+    ]
+  },
+  "bytes_without_metadata": 22186322,
+  "file_bytes": {
+    "Head06f_ARCT.png": 7818392,
+    "Head06f_Color.png": 4037453,
+    "Head06f_Hide.png": 242269,
+    "Head06f_Mineral.png": 210425,
+    "Head06f_Normal.png": 5948403,
+    "SM_RunnerHead06f.fbx": 2344924,
+    "SM_RunnerHead06f_LOD1.fbx": 1119292,
+    "SM_RunnerHead06f_LOD2.fbx": 465164
+  }
+}

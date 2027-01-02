@@ -48,7 +48,7 @@ def high():
             col.layer_name = "Pigment"
             tree.links.new(col.outputs[0], b.inputs["Base Color"])
             tree.links.new(col.outputs[1], b.inputs["Roughness"])
-            from export06 import detail
+            from export06f import detail
 
             detail(tree, b, key, col.outputs[1])
             mats[key] = m
@@ -122,7 +122,7 @@ if rev == "04":
     bm.free()
     objs = [ob]
 elif rev == "game":
-    from export06 import imported
+    from export06f import imported
 
     objs = imported(root, shader)
     sc = bpy.context.scene
@@ -198,8 +198,13 @@ for mode in ["gray", "color", "wire"]:
         # terraces and socket transitions without changing the paired cameras.
         passes = (
             [("raking-", True), ("", False)]
-            if (both and dst in (200, 50))
-            else [("raking-" if (raking and dst != 90) else "", raking or dst == 90)]
+            if (both and dst in (200, 50) and mode != "wire")
+            else [
+                (
+                    "raking-" if (raking and dst != 90 and mode != "wire") else "",
+                    raking or dst == 90,
+                )
+            ]
         )
         t = Vector(point)
         bk.camera(t + Vector(offset).normalized() * dst, t, lens)

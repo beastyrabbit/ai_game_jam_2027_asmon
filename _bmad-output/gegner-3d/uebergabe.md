@@ -93,7 +93,18 @@ Vor dem 2K-Bake wurden gezielt die vier von Main und 3D-Leitung genannten Punkte
 
 **Noch offen:**
 - Die äußerste Randkante des Fühlers läuft am letzten Abschlussring leicht stumpf-gerade aus (`TipFan`), ist aber aus 2 m stimmig im Umriss.
-- UVs, 2K-Backen, FBX-Rückimport, Formverlust-Messung und Vergleichstafeln (Hochmodell neben Spielfassung, 50 cm & 2 m) starten unmittelbar nach Abnahme dieser vier Punkte durch die 3D-Leitung.
+
+## Stand 06f · Spielfassung & Vergleich Hochmodell vs. Spielfassung (2. Januar 2027)
+
+Form 06f wurde von 3D-Leitung und Main abgenommen. Nach der ergänzenden Vorgabe von Main (feine Poren & Kratzer auf der vordersten Schnabelfläche, schärfere Hauer-Rillen) wurde die gesamte Spielfassungs-Kette über [unwrap06f.py](../../art-source/enemies/unwrap06f.py), [export06f.py](../../art-source/enemies/export06f.py), [bake06f.py](../../art-source/enemies/bake06f.py), [look06f.py](../../art-source/enemies/look06f.py) und [proofs06f.py](../../art-source/enemies/proofs06f.py) nach [RunnerHead06f](../../art-source/export/enemies/RunnerHead06f/) durchgeführt (`RunnerHead06` blieb unverändert).
+
+Vollständiger Bericht, Größen, Formverlust-Tabelle und alle Vergleichstafeln: [laeufer-06f.md](laeufer-06f.md).
+
+- **Export (`RunnerHead06f`):** `22.186.322` Byte roh vor Kompression inkl. **LOD0** (`79.916` Tris), **LOD1** (`31.966` Tris), **LOD2** (`12.785` Tris), drei 2K-Karten (`Color` sRGB, `Normal` **DirectX `-Y`**, `ARCT` linear) und zwei gemeinsamen 512er-Detailkarten (`Mineral`, `Hide`). Alle drei FBX-Stufen nach Rückimport mit `0` flachen UVs, `0` unerwartet offenen/umgedrehten/nicht-mannigfaltigen Kanten; LOD0 mit `0` Kontakten, `63,83 %` UV-Belegung und `0` Überlappung.
+- **Formverlust (`check.json`):** Braue `p95 = 1,829 mm / max = 8,865 mm`, Stirn `p95 = 2,083 mm / max = 7,752 mm`, Schnabelspitze `p95 = 0,551 mm / max = 1,214 mm`, Hauer-Scheide `p95 = 1,301 mm / max = 4,157 mm`, Schläfe/Augen `p95 = 1,493 mm / max = 6,490 mm`, Fühler `p95 = 2,427 mm / max = 4,768 mm`.
+- **Vergleichstafeln (Hochmodell vs. Spielfassung):** [50 cm Seitenlicht](laeufer-06f-vergleich-50-seitenlicht.webp) · [50 cm Grau](laeufer-06f-vergleich-50-grau.webp) · [2 m Seitenlicht](laeufer-06f-vergleich-200-seitenlicht.webp) · [2 m Grau](laeufer-06f-vergleich-200-grau.webp) · [52 cm Stirn & Schnabel](laeufer-06f-vergleich-stirn-52.webp) · [90 cm schräg](laeufer-06f-vergleich-90-seitenlicht.webp) · [Gitternetz](laeufer-06f-game-netz-200.webp).
+- **Lokale Sicherung:** `art-source/enemies/.local/Runner06/stand-06f-bake` (`Head06f.blend`, Logs, PNGs, `*06f.py`).
+- **Nächster Schritt:** Abnahme der Spielfassung 06f durch 3D-Leitung und Main; danach Ableitung auf den ganzen Läufer inkl. Kartenvergleich (geteilte Detailkarten + größenabhängige Körperkarten).
 
 ## Stand 06e · Vollauflösung zur Formprüfung (2. Januar 2027)
 
