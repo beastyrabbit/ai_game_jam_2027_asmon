@@ -64,7 +64,24 @@
 
 ---
 
-## 5. Statische Prüfungen & was nicht geprüft werden konnte
+## 5. Nachbesserung nach der Gegenprüfung von `e5f59c3` (je Ursache ein Commit)
 
-- **Geprüft:** 40 JSON-Dateien valide und ohne doppelte Schlüssel, 214 eindeutige Automation-Testnamen ohne Doppelungen, Klammerbilanz über alle C++-Dateien sauber, `check_graybox_data.py` bestanden, alle RPCs mit `_Implementation`, alle replizierten `UPROPERTY` in `GetLifetimeReplicatedProps`, Deklarations-/Sichtbarkeits-/Rückgabetyp-Prüfung über alle geänderten und neuen Dateien, `gitleaks` über den gesamten Bereich ohne Befund.
-- **Nicht prüfbar (ohne Unreal Engine auf diesem Rechner):** Echtes UHT-/C++-Kompilieren und Linken unter Unreal Engine, Ausführen der 214 Automation-Tests, Laufzeitverhalten im Spiel (UI-Darstellung, Kamera/Kollision/NavMesh, Netzwerk-Replikation zwischen Server und Clients, Audio-Hörprobe).
+1. **`4d18224` (Punkt 1 — Controller-Einladung & Tasche):** `OutpostInventoryUi` bindet die Controller-Tasche (`Bag`, Steuerkreuz rechts) über `UOutpostInputRouter` statt über den globalen Slate-PreProcessor, sodass `LB + Steuerkreuz rechts` die Gruppeneinladung annimmt. Übrige Fenster-Tasten geprüft (nur Tastatur-Kürzel bzw. offene Fenster, kein weiterer Controller-Konflikt). Test über den echten Weg: `Outpost.Coop.Stand8P1_ControllerPartyAcceptChordNotStolenByBag` (`Tests/OutpostCoopTests.cpp`).
+2. **`279fe60` (Punkt 2 — `E`-Hinweis & Reihenfolge bei Nebenquest-Angeboten auf Clients):** `FOutpostReplicatedInteractTarget` trägt `PriorityTier` (`0 = Hauptquest`, `1 = laufende Nebenquest`, `2 = Nebenquest-Angebot`), `BuildPlayerSummary` überträgt auch verfügbare Angebote, und `OutpostHudLayout::FindInteractPromptInRange` sortiert auf Clients exakt wie auf dem Server (`PriorityTier`, erst dann Abstand). Test über den echten Weg: `Outpost.SideQuest.Stand8P2_RemoteClientSeesOffersAndPriorityOrder` (`Tests/OutpostSideQuestTests.cpp`).
+3. **`0b2b5f3` (Punkt 3 — `E`-Hinweis an der Drohnen-Werkbank):** Eigener Hinweis `EInteractPromptKind::DroneWorkbench` im HUD, nur wenn die Werkbank verfügbar ist, der Spieler nah genug steht und kein höherer Hinweis (Gespräch, Quest, Kiste) vorgeht. Test über den echten Weg: `Outpost.Drones.Stand8P3_HudInteractPromptAtWorkbenchAndPriority` (`Tests/OutpostDroneTests.cpp`).
+4. **`c570f81` (Punkt 4 — N39 startet nach Abschluss nicht von selbst neu):** `NotifyEnemyKilled` in `OutpostQuest.cpp` sperrt den Eliten-Autostart für bereits abgeschlossene Quests (`QuestCompletionCounts` / `CompletedQuests`), sodass N39 danach nur noch am Aushang startet. Test über den echten Weg: `Outpost.SideQuest.Stand8P4_N39DoesNotAutoRestartOnEliteKillAfterCompletion` (`Tests/OutpostSideQuestTests.cpp`).
+5. **Punkt 5 — unnötige Arbeit je Bild reduziert (3 kleine Commits):**
+   - `929cdc6` (5a): `IsSideQuestContextSuppressedForPlayer` nutzt `UOutpostBossComponent::GetActiveBosses` statt aller Gegner.
+   - `436a22e` (5b): Begleitdrohnen-Abgleich auf 4 Hz gedrosselt (`0.25 s`), Schweben läuft nur clientseitig am Modell (`LeaderFrameMesh`) statt auf der replizierten Actor-Position, und `AOutpostHUD` merkt sich die eigene Drohne per `TWeakObjectPtr` + Such-Takt.
+   - `2237c84` (5c): `TickShootingRanges` markiert den Zustand nur noch bei voller Sekunde (zusätzlich zu Start, Treffer, Abbruch und Ende).
+6. **`3f50163` (Punkt 6 — Server-Audio & R-02):** Das Rauschen vor H7-27 (`world_speaker_hum`) spielt jeder Client selbst in `UOutpostDialogSubsystem::PlayLineAudioAndComputeDuration` (nicht nur der Server); `R-02` (`Dialog.Callout.DunmoreDown`) geht über `GetActiveWaveParticipantKeys` gezielt an die Teilnehmer der laufenden Welle.
+7. **`6098478` (Punkt 7 — Werkbank bei Menü & „Neues Spiel“):** `UOutpostDroneBenchSubsystem` schließt sofort, wenn das Haupt- oder Pausenmenü aufgeht (im Menü-Aufruf und im `Tick`); „Neues Spiel“ räumt über `ResetAllCompanionsAndCooldowns()` auch aktive Begleitdrohnen und deren Wartezeiten ab.
+8. **`a77e95d` (Punkt 8 — Patience-Magazin):** Ein beim Beginn der Wellenstufe bereits angebrochenes Magazin wird in `TickWave` nur noch als Ausgangswert gemerkt und zählt nicht als erste Salve.
+9. **`70902a3` (Punkt 9 — Gleaner & Watchbill auf dem Server):** `SyncCharacterQuestBuffs` berücksichtigt den Weltzustand (`Courtyard`, `World.H7.WaveDefeated`) nur noch im Einzelspiel (`!UsePerPlayerServerStorage()`); auf dem Server schaltet ausschließlich der eigene Fortschritt `D14` (Porter) und `D12` (H7) frei. Test über den echten Weg: `Outpost.Drones.Stand8P9_ServerBlueprintUnlocksUseOwnProgressNotWorldState` (`Tests/OutpostDroneTests.cpp`).
+
+---
+
+## 6. Statische Prüfungen & was nicht geprüft werden konnte
+
+- **Geprüft:** 40 JSON-Dateien valide und ohne doppelte Schlüssel, 219 eindeutige Automation-Testnamen ohne Doppelungen (214 + 5 neue Tests zu Punkten 1–4 und 9), Klammerbilanz über alle geänderten C++-Dateien sauber, `check_graybox_data.py` bestanden, alle RPCs mit `_Implementation`, alle replizierten `UPROPERTY` in `GetLifetimeReplicatedProps`, Deklarations-/Sichtbarkeits-/Const-/Rückgabetyp-Prüfung über alle geänderten und neuen Dateien, `gitleaks` über den gesamten Bereich ohne Befund.
+- **Nicht prüfbar (ohne Unreal Engine auf diesem Rechner):** Echtes UHT-/C++-Kompilieren und Linken unter Unreal Engine, Ausführen der 219 Automation-Tests, Laufzeitverhalten im Spiel (UI-Darstellung, Kamera/Kollision/NavMesh, Netzwerk-Replikation zwischen Server und Clients, Audio-Hörprobe).
