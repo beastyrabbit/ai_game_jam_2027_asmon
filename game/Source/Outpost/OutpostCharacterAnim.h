@@ -143,6 +143,16 @@ struct FOutpostCharacterBodyMetrics
 	FVector ShoulderRRefCS = FVector(12.0, 6.0, 162.0);
 	/** Rest-pose right-eye point on head in component space (schulterpunkte.md: (8.239, 3.135, h - 13.11)). */
 	FVector EyeRefCS = FVector(8.239, 3.135, 176.89);
+	/** Prone armor/body thickness below pelvis bone to ground Z=0 (cm; default 17.5 cm = A01 Mittel, measured 17.05 cm in b92e7e3). */
+	float PronePelvisHeightCm = 17.5f;
+	/** Prone armor/body thickness below lower chest / spine_02 to ground Z=0 (cm; default 18.3 cm = A01 Mittel, measured 18.2 cm in b92e7e3). */
+	float ProneChestHeightCm = 18.3f;
+	/** Prone armor/body thickness below knee (calf_l/r) to ground Z=0 (cm; default 14.0 cm = A01 Mittel, measured 13.87 cm in b92e7e3). */
+	float ProneKneeHeightCm = 14.0f;
+	/** Prone side-splayed boot radius below ankle (foot_l/r) to ground Z=0 (cm; default 10.7 cm = A01 Mittel, measured 10.62 cm in b92e7e3). */
+	float ProneFootHeightCm = 10.7f;
+	/** Prone armor/body thickness below elbow (lowerarm_l/r) to ground Z=0 (cm; default 8.5 cm = A01 Mittel, measured 8.45 cm in b92e7e3). */
+	float ProneElbowHeightCm = 8.5f;
 };
 
 /** Per-weapon socket, muzzle, clip timing and story-mark parameters resolved purely from weapons.json / export JSON. */
@@ -362,11 +372,14 @@ namespace OutpostCharacterAnimRules
 	inline constexpr float MinLeftArmReserveFraction = 0.04f;
 	inline constexpr float AimEyeToleranceCm = 1.5f;
 	inline constexpr float AimEyeSurfaceLateralToleranceCm = 4.0f;
-	/** Round 6 prone ground-contact allowances: eye & stock may relax up to 4 cm vertically so belly & both elbows rest on floor. */
+	/** Round 6/7 prone ground-contact allowances & A01 Mittel defaults (per-body overrides live in FOutpostCharacterBodyMetrics). */
 	inline constexpr float ProneAimVerticalToleranceCm = 4.0f;
 	inline constexpr float ProneStockVerticalToleranceCm = 4.0f;
-	inline constexpr float ProneElbowRestZCm = 10.0f;
-	inline constexpr float ProneFootSideRadiusCm = 9.5f;
+	inline constexpr float PronePelvisRestZCm = 17.5f;
+	inline constexpr float ProneChestRestZCm = 18.3f;
+	inline constexpr float ProneKneeRestZCm = 14.0f;
+	inline constexpr float ProneElbowRestZCm = 8.5f;
+	inline constexpr float ProneFootSideRadiusCm = 10.7f;
 	inline constexpr float MaxAimForegripSlideRearCm = 10.0f;
 	inline constexpr float RifleMaxAimForegripSlideRearCm = 6.0f;
 	inline constexpr float ShotgunMaxAimForegripSlideRearCm = 6.0f;

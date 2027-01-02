@@ -34,9 +34,12 @@ AIM_EYE_TOLERANCE_CM = 1.5
 AIM_EYE_SURFACE_LATERAL_TOLERANCE_CM = 4.0
 PRONE_AIM_VERTICAL_TOLERANCE_CM = 4.0
 PRONE_STOCK_VERTICAL_TOLERANCE_CM = 4.0
-PRONE_ELBOW_REST_Z_CM = 10.0
-PRONE_FOOT_SIDE_RADIUS_CM = 9.5
-PRONE_SPINE_ALPHAS = (0.01, 0.03, 0.08, 0.22, 1.00)
+PRONE_PELVIS_REST_Z_CM = 17.5
+PRONE_CHEST_REST_Z_CM = 18.3
+PRONE_KNEE_REST_Z_CM = 14.0
+PRONE_ELBOW_REST_Z_CM = 8.5
+PRONE_FOOT_SIDE_RADIUS_CM = 10.7
+PRONE_SPINE_ALPHAS = (0.01, 0.03, 0.07, 0.14, 1.00)
 MAX_AIM_FOREGRIP_SLIDE_REAR_CM = 10.0
 RIFLE_MAX_AIM_FOREGRIP_SLIDE_REAR_CM = 6.0
 SHOTGUN_MAX_AIM_FOREGRIP_SLIDE_REAR_CM = 6.0
@@ -47,6 +50,11 @@ DEFAULT_BODY_METRICS = {
     "height_cm": 190.0,
     "shoulder_r_ref_cm": (12.0, 6.0, 162.0),
     "eye_ref_cm": (8.239, 3.135, 176.89),
+    "prone_pelvis_height_cm": PRONE_PELVIS_REST_Z_CM,
+    "prone_chest_height_cm": PRONE_CHEST_REST_Z_CM,
+    "prone_knee_height_cm": PRONE_KNEE_REST_Z_CM,
+    "prone_foot_height_cm": PRONE_FOOT_SIDE_RADIUS_CM,
+    "prone_elbow_height_cm": PRONE_ELBOW_REST_Z_CM,
 }
 
 
@@ -561,6 +569,7 @@ def solve_long_gun_aim_params(
         "clav_l_roll_deg": 0.0,
         "foregrip_slide_x_cm": best_x[8],
         "stock_vertical_offset_cm": 0.0,
+        "stock_lateral_offset_cm": 0.0,
     }
 
 
@@ -647,8 +656,18 @@ def solve_prone_elbow_on_floor_ik(root_pos, upper_len, lower_len, target_pos, ou
 _PRONE_SOLVE_CACHE = {}
 
 
+def compute_prone_pelvis_pitch_deg(prone_pelvis_h, prone_chest_h, height_scale):
+    spine12_len = max(1.0, 19.0 * height_scale)
+    extra_dz = prone_chest_h - (prone_pelvis_h + 0.8 * height_scale)
+    ratio = clamp(extra_dz / spine12_len, -0.07, 0.25)
+    return -88.0 + math.degrees(math.asin(ratio))
+
+
 def solve_prone_long_gun_aim_params(
     height_scale,
+    prone_pelvis_height_cm,
+    prone_chest_height_cm,
+    prone_elbow_height_cm,
     shoulder_r_from_clav_r,
     eye_from_head,
     stock_local,
@@ -659,6 +678,9 @@ def solve_prone_long_gun_aim_params(
     clamped_slide = clamp(max_foregrip_slide_rear_cm, 0.0, MAX_AIM_FOREGRIP_SLIDE_REAR_CM)
     cache_key = (
         round(height_scale, 4),
+        round(prone_pelvis_height_cm, 4),
+        round(prone_chest_height_cm, 4),
+        round(prone_elbow_height_cm, 4),
         tuple(round(c, 4) for c in shoulder_r_from_clav_r),
         tuple(round(c, 4) for c in eye_from_head),
         tuple(round(c, 4) for c in stock_local.loc),
@@ -677,21 +699,30 @@ def solve_prone_long_gun_aim_params(
     rest_n1 = (0.0, 0.0, 11.0 * height_scale)
     rest_n2 = (0.0, 0.0, 4.0 * height_scale)
     rest_hd = (0.0, 0.0, 4.0 * height_scale)
+    spine_offsets = [
+        (0.0, 0.0, 8.0 * height_scale),
+        (0.0, 0.0, 11.0 * height_scale),
+        (0.0, 0.0, 10.0 * height_scale),
+        (0.0, 0.0, 11.0 * height_scale),
+        (0.0, 0.0, 10.0 * height_scale),
+    ]
     arm_upper = ARM_UPPER_LENGTH_CM * height_scale
     arm_lower = ARM_LOWER_LENGTH_CM * height_scale
     arm_total = arm_upper + arm_lower
     soft_arm_limit = arm_total * 0.952
-    s5_ref_z = 20.5 * height_scale
-    target_elbow_z = PRONE_ELBOW_REST_Z_CM * height_scale
+    pelvis_pitch_deg = compute_prone_pelvis_pitch_deg(prone_pelvis_height_cm, prone_chest_height_cm, height_scale)
+    ref_q_pelvis = rot_to_q(pelvis_pitch_deg, 14.0, 0.0)
+    target_elbow_z = prone_elbow_height_cm
     wep_r_inv = WEAPON_R_LOCAL.inverse()
     palm_l_inv = PALM_L_LOCAL.inverse()
 
-    lo = [-18.0, 28.0, -10.0, -24.0, -6.0, -14.0, -34.0,  0.0,  0.0, -22.0, -22.0, -clamped_slide, -3.8]
-    hi = [ -6.0, 48.0,  10.0,  18.0, 22.0,  14.0,   6.0, 25.0, 36.0,  10.0,   8.0,  0.0,            3.8]
+    lo = [-14.0, 22.0, -12.0, -24.0, -18.0, -14.0, -42.0,  0.0,  0.0, -22.0, -26.0, -clamped_slide, -3.9, -3.5]
+    hi = [ -4.0, 48.0,  12.0,  18.0,  22.0,  20.0,   6.0, 25.0, 42.0,  22.0,  10.0,  0.0,            3.9,  0.0]
     seeds = [
-        [ -8.0, 44.0, 2.0, -20.0, 10.0, -4.0, -14.0, 20.0, 28.0, -12.0, -14.0, -clamped_slide, -2.5],
-        [-14.0, 46.0, 4.0, -18.0,  8.0, -6.0, -20.0, 22.0, 34.0, -18.0, -18.0, -clamped_slide, -3.6],
-        [ -6.0, 40.0, 0.0, -22.0, 12.0, -2.0, -10.0, 18.0, 26.0, -10.0, -12.0, -clamped_slide, -1.5],
+        [ -8.0, 46.0, -4.0, -12.0,  10.0,  8.0, -30.0, 22.0, 38.0,  4.0, -22.0, -clamped_slide, -3.0, -2.4],
+        [ -6.0, 48.0,  8.0,  -8.0,  20.0,  4.0, -32.0, 25.0, 40.0, 12.0, -24.0, -clamped_slide, -3.0, -2.5],
+        [ -6.0, 48.0, 12.0, -10.0,  22.0,  4.0, -28.0, 25.0, 40.0, 14.0, -24.0, -clamped_slide, -2.6, -2.9],
+        [-12.0, 44.0, -8.0, -16.0, -12.0, 16.0, -38.0, 25.0, 40.0,  6.0, -24.0, -clamped_slide, -3.2, -2.2],
     ]
 
     def eval_obj(v):
@@ -699,19 +730,30 @@ def solve_prone_long_gun_aim_params(
         q_cr = q_norm(q_mul(q_ch, rot_to_q(v[4], v[3], v[5])))
         q_cl = q_norm(q_mul(q_ch, rot_to_q(v[9], v[8], v[10])))
 
-        s5 = (0.0, 0.0, s5_ref_z)
+        s5 = (0.0, 0.0, prone_pelvis_height_cm)
+        cur_q = ref_q_pelvis
+        for idx, off in enumerate(spine_offsets):
+            s5 = v_add(s5, q_rot(cur_q, off))
+            cur_q = q_slerp(ref_q_pelvis, q_ch, PRONE_SPINE_ALPHAS[idx])
         cl_p = v_add(s5, q_rot(q_ch, rest_clav_l))
         cr_p = v_add(s5, q_rot(q_ch, rest_clav_r))
         ua_l = v_add(cl_p, q_rot(q_cl, rest_ua_l))
         ua_r = v_add(cr_p, q_rot(q_cr, rest_ua_r))
         sh_r = v_add(cr_p, q_rot(q_cr, shoulder_r_from_clav_r))
 
-        stock_tgt = (sh_r[0], sh_r[1], sh_r[2] + v[12])
+        st_y = v[13]
+        st_z = v[12]
+        st_r = math.hypot(st_y, st_z)
+        if st_r > 3.90:
+            sc = 3.90 / st_r
+            st_y *= sc
+            st_z *= sc
+        stock_tgt = (sh_r[0], sh_r[1] + st_y, sh_r[2] + st_z)
         gun = Transform((0.0, 0.0, 0.0, 1.0), v_sub(stock_tgt, stock_local.loc))
         sight = v_add(gun.loc, sight_local)
 
         n1 = v_add(s5, q_rot(q_ch, rest_n1))
-        q_n1 = rot_to_q(v[6] * 0.5, 0.0, v[7] * 0.5)
+        q_n1 = rot_to_q(v[6] * 0.65, 0.0, v[7] * 0.5)
         q_n2 = rot_to_q(v[6], 0.0, v[7])
         n2 = v_add(n1, q_rot(q_n1, rest_n2))
         hd = v_add(n2, q_rot(q_n2, rest_hd))
@@ -734,10 +776,10 @@ def solve_prone_long_gun_aim_params(
         pen = 0.0
         if dist_l > soft_arm_limit:
             ex = dist_l - soft_arm_limit
-            pen += 600.0 * ex * ex
+            pen += 1200.0 * ex * ex
         if dist_r > soft_arm_limit:
             ex = dist_r - soft_arm_limit
-            pen += 600.0 * ex * ex
+            pen += 1200.0 * ex * ex
         if dx > -1.0:
             ex = dx + 1.0
             pen += 30.0 * ex * ex
@@ -745,16 +787,20 @@ def solve_prone_long_gun_aim_params(
         neck_yaw = abs(normalize_axis(head_vs_chest[1]))
         if neck_yaw > 48.0:
             ex = neck_yaw - 48.0
-            pen += 600.0 * ex * ex
-        el_err = max(0.0, elb_l[2] - (target_elbow_z + 0.3))
-        er_err = max(0.0, elb_r[2] - (target_elbow_z + 0.3))
-        pen += 180.0 * (el_err * el_err + er_err * er_err)
+            pen += 1200.0 * ex * ex
+        if st_r > 3.90:
+            ex = st_r - 3.90
+            pen += 200.0 * ex * ex
+        el_err = max(0.0, elb_l[2] - (target_elbow_z + 0.05))
+        er_err = max(0.0, elb_r[2] - (target_elbow_z + 0.05))
+        pen += 350.0 * (el_err * el_err + er_err * er_err)
 
-        lat_term = 0.5 * dy * dy + 600.0 * soft_band_sq(dy, -3.3, 3.3)
-        vert_term = 0.6 * dz * dz + 600.0 * soft_band_sq(dz, -3.3, 3.3)
-        reg = 0.005 * (
-            (v[0] + 10.0) ** 2 + v[2] * v[2] + v[3] * v[3] + v[4] * v[4] + v[5] * v[5]
-            + 0.1 * v[6] * v[6] + 0.05 * v[9] * v[9] + 0.05 * v[10] * v[10] + 0.1 * v[12] * v[12]
+        lat_term = 0.35 * dy * dy + 3000.0 * soft_band_sq(dy, -3.55, 3.55)
+        vert_term = 0.45 * dz * dz + 3000.0 * soft_band_sq(dz, -3.55, 3.55)
+        reg = 0.004 * (
+            (v[0] + 8.0) ** 2 + v[2] * v[2] + v[3] * v[3] + 0.4 * v[4] * v[4] + 0.4 * v[5] * v[5]
+            + 0.05 * v[6] * v[6] + 0.04 * v[9] * v[9] + 0.04 * v[10] * v[10]
+            + 0.06 * (v[12] * v[12] + v[13] * v[13])
         )
         return lat_term + vert_term + pen + reg
 
@@ -763,8 +809,8 @@ def solve_prone_long_gun_aim_params(
     eps = 0.05
     for seed in seeds:
         x = list(seed)
-        for _ in range(16):
-            for i in range(13):
+        for _ in range(18):
+            for i in range(14):
                 f0 = eval_obj(x)
                 xp = list(x)
                 xm = list(x)
@@ -797,6 +843,14 @@ def solve_prone_long_gun_aim_params(
             best_obj = end_obj
             best_x = list(x)
 
+    out_st_y = best_x[13]
+    out_st_z = best_x[12]
+    out_st_r = math.hypot(out_st_y, out_st_z)
+    if out_st_r > 3.90:
+        sc = 3.90 / out_st_r
+        out_st_y *= sc
+        out_st_z *= sc
+
     res = {
         "chest_pitch_deg": best_x[0],
         "chest_yaw_deg": best_x[1],
@@ -810,7 +864,8 @@ def solve_prone_long_gun_aim_params(
         "clav_l_pitch_deg": best_x[9],
         "clav_l_roll_deg": best_x[10],
         "foregrip_slide_x_cm": best_x[11],
-        "stock_vertical_offset_cm": best_x[12],
+        "stock_vertical_offset_cm": out_st_z,
+        "stock_lateral_offset_cm": out_st_y,
     }
     _PRONE_SOLVE_CACHE[cache_key] = dict(res)
     return res
@@ -852,13 +907,20 @@ def solve_procedural_pose(
     stride_len = 152.0 if b_running else (94.0 if state == "CrouchWalk" else 126.0)
     stride_half = clamp(stride_len, 60.0, 160.0) * 0.25
 
+    height_scale = clamp(bm["height_cm"] / 190.0, 0.75, 1.25)
+    prone_pelvis_h = clamp(bm.get("prone_pelvis_height_cm", PRONE_PELVIS_REST_Z_CM), 8.0, 30.0)
+    prone_chest_h = clamp(bm.get("prone_chest_height_cm", PRONE_CHEST_REST_Z_CM), 8.0, 35.0)
+    prone_knee_h = clamp(bm.get("prone_knee_height_cm", PRONE_KNEE_REST_Z_CM), 6.0, 25.0)
+    prone_foot_h = clamp(bm.get("prone_foot_height_cm", PRONE_FOOT_SIDE_RADIUS_CM), 4.0, 20.0)
+    prone_elbow_h = clamp(bm.get("prone_elbow_height_cm", PRONE_ELBOW_REST_Z_CM), 4.0, 20.0)
+
     pelvis_pitch = 0.0
     pelvis_roll = 0.0
     pelvis_fwd_x = 0.0
     pelvis_right_y = 0.0
     if b_prone:
-        pelvis_z = 14.0
-        pelvis_pitch = -88.0
+        pelvis_z = prone_pelvis_h
+        pelvis_pitch = compute_prone_pelvis_pitch_deg(prone_pelvis_h, prone_chest_h, height_scale)
         if b_moving:
             pelvis_roll = math.sin(gait_cycle * 2.0 * math.pi) * 3.5
     elif b_slide:
@@ -881,7 +943,6 @@ def solve_procedural_pose(
             pelvis_roll = math.sin(gait_cycle * 2.0 * math.pi) * (3.2 if b_running else 1.6)
             pelvis_right_y = math.sin(gait_cycle * 2.0 * math.pi) * (2.8 if b_running else 1.5)
 
-    height_scale = clamp(bm["height_cm"] / 190.0, 0.75, 1.25)
     arm_upper = ARM_UPPER_LENGTH_CM * height_scale
     arm_lower = ARM_LOWER_LENGTH_CM * height_scale
     arm_total = arm_upper + arm_lower
@@ -926,6 +987,7 @@ def solve_procedural_pose(
     solved_head_roll = 0.0
     active_slide_x = 0.0
     active_stock_vert_off = 0.0
+    active_stock_lat_off = 0.0
     solved_aim_params = None
     foregrip_on_weapon = w["foregrip"]
     if b_far or b_slide:
@@ -934,7 +996,7 @@ def solve_procedural_pose(
         combat_turn = 12.0 if b_sidearm else 22.0
         if b_prone:
             prone_far_yaw = 14.0 if b_sidearm else 28.0
-            q_chest = q_norm(q_mul(aim_q, rot_to_q(-18.0 + spine_breath * 0.5, prone_far_yaw, 0.0)))
+            q_chest = q_norm(q_mul(aim_q, rot_to_q(-12.0 + spine_breath * 0.5, prone_far_yaw, 0.0)))
         elif b_slide:
             q_chest = rot_to_q(14.0 + aim_pitch * 0.35, aim_yaw * 0.55 + combat_turn, 0.0)
         else:
@@ -948,14 +1010,15 @@ def solve_procedural_pose(
     else:
         breath_scale = (0.35 if b_moving else 1.0) * (1.0 - 0.85 * aim_smooth)
         spine_breath = breath * 0.8 * breath_scale
-        base_cp = -16.0 if b_prone else (-4.0 if b_crouched else -2.0)
+        base_cp = -12.0 if b_prone else (-4.0 if b_crouched else -2.0)
         clp = 0.0
         clr = 0.0
         if b_has_stock:
             if aim_smooth > 1e-4:
                 if b_prone:
                     sol = solve_prone_long_gun_aim_params(
-                        height_scale, sh_r_from_clav, eye_from_head,
+                        height_scale, prone_pelvis_h, prone_chest_h, prone_elbow_h,
+                        sh_r_from_clav, eye_from_head,
                         w["stock"], w["foregrip"], w["sight"],
                         max_foregrip_slide_rear_cm=weapon_max_slide,
                     )
@@ -973,7 +1036,7 @@ def solve_procedural_pose(
                     "clav_r_yaw_deg": 16.0, "clav_r_pitch_deg": 6.0, "clav_r_roll_deg": -6.0,
                     "neck_pitch_deg": -6.0, "head_roll_deg": 22.0, "clav_l_yaw_deg": 18.0,
                     "clav_l_pitch_deg": 0.0, "clav_l_roll_deg": 0.0,
-                    "foregrip_slide_x_cm": 0.0, "stock_vertical_offset_cm": 0.0,
+                    "foregrip_slide_x_cm": 0.0, "stock_vertical_offset_cm": 0.0, "stock_lateral_offset_cm": 0.0,
                 }
             solved_aim_params = sol
             active_slide_x = lerp(0.0, clamp(sol["foregrip_slide_x_cm"], -weapon_max_slide, 0.0), aim_smooth)
@@ -988,14 +1051,15 @@ def solve_procedural_pose(
                 cr = lerp(0.0, sol["chest_roll_deg"], aim_smooth)
                 cry = lerp(-8.0, sol["clav_r_yaw_deg"], aim_smooth)
                 crp = lerp(4.0, sol["clav_r_pitch_deg"], aim_smooth)
-                crr = lerp(8.0, sol["clav_r_roll_deg"], aim_smooth)
-                cly = lerp(20.0, sol["clav_l_yaw_deg"], aim_smooth)
-                clp = lerp(-12.0, sol["clav_l_pitch_deg"], aim_smooth)
-                clr = lerp(-12.0, sol["clav_l_roll_deg"], aim_smooth)
+                crr = lerp(14.0, sol["clav_r_roll_deg"], aim_smooth)
+                cly = lerp(26.0, sol["clav_l_yaw_deg"], aim_smooth)
+                clp = lerp(4.0, sol["clav_l_pitch_deg"], aim_smooth)
+                clr = lerp(-20.0, sol["clav_l_roll_deg"], aim_smooth)
                 np_d = lerp(-14.0, sol["neck_pitch_deg"], aim_smooth)
-                np1_d = np_d * 0.5
+                np1_d = np_d * 0.65
                 hr = lerp(0.0, sol["head_roll_deg"], aim_smooth)
                 active_stock_vert_off = lerp(0.0, sol["stock_vertical_offset_cm"], aim_smooth)
+                active_stock_lat_off = lerp(0.0, sol["stock_lateral_offset_cm"], aim_smooth)
             else:
                 cy = lerp(26.0, sol["chest_yaw_deg"], aim_smooth)
                 cp = base_cp + spine_breath
@@ -1009,16 +1073,16 @@ def solve_procedural_pose(
                 hr = lerp(0.0, sol["head_roll_deg"], aim_smooth)
         elif b_prone:
             cy = lerp(14.0, 18.0, aim_smooth)
-            cp = -20.0 + spine_breath
-            cr = 0.0
-            cry = -16.0
-            crp = -10.0
-            crr = 16.0
-            cly = 28.0
-            clp = -14.0
-            clr = -16.0
-            np1_d = -18.0
-            np_d = -24.0
+            cp = lerp(-10.0, -12.0, aim_smooth) + spine_breath
+            cr = lerp(0.0, -11.0, aim_smooth)
+            cry = lerp(-8.0, -16.0, aim_smooth)
+            crp = lerp(4.0, -14.0, aim_smooth)
+            crr = lerp(14.0, 22.0, aim_smooth)
+            cly = lerp(26.0, 34.0, aim_smooth)
+            clp = lerp(4.0, 6.0, aim_smooth)
+            clr = lerp(-20.0, -24.0, aim_smooth)
+            np1_d = lerp(-12.0, -34.0, aim_smooth)
+            np_d = lerp(-16.0, -44.0, aim_smooth)
             hr = 0.0
         else:
             cy = lerp(14.0, 12.0, aim_smooth)
@@ -1085,7 +1149,7 @@ def solve_procedural_pose(
             back_dist = 78.0 - crawl_pull * 16.0
             spread_dist = 26.0 + crawl_pull * 10.0
             p_xy = v_add(v_add(pelvis_pos, v_mul(body_back, back_dist)), v_mul(body_side, sign * spread_dist))
-            tgt_ankle = (p_xy[0], p_xy[1], PRONE_FOOT_SIDE_RADIUS_CM)
+            tgt_ankle = (p_xy[0], p_xy[1], prone_foot_h)
             foot_delta_q[side] = make_prone_foot_delta_quat(sign, pelvis_yaw)
         elif b_slide:
             tgt_ankle = (52.0 if side == 0 else 22.0, sign * 16.0, ANKLE_TO_SOLE_HEIGHT_CM)
@@ -1112,14 +1176,14 @@ def solve_procedural_pose(
         if b_prone:
             yaw_rad = math.radians(pelvis_yaw)
             body_side = (-math.sin(yaw_rad), math.cos(yaw_rad), 0.0)
-            knee_hint = v_norm(v_add(v_mul(body_side, sign * 0.99), (0.0, 0.0, -0.04)))
+            kp, fp = solve_prone_elbow_on_floor_ik(hp, LEG_UPPER_LENGTH_CM, LEG_LOWER_LENGTH_CM, tgt_ankle, v_mul(body_side, sign), prone_knee_h)
         else:
             knee_hint = v_norm((1.0, sign * 0.18, 0.08))
-        kp, fp = solve_analytical_limb_ik(hp, LEG_UPPER_LENGTH_CM, LEG_LOWER_LENGTH_CM, tgt_ankle, knee_hint)
+            kp, fp = solve_analytical_limb_ik(hp, LEG_UPPER_LENGTH_CM, LEG_LOWER_LENGTH_CM, tgt_ankle, knee_hint)
         hip_pos.append(hp)
         knee_pos.append(kp)
         foot_pos.append(fp)
-        foot_clear = PRONE_FOOT_SIDE_RADIUS_CM if b_prone else ANKLE_TO_SOLE_HEIGHT_CM
+        foot_clear = prone_foot_h if b_prone else ANKLE_TO_SOLE_HEIGHT_CM
         if stance_w > 0.5:
             max_foot_err = max(max_foot_err, abs((fp[2] - foot_clear) - 0.0))
 
@@ -1134,9 +1198,9 @@ def solve_procedural_pose(
         hip_up -= 4.0 * rw
     elif b_prone:
         crawl_arm = math.sin(gait_cycle * 2.0 * math.pi) * 2.0 if b_moving else 0.0
-        hip_fwd = (20.0 if b_sidearm else (20.5 - long_pull * 0.50)) + crawl_arm
+        hip_fwd = (18.0 if b_sidearm else (19.0 - long_pull * 0.50)) + crawl_arm
         hip_right = -7.0 if b_sidearm else (-5.0 - long_pull * 0.15)
-        hip_up = 4.0 if b_sidearm else 8.0
+        hip_up = 1.0 if b_sidearm else 2.0
 
     breath_wep_z = breath * 0.45 * (1.0 - 0.85 * aim_smooth)
     kick_cm = clamp(recoil_kick, 0.0, 1.0) * 2.8
@@ -1145,11 +1209,11 @@ def solve_procedural_pose(
     aim_grip = hip_grip
     if not b_far and aim_smooth > 1e-4:
         if b_has_stock:
-            stock_tgt = v_add(sh_r_contact, v_mul(aim_up, active_stock_vert_off))
+            stock_tgt = v_add(v_add(sh_r_contact, v_mul(aim_right, active_stock_lat_off)), v_mul(aim_up, active_stock_vert_off))
             aim_grip = v_sub(v_sub(stock_tgt, q_rot(aim_q, w["stock"].loc)), v_mul(aim_fwd, kick_cm))
         elif b_prone:
-            prone_pistol_relief = 16.0 * height_scale
-            prone_pistol_drop = 3.6 * height_scale
+            prone_pistol_relief = 13.0 * height_scale
+            prone_pistol_drop = 3.8 * height_scale
             aim_grip = v_sub(
                 v_sub(v_add(eye_cs, v_mul(aim_fwd, prone_pistol_relief - kick_cm)), v_mul(aim_up, prone_pistol_drop)),
                 q_rot(aim_q, w["sight"]),
@@ -1180,7 +1244,7 @@ def solve_procedural_pose(
 
     desired_hand_r = WEAPON_R_LOCAL.inverse() * desired_wep
     r_hint = v_norm(v_sub(v_sub(v_mul(aim_right, 0.75), v_mul(aim_up, 0.55)), v_mul(aim_fwd, 0.35)))
-    prone_target_elbow_z = PRONE_ELBOW_REST_Z_CM * height_scale
+    prone_target_elbow_z = prone_elbow_h
     if b_prone:
         r_out = v_norm((aim_right[0], aim_right[1], 0.0))
         if v_len(r_out) < 1e-6:
@@ -1343,6 +1407,11 @@ def solve_procedural_pose(
             "height_cm": bm["height_cm"],
             "shoulder_r_ref_cm": r3(bm["shoulder_r_ref_cm"]),
             "eye_ref_cm": r3(bm["eye_ref_cm"]),
+            "prone_pelvis_height_cm": round(prone_pelvis_h, 4),
+            "prone_chest_height_cm": round(prone_chest_h, 4),
+            "prone_knee_height_cm": round(prone_knee_h, 4),
+            "prone_foot_height_cm": round(prone_foot_h, 4),
+            "prone_elbow_height_cm": round(prone_elbow_h, 4),
         },
         "bones": bones_out,
         "points_cs": {
@@ -1436,6 +1505,11 @@ def build_reference_document():
             "height_cm": DEFAULT_BODY_METRICS["height_cm"],
             "shoulder_r_ref_cm": list(DEFAULT_BODY_METRICS["shoulder_r_ref_cm"]),
             "eye_ref_cm": list(DEFAULT_BODY_METRICS["eye_ref_cm"]),
+            "prone_pelvis_height_cm": DEFAULT_BODY_METRICS["prone_pelvis_height_cm"],
+            "prone_chest_height_cm": DEFAULT_BODY_METRICS["prone_chest_height_cm"],
+            "prone_knee_height_cm": DEFAULT_BODY_METRICS["prone_knee_height_cm"],
+            "prone_foot_height_cm": DEFAULT_BODY_METRICS["prone_foot_height_cm"],
+            "prone_elbow_height_cm": DEFAULT_BODY_METRICS["prone_elbow_height_cm"],
         },
         "limits": {
             "eye_tolerance_cm": AIM_EYE_TOLERANCE_CM,
@@ -1489,15 +1563,16 @@ def run_self_check():
                             assert m["eye_target_reached_surface_4cm_1_5cm"], (wid, st, p, y, m)
                     if is_prone and p == 0.0:
                         b = r["bones"]
-                        assert 12.0 <= b["pelvis"]["position_cm"][2] <= 16.5, (wid, b["pelvis"])
-                        assert b["spine_05"]["position_cm"][2] <= 24.0, (wid, b["spine_05"])
-                        assert 8.0 <= b["lowerarm_l"]["position_cm"][2] <= 13.0, (wid, b["lowerarm_l"])
-                        assert 8.0 <= b["lowerarm_r"]["position_cm"][2] <= 12.0, (wid, b["lowerarm_r"])
-                        assert 8.0 <= b["calf_l"]["position_cm"][2] <= 14.0, (wid, b["calf_l"])
-                        assert 8.0 <= b["calf_r"]["position_cm"][2] <= 14.0, (wid, b["calf_r"])
+                        assert 16.5 <= b["pelvis"]["position_cm"][2] <= 18.5, (wid, b["pelvis"])
+                        assert b["spine_05"]["position_cm"][2] <= 24.5, (wid, b["spine_05"])
+                        assert 8.0 <= b["lowerarm_l"]["position_cm"][2] <= 12.0, (wid, b["lowerarm_l"])
+                        assert 8.0 <= b["lowerarm_r"]["position_cm"][2] <= 10.0, (wid, b["lowerarm_r"])
+                        assert 13.0 <= b["calf_l"]["position_cm"][2] <= 15.0, (wid, b["calf_l"])
+                        assert 13.0 <= b["calf_r"]["position_cm"][2] <= 15.0, (wid, b["calf_r"])
+                        assert 10.0 <= b["foot_l"]["position_cm"][2] <= 11.5, (wid, b["foot_l"])
                         assert "delta_rotation_xyzw" in b["foot_l"] and "delta_rotation_xyzw" in b["foot_r"]
 
-    # 1b. Verify Prone hip, crawl, and DetailTier::Far ground contact (all 4 weapons, both elbows on floor)
+    # 1b. Verify Prone hip, crawl, and DetailTier::Far ground contact (all 4 weapons, both elbows at 8.5 cm)
     for wid in ("assault_rifle", "schrotflinte", "patience", "service_pistol"):
         for mode_label, kw in (
             ("prone_hip", dict(aim_blend=0.0)),
@@ -1509,10 +1584,13 @@ def run_self_check():
             m = r["metrics"]
             assert m["right_hand_to_grip_cm"] < 0.05, (wid, mode_label, m)
             assert m["left_palm_to_foregrip_cm"] < 0.05, (wid, mode_label, m)
-            assert 12.0 <= b["pelvis"]["position_cm"][2] <= 16.5, (wid, mode_label, b["pelvis"])
-            assert b["spine_05"]["position_cm"][2] <= 24.0, (wid, mode_label, b["spine_05"])
-            assert 8.0 <= b["lowerarm_l"]["position_cm"][2] <= 12.5, (wid, mode_label, b["lowerarm_l"])
-            assert 8.0 <= b["lowerarm_r"]["position_cm"][2] <= 12.5, (wid, mode_label, b["lowerarm_r"])
+            assert 16.5 <= b["pelvis"]["position_cm"][2] <= 18.5, (wid, mode_label, b["pelvis"])
+            assert b["spine_05"]["position_cm"][2] <= 24.5, (wid, mode_label, b["spine_05"])
+            elb_max = 11.0 if mode_label == "prone_far" else 9.0
+            assert 8.0 <= b["lowerarm_l"]["position_cm"][2] <= elb_max, (wid, mode_label, b["lowerarm_l"])
+            assert 8.0 <= b["lowerarm_r"]["position_cm"][2] <= elb_max, (wid, mode_label, b["lowerarm_r"])
+            assert 13.0 <= b["calf_l"]["position_cm"][2] <= 15.0, (wid, mode_label, b["calf_l"])
+            assert 10.0 <= b["foot_l"]["position_cm"][2] <= 11.5, (wid, mode_label, b["foot_l"])
             assert "delta_rotation_xyzw" in b["foot_l"] and "delta_rotation_xyzw" in b["foot_r"]
 
     # 2. Verify all legacy armed stances (hip, walk, run, slide, jump) keep hands < 2 cm

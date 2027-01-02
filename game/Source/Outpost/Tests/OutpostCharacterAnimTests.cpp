@@ -885,12 +885,14 @@ bool FOutpostCharacterAnimAimingPostureMatrixTest::RunTest(const FString&)
 					}
 					if (bIsProne && FMath::IsNearlyZero(Pitch))
 					{
-						TestTrue(*FString::Printf(TEXT("%s: Prone pelvis/chest low and both elbows on floor (PelZ=%.1f s5Z=%.1f ElbL=%.1f ElbR=%.1f)"),
-								*Tag, Pose.PelvisPos.Z, Pose.SpinePos[4].Z, Pose.ElbowPos[0].Z, Pose.ElbowPos[1].Z),
-							Pose.PelvisPos.Z >= 12.0 && Pose.PelvisPos.Z <= 16.5
-							&& Pose.SpinePos[4].Z <= 24.0
-							&& Pose.ElbowPos[0].Z >= 8.0 && Pose.ElbowPos[0].Z <= 13.0
-							&& Pose.ElbowPos[1].Z >= 8.0 && Pose.ElbowPos[1].Z <= 12.0
+						TestTrue(*FString::Printf(TEXT("%s: Prone armor-calibrated pelvis/chest/knees/feet/elbows (PelZ=%.1f s5Z=%.1f KnL=%.1f FtL=%.1f ElbL=%.1f ElbR=%.1f)"),
+								*Tag, Pose.PelvisPos.Z, Pose.SpinePos[4].Z, Pose.KneePos[0].Z, Pose.FootPos[0].Z, Pose.ElbowPos[0].Z, Pose.ElbowPos[1].Z),
+							Pose.PelvisPos.Z >= 16.5 && Pose.PelvisPos.Z <= 18.5
+							&& Pose.SpinePos[4].Z <= 24.5
+							&& Pose.KneePos[0].Z >= 13.0 && Pose.KneePos[0].Z <= 15.0
+							&& Pose.FootPos[0].Z >= 10.0 && Pose.FootPos[0].Z <= 11.5
+							&& Pose.ElbowPos[0].Z >= 8.0 && Pose.ElbowPos[0].Z <= 12.0
+							&& Pose.ElbowPos[1].Z >= 8.0 && Pose.ElbowPos[1].Z <= 10.0
 							&& Pose.bHasExplicitFootRotation);
 					}
 				}
@@ -1229,8 +1231,8 @@ bool FOutpostCharacterAnimPythonParityTest::RunTest(const FString&)
 			FTransform(FQuat::Identity, FVector(29.54, 0.0, -1.37)),
 			FTransform(FQuat::Identity, FVector(-30.7814, -2.1, 2.775)), true,
 			EOutpostCharacterLocomotionState::Prone, 0.f, 0.f, 1.f, ApprovedShR,
-			FVector(12.4652, 12.0178, 47.1534), FVector(42.8818, 13.3491, 45.7303), FVector(4.4904, 11.2491, 38.6596),
-			-1.3313f, 1.4231f, 16.480f, 25.0f, 47.9740f, -6.0f
+			FVector(12.2197, 14.0459, 48.5771), FVector(37.2452, 15.7469, 45.7769), FVector(-1.1462, 16.1469, 39.1122),
+			-1.7010f, 2.8002f, 27.681f, 25.0f, 47.8769f, -6.0f
 		},
 		{
 			TEXT("assault_rifle_idle_aim_p60_y0"), TEXT("assault_rifle"), false,
@@ -1261,8 +1263,8 @@ bool FOutpostCharacterAnimPythonParityTest::RunTest(const FString&)
 			FTransform(FQuat::Identity, FVector(26.25, 2.44, -2.02)),
 			FTransform(FQuat(0.0, 0.0, 0.06104855, 0.99813479).GetNormalized(), FVector(-33.54, -2.38, -4.25)), true,
 			EOutpostCharacterLocomotionState::Prone, 0.f, 0.f, 1.f, ApprovedShR,
-			FVector(9.1141, 14.3183, 47.4834), FVector(36.2476, 17.9227, 47.6381), FVector(0.0576, 15.5427, 37.2681),
-			-3.6044f, -0.1547f, 21.285f, 25.0f, 48.1892f, -6.0f
+			FVector(12.0338, 14.6218, 48.7384), FVector(32.0754, 18.4078, 48.4292), FVector(-4.1146, 18.5090, 37.2681),
+			-3.7860f, 0.3092f, 30.615f, 25.0f, 48.4400f, -6.0f
 		},
 		{
 			TEXT("patience_idle_aim_p0_y0"), TEXT("patience"), false,
@@ -1285,8 +1287,8 @@ bool FOutpostCharacterAnimPythonParityTest::RunTest(const FString&)
 			FTransform(FQuat(-0.27563733, 0.0, 0.0, 0.96126175).GetNormalized(), FVector(39.47, -1.3, -2.276)),
 			FTransform(FQuat(0.0, 0.0, 0.05233602, 0.99862957).GetNormalized(), FVector(-22.44, -3.38, 3.5)), true,
 			EOutpostCharacterLocomotionState::Prone, 0.f, 0.f, 1.f, ApprovedShR,
-			FVector(10.7482, 14.3183, 47.0411), FVector(24.0168, 17.8738, 44.1354), FVector(1.0768, 14.4938, 37.5454),
-			-3.5555f, 2.9057f, 14.679f, 25.0f, 48.1892f, -2.5f
+			FVector(12.2702, 14.3128, 48.5858), FVector(18.4472, 18.0987, 46.0825), FVector(-4.4928, 18.0619, 37.7008),
+			-3.7859f, 2.5032f, 25.969f, 25.0f, 48.1223f, -2.5f
 		},
 		{
 			TEXT("service_pistol_idle_aim_p0_y0"), TEXT("service_pistol"), true,
@@ -1301,8 +1303,8 @@ bool FOutpostCharacterAnimPythonParityTest::RunTest(const FString&)
 			FTransform(FQuat::Identity, FVector(4.5, -1.8, -2.5)),
 			FTransform::Identity, false,
 			EOutpostCharacterLocomotionState::Prone, 0.f, 0.f, 1.f, ApprovedShR,
-			FVector(16.0258, 4.9741, 48.5174), FVector(32.0258, 4.9741, 44.9174), FVector(15.9886, 10.3900, 26.9054),
-			0.0f, 3.6000f, 28.220f, 0.0f, 19.0740f, 0.0f
+			FVector(17.6670, 1.9702, 50.2320), FVector(30.6670, 1.9702, 46.4320), FVector(16.0892, 8.2413, 31.4326),
+			0.0f, 3.8000f, 34.219f, 0.0f, 15.9350f, 0.0f
 		},
 	};
 
@@ -1679,27 +1681,29 @@ bool FOutpostCharacterAnimProneGroundContactAndElbowClearanceTest::RunTest(const
 			const FOutpostSolvedCharacterPose Pose = SolveProceduralPose(Snap, WeaponRLocal, PalmLLocal);
 			const FString Tag = FString::Printf(TEXT("Prone %s %s"), W.Name, M.Label);
 
-			// 1. Pelvis, belly (spine_01..03) flat on floor; upper chest slightly lifted (strictly no push-up!).
-			TestTrue(*FString::Printf(TEXT("%s: Pelvis rests on floor [12..16.5] cm (%.2f)"), *Tag, Pose.PelvisPos.Z),
-				Pose.PelvisPos.Z >= 12.0 && Pose.PelvisPos.Z <= 16.5);
-			TestTrue(*FString::Printf(TEXT("%s: Belly/lower torso rests on floor (spine_03.Z <= 18 cm, actual %.2f)"), *Tag, Pose.SpinePos[2].Z),
-				Pose.SpinePos[2].Z <= 18.0);
-			TestTrue(*FString::Printf(TEXT("%s: Upper chest gently lifted (spine_05.Z <= 24 cm, actual %.2f)"), *Tag, Pose.SpinePos[4].Z),
-				Pose.SpinePos[4].Z >= 17.0 && Pose.SpinePos[4].Z <= 24.0);
+			// 1. Pelvis, belly (spine_01..03) rest at A01 armor thickness on Z = 0; upper chest gently lifted (strictly no push-up!).
+			TestTrue(*FString::Printf(TEXT("%s: Pelvis rests at A01 armor height [16.5..18.5] cm (%.2f)"), *Tag, Pose.PelvisPos.Z),
+				Pose.PelvisPos.Z >= 16.5 && Pose.PelvisPos.Z <= 18.5);
+			TestTrue(*FString::Printf(TEXT("%s: Lower chest (spine_02) clears A01 armor height [17.5..19.5] cm (%.2f)"), *Tag, Pose.SpinePos[1].Z),
+				Pose.SpinePos[1].Z >= 17.5 && Pose.SpinePos[1].Z <= 19.5);
+			TestTrue(*FString::Printf(TEXT("%s: Upper chest gently lifted (spine_05.Z in [20..24.5] cm, actual %.2f)"), *Tag, Pose.SpinePos[4].Z),
+				Pose.SpinePos[4].Z >= 20.0 && Pose.SpinePos[4].Z <= 24.5);
 
-			// 2. BOTH armored elbows planted solidly on floor (Z in [8..13] cm).
-			TestTrue(*FString::Printf(TEXT("%s: Left elbow on floor [8..13] cm (%.2f)"), *Tag, Pose.ElbowPos[0].Z),
-				Pose.ElbowPos[0].Z >= 8.0 && Pose.ElbowPos[0].Z <= 13.0);
-			TestTrue(*FString::Printf(TEXT("%s: Right elbow on floor [8..12] cm (%.2f)"), *Tag, Pose.ElbowPos[1].Z),
-				Pose.ElbowPos[1].Z >= 8.0 && Pose.ElbowPos[1].Z <= 12.0);
+			// 2. BOTH armored elbows target 8.5 cm above Z = 0 (strict <= 9.0 cm in Hip/Crawl, <= 12.0 L / <= 10.0 R in Aim/Far).
+			const double MaxElbL = (M.Tier == EOutpostCharacterAnimDetailTier::Full && M.AimBlend <= 0.f) ? 9.0 : 12.0;
+			const double MaxElbR = (M.Tier == EOutpostCharacterAnimDetailTier::Full && M.AimBlend <= 0.f) ? 9.0 : 10.0;
+			TestTrue(*FString::Printf(TEXT("%s: Left elbow on floor [8.0..%.1f] cm (%.2f)"), *Tag, MaxElbL, Pose.ElbowPos[0].Z),
+				Pose.ElbowPos[0].Z >= 8.0 && Pose.ElbowPos[0].Z <= MaxElbL);
+			TestTrue(*FString::Printf(TEXT("%s: Right elbow on floor [8.0..%.1f] cm (%.2f)"), *Tag, MaxElbR, Pose.ElbowPos[1].Z),
+				Pose.ElbowPos[1].Z >= 8.0 && Pose.ElbowPos[1].Z <= MaxElbR);
 
-			// 3. Legs slightly spread on floor, feet rotated flat pointing outward.
-			TestTrue(*FString::Printf(TEXT("%s: Knees rest low on floor [8..14] cm (L=%.2f, R=%.2f)"), *Tag, Pose.KneePos[0].Z, Pose.KneePos[1].Z),
-				Pose.KneePos[0].Z >= 8.0 && Pose.KneePos[0].Z <= 14.0
-				&& Pose.KneePos[1].Z >= 8.0 && Pose.KneePos[1].Z <= 14.0);
-			TestTrue(*FString::Printf(TEXT("%s: Feet rest flat on floor [8..11] cm (L=%.2f, R=%.2f)"), *Tag, Pose.FootPos[0].Z, Pose.FootPos[1].Z),
-				Pose.FootPos[0].Z >= 8.0 && Pose.FootPos[0].Z <= 11.0
-				&& Pose.FootPos[1].Z >= 8.0 && Pose.FootPos[1].Z <= 11.0);
+			// 3. Legs slightly spread at A01 knee/boot armor height (knees 14.0 cm, feet 10.7 cm), feet rotated flat pointing outward.
+			TestTrue(*FString::Printf(TEXT("%s: Knees rest at A01 armor height [13.0..15.0] cm (L=%.2f, R=%.2f)"), *Tag, Pose.KneePos[0].Z, Pose.KneePos[1].Z),
+				Pose.KneePos[0].Z >= 13.0 && Pose.KneePos[0].Z <= 15.0
+				&& Pose.KneePos[1].Z >= 13.0 && Pose.KneePos[1].Z <= 15.0);
+			TestTrue(*FString::Printf(TEXT("%s: Feet rest flat at A01 boot height [10.0..11.5] cm (L=%.2f, R=%.2f)"), *Tag, Pose.FootPos[0].Z, Pose.FootPos[1].Z),
+				Pose.FootPos[0].Z >= 10.0 && Pose.FootPos[0].Z <= 11.5
+				&& Pose.FootPos[1].Z >= 10.0 && Pose.FootPos[1].Z <= 11.5);
 			TestTrue(*FString::Printf(TEXT("%s: Legs spread naturally (knee sep > 35 cm, foot sep > 45 cm)"), *Tag),
 				FVector::Dist2D(Pose.KneePos[0], Pose.KneePos[1]) > 35.0
 				&& FVector::Dist2D(Pose.FootPos[0], Pose.FootPos[1]) > 45.0);
@@ -1761,6 +1765,46 @@ bool FOutpostCharacterAnimProneGroundContactAndElbowClearanceTest::RunTest(const
 		const FOutpostSolvedCharacterPose Pose = SolveProceduralPose(Snap, WeaponRLocal, PalmLLocal);
 		TestTrue(TEXT("Outward left-elbow flare keeps lowerarm_l well left of Hand_L (> 12 cm outward in -Y) with 0 cm grip error"),
 			(Pose.HandPos[0].Y - Pose.ElbowPos[0].Y) > 12.0 && Pose.LeftPalmToForegripErrorCm < 0.05f);
+	}
+
+	// 7. Data-driven per-body prone armor thicknesses: lighter/heavier armor sets adapt pelvis, chest, knee, foot, elbow heights & LUT keys without code edits
+	{
+		ResetAimPoseLutCache();
+		FOutpostCharacterAnimSnapshot LightSnap;
+		LightSnap.WorldTime = 0.0;
+		LightSnap.State = EOutpostCharacterLocomotionState::Prone;
+		LightSnap.DetailTier = EOutpostCharacterAnimDetailTier::Full;
+		LightSnap.bHasWeapon = true;
+		LightSnap.bAiming = true;
+		LightSnap.AimBlend01 = 1.f;
+		LightSnap.BodyMetrics = GetDefaultAimBodyMetrics();
+		LightSnap.BodyMetrics.PronePelvisHeightCm = 14.5f;
+		LightSnap.BodyMetrics.ProneChestHeightCm = 15.3f;
+		LightSnap.BodyMetrics.ProneKneeHeightCm = 11.5f;
+		LightSnap.BodyMetrics.ProneFootHeightCm = 9.0f;
+		LightSnap.BodyMetrics.ProneElbowHeightCm = 7.0f;
+		const FOutpostSolvedCharacterPose LightPose = SolveProceduralPose(LightSnap, WeaponRLocal, PalmLLocal);
+
+		FOutpostCharacterAnimSnapshot HeavySnap = LightSnap;
+		HeavySnap.BodyMetrics.PronePelvisHeightCm = 19.5f;
+		HeavySnap.BodyMetrics.ProneChestHeightCm = 21.3f;
+		HeavySnap.BodyMetrics.ProneKneeHeightCm = 16.0f;
+		HeavySnap.BodyMetrics.ProneFootHeightCm = 12.0f;
+		HeavySnap.BodyMetrics.ProneElbowHeightCm = 10.0f;
+		const FOutpostSolvedCharacterPose HeavyPose = SolveProceduralPose(HeavySnap, WeaponRLocal, PalmLLocal);
+
+		TestTrue(TEXT("Per-body prone armor thicknesses drive pelvis, chest, knee, foot and elbow heights directly"),
+			FMath::IsNearlyEqual(static_cast<float>(LightPose.PelvisPos.Z), 14.5f, 0.05f)
+			&& FMath::IsNearlyEqual(static_cast<float>(HeavyPose.PelvisPos.Z), 19.5f, 0.05f)
+			&& HeavyPose.SpinePos[1].Z > LightPose.SpinePos[1].Z + 5.0
+			&& FMath::IsNearlyEqual(static_cast<float>(LightPose.KneePos[0].Z), 11.5f, 0.1f)
+			&& FMath::IsNearlyEqual(static_cast<float>(HeavyPose.KneePos[0].Z), 16.0f, 0.1f)
+			&& FMath::IsNearlyEqual(static_cast<float>(LightPose.FootPos[0].Z), 9.0f, 0.05f)
+			&& FMath::IsNearlyEqual(static_cast<float>(HeavyPose.FootPos[0].Z), 12.0f, 0.05f)
+			&& FMath::IsNearlyEqual(static_cast<float>(LightPose.ElbowPos[1].Z), 7.0f, 0.25f)
+			&& FMath::IsNearlyEqual(static_cast<float>(HeavyPose.ElbowPos[1].Z), 10.0f, 0.25f));
+		const FOutpostAimLutStats ArmorLutStats = GetAimPoseLutStats();
+		TestEqual(TEXT("Different prone armor thicknesses receive distinct LUT cache entries"), ArmorLutStats.CachedTableCount, 2);
 	}
 
 	return true;

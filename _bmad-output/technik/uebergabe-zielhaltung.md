@@ -406,3 +406,48 @@ Ursache des bisherigen „Liegestützes“: `PelvisZ = 22 cm`, `PelvisPitch = -7
   - `delta_rotation_xyzw` nun auch auf `thigh_l/r`, `calf_l/r` und (im Liegen) auf `foot_l/r` für die flach nach außen gedrehten Stiefel.
 - **Tests:** **173** eindeutige Automation-Tests im Modul (**10** in `OutpostCharacterAnimTests.cpp`, neu: `Outpost.CharacterAnim.ProneGroundContactElbowsFeetCrawlAndFar`).
 - **Nachprüfung ohne lokale UE 5.9:** `export_aim_pose.py --check` (420 Zielwinkel + 12 Prone-Hüft/Kriech/Far-Fälle + 18 Althaltungen + 21 Übergänge + Pitch-Stetigkeit), C++-Float32-Parität gegen Python via `g++ -std=c++20 -O2` (`max 0,22 cm` Ort / `0,17 cm` `lat`), statische C++-Prüfskripte und `gitleaks` über neue Commits bestanden. Erst der echte UE-5.9-Bau und die Blender-Nachstellung können die visuelle Bodensilhouette der A01-Stiefel, -Ellbogenschützer und der Brustplatte im Liegen endgültig bestätigen.
+
+---
+
+## 13. Runde 7 (Abschluss): Rüstungsdicke je Körper & Ellbogen-Bodenkontakt 8,5 cm (`origin/main@1b2ab65`)
+
+Auftrag: `origin/main@1b2ab65:_bmad-output/technik/auftrag-zielhaltung.md` (Abschnitt „Siebte Runde, letzte, nach der Nachmessung von f6a4f5f“), Messgrundlage `origin/jam/3d-sturmgewehr@b92e7e3:_bmad-output/3d-sturmgewehr/zielhaltung-f6a4f5f-messung.json`.
+
+**Unverändert:** Stehen und Hocken sind über alle 20 nicht-liegenden Referenzposen in `zielhaltung-referenz.json` **100 % bitgenau unverändert** gegenüber `f6a4f5f` (inkl. Stulpe am Magazin, Kopfneigung, Schaft, Finger). Kamera, `Hand`, `Muzzle()`, Kollisionskapsel, Streuung, Rückstoß und Ich-Perspektive (`7f5a804`) blieben unberührt.
+
+### 13.1 Rüstungsdicken als Datenwerte je Körper (`FOutpostCharacterBodyMetrics`)
+
+In `OutpostCharacterAnim.h` (`FOutpostCharacterBodyMetrics`), `OutpostCharacterAnim.cpp` (`GetDefaultAimBodyMetrics()`, `FCharAnimAimLutKey` mit jetzt `41` Wörtern) und `game/tools/export_aim_pose.py` (`DEFAULT_BODY_METRICS` + JSON-Export unter `body_metrics` / `default_body_metrics`) liegen die fünf Rüstungsdicken im Liegen als Daten je Figur — zukünftige Rüstungen und Körpergrößen greifen direkt ohne Codeänderung:
+
+| Feld (`FOutpostCharacterBodyMetrics`) | A01-Vorgabe (cm) | Gemessene A01-Dicke (`b92e7e3`) | Wirkung in der Kinematik |
+| --- | ---: | ---: | --- |
+| `PronePelvisHeightCm` | **`17,5`** | `17,05 cm` (`-30,5 mm` bei `14,0`) | Setzt `PelvisPos.Z = PronePelvisHeightCm + GroundZ` (+`3,5 cm` gegen `f6a4f5f`) |
+| `ProneChestHeightCm` | **`18,3`** | `18,20 cm` (`-33,1..-35,1 mm`) | Leitet `PelvisPitch` (`CharAnim_ComputePronePelvisPitchDeg`) ab, sodass `spine_02` über `ProneChestHeightCm` liegt; bei Pistole `ChestPitch` von `-20°` auf `-12°` gehoben (+`4,5 cm` an der unteren Brustkante) |
+| `ProneKneeHeightCm` | **`14,0`** | `13,87 cm` (`-22,5..-23,5 mm`) | Analytische Bein-IK (`CharAnim_SolveProneElbowOnFloorIk`) setzt `calf_l/r.Z` exakt auf `14,00 cm` (auch beim Kriechen) |
+| `ProneFootHeightCm` | **`10,7`** | `10,62 cm` (`-11,2 mm` bei `9,5`) | Setzt `foot_l/r.Z` auf `10,70 cm` (Stiefel-Innenkante plan auf `Z = 0`) |
+| `ProneElbowHeightCm` | **`8,5`** | `8,45 cm` (`+14,3..+38,7 mm` Luft) | Ellbogen-Ziel für Arm-IK und Prone-Zielsucher (`FCharAnimAimLutKey` berücksichtigt Becken, Brust und Ellbogen) |
+
+### 13.2 Liegen vorher (`f6a4f5f`) vs. nachher (Runde 7) — Knochenhöhen & prognostizierter A01-Bodenabstand
+
+| Fall (`Prone`, `Pitch = 0°, Yaw = 0°`) | Becken / `s2` / `s5` Z (cm) | Knie / Fuß Z (cm) | Ellbogen L / R Z (cm) *(vorher)* | Prognose A01-Fläche `Z_min` (cm): Becken / Brust / Knie / Stiefel / Elb L / Elb R | Auge seitl. / Höhe (cm) | Schaft (cm) | Reserve L |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | ---: |
+| **Sturmgewehr · Zielen** | `17,5` / `18,3` / `23,0` | `14,0` / `10,7` | **`8,55` / `8,50`** *(10,31 / 10,00)* | **`+0,45` / `-0,43` / `+0,13` / `+0,08` / `+0,10` / `+0,05`** | `-1,70` / `+2,80` | `3,90` | `27,7 %` |
+| **Schrotflinte · Zielen** | `17,5` / `18,3` / `22,9` | `14,0` / `10,7` | **`11,27` / `9,46`** *(12,45 / 10,52)* | `+0,45` / `-0,54` / `+0,13` / `+0,08` / **`+2,82`*** / `+1,01` | `-3,79` / `+0,31` | `3,90` | `30,6 %` |
+| **Patience · Zielen** | `17,5` / `18,3` / `22,9` | `14,0` / `10,7` | **`10,28` / `8,50`** *(12,04 / 10,00)* | `+0,45` / `-0,48` / `+0,13` / `+0,08` / **`+1,83`*** / `+0,05` | `-3,79` / `+2,50` | `3,90` | `26,0 %` |
+| **Pistole · Zielen** | `17,5` / `18,3` / `22,6` | `14,0` / `10,7` | **`9,48` / `8,50`** *(10,00 / 10,00)* | **`+0,45` / `-0,69` / `+0,13` / `+0,08` / `+1,03` / `+0,05`** | `0,00` / `+3,80` | `—` | `34,2 %` |
+| **Sturmgewehr · Hüfte / Kriechen / Far** | `17,5` / `18,3` / `22,6` | `14,0` / `10,7` | **`8,50` / `8,50`** *(10,00 / 10,00)* | **`+0,45` / `-0,67` / `+0,13` / `+0,08` / `+0,05` / `+0,05`** | *(Hüfte/Far)* | — | `18,6–29,6 %` |
+| **Pistole · Hüfte / Kriechen / Far** | `17,5` / `18,3` / `22,7` | `14,0` / `10,7` | **`8,50` / `8,50`** *(10,00 / 10,00)* | **`+0,45` / `-0,61` / `+0,13` / `+0,08` / `+0,05` / `+0,05`** | *(Hüfte/Far)* | — | `35,3–50,1 %` |
+
+### 13.3 Ehrliche physikalische Grenze am linken Ellbogen (`*`)
+
+Mit dem auf A01-Rüstungsdicke angehobenen Rumpf (`Pelvis = 17,5 cm`, `spine_04 ≈ 20,5 cm`, `spine_05 ≈ 22,9 cm`, damit die `21 cm` tiefe Brustplatte nicht einsinkt) und der festen `SK_Spare`-Unterarmlänge (`21,50 cm`) gilt geometrisch zwingend `Z_Ellbogen >= Z_Hand - 21,50 cm`:
+- **Sturmgewehr, Pistole, Kriechen, Hüfte, Far** sowie der **rechte Ellbogen bei Patience** erreichen `8,50–9,48 cm` (`~0,05–1,0 cm` an der A01-Ellbogenkappe).
+- Bei **Schrotflinte** (tiefer Schaft `Stock.Z = -4,25 cm` bei hohem Vordergriff `Foregrip.Z = -2,02 cm` → linke Hand liegt `+6,4 cm` höher als beim Sturmgewehr) bleibt am linken Ellbogen rechnerisch **`11,27 cm`** (`~+2,8 cm` Luft, vorher `+3,87 cm`), am rechten `9,46 cm` (`~+1,0 cm`, vorher `+2,21 cm`).
+- Bei **Patience** (weit vorn liegender Vordergriff `+36,97 cm`) bleibt am linken Ellbogen rechnerisch **`10,28 cm`** (`~+1,8 cm` Luft, halbiert gegenüber `+3,60 cm` vorher), der rechte liegt plan bei `8,50 cm`.
+- Weiteres Absenken wäre nur möglich, indem entweder die Brustplatte wieder > `1 cm` in den Boden sinkt oder Schaft-/Visierabstand die `4,0 cm`-Grenze verletzen — beides wurde bewusst nicht aufgeweicht.
+
+### 13.4 Prüfstand & Referenz-JSON (Runde 7)
+
+- **Referenz-JSON:** `_bmad-output/technik/zielhaltung-referenz.json` (30 Posen, erzeugt mit `python3 game/tools/export_aim_pose.py --check`, enthält jetzt auch die 5 `prone_*_height_cm`-Felder in `body_metrics` / `default_body_metrics`).
+- **Tests:** **173** eindeutige Automation-Tests im Modul (**10** in `OutpostCharacterAnimTests.cpp`, inkl. neuem Prüffall in `ProneGroundContactElbowsFeetCrawlAndFar` für leichtere/schwerere Rüstungsdicken in `FOutpostCharacterBodyMetrics` und getrennte LUT-Einträge).
+- **Nachprüfung ohne lokale UE 5.9:** `export_aim_pose.py --check` (420 Zielwinkel + 12 Prone-Hüft/Kriech/Far-Fälle + 18 Althaltungen + 21 Übergänge + Pitch-Stetigkeit), bitgenauer Regressionsvergleich Stehen/Hocken gegen `f6a4f5f` (`0` Abweichungen), C++-Float32-Parität via `g++ -std=c++20 -O2` (`max 0,003 cm` Ort / `0,002 cm` Auge), statische C++-Prüfskripte und `gitleaks` bestanden. Die exakten Millimeterwerte an den realen A01-Flächen im Liegen bestätigt die abschließende Blender-Nachstellung im Thread „Jam: 3D · Sturmgewehr“ sowie der echte UE-5.9-Bau (dort auch Prüfung von 1P-Augenhöhe und Liege-Kollisionskapsel als Spieltest-Punkt).

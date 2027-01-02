@@ -94,7 +94,20 @@ namespace
 		float ClavicleLRollDeg = 0.f;
 		float ForegripSlideXCm = 0.f;
 		float StockVerticalOffsetCm = 0.f;
+		float StockLateralOffsetCm = 0.f;
 	};
+
+	/** Prone lumbar arch blend weights along spine_01..spine_05 (pelvis/belly flat on Z=0, upper chest rises gently). */
+	static constexpr float CharAnim_ProneSpineAlphas[5] = { 0.01f, 0.03f, 0.07f, 0.14f, 1.00f };
+
+	/** Derives prone pelvis pitch from per-body pelvis vs lower-chest armor thickness so spine_02 clears ProneChestHeightCm. */
+	float CharAnim_ComputePronePelvisPitchDeg(float PronePelvisHeightCm, float ProneChestHeightCm, float HeightScale)
+	{
+		const float Spine12LenCm = FMath::Max(1.0f, 19.0f * HeightScale);
+		const float ExtraChestDzCm = ProneChestHeightCm - (PronePelvisHeightCm + 0.8f * HeightScale);
+		const float Ratio = FMath::Clamp(ExtraChestDzCm / Spine12LenCm, -0.07f, 0.25f);
+		return -88.0f + FMath::RadiansToDegrees(FMath::Asin(Ratio));
+	}
 
 	/**
 	 * Exact 2-bone arm IK for Prone that chooses the elbow angle on the shoulder-to-hand circle so Elbow.Z
@@ -414,17 +427,22 @@ namespace
 		Sol.ClavicleLRollDeg = 0.f;
 		Sol.ForegripSlideXCm = BestX[8];
 		Sol.StockVerticalOffsetCm = 0.f;
+		Sol.StockLateralOffsetCm = 0.f;
 		return Sol;
 	}
 
 	/**
-	 * Dedicated Round 6 prone long-gun aiming solver: prioritizes ground contact for BOTH elbows (Z = 10 cm)
-	 * while staying within prone allowances (<= 4 cm lateral, <= 4 cm vertical eye-to-sight, <= 4 cm stock vertical,
-	 * >= 4% left arm reserve, HeadRoll <= 25 deg, NeckHeadYaw <= 50 deg). Solved in s5-relative AimQuat space
-	 * so it integrates directly with FCharAnimAimLutCache (0 evals/frame on hit across all AimPitch/AimYaw).
+	 * Dedicated Round 7 prone long-gun aiming solver: uses per-body armor thicknesses (PronePelvisHeightCm,
+	 * ProneChestHeightCm, ProneElbowHeightCm) with exact 5-bone spine FK to compute Spine05.Z, prioritizing ground
+	 * contact for BOTH elbows (TargetElbowZ = ProneElbowHeightCm, 8.5 cm for A01) while keeping sight/stock errors
+	 * strictly within <= 4 cm (<= 3.9 cm 2D stock pocket radius), >= 4% left arm reserve, HeadRoll <= 25 deg,
+	 * NeckHeadYaw <= 50 deg. Integrated directly with FCharAnimAimLutCache (0 evals/frame on hit).
 	 */
 	FCharAnimLongGunAimSolution CharAnim_SolveProneLongGunAimParams(
 		float HeightScale,
+		float PronePelvisHeightCm,
+		float ProneChestHeightCm,
+		float ProneElbowHeightCm,
 		const FVector& ShoulderRFromClavR,
 		const FVector& EyeFromHead,
 		const FTransform& StockLocal,
@@ -443,30 +461,40 @@ namespace
 		const FVector RestNeck1FromS5(0.0, 0.0, 11.0 * HeightScale);
 		const FVector RestNeck2FromN1(0.0, 0.0, 4.0 * HeightScale);
 		const FVector RestHeadFromN2(0.0, 0.0, 4.0 * HeightScale);
+		const FVector SpineOffsets[5] = {
+			FVector(0.0, 0.0, 8.0 * HeightScale),
+			FVector(0.0, 0.0, 11.0 * HeightScale),
+			FVector(0.0, 0.0, 10.0 * HeightScale),
+			FVector(0.0, 0.0, 11.0 * HeightScale),
+			FVector(0.0, 0.0, 10.0 * HeightScale),
+		};
 		const float ArmUpper = OutpostCharacterAnimRules::ArmUpperLengthCm * HeightScale;
 		const float ArmLower = OutpostCharacterAnimRules::ArmLowerLengthCm * HeightScale;
 		const float ArmTotal = ArmUpper + ArmLower;
 		const float SoftArmLimit = ArmTotal * 0.952f;
-		const float S5RefZ = 20.5f * HeightScale;
-		const float TargetElbowZ = OutpostCharacterAnimRules::ProneElbowRestZCm * HeightScale;
+		const float PronePelvisPitchDeg = CharAnim_ComputePronePelvisPitchDeg(PronePelvisHeightCm, ProneChestHeightCm, HeightScale);
+		const FQuat RefQPelvis = FRotator(PronePelvisPitchDeg, 14.0f, 0.0f).Quaternion().GetNormalized();
+		const float TargetElbowZ = ProneElbowHeightCm;
 		const FTransform WeaponRInv = WeaponRLocalToHandR.Inverse();
 		const FTransform PalmLInv = PalmLLocalToHandL.Inverse();
 		const float ClampedMaxSlide = FMath::Clamp(MaxForegripSlideRearCm, 0.f, OutpostCharacterAnimRules::MaxAimForegripSlideRearCm);
 
-		// 13 bounded anatomical variables for grounded prone aiming:
-		// [0] ChestPitch [-18..-6], [1] ChestYaw [28..48], [2] ChestRoll [-10..10],
-		// [3] ClavRYaw [-24..18], [4] ClavRPitch [-6..22], [5] ClavRRoll [-14..14],
-		// [6] NeckPitch [-34..6], [7] HeadRoll [0..25],
-		// [8] ClavLYaw [0..36], [9] ClavLPitch [-22..10], [10] ClavLRoll [-22..8],
-		// [11] ForegripSlideX [-ClampedMaxSlide..0], [12] StockVerticalOffset [-3.8..+3.8] (<= 4 cm prone allowance).
-		static constexpr int32 NumVars = 13;
-		const float Lo[NumVars] = { -18.f, 28.f, -10.f, -24.f, -6.f, -14.f, -34.f,  0.f,  0.f, -22.f, -22.f, -ClampedMaxSlide, -3.8f };
-		static constexpr float Hi[NumVars] = { -6.f, 48.f,  10.f,  18.f, 22.f,  14.f,   6.f, 25.f, 36.f,  10.f,   8.f,  0.f, 3.8f };
-		static constexpr int32 NumSeeds = 3;
+		// 14 bounded anatomical variables for grounded prone aiming:
+		// [0] ChestPitch [-14..-4], [1] ChestYaw [22..48], [2] ChestRoll [-12..12],
+		// [3] ClavRYaw [-24..18], [4] ClavRPitch [-18..22], [5] ClavRRoll [-14..20],
+		// [6] NeckPitch [-42..6], [7] HeadRoll [0..25],
+		// [8] ClavLYaw [0..42], [9] ClavLPitch [-22..22], [10] ClavLRoll [-26..10],
+		// [11] ForegripSlideX [-ClampedMaxSlide..0],
+		// [12] StockVerticalOffset [-3.9..+3.9], [13] StockLateralOffset [-3.5..0.0] (clamped to 2D radius <= 3.90 cm < 4.0 cm).
+		static constexpr int32 NumVars = 14;
+		const float Lo[NumVars] = { -14.f, 22.f, -12.f, -24.f, -18.f, -14.f, -42.f,  0.f,  0.f, -22.f, -26.f, -ClampedMaxSlide, -3.9f, -3.5f };
+		static constexpr float Hi[NumVars] = { -4.f, 48.f,  12.f,  18.f,  22.f,  20.f,   6.f, 25.f, 42.f,  22.f,  10.f,  0.f, 3.9f,  0.0f };
+		static constexpr int32 NumSeeds = 4;
 		const float Seeds[NumSeeds][NumVars] = {
-			{  -8.f, 44.f, 2.f, -20.f, 10.f, -4.f, -14.f, 20.f, 28.f, -12.f, -14.f, -ClampedMaxSlide, -2.5f },
-			{ -14.f, 46.f, 4.f, -18.f,  8.f, -6.f, -20.f, 22.f, 34.f, -18.f, -18.f, -ClampedMaxSlide, -3.6f },
-			{  -6.f, 40.f, 0.f, -22.f, 12.f, -2.f, -10.f, 18.f, 26.f, -10.f, -12.f, -ClampedMaxSlide, -1.5f },
+			{  -8.f, 46.f, -4.f, -12.f,  10.f,  8.f, -30.f, 22.f, 38.f,  4.f, -22.f, -ClampedMaxSlide, -3.0f, -2.4f },
+			{  -6.f, 48.f,  8.f,  -8.f,  20.f,  4.f, -32.f, 25.f, 40.f, 12.f, -24.f, -ClampedMaxSlide, -3.0f, -2.5f },
+			{  -6.f, 48.f, 12.f, -10.f,  22.f,  4.f, -28.f, 25.f, 40.f, 14.f, -24.f, -ClampedMaxSlide, -2.6f, -2.9f },
+			{ -12.f, 44.f, -8.f, -16.f, -12.f, 16.f, -38.f, 25.f, 40.f,  6.f, -24.f, -ClampedMaxSlide, -3.2f, -2.2f },
 		};
 
 		auto EvalObjective = [&](const float V[NumVars]) -> float
@@ -476,19 +504,34 @@ namespace
 			const FQuat QClavR = (QChest * FRotator(V[4], V[3], V[5]).Quaternion()).GetNormalized();
 			const FQuat QClavL = (QChest * FRotator(V[9], V[8], V[10]).Quaternion()).GetNormalized();
 
-			const FVector S5Pos(0.0, 0.0, static_cast<double>(S5RefZ));
+			FVector S5Pos(0.0, 0.0, static_cast<double>(PronePelvisHeightCm));
+			FQuat CurQ = RefQPelvis;
+			for (int32 s = 0; s < 5; ++s)
+			{
+				S5Pos += CurQ.RotateVector(SpineOffsets[s]);
+				CurQ = FQuat::Slerp(RefQPelvis, QChest, CharAnim_ProneSpineAlphas[s]).GetNormalized();
+			}
 			const FVector ClavLPos = S5Pos + QChest.RotateVector(RestClavL);
 			const FVector ClavRPos = S5Pos + QChest.RotateVector(RestClavR);
 			const FVector UAL = ClavLPos + QClavL.RotateVector(RestUALFromClav);
 			const FVector UAR = ClavRPos + QClavR.RotateVector(RestUARFromClav);
 			const FVector ShR = ClavRPos + QClavR.RotateVector(ShoulderRFromClavR);
 
-			const FVector StockTarget(ShR.X, ShR.Y, ShR.Z + static_cast<double>(V[12]));
+			float StY = V[13];
+			float StZ = V[12];
+			const float StR = FMath::Sqrt(StY * StY + StZ * StZ);
+			if (StR > 3.90f)
+			{
+				const float Sc = 3.90f / StR;
+				StY *= Sc;
+				StZ *= Sc;
+			}
+			const FVector StockTarget(ShR.X, ShR.Y + static_cast<double>(StY), ShR.Z + static_cast<double>(StZ));
 			const FTransform Gun(FQuat::Identity, StockTarget - StockLocal.GetLocation(), FVector::OneVector);
 			const FVector Sight = Gun.GetLocation() + SightLocal;
 
 			const FVector N1Pos = S5Pos + QChest.RotateVector(RestNeck1FromS5);
-			const FQuat QN1 = FRotator(V[6] * 0.5f, 0.f, V[7] * 0.5f).Quaternion().GetNormalized();
+			const FQuat QN1 = FRotator(V[6] * 0.65f, 0.f, V[7] * 0.5f).Quaternion().GetNormalized();
 			const FQuat QN2 = FRotator(V[6], 0.f, V[7]).Quaternion().GetNormalized();
 			const FVector N2Pos = N1Pos + QN1.RotateVector(RestNeck2FromN1);
 			const FVector HeadPos = N2Pos + QN2.RotateVector(RestHeadFromN2);
@@ -514,12 +557,12 @@ namespace
 			if (DistL > SoftArmLimit)
 			{
 				const float Ex = DistL - SoftArmLimit;
-				Penalty += 600.f * Ex * Ex;
+				Penalty += 1200.f * Ex * Ex;
 			}
 			if (DistR > SoftArmLimit)
 			{
 				const float Ex = DistR - SoftArmLimit;
-				Penalty += 600.f * Ex * Ex;
+				Penalty += 1200.f * Ex * Ex;
 			}
 			if (DX > -1.0f)
 			{
@@ -531,16 +574,22 @@ namespace
 			if (NeckYawDeg > 48.0f)
 			{
 				const float Ex = NeckYawDeg - 48.0f;
-				Penalty += 600.f * Ex * Ex;
+				Penalty += 1200.f * Ex * Ex;
 			}
-			const float ElErr = FMath::Max(0.f, static_cast<float>(ElbL.Z) - (TargetElbowZ + 0.3f));
-			const float ErErr = FMath::Max(0.f, static_cast<float>(ElbR.Z) - (TargetElbowZ + 0.3f));
-			Penalty += 180.f * (ElErr * ElErr + ErErr * ErErr);
+			if (StR > 3.90f)
+			{
+				const float Ex = StR - 3.90f;
+				Penalty += 200.f * Ex * Ex;
+			}
+			const float ElErr = FMath::Max(0.f, static_cast<float>(ElbL.Z) - (TargetElbowZ + 0.05f));
+			const float ErErr = FMath::Max(0.f, static_cast<float>(ElbR.Z) - (TargetElbowZ + 0.05f));
+			Penalty += 350.f * (ElErr * ElErr + ErErr * ErErr);
 
-			const float LatTerm = 0.5f * DY * DY + 600.f * CharAnim_SoftBandSq(DY, -3.3f, 3.3f);
-			const float VertTerm = 0.6f * DZ * DZ + 600.f * CharAnim_SoftBandSq(DZ, -3.3f, 3.3f);
-			const float Reg = 0.005f * ((V[0] + 10.f) * (V[0] + 10.f) + V[2] * V[2] + V[3] * V[3] + V[4] * V[4] + V[5] * V[5]
-				+ 0.1f * V[6] * V[6] + 0.05f * V[9] * V[9] + 0.05f * V[10] * V[10] + 0.1f * V[12] * V[12]);
+			const float LatTerm = 0.35f * DY * DY + 3000.f * CharAnim_SoftBandSq(DY, -3.55f, 3.55f);
+			const float VertTerm = 0.45f * DZ * DZ + 3000.f * CharAnim_SoftBandSq(DZ, -3.55f, 3.55f);
+			const float Reg = 0.004f * ((V[0] + 8.f) * (V[0] + 8.f) + V[2] * V[2] + V[3] * V[3]
+				+ 0.4f * V[4] * V[4] + 0.4f * V[5] * V[5] + 0.05f * V[6] * V[6]
+				+ 0.04f * V[9] * V[9] + 0.04f * V[10] * V[10] + 0.06f * (V[12] * V[12] + V[13] * V[13]));
 			return LatTerm + VertTerm + Penalty + Reg;
 		};
 
@@ -554,7 +603,7 @@ namespace
 			{
 				X[k] = Seeds[SeedIdx][k];
 			}
-			for (int32 Iter = 0; Iter < 16; ++Iter)
+			for (int32 Iter = 0; Iter < 18; ++Iter)
 			{
 				for (int32 i = 0; i < NumVars; ++i)
 				{
@@ -626,6 +675,16 @@ namespace
 			*OutEvalCount += LocalEvalCount;
 		}
 
+		float OutStY = BestX[13];
+		float OutStZ = BestX[12];
+		const float OutStR = FMath::Sqrt(OutStY * OutStY + OutStZ * OutStZ);
+		if (OutStR > 3.90f)
+		{
+			const float Sc = 3.90f / OutStR;
+			OutStY *= Sc;
+			OutStZ *= Sc;
+		}
+
 		FCharAnimLongGunAimSolution Sol;
 		Sol.ChestPitchDeg = BestX[0];
 		Sol.ChestYawDeg = BestX[1];
@@ -639,7 +698,8 @@ namespace
 		Sol.ClavicleLPitchDeg = BestX[9];
 		Sol.ClavicleLRollDeg = BestX[10];
 		Sol.ForegripSlideXCm = BestX[11];
-		Sol.StockVerticalOffsetCm = BestX[12];
+		Sol.StockVerticalOffsetCm = OutStZ;
+		Sol.StockLateralOffsetCm = OutStY;
 		return Sol;
 	}
 
@@ -681,18 +741,22 @@ namespace
 			Out.ClavicleLRollDeg = FMath::Lerp(A.ClavicleLRollDeg, B.ClavicleLRollDeg, Alpha);
 			Out.ForegripSlideXCm = FMath::Lerp(A.ForegripSlideXCm, B.ForegripSlideXCm, Alpha);
 			Out.StockVerticalOffsetCm = FMath::Lerp(A.StockVerticalOffsetCm, B.StockVerticalOffsetCm, Alpha);
+			Out.StockLateralOffsetCm = FMath::Lerp(A.StockLateralOffsetCm, B.StockLateralOffsetCm, Alpha);
 			return Out;
 		}
 	};
 
 	struct FCharAnimAimLutKey
 	{
-		static constexpr int32 NumWords = 38;
+		static constexpr int32 NumWords = 41;
 		int32 Words[NumWords] = {};
 
 		static FCharAnimAimLutKey Build(
 			float BaseChestPitchDeg,
 			float HeightScale,
+			float PronePelvisHeightCm,
+			float ProneChestHeightCm,
+			float ProneElbowHeightCm,
 			const FVector& ShoulderRFromClavR,
 			const FVector& EyeFromHead,
 			const FTransform& StockLocal,
@@ -731,6 +795,9 @@ namespace
 
 			PushInt(static_cast<double>(BaseChestPitchDeg), 100.0);
 			PushInt(static_cast<double>(HeightScale), 10000.0);
+			PushInt(bProne ? static_cast<double>(PronePelvisHeightCm) : 0.0, 1000.0);
+			PushInt(bProne ? static_cast<double>(ProneChestHeightCm) : 0.0, 1000.0);
+			PushInt(bProne ? static_cast<double>(ProneElbowHeightCm) : 0.0, 1000.0);
 			PushVec(ShoulderRFromClavR);
 			PushVec(EyeFromHead);
 			PushVec(StockLocal.GetLocation());
@@ -778,6 +845,9 @@ namespace
 			float AimPitchDeg,
 			float BaseChestPitchDeg,
 			float HeightScale,
+			float PronePelvisHeightCm,
+			float ProneChestHeightCm,
+			float ProneElbowHeightCm,
 			const FVector& ShoulderRFromClavR,
 			const FVector& EyeFromHead,
 			const FTransform& StockLocal,
@@ -793,6 +863,9 @@ namespace
 			const FCharAnimAimLutKey Key = FCharAnimAimLutKey::Build(
 				BaseChestPitchDeg,
 				HeightScale,
+				PronePelvisHeightCm,
+				ProneChestHeightCm,
+				ProneElbowHeightCm,
 				ShoulderRFromClavR,
 				EyeFromHead,
 				StockLocal,
@@ -821,6 +894,9 @@ namespace
 				const FCharAnimLongGunAimSolution BaseSol = bProne
 					? CharAnim_SolveProneLongGunAimParams(
 						HeightScale,
+						PronePelvisHeightCm,
+						ProneChestHeightCm,
+						ProneElbowHeightCm,
 						ShoulderRFromClavR,
 						EyeFromHead,
 						StockLocal,
@@ -984,12 +1060,18 @@ namespace OutpostCharacterAnimRules
 
 	FOutpostCharacterBodyMetrics GetDefaultAimBodyMetrics()
 	{
-		// Approved A01 Mittel 190 cm pectoral-pocket Shoulder_R = (12, 6, 162) cm (Round 5 / 7a702c7)
-		// and Eye_R = (8.239, 3.135, 176.89) cm from _bmad-output/3d-leitung/schulterpunkte.md.
+		// Approved A01 Mittel 190 cm pectoral-pocket Shoulder_R = (12, 6, 162) cm (Round 5 / 7a702c7),
+		// Eye_R = (8.239, 3.135, 176.89) cm from _bmad-output/3d-leitung/schulterpunkte.md, and
+		// Round 7 measured A01 prone armor thicknesses from origin/jam/3d-sturmgewehr@b92e7e3.
 		FOutpostCharacterBodyMetrics M;
 		M.HeightCm = 190.0f;
 		M.ShoulderRRefCS = FVector(12.0, 6.0, 162.0);
 		M.EyeRefCS = FVector(8.239, 3.135, 176.89);
+		M.PronePelvisHeightCm = PronePelvisRestZCm;
+		M.ProneChestHeightCm = ProneChestRestZCm;
+		M.ProneKneeHeightCm = ProneKneeRestZCm;
+		M.ProneFootHeightCm = ProneFootSideRadiusCm;
+		M.ProneElbowHeightCm = ProneElbowRestZCm;
 		return M;
 	}
 
@@ -1704,6 +1786,13 @@ namespace OutpostCharacterAnimRules
 		const float SafeStride = FMath::Clamp(Snap.StrideLengthCm, 60.f, 160.f);
 		const float StrideHalf = SafeStride * 0.25f;
 
+		const float HeightScale = FMath::Clamp(Snap.BodyMetrics.HeightCm / 190.0f, 0.75f, 1.25f);
+		const float PronePelvisHeightCm = FMath::Clamp(Snap.BodyMetrics.PronePelvisHeightCm, 8.0f, 30.0f);
+		const float ProneChestHeightCm = FMath::Clamp(Snap.BodyMetrics.ProneChestHeightCm, 8.0f, 35.0f);
+		const float ProneKneeHeightCm = FMath::Clamp(Snap.BodyMetrics.ProneKneeHeightCm, 6.0f, 25.0f);
+		const float ProneFootHeightCm = FMath::Clamp(Snap.BodyMetrics.ProneFootHeightCm, 4.0f, 20.0f);
+		const float ProneElbowHeightCm = FMath::Clamp(Snap.BodyMetrics.ProneElbowHeightCm, 4.0f, 20.0f);
+
 		if (bDowned)
 		{
 			PelvisZ = 19.f + LowestGroundZ;
@@ -1717,10 +1806,10 @@ namespace OutpostCharacterAnimRules
 		}
 		else if (bProne)
 		{
-			// Round 6 flat prone: pelvis, belly and thighs rest squarely on Z = 0 (no push-up);
-			// subtle torso roll while crawling.
-			PelvisZ = 14.0f + LowestGroundZ;
-			PelvisPitch = -88.f;
+			// Round 7 armor-calibrated flat prone: per-body pelvis/chest armor thicknesses keep A01 flush on Z = 0
+			// (no push-up, <= 1 cm clearance/penetration); subtle torso roll while crawling.
+			PelvisZ = PronePelvisHeightCm + LowestGroundZ;
+			PelvisPitch = CharAnim_ComputePronePelvisPitchDeg(PronePelvisHeightCm, ProneChestHeightCm, HeightScale);
 			if (bMoving)
 			{
 				PelvisRoll = FMath::Sin(Snap.GaitCycle01 * UE_TWO_PI) * 3.5f;
@@ -1779,7 +1868,6 @@ namespace OutpostCharacterAnimRules
 			}
 		}
 
-		const float HeightScale = FMath::Clamp(Snap.BodyMetrics.HeightCm / 190.0f, 0.75f, 1.25f);
 		const float ArmUpperLen = ArmUpperLengthCm * HeightScale;
 		const float ArmLowerLen = ArmLowerLengthCm * HeightScale;
 		const float ArmTotalLen = ArmUpperLen + ArmLowerLen;
@@ -1904,6 +1992,7 @@ namespace OutpostCharacterAnimRules
 		FQuat HeadDeltaQuat = ChestDeltaQuat;
 		float SolvedHeadRollDeg = 0.f;
 		float ActiveStockVerticalOffsetCm = 0.f;
+		float ActiveStockLateralOffsetCm = 0.f;
 
 		if (bDowned || bRoll)
 		{
@@ -1929,9 +2018,9 @@ namespace OutpostCharacterAnimRules
 			const float CombatTurnYaw = Snap.bHasWeapon ? (Snap.bUsingSidearm ? 12.f : 22.f) : 0.f;
 			if (bProne)
 			{
-				// Distant / unarmed prone lies flat on belly with gently raised upper chest (no push-up).
+				// Distant / unarmed prone lies flat on belly with gently raised upper chest (no push-up, no chest dip).
 				const float ProneFarYaw = Snap.bHasWeapon ? (Snap.bUsingSidearm ? 14.f : 28.f) : 0.f;
-				ChestDeltaQuat = (AimQuat * FRotator(-18.f + SpineBreath * 0.5f, ProneFarYaw, 0.f).Quaternion()).GetNormalized();
+				ChestDeltaQuat = (AimQuat * FRotator(-12.f + SpineBreath * 0.5f, ProneFarYaw, 0.f).Quaternion()).GetNormalized();
 				Out.SpineRot = (Out.PelvisDeltaQuat.Inverse() * ChestDeltaQuat).GetNormalized().Rotator();
 				Out.HeadRot = (ChestDeltaQuat.Inverse() * AimQuat).GetNormalized().Rotator();
 			}
@@ -1959,19 +2048,19 @@ namespace OutpostCharacterAnimRules
 			// Full / Mid armed aiming & hip posture solver (smoothly blended by AimSmooth).
 			const float BreathScale = (bMoving ? 0.35f : 1.0f) * (1.f - 0.85f * AimSmooth);
 			const float SpineBreath = Breath * 0.8f * BreathScale;
-			const float BaseChestPitch = bProne ? -16.f : (bCrouched ? -4.f : -2.f);
+			const float BaseChestPitch = bProne ? -12.f : (bCrouched ? -4.f : -2.f);
 
 			float ChestYawInAim = bProne ? 28.f : 26.f;
 			float ChestPitchInAim = BaseChestPitch + SpineBreath;
 			float ChestRollInAim = 0.f;
 			float ClavRYaw = bProne ? -8.f : 0.f;
 			float ClavRPitch = bProne ? 4.f : 0.f;
-			float ClavRRoll = bProne ? 8.f : 0.f;
-			float ClavLYaw = bProne ? 20.f : 0.f;
-			float ClavLPitch = bProne ? -12.f : 0.f;
-			float ClavLRoll = bProne ? -12.f : 0.f;
+			float ClavRRoll = bProne ? 14.f : 0.f;
+			float ClavLYaw = bProne ? 26.f : 0.f;
+			float ClavLPitch = bProne ? 4.f : 0.f;
+			float ClavLRoll = bProne ? -20.f : 0.f;
 			float NeckPitchInAim = bProne ? -14.f : 0.f;
-			float Neck1PitchInAim = NeckPitchInAim * 0.5f;
+			float Neck1PitchInAim = NeckPitchInAim * (bProne ? 0.65f : 0.5f);
 			float HeadRollInAim = 0.f;
 
 			if (bWeaponHasStock)
@@ -1989,6 +2078,9 @@ namespace OutpostCharacterAnimRules
 							AimPitch,
 							BaseChestPitch,
 							HeightScale,
+							PronePelvisHeightCm,
+							ProneChestHeightCm,
+							ProneElbowHeightCm,
 							ShoulderRFromClavR,
 							EyeFromHead,
 							StockOnWeapon,
@@ -2007,6 +2099,9 @@ namespace OutpostCharacterAnimRules
 						AimSol = bProne
 							? CharAnim_SolveProneLongGunAimParams(
 								HeightScale,
+								PronePelvisHeightCm,
+								ProneChestHeightCm,
+								ProneElbowHeightCm,
 								ShoulderRFromClavR,
 								EyeFromHead,
 								StockOnWeapon,
@@ -2045,14 +2140,15 @@ namespace OutpostCharacterAnimRules
 					ChestRollInAim = FMath::Lerp(0.f, AimSol.ChestRollDeg, AimSmooth);
 					ClavRYaw = FMath::Lerp(-8.f, AimSol.ClavicleRYawDeg, AimSmooth);
 					ClavRPitch = FMath::Lerp(4.f, AimSol.ClavicleRPitchDeg, AimSmooth);
-					ClavRRoll = FMath::Lerp(8.f, AimSol.ClavicleRRollDeg, AimSmooth);
-					ClavLYaw = FMath::Lerp(20.f, AimSol.ClavicleLYawDeg, AimSmooth);
-					ClavLPitch = FMath::Lerp(-12.f, AimSol.ClavicleLPitchDeg, AimSmooth);
-					ClavLRoll = FMath::Lerp(-12.f, AimSol.ClavicleLRollDeg, AimSmooth);
+					ClavRRoll = FMath::Lerp(14.f, AimSol.ClavicleRRollDeg, AimSmooth);
+					ClavLYaw = FMath::Lerp(26.f, AimSol.ClavicleLYawDeg, AimSmooth);
+					ClavLPitch = FMath::Lerp(4.f, AimSol.ClavicleLPitchDeg, AimSmooth);
+					ClavLRoll = FMath::Lerp(-20.f, AimSol.ClavicleLRollDeg, AimSmooth);
 					NeckPitchInAim = FMath::Lerp(-14.f, AimSol.NeckPitchDeg, AimSmooth);
-					Neck1PitchInAim = NeckPitchInAim * 0.5f;
+					Neck1PitchInAim = NeckPitchInAim * 0.65f;
 					HeadRollInAim = FMath::Lerp(0.f, AimSol.HeadRollDeg, AimSmooth);
 					ActiveStockVerticalOffsetCm = FMath::Lerp(0.f, AimSol.StockVerticalOffsetCm, AimSmooth);
+					ActiveStockLateralOffsetCm = FMath::Lerp(0.f, AimSol.StockLateralOffsetCm, AimSmooth);
 				}
 				else
 				{
@@ -2072,18 +2168,19 @@ namespace OutpostCharacterAnimRules
 			}
 			else if (bProne)
 			{
-				// Sidearm (Pistol) prone: low belly, gently raised chest, protracted shoulders planting BOTH elbows on Z = 0.
+				// Sidearm (Pistol) prone: chest pitched -12 deg (lifts lower chest armor plate +4.5 cm vs f6a4f5f's -20 deg)
+				// with depressed shoulders and forward-craned neck planting BOTH elbows onto ProneElbowHeightCm (8.5 cm).
 				ChestYawInAim = FMath::Lerp(14.f, 18.f, AimSmooth);
-				ChestPitchInAim = -20.f + SpineBreath;
-				ChestRollInAim = 0.f;
-				ClavRYaw = -16.f;
-				ClavRPitch = -10.f;
-				ClavRRoll = 16.f;
-				ClavLYaw = 28.f;
-				ClavLPitch = -14.f;
-				ClavLRoll = -16.f;
-				Neck1PitchInAim = -18.f;
-				NeckPitchInAim = -24.f;
+				ChestPitchInAim = FMath::Lerp(-10.f, -12.f, AimSmooth) + SpineBreath;
+				ChestRollInAim = FMath::Lerp(0.f, -11.f, AimSmooth);
+				ClavRYaw = FMath::Lerp(-8.f, -16.f, AimSmooth);
+				ClavRPitch = FMath::Lerp(4.f, -14.f, AimSmooth);
+				ClavRRoll = FMath::Lerp(14.f, 22.f, AimSmooth);
+				ClavLYaw = FMath::Lerp(26.f, 34.f, AimSmooth);
+				ClavLPitch = FMath::Lerp(4.f, 6.f, AimSmooth);
+				ClavLRoll = FMath::Lerp(-20.f, -24.f, AimSmooth);
+				Neck1PitchInAim = FMath::Lerp(-12.f, -34.f, AimSmooth);
+				NeckPitchInAim = FMath::Lerp(-16.f, -44.f, AimSmooth);
 				HeadRollInAim = 0.f;
 			}
 			else
@@ -2120,12 +2217,11 @@ namespace OutpostCharacterAnimRules
 		// Forward kinematics along pelvis -> spine_01..05 -> clavicles / upperarms & neck_01 -> neck_02 -> head -> Eye_R
 		{
 			// Prone uses a low lumbar arch so pelvis/belly (spine_01..03) rest flat on Z = 0 while upper chest lifts slightly.
-			static constexpr float ProneSpineAlphas[5] = { 0.01f, 0.03f, 0.08f, 0.22f, 1.00f };
 			FVector CurPos = Out.PelvisPos;
 			FQuat CurQuat = Out.PelvisDeltaQuat;
 			for (int32 i = 0; i < 5; ++i)
 			{
-				const float Alpha = bProne ? ProneSpineAlphas[i] : (static_cast<float>(i + 1) / 5.0f);
+				const float Alpha = bProne ? CharAnim_ProneSpineAlphas[i] : (static_cast<float>(i + 1) / 5.0f);
 				CurPos = CurPos + CurQuat.RotateVector(SpineSegmentOffsets[i]);
 				Out.SpinePos[i] = CurPos;
 				Out.SpineDeltaQuat[i] = FQuat::Slerp(Out.PelvisDeltaQuat, ChestDeltaQuat, Alpha).GetNormalized();
@@ -2197,7 +2293,7 @@ namespace OutpostCharacterAnimRules
 				const float BackDist = 78.f - CrawlPull * 16.f;
 				const float SpreadDist = 26.f + CrawlPull * 10.f;
 				const FVector ProneFootXY = Out.PelvisPos + BodyBack * BackDist + BodySide * (Sign * SpreadDist);
-				TargetAnkle = FVector(ProneFootXY.X, ProneFootXY.Y, GroundZ + ProneFootSideRadiusCm);
+				TargetAnkle = FVector(ProneFootXY.X, ProneFootXY.Y, GroundZ + ProneFootHeightCm);
 				Out.FootDeltaQuat[Side] = CharAnim_MakeProneFootDeltaQuat(Sign, PelvisYaw);
 				Out.bHasExplicitFootRotation = true;
 				StanceWeight = 1.f;
@@ -2265,24 +2361,35 @@ namespace OutpostCharacterAnimRules
 				}
 			}
 
-			// Knee bends forward/slightly outward upright, or horizontally outward along the floor when prone.
-			FVector KneeHint = (FVector(1.0f, Sign * 0.18f, 0.08f)).GetSafeNormal();
+			// Knee bends forward/slightly outward upright, or rests at GroundZ + ProneKneeHeightCm flaring outward when prone.
 			if (bProne)
 			{
 				const float BodyYawRad = FMath::DegreesToRadians(PelvisYaw);
 				const FVector BodySide(-FMath::Sin(BodyYawRad), FMath::Cos(BodyYawRad), 0.0);
-				KneeHint = (BodySide * (Sign * 0.99f) + FVector(0.0, 0.0, -0.04)).GetSafeNormal();
+				CharAnim_SolveProneElbowOnFloorIk(
+					Out.HipPos[Side],
+					LegUpperLengthCm,
+					LegLowerLengthCm,
+					TargetAnkle,
+					BodySide * Sign,
+					GroundZ + ProneKneeHeightCm,
+					Out.KneePos[Side],
+					Out.FootPos[Side]);
 			}
-			SolveAnalyticalLimbIk(
-				Out.HipPos[Side],
-				LegUpperLengthCm,
-				LegLowerLengthCm,
-				TargetAnkle,
-				KneeHint,
-				Out.KneePos[Side],
-				Out.FootPos[Side]);
+			else
+			{
+				const FVector KneeHint = (FVector(1.0f, Sign * 0.18f, 0.08f)).GetSafeNormal();
+				SolveAnalyticalLimbIk(
+					Out.HipPos[Side],
+					LegUpperLengthCm,
+					LegLowerLengthCm,
+					TargetAnkle,
+					KneeHint,
+					Out.KneePos[Side],
+					Out.FootPos[Side]);
+			}
 
-			const float FootGroundClearance = bProne ? ProneFootSideRadiusCm : AnkleToSoleHeightCm;
+			const float FootGroundClearance = bProne ? ProneFootHeightCm : AnkleToSoleHeightCm;
 			Out.FootSoleZ[Side] = Out.FootPos[Side].Z - FootGroundClearance;
 			Out.FootStanceWeight[Side] = StanceWeight;
 
@@ -2384,11 +2491,12 @@ namespace OutpostCharacterAnimRules
 		}
 		else if (bProne)
 		{
-			// Low prone hip/crawl hold keeping BOTH armored elbows planted solidly on Z = 0.
+			// Low prone hip/crawl hold keeping BOTH armored elbows planted solidly at ProneElbowHeightCm (8.5 cm)
+			// while keeping weapon and magazine well clear of Z = 0.
 			const float CrawlArmShift = bMoving ? FMath::Sin(Snap.GaitCycle01 * UE_TWO_PI) * 2.0f : 0.f;
-			HipForwardDist = (Snap.bUsingSidearm ? 20.f : (20.5f - LongForegripPullback * 0.50f)) + CrawlArmShift;
+			HipForwardDist = (Snap.bUsingSidearm ? 18.f : (19.0f - LongForegripPullback * 0.50f)) + CrawlArmShift;
 			HipRightOffset = Snap.bUsingSidearm ? -7.f : (-5.0f - LongForegripPullback * 0.15f);
-			HipUpOffset = Snap.bUsingSidearm ? 4.0f : 8.0f;
+			HipUpOffset = Snap.bUsingSidearm ? 1.0f : 2.0f;
 		}
 
 		const float BreathWeaponZ = Breath * 0.45f * (1.f - 0.85f * AimSmooth);
@@ -2404,8 +2512,10 @@ namespace OutpostCharacterAnimRules
 		{
 			if (bWeaponHasStock)
 			{
-				// Long gun aiming: place Stock at rotated Shoulder_R contact point (with <= 3.8 cm vertical allowance in Prone).
-				const FVector StockTargetCS = Out.ShoulderRContactCS + AimUp * ActiveStockVerticalOffsetCm;
+				// Long gun aiming: place Stock at rotated Shoulder_R contact point (with <= 3.9 cm 2D pocket allowance in Prone).
+				const FVector StockTargetCS = Out.ShoulderRContactCS
+					+ AimRight * ActiveStockLateralOffsetCm
+					+ AimUp * ActiveStockVerticalOffsetCm;
 				AimGripPos = StockTargetCS
 					- AimQuat.RotateVector(StockOnWeapon.GetLocation())
 					- AimFwd * KickBackCm;
@@ -2413,8 +2523,8 @@ namespace OutpostCharacterAnimRules
 			else if (bProne)
 			{
 				// Pistol prone aiming: bent-elbow floor-planted stance (<= 4 cm vertical eye-to-sight relaxation so both elbows rest on Z = 0).
-				const float PronePistolRelief = 16.0f * HeightScale;
-				const float PronePistolVertDrop = 3.6f * HeightScale;
+				const float PronePistolRelief = 13.0f * HeightScale;
+				const float PronePistolVertDrop = 3.8f * HeightScale;
 				AimGripPos = Out.EyePosCS
 					+ AimFwd * (PronePistolRelief - KickBackCm)
 					- AimUp * PronePistolVertDrop
@@ -2467,7 +2577,7 @@ namespace OutpostCharacterAnimRules
 		// Compute desired right wrist transform from Weapon_R local offset: Weapon_CS = WeaponRLocal * HandR_CS => HandR = WeaponRLocal^-1 * Weapon_CS
 		FTransform DesiredHandRCS = WeaponRLocalToHandR.Inverse() * DesiredWeaponCS;
 		const FVector RightElbowHint = (AimRight * 0.75f - AimUp * 0.55f - AimFwd * 0.35f).GetSafeNormal();
-		const float ProneTargetElbowZ = LowestGroundZ + ProneElbowRestZCm * HeightScale;
+		const float ProneTargetElbowZ = LowestGroundZ + ProneElbowHeightCm;
 		if (bProne)
 		{
 			const FVector RightOutDir = FVector(AimRight.X, AimRight.Y, 0.0).GetSafeNormal();
