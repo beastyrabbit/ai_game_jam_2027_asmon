@@ -1576,7 +1576,7 @@ void UOutpostDialogSubsystem::ResetDialogState()
 		const FOutpostDialogActiveSubtitle EmptySub;
 		for (const TPair<FString, FPlayerDialogChannel>& Pair : PlayerChannels)
 		{
-			Quest->BroadcastPersonalDialogLine(Pair.Key, EmptySub);
+			Quest->BroadcastDialogLineForPlayer(Pair.Key, EmptySub);
 		}
 		Quest->BroadcastDialogLine(EmptySub);
 	}
