@@ -8,3 +8,16 @@ This repository is an entry for Asmongold's AI Game Jam 2027. Breaking a jam rul
 - Every AI tool and its use, every third-party asset with its licence, and any substantial reuse must be disclosed in the entry. Record them when they enter the project.
 - Keep the version history intact. It is the evidence of when work began.
 - This repository is public. Never commit secrets, team codes, verification codes or private contact details.
+
+## Visual quality
+
+This applies to every model, material, animation and environment. The user must never have to repeat it.
+
+- The benchmark is **Helldivers 2**: a modern, realistic third-person shooter. Match its realism, materials and wear. Do not copy its shapes, symbols or armour.
+- Aim for outstanding characters, cloth, skin, creatures, weapons and places. "Good enough" is not a result to show.
+- Before modelling, study at least 20 photos of the real thing and find tutorials yourself when a technique is missing. Look only. Do not save, upload or trace third-party images.
+- Build a high-poly model first. Depth, cracks, folds, seams and edges are geometry or baked from geometry, never painted lines. Use CC0 scans for natural surfaces.
+- Every material on a model is its own: skin, cloth, leather, metal, horn and wood must not share one look. Rough surfaces do not shine.
+- Everything has a purpose, is attached or rests on something, and is worn where it is used.
+- Before showing anything, compare it side by side with the photos and with a current game. Fix what falls short and state openly what is still weak.
+- Details, size limits and the user's verdicts are in `_bmad-output/technik/qualitaet-modelle.md` on `main`.
