@@ -118,7 +118,7 @@ bool FOutpostPatienceAmmoSaveAndDeferredMenuLoadTest::RunTest(const FString&)
 				TestFalse(FString::Printf(TEXT("%s: profile NOT loaded before Play selection"), Case.Label),
 					LoadSave->HasLoadedAnyProfile());
 
-				Session->SetSuppressTravelAndExitForTests(true);
+				Session->ConfigureForTests(TEXT(""), true);
 				Menu->SetForceAutoOpenMainMenuForTests(true);
 
 				UWorld* LoadWorld = UWorld::CreateWorld(EWorldType::Game, false, TEXT("PatienceSaveReadWorld"));

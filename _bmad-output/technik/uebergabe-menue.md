@@ -516,3 +516,21 @@ Umsetzung nach `_bmad-output/technik/auftrag-trucks.md`, `jam/welt 668e8f3` (`ou
 - **Serverzeit, Replikation & Sicherheit:** `AOutpostTrafficRelay` repliziert nur `FOutpostTrafficPlanSnapshot` (Serverzeit-Fahrplan + Abweichungen durch Anhalten, Hupe, Rückwärtsfahrt, Kampf-Rückzug). Nur in Phase `EOutpostCourtyardState::Fertig` (vorher 0 Trucks); 6-m-Sicherheitsstopp vor Spielern/Begleitern/Bewohnern in Fahrtrichtung mit einmaliger Hupe und langsamer Rückwärtsfahrt nach 20 s (falls Gegenrichtung frei, sonst Weiterwarten); begehbare Ladefläche (`CargoBedCollider`) ohne Schaden/Schieben; bei Kampf am Nordtor kein neuer Truck und Rückzug ankommender Trucks außerhalb der Kampfzone; Gegner ignorieren Trucks (`RescueDroneTag` + `TrafficTruckTag`), 0 Schaden, Kugeln prallen ab (`OUTPOST_WEAPON_TRACE = ECR_Block`); fehlende/ungültige Dateien loggen eine Warnung und laufen ohne Verkehr weiter.
 - **Tests (`OutpostTrafficTests.cpp`):** `Outpost.Traffic.ConfigZufahrtOutlookVehicleAndRules`, `Outpost.Traffic.TwoClientsSyncLateJoinAndPhaseGate`, `Outpost.Traffic.ObstacleStopHornReverseGateCombatAndMissingFiles`.
 - **Geprüfte UE-5.9-Quellen (`5.9.0-release`):** `Components/SpotLightComponent.h:31-34`, `Components/LocalLightComponent.h:29,54,58`, `Components/LightComponentBase.h:59,147`, `Components/LightComponent.h:60-66,290,296,300,376,379`, `Components/PointLightComponent.h:46,72`.
+
+---
+
+## Gegenprüfung fünfter gemeinsamer Stand (`28441c8`, 2 Funde + Compiler-Prüfung, geschrieben, nicht kompiliert)
+
+1. **Profil und Ausrüstung erst nach „Spielen“, Patience-Freischaltung vor erstem Magazin-Clamp** (`ad8c354` allein für `OutpostCharacter.cpp`, `238bdcb` für Save/GameMode/Quest/Test):
+   - `OutpostCharacter.cpp` (`ad8c354`): `SyncAmmoWithInventory()` klemmt/überschreibt eine gespeicherte `patience`-Instanz nie gegen das 30er-Karabiner-Limit, solange `!bPatienceUnlocked`; `SetPatienceUnlocked(true)` lädt bei Übergang `false -> true` die unversehrte Inventar-Munition unter dem echten 75er-Limit.
+   - `OutpostSave.{h,cpp}`: `LoadProfile(Offline)` aus `Initialize()` entfernt (`HasLoadedAnyProfile()` ergänzt); Profil wird erst nach „Spielen“/Online-Verbindung geladen.
+   - `OutpostGameMode.{h,cpp}`: `InitializeStandalonePlayerLoadoutIfReady()` hält Solo-Ausrüstung zurück, solange das Solo-Hauptmenü aktiv ist; bei MP-Auth (`RegisterAuthenticatedPlayer`) läuft `QuestSys->RegisterOrRestorePlayer` vor `Inv->InitializeLoadout` und nach Pawn-Spawn `SyncPlayerWeaponUnlocks()`.
+   - `OutpostQuest.{h,cpp}`: `LoadPlayerProgressFromSaveSubsystem` ruft `SyncCharacterQuestBuffs()` sofort auf; beim Verlassen von `bPausedForSoloMainMenu` in `Tick()` werden zuerst Quests + `Player.Weapon.Patience` wiederhergestellt, danach das zurückgehaltene Solo-Inventar initialisiert und nochmals synchronisiert.
+   - **Test:** `Outpost.Save.PatienceAmmoPreservedAfterDeferredMenuLoad` in `OutpostPatienceSaveTests.cpp` (prüft kein Vorab-Laden im Menü sowie Speichern + Neuladen mit `75/600`, halbem Magazin `38/600` und leerer Reserve `75/0`).
+2. **Leiter und E im HUD** (`e74fe34`):
+   - `OutpostHud.{h,cpp}`: `OutpostHudLayout::ResolveInteractPromptKind` richtet die HUD-Reihenfolge exakt an `OutpostQuestController.cpp:94-100` aus (`IsClimbing` → `CanMountNearbyLadder` → Questaktion → Nachschubkiste). Test in `OutpostHudTests.cpp`.
+3. **Compiler-ähnliche Prüfung eigener Dateien:**
+   - Geprüft: alle Funktionssignaturen, Parameterzahlen/-arten, Enums, Struct-Felder, Zugriffsspezifizierer (`public`/`private`), `FMath`-Typen und `#include`-Vollständigkeit.
+   - Dabei behoben: `OutpostPatienceSaveTests.cpp` (`SetSuppressTravelAndExitForTests` → `ConfigureForTests(TEXT(""), true)`) und explizite `#include "CollisionQueryParams.h"` + `"Engine/DamageEvents.h"` in `OutpostTraffic.cpp`.
+   - Nicht angefasst (wie vorgegeben, da Programmierung auf `jam/spiel` behebt): `OutpostConversationUi.cpp:522` (Hinweis: zwei Zeilen darunter in Zeile 524 steht ebenfalls `Owner->MoveChoiceSelection(Dir)` statt `Owner->HandleNavigateChoice(Dir)`) und `OutpostMenuTests.cpp:850`.
+   - **Geprüfte UE-5.9-Quellen (`5.9.0-release`):** `GameModeBase.cpp:1002-1037`, `Pawn.h:185`, `Misc/AutomationTest.h:2125-2578`.
