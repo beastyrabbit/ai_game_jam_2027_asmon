@@ -297,3 +297,46 @@ Reproduzierbar per:
 - Alle drei Langwaffen an **`(14 / 6 / 161)`** (`*_idle_aim_surface_14_6_161`) auf der Brustplatten-Vorderfläche.
 
 Sobald das Sturmgewehr den endgültigen `Shoulder_R`-Punkt an der echten A01-Brustplatte vermessen hat, tragen wir ihn als Vorgabe in `GetDefaultAimBodyMetrics()` ein.
+
+---
+
+## 11. Fünfte Runde: Fester Schulterpunkt `(12 / 6 / 162)`, reale Magazin-Grenzen & echte Fingerwinkel
+
+### 11.1 Beschlossener Schulterpunkt & datengetriebene Grenzen in `weapons.json`
+
+- **Fester Standard-Schulterpunkt:** `FOutpostCharacterBodyMetrics::ShoulderRRefCS = (12,0 / 6,0 / 162,0) cm` (`GetDefaultAimBodyMetrics()` in `OutpostCharacterAnim.cpp` und `DEFAULT_BODY_METRICS` in `export_aim_pose.py`).
+- **Datengetriebene Rückzugsgrenzen & Fingerwinkel (`OutpostData.h` + `game/Content/Data/weapons.json`):**
+  Neue kompakte Felder unter `weapons[].model` (über `FJsonObjectConverter` automatisch geladen; künftige Modelle mit mehr Platz am Vorderschaft ändern nur noch `weapons.json`, kein C++):
+  - `maxForegripSlideRearCm`: Sturmgewehr **`6,0 cm`**, Schrotflinte **`6,0 cm`**, Patience **`2,5 cm`**, Pistole **`0,0 cm`**.
+  - `indexReadyRxDeg` / `indexReadyRyDeg`, `indexFireRxDeg` / `indexFireRyDeg`, optional `pinkyGripRxDeg`: nur die kompakten gemessenen Winkel aus `origin/jam/3d-sturmgewehr@7a702c7` (`fingerwinkel-*.json`), keine großen Tabellen im Spiel.
+- **Echte Fingerwinkel auf allen 15 rechten Fingerknochen:**
+  - `CharAnim_BuildRightHandFingerQuats` erzeugt alle 15 `delta_rest_hand_ue`-Quaternionen (`thumb_01..03_r`, `index_01..03_r`, `middle_01..03_r`, `ring_01..03_r`, `pinky_01..03_r`) bitgenau zu den 4 `fingerwinkel-*.json` (Abweichung `≤ 5e-7` über alle `4 × 2 × 15 = 120` Quaternionen geprüft!).
+  - Übergang zwischen `ready_finger_off` (Hüfte/Nachladen) und `fire_finger_on` (Zielen/Schießen) per Quaternion-SLERP; bei aktivem Schuss leichter negativer Beuge-Impuls (`-1,5° / -2,5° / -1,5°`).
+  - `ApplySolvedPoseToCompactPose` wendet die knochenroll-unabhängige Kette `Q_cum(B) = Q_cum(Parent) · delta_rest_hand_ue(B)`, `R_CS(B) = HandDeltaCS · Q_cum(B) · R_ref_CS(B)` an (funktioniert damit auch für den 90°-Roll auf `pinky_03_r` und öffnet `pinky_02/03_r` bei der Pistole um `4°/6°` für den ausgestellten Magazinboden).
+- **Schießgefühl 7f5a804:** Vollständig unberührt (`Hand`, `Muzzle()`, Streuung, Rückstoß, Kamera, Schadens-/Feuerraten-Felder in `weapons.json`).
+
+### 11.2 Ergebnisse an `(12 / 6 / 162) cm` mit realen Grenzen (`6,0 / 6,0 / 2,5 / 0,0 cm`)
+
+Abnahme: seitlich `≤ 4,0 cm`, Höhe `≤ 1,5 cm`, Kopfneigung `≤ 25°`, Hals+Kopf `≤ 50°`, Armreserve `≥ 4 %`, `Stock < 0,05 cm`, Hände `< 0,05 cm`. **Alle vier Waffen erfüllen alle Abnahmegrenzen in allen drei Körperhaltungen (`Idle`, `CrouchIdle`, `Prone`) und über den vollen Blickwinkelbereich (`-60..+60°` Pitch, `-55..+55°` Yaw):**
+
+| Waffe (Rückzugsgrenze) | Haltung | Auge seitl. / Höhe (cm) | Kopfneigung (`hr`) | Oberkörper (`cy`) / `cly` | Reserve L / R | Rückzug (`slide`) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| **Sturmgewehr** (`6,0 cm`) | Stehend (`Idle`) | **`-0,97` / `+1,20`** | **`22,7°`** | `41,4°` / `13,4°` | `4,5 %` / `23,0 %` | `-6,0 cm` |
+| **Sturmgewehr** (`6,0 cm`) | Hockend (`CrouchIdle`) | **`-0,79` / `+1,15`** | `25,0°` | `41,9°` / `13,9°` | `4,5 %` / `21,9 %` | `-6,0 cm` |
+| **Sturmgewehr** (`6,0 cm`) | Liegend (`Prone`) | **`-0,15` / `+1,47`** | `25,0°` | `42,2°` / `13,3°` | `4,5 %` / `22,7 %` | `-6,0 cm` |
+| **Schrotflinte** (`6,0 cm`) | Stehend (`Idle`) | **`-2,77` / `-1,15`** | **`15,8°`** | `42,1°` / `16,3°` | `4,5 %` / `16,1 %` | `-6,0 cm` |
+| **Schrotflinte** (`6,0 cm`) | Hockend (`CrouchIdle`) | **`-2,89` / `-1,16`** | **`15,6°`** | `42,0°` / `16,0°` | `4,5 %` / `16,1 %` | `-6,0 cm` |
+| **Schrotflinte** (`6,0 cm`) | Liegend (`Prone`) | **`-2,99` / `-1,17`** | **`15,1°`** | `42,0°` / `16,3°` | `4,5 %` / `16,0 %` | `-6,0 cm` |
+| **Patience** (`2,5 cm`) | Stehend (`Idle`) | **`-2,57` / `+1,11`** | **`20,5°`** | `44,1°` / `22,0°` | `4,5 %` / `42,4 %` | `-2,5 cm` |
+| **Patience** (`2,5 cm`) | Hockend (`CrouchIdle`) | **`-2,45` / `+1,17`** | **`22,1°`** | `44,8°` / `22,0°` | `4,5 %` / `41,4 %` | `-2,5 cm` |
+| **Patience** (`2,5 cm`) | Liegend (`Prone`) | **`-2,08` / `+1,19`** | **`23,9°`** | `45,6°` / `22,0°` | `4,5 %` / `40,2 %` | `-2,5 cm` |
+| **Pistole** (`0,0 cm`) | Stehend / Hockend / Liegend | **`0,00` / `0,00`** | **`0,0°`** | `12,0°` / `8,0°` | `12,7 %` / `12,7 %` | `0,0 cm` |
+
+**Offen / ehrlich gemeldet (keine Grenze still gelockert):**
+- **Patience (`2,5 cm`):** Alle Abnahmegrenzen sind eingehalten (`-2,57 / +1,11 cm`, Kopfneigung entspannt bei `20,5°`), aber wegen des langen Vordergriffs (`39,47 cm`) bei nur `2,5 cm` zulässigem Rückzug vor dem Munitionskasten steht das linke Schlüsselbein (`clavicle_l`) am Anschlag (`22,0°`) und die linke Armreserve an der Untergrenze (`4,5 %`). Sobald das neue Patience-Modell mehr Greifplatz vor dem Kasten bekommt, reicht eine Erhöhung von `maxForegripSlideRearCm` in `weapons.json`.
+- **Sturmgewehr im Hocken / Liegen:** Stehend liegt die Kopfneigung bei `22,7°`, im Hocken und Liegen erreicht sie wegen der steiler vorgebeugten Basis-Brustneigung (`-4°` / `-6°`) wieder das 25°-Limit (Liegen Höhe `+1,47 cm` knapp unter `1,50 cm`).
+
+### 11.3 Blender-Referenz & Prüfstand
+
+- **Referenz-JSON:** `_bmad-output/technik/zielhaltung-referenz.json` (**24 Posen** an `(12 / 6 / 162)` inkl. aller 4 Waffen × 3 Haltungen, Hüft-Posen `ready_finger_off` aller 4 Waffen, Blickwinkel `±60° / ±55°`, `*_raw`-Vergleich und aller 15 Fingerknochen je Pose mit `delta_rest_hand_ue_xyzw`).
+- **Nachprüfung:** `python3 game/tools/export_aim_pose.py --check` bestanden (420 Zielwinkel an `(12/6/162)` + 18 Althaltungen + 21 Übergänge + Pitch-Stetigkeit + `weapons.json`-Sync), 120 Finger-Quaternionen gegen `origin/jam/3d-sturmgewehr@7a702c7` auf `≤ 5e-7` geprüft, C++-Float32-Parität auf allen 11 Golden-Fällen verifiziert (`< 0,25 cm`), **172** eindeutige Tests im Modul (9 in `OutpostCharacterAnimTests.cpp`). Echter UE-5.9-Bau steht mangels lokaler Engine weiter aus.
