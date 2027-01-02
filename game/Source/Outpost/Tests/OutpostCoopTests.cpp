@@ -233,11 +233,20 @@ bool FOutpostCoopPartyLifecycleTest::RunTest(const FString&)
 	TestTrue(TEXT("Bravo appears in Alpha's party member list"), bFoundBravoHp);
 
 	// Move C far away (> 60 m) while A and B stay near the fight; place A, B, C, Solo on h2_clear_rooms.
+	// JumpToQuest resets all progress, so jump A once, clone H2 state to B/C/Solo, and preserve A/B/C's party.
 	CharC->SetActorLocation(FVector(7000.f, 7000.f, 100.f));
-	for (const FString& K : { KeyA, KeyB, KeyC, KeySolo })
+	TestTrue(TEXT("Jump A to h2_lower_level"), QuestSys->JumpToQuest(TEXT("h2_lower_level"), KeyA, false));
+	TestTrue(TEXT("Complete h2_talk_garrity for A"), QuestSys->CompleteCurrentObjectiveForPlayer(KeyA));
+	FOutpostPlayerQuestSaveData H2Template;
+	TestTrue(TEXT("Export H2 template from A"), QuestSys->ExportPlayerQuestSave(KeyA, H2Template));
+	for (const FString& K : { KeyB, KeyC, KeySolo })
 	{
-		TestTrue(TEXT("Jump player to h2_lower_level"), QuestSys->JumpToQuest(TEXT("h2_lower_level"), K, false));
-		TestTrue(TEXT("Complete h2_talk_garrity"), QuestSys->CompleteCurrentObjectiveForPlayer(K));
+		H2Template.PlayerKey = K;
+		TestTrue(TEXT("Import H2 state for player"), QuestSys->ImportPlayerQuestSave(H2Template, false));
+	}
+	for (const FString& K : { KeyA, KeyB, KeyC })
+	{
+		QuestSys->SetPlayerParty(K, PartyId);
 	}
 	FActorSpawnParameters EnemyParams;
 	EnemyParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -1018,8 +1027,8 @@ bool FOutpostCoopLogEscapeHorizonAndH9SubtitlesTest::RunTest(const FString&)
 		QuestSys->GetPlayerSummary(KeyA, SumA) && SumA.ActiveDialog.LineId == FName(TEXT("H9-12")) && SumA.ActiveDialog.ServerEndTimeSeconds == 0.0);
 
 	// Also verify Auto OFF holds H9-13 indefinitely until manual advance.
+	Dialog->TickForAutomation(0.6f); // finishes Auto delay while Auto is ON -> advances to H9-13
 	Dialog->SetAutoAdvanceForPlayer(KeyA, false);
-	Dialog->TickForAutomation(0.6f); // finishes Auto delay -> advances to H9-13
 	FOutpostDialogActiveSubtitle H913Manual;
 	TestTrue(TEXT("Advanced to H9-13"), Dialog->GetCurrentSubtitleForPlayer(KeyA, H913Manual) && H913Manual.LineId == FName(TEXT("H9-13")));
 	Dialog->TickForAutomation(H913Manual.DurationSeconds + 5.0f);
@@ -1636,6 +1645,12 @@ bool FOutpostCoopRealAuthDeclineLightAndWaveDialogsTest::RunTest(const FString&)
 		QuestSys->Tick(0.25f);
 	}
 	TestFalse(TEXT("Great Wave finished cleanly"), QuestSys->GetWaveState().bActive);
+	// HW1 P8: Complete post-wave objective h7_bring_calder_rifle so h7_great_wave completes and H8 auto-starts.
+	if (!QuestSys->IsQuestCompletedForPlayer(HashA, FName(TEXT("h7_great_wave"))))
+	{
+		QuestSys->CompleteCurrentObjectiveForPlayer(HashA);
+		QuestSys->Tick(0.05f);
+	}
 	TestTrue(TEXT("H8 auto-started for A after wave win"), QuestSys->IsQuestActiveForPlayer(HashA, FName(TEXT("h8_down_into_nest"))));
 	if (State)
 	{
