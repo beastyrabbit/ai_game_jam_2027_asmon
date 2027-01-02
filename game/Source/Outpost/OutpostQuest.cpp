@@ -6409,11 +6409,8 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 				Range.ActiveTargets.RemoveAll([Enemy](const TWeakObjectPtr<AOutpostEnemy>& Ptr) { return !Ptr.IsValid() || Ptr.Get() == Enemy; });
 				if (FPlayerProgress* Prog = PlayersByKey.Find(Range.PlayerKey))
 				{
-					const FName BestKey = MakeRangeBestKey(Range.QuestId, Range.DifficultyIndex);
-					if (Range.TargetsHit > Prog->ShootingRangeBestScores.FindRef(BestKey))
-					{
-						Prog->ShootingRangeBestScores.Add(BestKey, Range.TargetsHit);
-					}
+					// Best score is recorded strictly on clean run completion in CompleteShootingRangeRun
+					// so a mid-run disconnect never persists an aborted run's score.
 					for (FActiveQuestInstance& Inst : Prog->ActiveQuests)
 					{
 						if (Inst.QuestId == Range.QuestId)
@@ -7277,6 +7274,7 @@ void UOutpostQuestSubsystem::BroadcastDialogLineForPlayer(const FString& PlayerK
 	}
 	Progress->ActiveDialog = Rep;
 	bStateDirty = true;
+	SyncReplicatedState();
 }
 
 void UOutpostQuestSubsystem::NotifyHorizonBeaconTriggeredForPlayer(
