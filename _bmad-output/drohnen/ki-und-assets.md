@@ -66,3 +66,7 @@ OpenAI Codex (gpt-6.3-astra) in T3 Code für die lange Fühlergabel, den Y-Rumpf
 ## Passung mit Patience · 2. Januar 2027
 
 OpenAI Codex (gpt-6.3-astra) in T3 Code für die Anpassung der eigenen Watchbill-Aufnahme, die Vereinfachung der mittleren Antriebsstufe, Rückimport, Kontaktprüfung und Dokumentation. Eigene Watchbill bei 4471e032 und unveränderte Patience samt Bewegungen und Anschlüssen von jam/modelle bei ce823c74 als Prüfreferenz. Blender 5.3.1 mit Python, BMesh und NumPy. Keine fremden Assets, neuen Bildanfragen oder Kopien der Spielwaffe im Drohnenordner.
+
+## Zweite Gruppe zur Auswahl · 2. Januar 2027
+
+OpenAI Codex (gpt-6.3-astra) in T3 Code für die Auswahl aus den eigenen Bauplänen, sechs neue statische 3D-Studien, Bildtafel, Prüfung und Beschreibung. Formen und Materialfunktionen aus den eigenen Skripten forge, drive_set, kit, modules, hangar und plates bis 7d186d20. Blender 5.3.1 mit Python, BMesh, NumPy und Cycles. Pillow, DejaVu Sans und ImageMagick wie bei der ersten Auswahl. Keine neuen fremden Assets, Bildanfragen oder Spielmodelle für diese Auswahl.

@@ -198,6 +198,34 @@ def scouts():
     im.save(out / "kleine-helfer.webp", quality=94, method=6)
 
 
+def shortlist():
+    models = [
+        ("D03", "Lamplighter", "Weglicht", "56 cm"),
+        ("D14", "Gleaner", "Beute sammeln", "108 cm"),
+        ("D09", "Longhand", "Vorsprünge finden", "240 cm"),
+        ("D23", "Loom", "Fangnetz", "308 cm"),
+        ("D24", "Warden", "Deckung geben", "254 cm"),
+        ("D30", "Night Ferry", "Rückweg markieren", "540 cm"),
+    ]
+    w, h = 1024, 883
+    board = Image.new("RGB", (2 * w, 3 * h))
+    for j, (num, name, job, size) in enumerate(models):
+        im = studio(w, h, 0.42)
+        draw = ImageDraw.Draw(im)
+        draw.line((49, 28, w - 49, 28), edge, 2)
+        draw.line((49, 28, 155, 28), gold, 5)
+        text(im, 48, 98, num, 54, gold, mono)
+        text(im, 192, 93, name.upper(), 61)
+        render(im, name.replace(" ", ""), w // 2, 464, 948, 625)
+        text(im, 48, 826, job, 47)
+        text(im, w - 49, 826, size, 42, faint, mono, "rm")
+        board.paste(im, (w * (j % 2), h * (j // 2)))
+    board.save(out / "zweite-gruppe.webp", quality=94, method=6)
+
+
+if "second" in sys.argv:
+    shortlist()
+    sys.exit(0)
 if "scouts" in sys.argv:
     scouts()
     sys.exit(0)
