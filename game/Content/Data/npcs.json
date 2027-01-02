@@ -24,7 +24,8 @@
     { "name": "Lager_Ost", "standCm": [2800.0, 0.0, 0.0], "yaw": 180.0 },
     { "name": "Osttor_Depot", "standCm": [5600.0, 0.0, 0.0], "yaw": -90.0 },
     { "name": "Uhrturm_Archiv", "standCm": [2700.0, -1350.0, 0.0], "yaw": 90.0 },
-    { "name": "Lager_Nord", "standCm": [-1200.0, -1600.0, 0.0], "yaw": 0.0 }
+    { "name": "Lager_Nord", "standCm": [-1200.0, -1600.0, 0.0], "yaw": 0.0 },
+    { "name": "Wache_Nord", "standCm": [-200.0, -1400.0, 0.0], "yaw": -90.0 }
   ],
   "patrolRoutes": [
     {
@@ -224,7 +225,7 @@
       "accentColor": [0.74, 0.34, 0.18],
       "dialogLineIds": ["R-02"],
       "schedule": [
-        { "workplace": "Lager_Nord", "activity": "wache", "durationSeconds": 45.0 },
+        { "workplace": "Wache_Nord", "activity": "wache", "durationSeconds": 45.0 },
         { "workplace": "Hof_Rast", "activity": "rasten", "durationSeconds": 20.0 }
       ]
     },
