@@ -1,0 +1,339 @@
+{
+  "high_poly_triangles": 111908,
+  "game_geometry_checks": {
+    "triangles": {
+      "Schleuse_Body": 30068,
+      "Schleuse_Bolt": 5544,
+      "Schleuse_Trigger": 220,
+      "Schleuse_Magazine": 1008,
+      "Schleuse_Stock": 3664,
+      "Schleuse_Loops": 5512,
+      "Schleuse_Bells": 3980,
+      "Schleuse_Sight": 1396,
+      "Ammo_Schleuse": 4
+    },
+    "triangles_total": 51396,
+    "ue_bounds_cm": {
+      "min": [
+        -33.64,
+        -5.145,
+        -11.12
+      ],
+      "max": [
+        51.0,
+        4.779,
+        11.04
+      ],
+      "size": [
+        84.64,
+        9.924,
+        22.16
+      ]
+    },
+    "inside_pickup_collision": true,
+    "pump_positions_checked": 25,
+    "pump_travel_cm": 3.35,
+    "pump_overlaps": {},
+    "forend_rear_rest_cm": 15.4,
+    "forend_rear_full_back_cm": 12.05,
+    "clearance_to_magazine_cm": 0.33,
+    "socket_surface_distance_cm": {
+      "Grip_R": 0.0893,
+      "Foregrip_L": 0.3311,
+      "Stock": 0.2688,
+      "Muzzle": 0.2066,
+      "Muzzle_L": 1.5326,
+      "Muzzle_R": 1.5326,
+      "Eject": 1.21,
+      "Sight": 0.0,
+      "Magazine": 0.0,
+      "MagTarget": 0.0,
+      "Charm": 0.0,
+      "Seal": 0.0,
+      "ShellLoop": 0.3857,
+      "Foregrip_L_minus6cm": 0.3838,
+      "Foregrip_L_minus10cm": 0.1133
+    }
+  },
+  "spare_glove_trigger_guard_check": {
+    "spare_glove_mesh": "A01_Gloves_Near",
+    "fbx_unit_scale_applied": 100.0,
+    "index_02_r_cm": {
+      "length": 3.965,
+      "min_diam": 2.805,
+      "max_diam": 3.663
+    },
+    "index_03_r_tip_cm": {
+      "length": 3.995,
+      "min_diam": 2.039,
+      "max_diam": 2.9
+    },
+    "trigger_guard_inner_length_cm": 6.8,
+    "trigger_guard_inner_height_cm": 4.97,
+    "trigger_front_to_guard_cm": 3.2,
+    "trigger_tip_to_guard_bottom_cm": 1.2,
+    "vertical_clearance_over_index02_cm": 1.307,
+    "vertical_clearance_over_tip_cm": 2.07,
+    "front_clearance_for_tip_max_cm": 0.3,
+    "front_clearance_for_tip_min_cm": 1.161,
+    "fits_armored_glove": true
+  },
+  "uv_audit_source": {
+    "total_tris_checked": 51396,
+    "flat_uv_tris": 0,
+    "out_of_bounds_uv_corners": 0,
+    "atlas_coverage_fraction": 0.4442,
+    "per_mesh": {
+      "Schleuse_Body": {
+        "triangles": 30068,
+        "flat_uv_tris": 0,
+        "uv_area": 0.2623
+      },
+      "Schleuse_Bolt": {
+        "triangles": 5544,
+        "flat_uv_tris": 0,
+        "uv_area": 0.04349
+      },
+      "Schleuse_Trigger": {
+        "triangles": 220,
+        "flat_uv_tris": 0,
+        "uv_area": 0.00076
+      },
+      "Schleuse_Magazine": {
+        "triangles": 1008,
+        "flat_uv_tris": 0,
+        "uv_area": 0.01277
+      },
+      "Schleuse_Stock": {
+        "triangles": 3664,
+        "flat_uv_tris": 0,
+        "uv_area": 0.05628
+      },
+      "Schleuse_Loops": {
+        "triangles": 5512,
+        "flat_uv_tris": 0,
+        "uv_area": 0.02892
+      },
+      "Schleuse_Bells": {
+        "triangles": 3980,
+        "flat_uv_tris": 0,
+        "uv_area": 0.03429
+      },
+      "Schleuse_Sight": {
+        "triangles": 1396,
+        "flat_uv_tris": 0,
+        "uv_area": 0.00542
+      },
+      "Ammo_Schleuse": {
+        "triangles": 4,
+        "flat_uv_tris": 0,
+        "uv_area": 2.0
+      }
+    }
+  },
+  "fbx_roundtrip": {
+    "fbx_bytes": 1668556,
+    "bones_count": 8,
+    "bones_hierarchy": {
+      "root": null,
+      "magazine": "root",
+      "bolt": "root",
+      "trigger": "root",
+      "sight": "root",
+      "loops": "root",
+      "stock": "root",
+      "bells": "root"
+    },
+    "meshes_count": 9,
+    "triangles_total": 51382,
+    "flat_uv_tris": 0,
+    "out_of_bounds_uv_corners": 0,
+    "embedded_image_paths": [],
+    "material_slots_sorted": [
+      "M_Ammo_Schleuse",
+      "M_Schleuse_Brass",
+      "M_Schleuse_PlateIvory",
+      "M_Schleuse_Polymer",
+      "M_Schleuse_Rubber",
+      "M_Schleuse_ShellRed",
+      "M_Schleuse_SteelDark",
+      "M_Schleuse_SteelRaw"
+    ],
+    "meshes": {
+      "Ammo_Schleuse.001": {
+        "triangles": 4,
+        "flat_uv_tris": 0,
+        "materials_used": [
+          "M_Ammo_Schleuse"
+        ],
+        "vertex_groups": [
+          "root"
+        ]
+      },
+      "Schleuse_Bells.001": {
+        "triangles": 3966,
+        "flat_uv_tris": 0,
+        "materials_used": [
+          "M_Schleuse_Brass",
+          "M_Schleuse_SteelDark",
+          "M_Schleuse_SteelRaw"
+        ],
+        "vertex_groups": [
+          "bells"
+        ]
+      },
+      "Schleuse_Body.001": {
+        "triangles": 30068,
+        "flat_uv_tris": 0,
+        "materials_used": [
+          "M_Schleuse_Brass",
+          "M_Schleuse_PlateIvory",
+          "M_Schleuse_Polymer",
+          "M_Schleuse_Rubber",
+          "M_Schleuse_SteelDark",
+          "M_Schleuse_SteelRaw"
+        ],
+        "vertex_groups": [
+          "root"
+        ]
+      },
+      "Schleuse_Bolt.001": {
+        "triangles": 5544,
+        "flat_uv_tris": 0,
+        "materials_used": [
+          "M_Schleuse_Brass",
+          "M_Schleuse_Polymer",
+          "M_Schleuse_Rubber",
+          "M_Schleuse_SteelDark",
+          "M_Schleuse_SteelRaw"
+        ],
+        "vertex_groups": [
+          "bolt"
+        ]
+      },
+      "Schleuse_Loops.001": {
+        "triangles": 5512,
+        "flat_uv_tris": 0,
+        "materials_used": [
+          "M_Schleuse_Brass",
+          "M_Schleuse_Polymer",
+          "M_Schleuse_ShellRed",
+          "M_Schleuse_SteelDark",
+          "M_Schleuse_SteelRaw"
+        ],
+        "vertex_groups": [
+          "loops"
+        ]
+      },
+      "Schleuse_Magazine.001": {
+        "triangles": 1008,
+        "flat_uv_tris": 0,
+        "materials_used": [
+          "M_Schleuse_Brass",
+          "M_Schleuse_Polymer",
+          "M_Schleuse_Rubber",
+          "M_Schleuse_ShellRed",
+          "M_Schleuse_SteelDark"
+        ],
+        "vertex_groups": [
+          "magazine"
+        ]
+      },
+      "Schleuse_Sight.001": {
+        "triangles": 1396,
+        "flat_uv_tris": 0,
+        "materials_used": [
+          "M_Schleuse_Brass",
+          "M_Schleuse_SteelDark",
+          "M_Schleuse_SteelRaw"
+        ],
+        "vertex_groups": [
+          "sight"
+        ]
+      },
+      "Schleuse_Stock.001": {
+        "triangles": 3664,
+        "flat_uv_tris": 0,
+        "materials_used": [
+          "M_Schleuse_Brass",
+          "M_Schleuse_PlateIvory",
+          "M_Schleuse_Polymer",
+          "M_Schleuse_Rubber",
+          "M_Schleuse_SteelDark",
+          "M_Schleuse_SteelRaw"
+        ],
+        "vertex_groups": [
+          "stock"
+        ]
+      },
+      "Schleuse_Trigger.001": {
+        "triangles": 220,
+        "flat_uv_tris": 0,
+        "materials_used": [
+          "M_Schleuse_SteelRaw"
+        ],
+        "vertex_groups": [
+          "trigger"
+        ]
+      }
+    },
+    "animations": {
+      "Fire": {
+        "file_bytes": 77180,
+        "frames": 19,
+        "bolt_min_x_cm": -3.3349,
+        "bolt_max_x_cm": 0.0
+      },
+      "Reload": {
+        "file_bytes": 98684,
+        "frames": 73,
+        "bolt_min_x_cm": -3.3201,
+        "bolt_max_x_cm": 0.0
+      }
+    }
+  },
+  "pbr_stats": {
+    "SteelDark": {
+      "pixels": 10039856,
+      "roughness_mean": 0.531,
+      "metallic_mean": 0.784,
+      "ao_mean": 0.347
+    },
+    "SteelRaw": {
+      "pixels": 1328295,
+      "roughness_mean": 0.284,
+      "metallic_mean": 0.877,
+      "ao_mean": 0.433
+    },
+    "PlateIvory": {
+      "pixels": 1045518,
+      "roughness_mean": 0.668,
+      "metallic_mean": 0.042,
+      "ao_mean": 0.516
+    },
+    "Polymer": {
+      "pixels": 2350208,
+      "roughness_mean": 0.739,
+      "metallic_mean": 0.0,
+      "ao_mean": 0.614
+    },
+    "Rubber": {
+      "pixels": 726562,
+      "roughness_mean": 0.878,
+      "metallic_mean": 0.0,
+      "ao_mean": 0.45
+    },
+    "Brass": {
+      "pixels": 834530,
+      "roughness_mean": 0.431,
+      "metallic_mean": 0.796,
+      "ao_mean": 0.381
+    },
+    "ShellRed": {
+      "pixels": 452247,
+      "roughness_mean": 0.579,
+      "metallic_mean": 0.0,
+      "ao_mean": 0.374
+    }
+  }
+}

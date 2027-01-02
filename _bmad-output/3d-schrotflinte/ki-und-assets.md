@@ -2,17 +2,20 @@
 
 Stand: 2. Januar 2027 · Branch: `jam/3d-schrotflinte` · Zugehörige Berichte: [vorbereitung.md](vorbereitung.md) · [uebergabe.md](uebergabe.md)
 
-## KI-Werkzeuge und Nutzung (Phase 1)
+## KI-Werkzeuge und Nutzung (Phase 1 & Phase 2)
 
-- **Gemini Neon (High)** (über T3 Code / Antigravity): Auswertung des technischen Bestands (`origin/jam/modelle`, `origin/jam/spiel`, `origin/jam/3d-leitung`), visuelle Auswertung von 26 realen Referenzfotos und Fachanleitungen, Erstellung der Vorbereitungs- und Werkstoffplanung, prozeduraler Aufbau des leichten Blockmodells in Python für Blender (`art-source/weapons/schleuse_v2/blockmodell.py`), automatisierte Kollisions- und Repetierweg-Messung sowie Selbstprüfung der Grau- und Drahtbilder.
-- **Lokale Werkzeuge:** Blender 5.3.1 (CPU-Hintergrundlauf mit `flock`, `nice -n 19`, `ionice -c 3`, 6 Threads), Python 3 mit NumPy/Pillow für Bildkonvertierung (WebP ohne Metadaten), Git, `gitleaks`, `agent-browser` (öffentliche Sichtrecherche ohne Speichern fremder Bilder) und Memex (Abgleich vorhandener Projektnotizen).
-- **Keine KI-Bilderzeugung, kein Hochmodell und kein 4K-Backen** in Phase 1.
+- **Gemini Neon (High)** (über T3 Code / Antigravity):
+  - *Phase 1:* Auswertung des technischen Bestands (`origin/jam/modelle`, `origin/jam/spiel`, `origin/jam/3d-leitung`), visuelle Auswertung von 26 realen Referenzfotos und Fachanleitungen, Erstellung der Vorbereitungs- und Werkstoffplanung, prozeduraler Aufbau des leichten Blockmodells (`art-source/weapons/schleuse_v2/blockmodell.py`), automatisierte Kollisions- und Repetierweg-Messung sowie Selbstprüfung der Grau- und Drahtbilder.
+  - *Phase 2:* Prozeduraler Aufbau des Hochmodells (`111.908` Dreiecke) und der abgeleiteten Spielstufe (`51.396` Dreiecke, Quad-Topologie am gelochten Hitzeschild, ergonomischer Kolben/Pistolengriff, Kult-Siegel-Medaillon, geschlossene Magazinschacht-Wanne, verstärkter Panzerhandschuh-Abzugsbügel, Frästaschen/Trennfugen/Passstifte/Schweißnähte) in `art-source/weapons/schleuse_v2/geometrie.py`, 4K-Hoch-auf-Spiel-Backen und PBR-Kartensynthese (`T_Schleuse_C/N/ORM/CT`), Rigging/Animation (`Fire` 19 / `Reload` 73 Bilder), lokaler FBX-Export samt Leer-Szenen-Rückimportprüfung und direkter Panzerhandschuh-Freiraummessung in `art-source/weapons/schleuse_v2/bauen_und_backen.py` sowie Sichtprüfung aller 9 Prüfbilder.
+- **Lokale Werkzeuge:** Blender 5.3.1 (CPU-Hintergrundlauf mit `flock /tmp/jam-blender-render.lock`, `nice -n 19`, `ionice -c 3`, 6 Threads), Python 3 mit NumPy/Pillow für 4K-PBR-Synthese und WebP-Konvertierung (ohne Metadaten), Git, `gitleaks`, `agent-browser` (öffentliche Sichtrecherche ohne Speichern fremder Bilder) und Memex.
+- **Keine KI-Bilderzeugung** (keine generierten Texturen oder Konzeptbilder); sämtliche 4K-Karten entstehen rein aus den Hochmodell-Backs (`Normal`, `AO`, `Thickness`, `Curvature`, `MatID`, `Position`) und deterministischer prozeduraler Werkstoffsynthese.
 
 ## Fremdassets und Rechte
 
-**Übernommene Fremdassets in Phase 1: keine.** Es wurden weder fremde 3D-Modelle, Texturen, CC0-Scans noch Fotos gespeichert, hochgeladen, nachgezeichnet oder ins Repository übernommen. Alle unten verlinkten Fotos und Anleitungen dienten ausschließlich der reinen Sichtprüfung (Proportionen, Mechanik, Materialtrennung, Abnutzung). Alle Rechte verbleiben bei den jeweiligen Urhebern auf den verlinkten Seiten.
+**Übernommene Fremdassets im Repository: keine.** Es wurden weder fremde 3D-Modelle, Texturen, CC0-Scans noch Fotos gespeichert, hochgeladen, nachgezeichnet oder ins Repository übernommen. Alle unten verlinkten Fotos und Anleitungen dienten ausschließlich der reinen Sichtprüfung (Proportionen, Mechanik, Materialtrennung, Abnutzung). Alle Rechte verbleiben bei den jeweiligen Urhebern auf den verlinkten Seiten.
 
-Eigene Projekt-Vorarbeiten als rein technischer Referenzstand (unverändert gelassen): `Schleuse.json`, `checks.json`, `schleuse.py`, `arsenal.py`, `sidearms.py`, `sizes.json` auf `origin/jam/modelle` (`1dee9846`) sowie `weapons.json` und `import_manifest.json` auf `origin/jam/spiel` (`0b494ba2`).
+- **Prüf-Beleuchtung (nur lokal für HDRI-Prüfbilder, nicht im Repo):** `courtyard.exr` (CC0, mitgelieferte Standard-Umgebungskarte von Blender 5.3.1 unter den Blender-Studio-Lights).
+- **Eigene Projekt-Vorarbeiten als rein technischer Referenzstand (unverändert gelassen):** `Schleuse.json`, `checks.json`, `schleuse.py`, `arsenal.py`, `sidearms.py`, `sizes.json` sowie `SK_Spare_A01_Gloves.fbx` (lokale Freiraummessung am Abzugsbügel) auf `origin/jam/modelle` (`1dee9846`) sowie `weapons.json` und `import_manifest.json` auf `origin/jam/spiel` (`0b494ba2`). `art-source/export/schleuse/` blieb vor der Phase-2-Abnahme unangetastet.
 
 ## Fachanleitungen und Technik-Recherche (2. Januar 2027)
 

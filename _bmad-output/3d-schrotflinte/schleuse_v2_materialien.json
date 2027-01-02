@@ -1,0 +1,168 @@
+{
+  "asset": "SK_Schleuse_v2",
+  "item_id": "schrotflinte",
+  "display_name": "Door Opener (04 Schleuse)",
+  "resolution_local_px": 4096,
+  "recommended_game_import_px": 2048,
+  "normal_format": "DirectX (-Y)",
+  "textures": {
+    "BaseColor": {
+      "file": "T_Schleuse_C.png",
+      "colorspace": "sRGB",
+      "channels": "RGB"
+    },
+    "Normal": {
+      "file": "T_Schleuse_N.png",
+      "colorspace": "Linear",
+      "channels": "RGB (DirectX -Y)"
+    },
+    "ORM": {
+      "file": "T_Schleuse_ORM.png",
+      "colorspace": "Linear",
+      "channels": {
+        "R": "AmbientOcclusion",
+        "G": "Roughness",
+        "B": "Metallic"
+      }
+    },
+    "CT": {
+      "file": "T_Schleuse_CT.png",
+      "colorspace": "Linear",
+      "channels": {
+        "R": "Curvature",
+        "G": "Thickness (baked inside-AO)",
+        "B": "WearContactMask"
+      }
+    }
+  },
+  "shared_detail_maps_plan": {
+    "steel_micro": {
+      "tile_scale": 14.0,
+      "strength": 0.25
+    },
+    "polymer_grain": {
+      "tile_scale": 18.0,
+      "strength": 0.35
+    },
+    "rubber_stipple": {
+      "tile_scale": 22.0,
+      "strength": 0.4
+    },
+    "ceramic_matte": {
+      "tile_scale": 12.0,
+      "strength": 0.2
+    }
+  },
+  "materials": {
+    "M_Schleuse_SteelDark": {
+      "role": "Parkerisierter Waffenstahl (Systemkasten, Läufe, Hitzeschild, Breacher)",
+      "metallic_nominal": 0.88,
+      "roughness_range": [
+        0.44,
+        0.58
+      ],
+      "measured": {
+        "pixels": 10039856,
+        "roughness_mean": 0.531,
+        "metallic_mean": 0.784,
+        "ao_mean": 0.347
+      }
+    },
+    "M_Schleuse_SteelRaw": {
+      "role": "Blanker gebürsteter Funktionsstahl (Verschluss, Repetierschienen, Ladeklappe, Kammer)",
+      "metallic_nominal": 0.96,
+      "roughness_range": [
+        0.2,
+        0.35
+      ],
+      "measured": {
+        "pixels": 1328295,
+        "roughness_mean": 0.284,
+        "metallic_mean": 0.877,
+        "ao_mean": 0.433
+      }
+    },
+    "M_Schleuse_PlateIvory": {
+      "role": "Matte helle Keramik-Schutzbleche im Stil von Spare A01 & Sturmgewehr",
+      "metallic_nominal": 0.0,
+      "roughness_range": [
+        0.58,
+        0.72
+      ],
+      "edge_chip_steel": true,
+      "measured": {
+        "pixels": 1045518,
+        "roughness_mean": 0.668,
+        "metallic_mean": 0.042,
+        "ao_mean": 0.516
+      }
+    },
+    "M_Schleuse_Polymer": {
+      "role": "Mattes faserverstärktes Anthrazit-Polymer (Pumpgriff, Kolben, Griffkern, Kassettenschuh)",
+      "metallic_nominal": 0.0,
+      "roughness_range": [
+        0.62,
+        0.78
+      ],
+      "measured": {
+        "pixels": 2350208,
+        "roughness_mean": 0.739,
+        "metallic_mean": 0.0,
+        "ao_mean": 0.614
+      }
+    },
+    "M_Schleuse_Rubber": {
+      "role": "Tiefmattes Gummi (belüftete Schaftkappe, Griff-Einlagen)",
+      "metallic_nominal": 0.0,
+      "roughness_range": [
+        0.78,
+        0.9
+      ],
+      "measured": {
+        "pixels": 726562,
+        "roughness_mean": 0.878,
+        "metallic_mean": 0.0,
+        "ao_mean": 0.45
+      }
+    },
+    "M_Schleuse_Brass": {
+      "role": "Gedämpftes gealtertes Messing (Kult-Siegel-Emblem, Patronenböden, Charm-Öse)",
+      "metallic_nominal": 0.94,
+      "roughness_range": [
+        0.3,
+        0.44
+      ],
+      "measured": {
+        "pixels": 834530,
+        "roughness_mean": 0.431,
+        "metallic_mean": 0.796,
+        "ao_mean": 0.381
+      }
+    },
+    "M_Schleuse_ShellRed": {
+      "role": "Mattes gedecktes Signalrot (12-Gauge-Patronenhülsen, Kassetten-Indikatoren)",
+      "metallic_nominal": 0.0,
+      "roughness_range": [
+        0.48,
+        0.58
+      ],
+      "measured": {
+        "pixels": 452247,
+        "roughness_mean": 0.579,
+        "metallic_mean": 0.0,
+        "ao_mean": 0.374
+      }
+    },
+    "M_Ammo_Schleuse": {
+      "role": "Munitionsbalken hinter dunklem Glas (Fill = saturate(rounds/6), UV0.x < Fill)",
+      "parameter": "Fill",
+      "capacity": 6,
+      "emissive": true
+    }
+  },
+  "ue_shader_notes": [
+    "T_Schleuse_N.png liegt bereits im DirectX-Format (-Y) vor; in Unreal Normal Map Compression (BC5) ohne erneutes FlipGreen verwenden.",
+    "ORM und CT linear (sRGB aus), BaseColor in sRGB.",
+    "Keine Bildpfade im FBX; Materialzuordnung erfolgt über diese JSON."
+  ]
+}
