@@ -58,3 +58,6 @@ Grundlage für die öffentlichen Angaben im Beitrag. Die Fachthreads führen eig
 | 2027-01-01 | Ground037 (Lennart Demes) | ambientcg.com | CC0 1.0 | Waldboden der Referenzecke | nach Freigabe |
 | 2027-01-02 | Forest Grove, Bark Willow, Concrete Floor Damaged 01, Forest Floor, Brown Mud Rocks 01, Gravel Stones, Forest Leaves 03, Chipped Concrete, Rusty Metal 02, Mossy Rock und weitere, vollständige Liste mit Urhebern in `pflanzen/ki-und-assets.md` auf `jam/pflanzen` | polyhaven.com | CC0 1.0 | Musterstück Straßenrand: Licht, Boden, Rinde, Beton, Rost | nach Freigabe |
 | 2027-01-02 | Studio Small 09, Ninomaru Teien (Greg Zaal) | polyhaven.com | CC0 1.0 | nur Licht für Prüfbilder von Ovid und Läufer | nein |
+| 2027-01-02 | Human Base Meshes 1.4.1, "Body Male - Realistic" (Dan Ulrich), Blender Studio | blender.org/download/demo-files | CC0 1.0 | Grundform für Körper, Kopf, Augen und Hände von Ovid, stark umgebaut | nach Freigabe |
+| 2027-01-02 | Human Skin.jpg (Bot1036) | commons.wikimedia.org/wiki/File:Human_Skin.jpg | CC0 1.0 | feines Hautrelief von Ovid | nach Freigabe |
+| 2027-01-02 | Rough Linen, Quatrefoil Jacquard Fabric (colormass, Rico Cilliers) | polyhaven.com | CC0 1.0 | Gewebe von Ovids Gewand | nach Freigabe |
