@@ -3311,7 +3311,14 @@ FVector AOutpostEnemy::ComputeFlankGoal(const FVector& TargetLocation) const
 			FNavLocation Projected;
 			if (NavSys->ProjectPointToNavigation(FlankCandidate, Projected, FVector(160.f, 160.f, 180.f), &GetNavAgentPropertiesRef()))
 			{
-				return Projected.Location;
+				// Never project a flank point across a wall into another room or outside the courtyard.
+				FCollisionQueryParams FlankWallQuery(SCENE_QUERY_STAT(OutpostFlankWallCheck), false, this);
+				const FVector TargetChest = TargetLocation + FVector(0.f, 0.f, 60.f);
+				const FVector FlankChest = Projected.Location + FVector(0.f, 0.f, 60.f);
+				if (!World->LineTraceTestByChannel(TargetChest, FlankChest, ECC_WorldStatic, FlankWallQuery))
+				{
+					return Projected.Location;
+				}
 			}
 			return TargetLocation;
 		}
