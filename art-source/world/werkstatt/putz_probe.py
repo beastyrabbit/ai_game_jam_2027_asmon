@@ -1,23 +1,17 @@
-"""1x1 m damaged Orisune plaster wall probe (Punkt 2, rev 02):
-Brittle multi-layer lime plaster + coarse sandy undercoat + cracked stone masonry core + sharp sand detail.
+"""1x1 m damaged Orisune plaster wall probe (Punkt 2, rev 04):
+Organic flaked lime plaster (no grid cross) + beveled break & lifted flake + coarse sandy undercoat +
+real 3D individual protruding stone blocks in recessed mortar bed + irregular hairlines & through-wall crack.
 
-Key engineering & artistic design (applying lessons from bodenriss08 + NPS Preservation Brief 21 + Wikimedia study):
-  - Standing 1.0 x 1.0 m wall panel (X in [-0.5, 0.5], Z in [0.0, 1.0], front at Y=0, depth into +Y).
-  - Three true physical geometric layers (NO heightfield staircase edges, NO cardboard polygon cutouts!):
-      1. Top Finish Plaster (PlasterTop, 7 mm thick, Y=0.000..+0.007m): aged warm chalky Orisune lime-sand
-         plaster with subtle trowel sweep, fine quartz-sand detail (~8 cm seamless tile), radiating hairline
-         stress cracks, a ragged multi-scale fractured main spall, and an elongated peeled chip along the
-         vertical architectural joint — triangulated via CDT with fine 4.5 mm edge sampling and 1:1 rim UVs.
-      2. Coarse Sand Undercoat (Undercoat, 9 mm thick, Y=+0.007..+0.016m): rougher, earthier sandy mortar
-         basecoat with coarse quartz grit and trowel scoring, broken away ASYMMETRICALLY (narrow rim top-left,
-         wide stepped shelf right & bottom) with its own ragged 9 mm fractured edge.
-      3. Cracked Orisune Masonry Core (MasonryCore, Y=+0.016m): hewn stone blocks with RECESSED dusty-tan
-         mortar joints (never bright painted lines) and a true CDT-aligned jagged structural crack (dedicated
-         rock fracture walls baked from high-poly, zero heightfield ribbon steps!).
-  - 42 matte angular plaster/mortar crumbs resting naturally on upward-facing break ledges.
-  - Uses shared world lighting & color management from prueflicht.py (identical to approved bodenriss08),
-    plus Kombi-2m rendering the standing wall directly on the approved bodenriss08 floor slab in both
-    lit Farbe and pure unlit Albedo!
+Fixes incorporated for putz04 (after Main review of putz03):
+  1. Real 3D individual stone blocks in MasonryCore: staggered running-bond hewn Orisune stones (~15-20 cm
+     wide x 9.5 cm tall) protruding 5-10 mm individually from a deep recessed sandy mortar bed, with
+     individual tilt, chipped/rounded bevelled corners, broken edges, and varied stone shades.
+  2. Organic flaked plaster break edge (NO cookie-cutter scallops): mixed straight flat-shear segments and
+     crumbled jagged sections, varying oblique bevel angles, one subtly lifted hollow plaster flake with
+     a parallel delamination crack behind it.
+  3. Irregular, unequal branched hairlines (NO symmetric star!) + one independent diagonal crack running
+     across the wall with NO connection to the hole.
+  4. Right-angle architectural panel joint cross completely removed -> continuous troweled lime plaster.
 
 Usage (inside Blender 5.3.1):
   blender --background --python-exit-code 1 --threads 8 --python art-source/world/werkstatt/putz_probe.py -- <workdir> <mode> [views...]
@@ -160,7 +154,7 @@ def sample_tile(arr, u, v):
 
 
 # ---------------------------------------------------------------------------
-# 2. Multi-Scale Brittle Fracture Contours (Wall Plane X in [-0.5, 0.5], Z in [0, 1])
+# 2. Organic Flaked Plaster Contours (Flat Slabs + Crumbled Sections, NO Scallops!)
 # ---------------------------------------------------------------------------
 
 def ensure_ccw(poly):
@@ -168,50 +162,55 @@ def ensure_ccw(poly):
     return poly if area > 0 else poly[::-1]
 
 
-def subdivide_brittle_closed(pts, depth=5, amp=0.19, rng=None):
-    """Multi-scale brittle plaster fracture loop: coarse asymmetric lobes + crisp 1-2 cm jagged chips."""
-    if rng is None:
-        rng = np.random.default_rng(7)
-    arr = [np.array(p, dtype=np.float64) for p in pts]
-    for level in range(depth):
-        out = []
-        # Keep higher micro-jaggedness at fine levels so edges break like brittle lime plaster, not polygons!
-        local_amp = amp * (0.72 ** level)
-        n = len(arr)
-        for i in range(n):
-            a = arr[i]
-            b = arr[(i + 1) % n]
-            out.append(a)
-            d = b - a
-            length = np.linalg.norm(d)
-            if length < 0.0025:
-                continue
-            perp = np.array([-d[1], d[0]]) / length
-            t = rng.uniform(0.32, 0.68)
-            # Slightly heavy-tailed brittle chip kicks
-            u = rng.uniform(-1.0, 1.0)
-            off = math.copysign(abs(u) ** 0.78, u) * local_amp * length
-            out.append(a + d * t + perp * off)
-        arr = out
-    return np.array(arr, dtype=np.float64)
+def subdivide_slab_fracture_closed(ctrl_with_roughness, rng):
+    """Build organic plaster flake fracture: alternates flat sheared slab edges with crumbled jagged stretches!
+
+    Each item is (x, z, edge_roughness) where edge_roughness controls how straight (0.04) vs crumbled (0.18)
+    the segment to the next vertex breaks. Eliminates repetitive cookie-cutter arcs & star spikes!
+    """
+    pts = []
+    n = len(ctrl_with_roughness)
+    for i in range(n):
+        x0, z0, rough = ctrl_with_roughness[i]
+        x1, z1, _ = ctrl_with_roughness[(i + 1) % n]
+        seg = [np.array([x0, z0], dtype=np.float64), np.array([x1, z1], dtype=np.float64)]
+        # 4 levels of asymmetric fracture detail tuned per segment!
+        for lvl in range(4):
+            nxt = [seg[0]]
+            # Straight sheared stretches stay nearly linear at coarse levels and only micro-chip at fine levels
+            amp = rough * (0.62 ** lvl) if lvl > 0 else rough * 0.85
+            for a, b in zip(seg[:-1], seg[1:]):
+                d = b - a
+                L = float(np.linalg.norm(d))
+                if L < 0.0025:
+                    nxt.append(b)
+                    continue
+                perp = np.array([-d[1], d[0]]) / L
+                t = rng.uniform(0.36, 0.64)
+                off = rng.uniform(-1.0, 1.0) * amp * L
+                nxt.append(a + d * t + perp * off)
+                nxt.append(b)
+            seg = nxt
+        pts.extend(seg[:-1])
+    return np.array(pts, dtype=np.float64)
 
 
-def subdivide_jagged_open(pts, depth=4, amp=0.085, rng=None):
+def subdivide_jagged_open(pts, depth=4, amp=0.075, rng=None):
     if rng is None:
         rng = np.random.default_rng(7)
     arr = [np.array(p, dtype=np.float64) for p in pts]
     for level in range(depth):
         out = [arr[0]]
-        local_amp = amp * (0.68 ** level)
+        local_amp = amp * (0.66 ** level)
         for a, b in zip(arr[:-1], arr[1:]):
             d = b - a
-            length = np.linalg.norm(d)
-            if length < 0.002:
+            L = float(np.linalg.norm(d))
+            if L < 0.002:
                 out.append(b)
                 continue
-            perp = np.array([-d[1], d[0]]) / length
+            perp = np.array([-d[1], d[0]]) / L
             t = rng.uniform(0.35, 0.65)
-            off = rng.uniform(-1.0, 1.0) * local_amp * length
+            off = rng.uniform(-1.0, 1.0) * local_amp * L
             out.append(a + d * t + perp * off)
             out.append(b)
         arr = out
@@ -230,8 +229,7 @@ def resample_closed(pts, step):
     return out, s_new, total
 
 
-def remove_self_intersections_or_close_pts(poly, min_dist=0.0016):
-    """Light cleanup keeping sharp brittle angles while avoiding degenerate sub-millimetre spikes."""
+def remove_close_pts(poly, min_dist=0.0018):
     out = [poly[0]]
     for p in poly[1:]:
         if np.linalg.norm(p - out[-1]) >= min_dist:
@@ -273,88 +271,125 @@ def dist_to_segments(pts_xz, seg_a, seg_b):
 
 
 def build_master_plaster_layout():
-    """Shared master fracture contours for Low & High (strictly organic, asymmetric, non-bullseye!).
+    """Organic flat-slab plaster delamination contours (NO cookie-cutter arcs, NO star hairlines!).
 
-    - h_top: Ragged diagonal top-plaster spall following a settlement crack from lower-left to upper-right,
-      with irregular peninsulas & notches (NOT a smooth oval or bullseye!).
-    - h_sat: Elongated ragged plaster flake peeling right along the vertical joint at x = -0.24.
-    - h_under: ASYMMETRIC inner undercoat break (tight 2-3 cm shelf on upper-left, wide 9-15 cm rough sandy
-      undercoat shelf on lower-right!) exposing raw cracked Orisune stone masonry.
-    - core_crack: Structural masonry split running through h_under and radiating as fine tapered hairlines.
+    - h_top: Asymmetric diagonal plaster loss with long nearly-straight sheared segments (following mortar
+      lines & flat cleavage) alternating with crumbled angular steps — no uniform scalloped arcs!
+    - h_sat: Small elongated flat-sheared chip in lower-left.
+    - h_under: Asymmetric inner undercoat loss exposing staggered 3D stone courses (tight rim on left/top,
+      wide rough sandy basecoat shelf on right/bottom).
+    - Hairlines (NON-star!):
+        * 1 short crooked branched crack leaving lower-right corner of hole (15 cm + 7 cm side fork)
+        * 1 long crooked crack climbing up-left from top of hole (28 cm)
+        * 1 parallel delamination crack hugging ~2.2 cm behind the slightly lifted hollow flake on the right!
+        * 1 completely INDEPENDENT through-wall settlement crack running diagonally across the entire wall
+          from (-0.49, 0.78) to (+0.49, 0.92) with a subtle fork — ZERO connection to the hole!
     """
-    rng = np.random.default_rng(202788)
+    rng = np.random.default_rng(202794)
 
-    # Outer finish-plaster spall: organic diagonal tear with surviving plaster peninsulas
+    # Outer finish-plaster loss: flat sheared slabs + stepped ledges (roughness alternates 0.04 straight vs 0.14 crumbled!)
     ctrl_top = [
-        (-0.20, 0.24),
-        (-0.08, 0.27),
-        (0.02, 0.19),
-        (0.14, 0.22),
-        (0.24, 0.28),
-        (0.28, 0.41),
-        (0.19, 0.48),  # surviving plaster peninsula jutting inward on right!
-        (0.26, 0.59),
-        (0.21, 0.72),
-        (0.09, 0.77),
-        (-0.02, 0.71),
-        (-0.14, 0.74),
-        (-0.21, 0.61),
-        (-0.16, 0.49),
-        (-0.24, 0.37),
+        (-0.23, 0.27, 0.05),   # long straight bottom-left shear
+        (-0.07, 0.24, 0.13),   # crumbled step
+        (0.03, 0.21, 0.04),    # straight horizontal fracture along stone course!
+        (0.19, 0.22, 0.14),    # jagged corner
+        (0.25, 0.30, 0.05),    # straight steep right fracture
+        (0.23, 0.43, 0.04),    # straight stepped shelf (next to hollow lifted flake!)
+        (0.27, 0.48, 0.12),    # angular step out
+        (0.24, 0.62, 0.05),    # flat diagonal shear up-left
+        (0.12, 0.72, 0.14),    # crumbled top ridge
+        (-0.03, 0.75, 0.04),   # flat top fracture
+        (-0.18, 0.71, 0.13),   # stepped corner
+        (-0.21, 0.56, 0.05),   # straight vertical shear along brick edge
+        (-0.18, 0.44, 0.12),   # crumbled notch
+        (-0.26, 0.36, 0.06),   # flat diagonal return
     ]
-    h_top = ensure_ccw(remove_self_intersections_or_close_pts(subdivide_brittle_closed(ctrl_top, depth=4, amp=0.20, rng=rng)))
+    h_top = ensure_ccw(remove_close_pts(subdivide_slab_fracture_closed(ctrl_top, rng)))
 
-    # Elongated narrow spall peeled along the vertical architectural joint (x = -0.24)
+    # Small irregular flat-sheared flake in lower-left (NOT a geometric pentagon)
     ctrl_sat = [
-        (-0.30, 0.12),
-        (-0.23, 0.11),
-        (-0.20, 0.16),
-        (-0.22, 0.22),
-        (-0.25, 0.26),
-        (-0.31, 0.23),
-        (-0.28, 0.17),
+        (-0.34, 0.14, 0.05),
+        (-0.25, 0.13, 0.12),
+        (-0.23, 0.19, 0.04),
+        (-0.27, 0.23, 0.13),
+        (-0.33, 0.20, 0.06),
     ]
-    h_sat = ensure_ccw(remove_self_intersections_or_close_pts(subdivide_brittle_closed(ctrl_sat, depth=4, amp=0.18, rng=rng)))
+    h_sat = ensure_ccw(remove_close_pts(subdivide_slab_fracture_closed(ctrl_sat, rng)))
 
-    # ASYMMETRIC inner undercoat break strictly inside h_top:
-    # Hugs upper-left (close to h_top), leaving wide rough sandy undercoat shelf on right & bottom!
+    # Inner undercoat loss exposing staggered 3D stone courses (asymmetric: hugs top-left, wide shelf bottom-right)
     ctrl_under = [
-        (-0.13, 0.36),
-        (-0.03, 0.33),
-        (0.07, 0.37),
-        (0.12, 0.46),
-        (0.06, 0.55),
-        (0.11, 0.64),
-        (0.01, 0.67),
-        (-0.11, 0.65),
-        (-0.15, 0.54),
-        (-0.10, 0.45),
+        (-0.16, 0.35, 0.05),   # straight horizontal base along stone mortar course
+        (0.01, 0.34, 0.13),    # crumbled turn
+        (0.09, 0.39, 0.05),    # diagonal stone-corner break
+        (0.13, 0.50, 0.12),    # jagged step
+        (0.10, 0.62, 0.04),    # flat upper-right shear
+        (-0.02, 0.67, 0.13),   # crumbled top
+        (-0.14, 0.65, 0.05),   # straight top-left drop
+        (-0.17, 0.49, 0.11),   # irregular vertical break
     ]
-    h_under = ensure_ccw(remove_self_intersections_or_close_pts(subdivide_brittle_closed(ctrl_under, depth=4, amp=0.18, rng=rng)))
+    h_under = ensure_ccw(remove_close_pts(subdivide_slab_fracture_closed(ctrl_under, rng)))
 
-    # Structural masonry crack running diagonally through the exposed masonry core & out into plaster as hairlines
-    c_main = subdivide_jagged_open(
-        [(-0.09, 0.04), (-0.05, 0.21), (-0.02, 0.38), (0.01, 0.52), (-0.03, 0.66), (0.05, 0.81), (0.14, 0.95)],
+    # Core structural crack running through exposed masonry stones (steps partially along mortar!)
+    c_core = subdivide_jagged_open(
+        [(-0.07, 0.26), (-0.04, 0.39), (-0.01, 0.48), (-0.03, 0.57), (0.01, 0.69)],
         depth=4,
-        amp=0.09,
+        amp=0.07,
         rng=rng,
     )
-    c_b1 = subdivide_jagged_open([(0.22, 0.62), (0.33, 0.67), (0.45, 0.70)], depth=4, amp=0.08, rng=rng)
-    c_b2 = subdivide_jagged_open([(-0.19, 0.40), (-0.31, 0.36), (-0.44, 0.33)], depth=4, amp=0.08, rng=rng)
-    c_b3 = subdivide_jagged_open([(0.16, 0.24), (0.26, 0.14), (0.35, 0.05)], depth=4, amp=0.08, rng=rng)
-    c_b4 = subdivide_jagged_open([(-0.13, 0.73), (-0.20, 0.84), (-0.28, 0.93)], depth=4, amp=0.08, rng=rng)
+
+    # 1. Irregular unequal cracks from hole (only 2, NOT a symmetric star!)
+    hl_up = subdivide_jagged_open(
+        [(-0.08, 0.72), (-0.11, 0.81), (-0.16, 0.88), (-0.14, 0.94)], depth=4, amp=0.09, rng=rng
+    )
+    hl_up_fork = subdivide_jagged_open(
+        [(-0.11, 0.81), (-0.05, 0.86), (-0.01, 0.88)], depth=3, amp=0.08, rng=rng
+    )
+    hl_down = subdivide_jagged_open(
+        [(0.17, 0.23), (0.22, 0.15), (0.20, 0.08)], depth=4, amp=0.09, rng=rng
+    )
+    hl_down_fork = subdivide_jagged_open(
+        [(0.22, 0.15), (0.28, 0.12), (0.31, 0.10)], depth=3, amp=0.08, rng=rng
+    )
+
+    # 2. Parallel delamination crack ~2.2 cm behind the slightly lifted hollow flake on the right edge!
+    hl_parallel = subdivide_jagged_open(
+        [(0.27, 0.29), (0.285, 0.38), (0.305, 0.47), (0.285, 0.57), (0.26, 0.63)],
+        depth=4,
+        amp=0.06,
+        rng=rng,
+    )
+
+    # 3. COMPLETELY INDEPENDENT diagonal settlement crack crossing the ENTIRE wall (ZERO connection to hole!)
+    hl_through = subdivide_jagged_open(
+        [
+            (-0.495, 0.76),
+            (-0.34, 0.80),
+            (-0.19, 0.85),
+            (-0.02, 0.87),
+            (0.16, 0.85),
+            (0.33, 0.89),
+            (0.495, 0.92),
+        ],
+        depth=4,
+        amp=0.085,
+        rng=rng,
+    )
+    hl_through_fork = subdivide_jagged_open(
+        [(0.16, 0.85), (0.24, 0.79), (0.30, 0.75)], depth=3, amp=0.08, rng=rng
+    )
 
     return {
         "h_top": h_top,
         "h_sat": h_sat,
         "h_under": h_under,
-        "core_crack": c_main,
-        "hairlines": [c_main, c_b1, c_b2, c_b3, c_b4],
+        "core_crack": c_core,
+        "hairlines": [hl_up, hl_up_fork, hl_down, hl_down_fork, hl_parallel, hl_through, hl_through_fork],
+        "hollow_flake_center": np.array([0.265, 0.45], dtype=np.float64),
     }
 
 
 # ---------------------------------------------------------------------------
-# 3. Layered Wall Geometry (CDT Face + Dedicated 1:1 UV Brittle Rim Walls)
+# 3. Layered Wall Geometry (Continuous Lime Plaster + Hollow Flake + Varying Oblique Rim)
 # ---------------------------------------------------------------------------
 
 def build_outer_square(step=0.040):
@@ -372,11 +407,11 @@ def build_outer_square(step=0.040):
 class RimUVPacker:
     """Strict 1:1 isotropic UV strip packer for plaster & undercoat broken edge walls."""
 
-    def __init__(self, max_depth=0.014):
+    def __init__(self, max_depth=0.015):
         self.u_cur = 0.014
         self.row = 0
         self.u_max = 0.986
-        self.scale = 0.40  # ~820 px/m on every fractured plaster lip, 1:1 isotropic!
+        self.scale = 0.39
         self.row_height = max_depth * self.scale + 0.009
 
     def __call__(self, length_m):
@@ -404,6 +439,7 @@ def build_perforated_layer(
     thickness,
     holes_master,
     hairlines,
+    hollow_center,
     scans,
     high,
     uv_rect,
@@ -411,8 +447,7 @@ def build_perforated_layer(
     layer_id,
     clip_outer_poly=None,
 ):
-    """Build a standing wall layer with crisp brittle jagged cutouts + dedicated fractured rim walls."""
-    # Fine 4.5 mm edge sampling on Low eliminates cardboard polygon segments!
+    """Build a standing continuous plaster layer (NO prefab panel grid!) with oblique sheared fracture rims."""
     edge_step = 0.0014 if high else 0.0045
     outer = (
         resample_closed(clip_outer_poly, edge_step)[0]
@@ -444,8 +479,7 @@ def build_perforated_layer(
             ha = np.vstack([e[:-1] for e in hairlines])
             hb = np.vstack([e[1:] for e in hairlines])
             d_hair = dist_to_segments(cand, ha, hb)
-        d_j = np.minimum(np.abs(cand[:, 0] + 0.24), np.abs(cand[:, 1] - 0.72)) if layer_id < 0.25 else np.full(len(cand), 1.0)
-        near = (d_h < 0.040) | (d_hair < 0.012) | (d_j < 0.014)
+        near = (d_h < 0.042) | (d_hair < 0.012)
         ix = np.round((cand[:, 0] - xmin) / step_g).astype(np.int64)
         iz = np.round((cand[:, 1] - zmin) / step_g).astype(np.int64)
         far_keep = ((ix % 2) == 0) & ((iz % 2) == 0)
@@ -457,23 +491,16 @@ def build_perforated_layer(
         gz = np.arange(zmin + 0.015, zmax, step_g)
         xx, zz = np.meshgrid(gx, gz)
         cand = np.column_stack((xx.ravel(), zz.ravel()))
-        if layer_id < 0.25:
-            jx = np.arange(-0.48, 0.49, 0.028)
-            jz = np.arange(0.02, 0.99, 0.028)
-            jh = np.vstack([np.column_stack((jx, np.full_like(jx, 0.72 + o))) for o in (-0.0035, 0.0, 0.0035)])
-            jv = np.vstack([np.column_stack((np.full_like(jz, -0.24 + o), jz)) for o in (-0.0035, 0.0, 0.0035)])
-            cand = np.vstack((cand, jh, jv))
         keep = point_in_poly(cand[:, 0], cand[:, 1], outer)
         for h in holes:
             keep &= ~point_in_poly(cand[:, 0], cand[:, 1], h)
         cand = cand[keep]
         d_h = dist_to_segments(cand, hole_a, hole_b)
         d_out = dist_to_segments(cand, outer, np.roll(outer, -1, axis=0))
-        d_j = np.minimum(np.abs(cand[:, 0] + 0.24), np.abs(cand[:, 1] - 0.72)) if layer_id < 0.25 else np.full(len(cand), 1.0)
         ix = np.round((cand[:, 0] - xmin) / step_g).astype(np.int64)
         iz = np.round((cand[:, 1] - zmin) / step_g).astype(np.int64)
         coarse = ((ix % 2) == 0) & ((iz % 2) == 0)
-        inner_pts = cand[((d_h < 0.036) | (d_j < 0.005) | coarse) & (d_h > 0.0038) & (d_out > 0.005)]
+        inner_pts = cand[((d_h < 0.038) | coarse) & (d_h > 0.0038) & (d_out > 0.005)]
 
     verts_2d = list(outer)
     edges_2d = [(i, (i + 1) % len(outer)) for i in range(len(outer))]
@@ -482,10 +509,9 @@ def build_perforated_layer(
         verts_2d.extend(h)
         edges_2d.extend([(off + i, off + (i + 1) % len(h)) for i in range(len(h))])
 
-    # On High-Poly Top Plaster, add hairline polylines + tight 1.3 mm flanks as CDT constraints so hairlines
-    # bake as razor-sharp continuous jagged fractures (NEVER dotted grid-aliased stitches!)
+    # Continuous CDT-constrained hairlines on High-Poly Top Plaster (zero dotted stitches!)
     if high and hairlines and layer_id < 0.25:
-        hair_pts_all = []
+        hair_segs = []
         for hl in hairlines:
             diffs = np.diff(hl, axis=0)
             cum = np.r_[0.0, np.cumsum(np.linalg.norm(diffs, axis=1))]
@@ -493,43 +519,40 @@ def build_perforated_layer(
                 continue
             n_hl = max(12, int(cum[-1] / 0.0028))
             s_hl = np.linspace(0.0, cum[-1], n_hl)
-            hx = np.interp(s_hl, cum, hl[:, 0])
-            hz = np.interp(s_hl, cum, hl[:, 1])
-            pts_hl = np.column_stack((hx, hz))
-            inside_valid = point_in_poly(pts_hl[:, 0], pts_hl[:, 1], outer)
+            pts_hl = np.column_stack((np.interp(s_hl, cum, hl[:, 0]), np.interp(s_hl, cum, hl[:, 1])))
+            ok = point_in_poly(pts_hl[:, 0], pts_hl[:, 1], outer)
             for h in holes:
-                inside_valid &= ~point_in_poly(pts_hl[:, 0], pts_hl[:, 1], h)
-            # Keep safe 2.5 mm clearance from hole/outer borders so CDT constraints never cross them
-            d_h_hl = dist_to_segments(pts_hl, hole_a, hole_b)
-            d_o_hl = dist_to_segments(pts_hl, outer, np.roll(outer, -1, axis=0))
-            inside_valid &= (d_h_hl > 0.0025) & (d_o_hl > 0.0025)
-            # Split into contiguous valid segments
+                ok &= ~point_in_poly(pts_hl[:, 0], pts_hl[:, 1], h)
+            ok &= (dist_to_segments(pts_hl, hole_a, hole_b) > 0.0024) & (
+                dist_to_segments(pts_hl, outer, np.roll(outer, -1, axis=0)) > 0.0024
+            )
             run = []
-            for p_i, ok in enumerate(inside_valid):
-                if ok:
+            for p_i, valid in enumerate(ok):
+                if valid:
                     run.append(pts_hl[p_i])
                 else:
                     if len(run) >= 2:
-                        hair_pts_all.append(np.array(run, dtype=np.float64))
+                        hair_segs.append(np.array(run, dtype=np.float64))
                     run = []
             if len(run) >= 2:
-                hair_pts_all.append(np.array(run, dtype=np.float64))
-        for seg in hair_pts_all:
+                hair_segs.append(np.array(run, dtype=np.float64))
+        for seg in hair_segs:
             off = len(verts_2d)
             verts_2d.extend(seg)
             edges_2d.extend([(off + i, off + i + 1) for i in range(len(seg) - 1)])
-            # Add flank support points 1.5 mm on either side so the V-groove stays super crisp
             t = np.zeros_like(seg)
             t[1:-1] = seg[2:] - seg[:-2]
             t[0], t[-1] = seg[1] - seg[0], seg[-1] - seg[-2]
             tl = np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
             n_v = np.column_stack((-t[:, 1] / tl[:, 0], t[:, 0] / tl[:, 0]))
-            for side in (-0.0015, 0.0015):
+            for side in (-0.0014, 0.0014):
                 fl = seg + n_v * side
                 ok_f = point_in_poly(fl[:, 0], fl[:, 1], outer)
                 for h in holes:
                     ok_f &= ~point_in_poly(fl[:, 0], fl[:, 1], h)
-                ok_f &= (dist_to_segments(fl, hole_a, hole_b) > 0.0018) & (dist_to_segments(fl, outer, np.roll(outer, -1, axis=0)) > 0.0018)
+                ok_f &= (dist_to_segments(fl, hole_a, hole_b) > 0.0018) & (
+                    dist_to_segments(fl, outer, np.roll(outer, -1, axis=0)) > 0.0018
+                )
                 verts_2d.extend(fl[ok_f])
 
     verts_2d.extend(inner_pts)
@@ -561,54 +584,48 @@ def build_perforated_layer(
     n_fine = fbm_3d(fx, np.zeros_like(fx), fz, base_scale=72.0, octaves=3, seed=512 + int(layer_id * 20))
     d_hole = dist_to_segments(face_xz, hole_a, hole_b)
 
-    joint_g = np.zeros_like(fx, dtype=np.float32)
     hair_g = np.zeros_like(fx, dtype=np.float32)
     if layer_id < 0.25:
-        dj = np.minimum(np.abs(fx + 0.24 + n_fine * 0.0004), np.abs(fz - 0.72 + n_fine * 0.0004))
-        joint_g = np.clip(1.0 - (dj - 0.0006) / 0.0022, 0.0, 1.0).astype(np.float32)
-        joint_g = joint_g * joint_g * (3.0 - 2.0 * joint_g)
         if hairlines:
             ha = np.vstack([e[:-1] for e in hairlines])
             hb = np.vstack([e[1:] for e in hairlines])
             dh = dist_to_segments(face_xz, ha, hb)
-            # Taper hairlines slightly wider near spall break, razor thin toward wall edge
-            w_hair = np.clip(0.0016 - d_hole * 0.0025, 0.0008, 0.0016)
+            # Slightly variable width along cracks (0.7 to 1.4 mm)
+            w_hair = np.clip(0.00125 + n_med * 0.00035, 0.00075, 0.00155)
             hair_g = np.clip(1.0 - dh / w_hair, 0.0, 1.0).astype(np.float32)
-        # Subtle troweled wave + tiny 0.5 mm edge lift right at delamination lip
-        trowel_top = fbm_3d(fx * 1.4, np.zeros_like(fx), fz * 0.7, base_scale=5.5, octaves=3, seed=521)
-        lift = np.exp(-((d_hole / 0.015) ** 2)) * 0.00055
+        trowel_top = fbm_3d(fx * 1.4, np.zeros_like(fx), fz * 0.7, base_scale=5.2, octaves=3, seed=521)
+        # Subtle general edge lift + distinct HOLLOW LIFTED FLAKE (~2.1 mm bulge) along right break edge!
+        d_flake = np.hypot((fx - hollow_center[0]) / 0.075, (fz - hollow_center[1]) / 0.16)
+        hollow_lift = np.exp(-(d_flake ** 2)) * np.exp(-((d_hole / 0.055) ** 2)) * 0.0021
+        edge_lift = np.exp(-((d_hole / 0.016) ** 2)) * 0.00055 + hollow_lift
         if high:
             fy = (
                 y_front
-                - lift
-                + trowel_top * 0.00075
+                - edge_lift
+                + trowel_top * 0.00080
                 + d_scan * 0.00045
                 + n_fine * 0.00022
-                + joint_g * 0.0026
-                + hair_g * 0.0022
+                + hair_g * 0.0021
             )
         else:
-            fy = y_front - lift * 0.4 + joint_g * 0.0022
+            fy = y_front - edge_lift * 0.85
     else:
-        # Coarse sandy basecoat: rougher hand-floated trowel arcs + prominent embedded coarse sand pebbles!
         f1_s, _, cid_s, *_ = worley_3d(fx, np.zeros_like(fx), fz, scale=195.0, seed=533)
         peb = np.clip(1.0 - (f1_s / 0.32) ** 2.0, 0.0, 1.0) * (cid_s > 0.38).astype(np.float32)
         trowel_u = fbm_3d(fx * 0.55, np.zeros_like(fx), fz * 2.1, base_scale=16.0, octaves=3, seed=534)
-        # Uneven crumbling erosion near the inner hole edge (undercoat feathers slightly down!)
-        crumb_dip = np.exp(-((d_hole / 0.012) ** 2)) * 0.0012
+        crumb_dip = np.exp(-((d_hole / 0.014) ** 2)) * 0.0014
         if high:
-            fy = y_front + crumb_dip + d_scan * 0.0018 + trowel_u * 0.0015 + n_fine * 0.00095 - peb * 0.0014
+            fy = y_front + crumb_dip + d_scan * 0.0018 + trowel_u * 0.0016 + n_fine * 0.00095 - peb * 0.0015
         else:
             fy = y_front + crumb_dip * 0.5 + trowel_u * 0.0009
 
-    # SurfMask: R=layer_id, G=joint, B=hairline, A=chipped_edge_halo
-    rim_wear = np.clip(1.0 - (d_hole + n_med * 0.003) / 0.013, 0.0, 1.0) * 0.42
-    front_mask = np.column_stack((np.full_like(fx, layer_id), joint_g, hair_g, rim_wear)).astype(np.float32)
+    # SurfMask: R=layer_id, G=0 (no panel grid!), B=hairline, A=edge_wear
+    rim_wear = np.clip(1.0 - (d_hole + n_med * 0.003) / 0.015, 0.0, 1.0) * 0.42
+    front_mask = np.column_stack((np.full_like(fx, layer_id), np.zeros_like(fx), hair_g, rim_wear)).astype(np.float32)
 
     bm = bmesh.new()
     uv_layer = bm.loops.layers.uv.new("UVMap")
     mask_layer = bm.loops.layers.color.new("SurfMask")
-
     bm_verts = [bm.verts.new((float(fx[i]), float(fy[i]), float(fz[i]))) for i in range(len(fx))]
     bm.verts.ensure_lookup_table()
 
@@ -637,11 +654,11 @@ def build_perforated_layer(
             m = front_mask[vi]
             loop[mask_layer] = (float(m[0]), float(m[1]), float(m[2]), float(m[3]))
 
-    # Dedicated brittle fractured plaster rim walls around EVERY hole!
+    # Dedicated fractured rim walls with VARYING oblique shear splay (real plaster breaks obliquely in stretches!)
     depth_fracs = (
-        np.concatenate((np.array([0.0, 0.05, 0.14]), np.linspace(0.26, 1.0, 12)))
+        np.concatenate((np.array([0.0, 0.06, 0.16]), np.linspace(0.28, 1.0, 12)))
         if high
-        else np.array([0.0, 0.12, 0.55, 1.0])
+        else np.array([0.0, 0.15, 0.55, 1.0])
     )
     n_rings = len(depth_fracs)
 
@@ -666,6 +683,13 @@ def build_perforated_layer(
         bx, bz = h[:, 0], h[:, 1]
         by = np.array([fy[idx] for idx in h_front_idx], dtype=np.float64)
 
+        # Vary oblique shear splay along perimeter (0.15 steep -> 0.85 shallow oblique fracture bevel!)
+        # Under the hollow lifted flake on right, undercut slightly backward (-0.18) so a dark hollow gap forms!
+        splay_noise = fbm_3d(bx, np.zeros_like(bx), bz, base_scale=5.5, octaves=2, seed=777 + int(layer_id * 10))
+        d_fl = np.hypot((bx - hollow_center[0]) / 0.08, (bz - hollow_center[1]) / 0.15)
+        is_hollow = np.exp(-(d_fl ** 2)) if layer_id < 0.25 else np.zeros_like(bx)
+        splay_slope = np.clip(0.42 + splay_noise * 0.45, 0.14, 0.88) * (1.0 - is_hollow) - 0.22 * is_hollow
+
         ring_verts, ring_masks = [], []
         for r_i, df in enumerate(depth_fracs):
             d = df * thickness
@@ -674,15 +698,14 @@ def build_perforated_layer(
             f1_g, _, cid_g, *_ = worley_3d(bx, py, bz, scale=260.0, seed=702 + int(layer_id * 10))
             scan_e = (sample_tile(scans["disp"], (bx + bz) * 3.2 + 0.1, py * 3.2 + 0.2) - 0.5) * 2.0
             lip_ramp = np.clip(d / 0.0009, 0.0, 1.0)
-            # Slight ragged splay into the opening (~12 deg) so the broken plaster edge catches raking light naturally!
-            splay = 0.18 * d
+            splay = splay_slope * d
             if high:
                 facet = ((cid_m - 0.5) * 0.0014 + (rx_m - rz_m) * 0.0007) * (0.4 + 0.6 * np.clip(edge_m / 0.10, 0.0, 1.0))
                 has_gr = (cid_g < 0.38) | (cid_g > 0.75)
                 gr_p = np.clip(1.0 - (f1_g / 0.32) ** 2.1, 0.0, 1.0) * has_gr.astype(np.float32)
                 gr_s = np.where(cid_g < 0.38, 1.0, -0.85).astype(np.float32)
                 agg = gr_p * gr_s * 0.0010
-                off = np.clip(splay + lip_ramp * (facet + agg + scan_e * 0.0004), -0.0024, 0.0036)
+                off = np.clip(splay + lip_ramp * (facet + agg + scan_e * 0.0004), -0.0038, 0.0075)
             else:
                 off = splay
             px = bx + nx * off
@@ -694,7 +717,6 @@ def build_perforated_layer(
             verts_row.append(verts_row[0])
             ring_verts.append(verts_row)
             agg_sig = np.clip(0.5 + 0.45 * (gr_p * gr_s) if high else np.full(m, 0.5), 0.0, 1.0)
-            # Note: Blender BYTE_COLOR sRGB->Linear converts 0.90 -> 0.79 (strictly > 0.62 rim threshold!)
             wmask = np.column_stack((
                 np.full(m, 0.90 if layer_id < 0.25 else 0.96, dtype=np.float32),
                 agg_sig.astype(np.float32),
@@ -735,7 +757,7 @@ def build_perforated_layer(
     if layer_id < 0.25 and clip_outer_poly is None:
         n_o = len(outer)
         o_front_idx = [int(np.argmin((fx - outer[i, 0]) ** 2 + (fz - outer[i, 1]) ** 2)) for i in range(n_o)]
-        back_verts = [bm.verts.new((float(outer[i, 0]), y_front + 0.036, float(outer[i, 1]))) for i in range(n_o)]
+        back_verts = [bm.verts.new((float(outer[i, 0]), y_front + 0.042, float(outer[i, 1]))) for i in range(n_o)]
         for i in range(n_o):
             j = (i + 1) % n_o
             v00, v01 = bm_verts[o_front_idx[i]], bm_verts[o_front_idx[j]]
@@ -777,51 +799,155 @@ def build_perforated_layer(
     return mesh, cage_mesh
 
 
-def build_masonry_core(y_core, layout, scans, high):
-    """Layer 3: Hewn Orisune stone/concrete masonry with RECESSED dark-dusty mortar joints & crisp CDT-aligned crack!
+# ---------------------------------------------------------------------------
+# 3b. REAL 3D Individual Protruding Stone Blocks in Recessed Mortar Bed!
+# ---------------------------------------------------------------------------
 
-    Uses CDT constrained along the structural crack flanks so even Low-Poly has crisp rock edges with zero
-    heightfield ribbon steps!
+def generate_stone_courses():
+    """Deterministic staggered coursed Orisune stone blocks covering the exposed opening [-0.26, 0.24] x [0.24, 0.76].
+
+    Each stone has its own width (12-19 cm), height (~9.5 cm), individual protrusion (5-10 mm out of the
+    recessed mortar bed!), slight face tilt, and individual stone tone (0.0..1.0)!
     """
+    rng = np.random.default_rng(202766)
+    stones = []
+    z_cur = 0.21
+    row_i = 0
+    while z_cur < 0.79:
+        course_h = float(rng.uniform(0.088, 0.104))
+        x_cur = -0.34 + (0.075 if (row_i % 2) == 1 else 0.0) + float(rng.uniform(-0.015, 0.015))
+        while x_cur < 0.26:
+            bw = float(rng.uniform(0.125, 0.185))
+            # Joint width 9-13 mm (clear visible mortar bed around every single stone!)
+            jx = float(rng.uniform(0.009, 0.013))
+            jz = float(rng.uniform(0.009, 0.013))
+            stones.append({
+                "x0": x_cur + jx * 0.5,
+                "x1": x_cur + bw - jx * 0.5,
+                "z0": z_cur + jz * 0.5,
+                "z1": z_cur + course_h - jz * 0.5,
+                "protrude": float(rng.uniform(0.0055, 0.0105)),  # 5.5 to 10.5 mm 3D relief above mortar bed!
+                "tilt_x": float(rng.uniform(-0.022, 0.022)),
+                "tilt_z": float(rng.uniform(-0.022, 0.022)),
+                "tone": float(rng.uniform(0.08, 0.94)),          # individual stone color variation!
+                "seed": int(rng.integers(100, 99999)),
+            })
+            x_cur += bw
+        z_cur += course_h
+        row_i += 1
+    return stones
+
+
+def evaluate_3d_stones(fx, fz, stones, crack_pts, scans, high):
+    """Evaluate real 3D individual protruding stone blocks + recessed sandy mortar bed + structural crack!"""
+    n_pts = len(fx)
+    y_mortar_bed = 0.0105  # Mortar bed sits 10.5 mm behind the front of the core!
+
+    # Rough mortar bed base surface
+    n_med = fbm_3d(fx, np.zeros_like(fx), fz, base_scale=22.0, octaves=3, seed=801)
+    n_fine = fbm_3d(fx, np.zeros_like(fx), fz, base_scale=120.0, octaves=3, seed=802)
+    _, _, cid_chip, *_ = worley_3d(fx, np.zeros_like(fx), fz, scale=65.0, seed=803)
+    d_scan = (sample_tile(scans["disp"], (fx + 0.5) * 1.45 + 0.12, fz * 1.45 + 0.08) - 0.5) * 2.0
+
+    # Accumulate individual 3D stone plateau height (0 = mortar bed, >0 = protruding stone block!)
+    stone_h = np.zeros(n_pts, dtype=np.float32)
+    stone_mask = np.zeros(n_pts, dtype=np.float32)
+    stone_tone = np.full(n_pts, 0.5, dtype=np.float32)
+
+    # Corner-chip noise so stone edges look naturally worn/chipped, NOT machine-perfect rectangles!
+    edge_warp_x = fbm_3d(fx, np.zeros_like(fx), fz, base_scale=28.0, octaves=3, seed=841) * 0.0042
+    edge_warp_z = fbm_3d(fx, np.zeros_like(fx), fz, base_scale=28.0, octaves=3, seed=842) * 0.0038
+    wx = fx + edge_warp_x
+    wz = fz + edge_warp_z
+
+    for st in stones:
+        # Broad bounding box check for speed
+        in_bb = (fx >= st["x0"] - 0.018) & (fx <= st["x1"] + 0.018) & (fz >= st["z0"] - 0.018) & (fz <= st["z1"] + 0.018)
+        if not np.any(in_bb):
+            continue
+        idx = np.where(in_bb)[0]
+        lx = wx[idx]
+        lz = wz[idx]
+        cx = 0.5 * (st["x0"] + st["x1"])
+        cz = 0.5 * (st["z0"] + st["z1"])
+        hx = 0.5 * (st["x1"] - st["x0"])
+        hz = 0.5 * (st["z1"] - st["z0"])
+
+        # Rounded-corner SDF for individual hewn stone block (corner radius ~9 mm!)
+        r_cor = 0.009
+        qx = np.abs(lx - cx) - (hx - r_cor)
+        qz = np.abs(lz - cz) - (hz - r_cor)
+        sdf = np.hypot(np.maximum(qx, 0.0), np.maximum(qz, 0.0)) + np.minimum(np.maximum(qx, qz), 0.0) - r_cor
+
+        # Positive inside stone, 0 at stone foot in mortar bed!
+        # Steep rounded-bevel flank over ~7 mm -> unmistakable 3D protruding stone block with real bevel highlight!
+        bevel_w = 0.0075
+        u = np.clip(-sdf / bevel_w, 0.0, 1.0)
+        # Convex rounded stone shoulder profile (steep rise from mortar bed, rounded chipped arris!)
+        prof = np.sqrt(np.maximum(1.0 - (1.0 - u) ** 2, 0.0))
+
+        # Per-stone chipped corner bites (Voronoi cleavage along stone border)
+        border = (u > 0.05) & (u < 0.98)
+        chip = np.where(border, np.clip((cid_chip[idx] - 0.62) * 2.2, 0.0, 0.45), 0.0)
+        prof = np.maximum(prof - chip * 0.45, 0.0)
+
+        # Individual protrusion + slight face tilt + natural rough hewn stone face relief
+        tilt = (fx[idx] - cx) * st["tilt_x"] + (fz[idx] - cz) * st["tilt_z"]
+        face_rough = (d_scan[idx] * 0.0016 + (cid_chip[idx] - 0.5) * 0.0014 + n_fine[idx] * 0.0006) if high else (d_scan[idx] * 0.0006)
+        h_val = prof * (st["protrude"] + tilt + face_rough)
+
+        better = h_val > stone_h[idx]
+        sel = idx[better]
+        stone_h[sel] = h_val[better]
+        stone_mask[sel] = np.clip(u[better] * 1.4, 0.0, 1.0)
+        stone_tone[sel] = st["tone"]
+
+    # Deep structural masonry crack cutting through mortar & splitting stone blocks cleanly
+    d_crack = dist_to_segments(np.column_stack((fx, fz)), crack_pts[:-1], crack_pts[1:])
+    w_loc = 0.0040 * (0.50 + 0.70 * np.exp(-(((fz - 0.50) / 0.18) ** 2)))
+    crack_open = np.clip(1.0 - d_crack / np.maximum(w_loc, 0.0012), 0.0, 1.0)
+    crack_depth = (crack_open ** 0.85) * 0.017
+
+    mortar_rough = (n_med * 0.0014 + n_fine * 0.0009 + d_scan * 0.0010) if high else (n_med * 0.0008)
+    # Final Y offset from y_core (smaller Y = closer to camera = protruding stone!)
+    y_rel = y_mortar_bed + mortar_rough * (1.0 - stone_mask) - stone_h + crack_depth
+    return y_rel, stone_mask, crack_open, stone_tone
+
+
+def build_masonry_core(y_core, layout, scans, high):
+    """Layer 3: Real 3D individual protruding Orisune stones embedded in deep recessed sandy mortar bed!"""
+    stones = generate_stone_courses()
     c = layout["core_crack"]
-    # Build two tight crack-flank polylines along the exposed core region Z in [0.16, 0.80]
-    mask_c = (c[:, 1] >= 0.14) & (c[:, 1] <= 0.82)
-    c_sub = c[mask_c]
-    if len(c_sub) < 4:
-        c_sub = c
 
-    # Resample crack centerline densely
-    diffs = np.diff(c_sub, axis=0)
+    # Resample crack centerline densely for crisp CDT crack alignment
+    diffs = np.diff(c, axis=0)
     cum = np.r_[0.0, np.cumsum(np.linalg.norm(diffs, axis=1))]
-    n_c = max(14, int(cum[-1] / (0.0022 if high else 0.0075)))
+    n_c = max(14, int(cum[-1] / (0.0020 if high else 0.0065)))
     s_c = np.linspace(0.0, cum[-1], n_c)
-    cx = np.interp(s_c, cum, c_sub[:, 0])
-    cz = np.interp(s_c, cum, c_sub[:, 1])
-    c_pts = np.column_stack((cx, cz))
+    c_pts = np.column_stack((np.interp(s_c, cum, c[:, 0]), np.interp(s_c, cum, c[:, 1])))
 
-    # Tangents & normals of core crack
     t = np.zeros_like(c_pts)
     t[1:-1] = c_pts[2:] - c_pts[:-2]
     t[0], t[-1] = c_pts[1] - c_pts[0], c_pts[-1] - c_pts[-2]
     tl = np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
     n_c_vec = np.column_stack((-t[:, 1] / tl[:, 0], t[:, 0] / tl[:, 0]))
-
-    # Varying crisp rock fissure half-width (2.5-6.0 mm)
-    hw = 0.0042 * (0.45 + 0.75 * np.exp(-(((cz - 0.50) / 0.18) ** 2)))
+    hw = 0.0038 * (0.50 + 0.70 * np.exp(-(((c_pts[:, 1] - 0.50) / 0.18) ** 2)))
     flank_l = c_pts + n_c_vec * hw[:, None]
     flank_r = c_pts - n_c_vec * hw[:, None]
 
-    # Box covering behind cutouts [-0.36, 0.30] x [0.14, 0.82]
-    outer = np.array([(-0.36, 0.14), (0.30, 0.14), (0.30, 0.82), (-0.36, 0.82)], dtype=np.float64)
-    outer = resample_closed(outer, 0.015 if high else 0.035)[0]
+    # Tight core box behind cutouts [-0.26, 0.24] x [0.24, 0.76] (0.50 x 0.52 m)
+    outer = np.array([(-0.26, 0.24), (0.24, 0.24), (0.24, 0.76), (-0.26, 0.76)], dtype=np.float64)
+    outer = resample_closed(outer, 0.012 if high else 0.025)[0]
 
-    step_g = 0.0030 if high else 0.016
-    gx = np.arange(-0.34, 0.29, step_g)
-    gz = np.arange(0.16, 0.81, step_g)
+    # High: 2.0 mm grid (every stone edge & 10 mm mortar bed is razor-sharp 3D geometry!)
+    # Low:  7.5 mm grid -> real protruding 3D stone silhouettes + deep recessed mortar joints in Low-Poly too!
+    step_g = 0.0020 if high else 0.0075
+    gx = np.arange(-0.252, 0.236, step_g)
+    gz = np.arange(0.248, 0.756, step_g)
     xx, zz = np.meshgrid(gx, gz)
     grid = np.column_stack((xx.ravel(), zz.ravel()))
     d_c_grid = dist_to_segments(grid, c_pts[:-1], c_pts[1:])
-    grid = grid[d_c_grid > (0.0022 if high else 0.0065)]
+    grid = grid[d_c_grid > (0.0018 if high else 0.0055)]
 
     verts_2d = list(outer)
     edges_2d = [(i, (i + 1) % len(outer)) for i in range(len(outer))]
@@ -836,31 +962,8 @@ def build_masonry_core(y_core, layout, scans, high):
     face_xz = np.array([(v.x, v.y) for v in out_v], dtype=np.float64)
     fx, fz = face_xz[:, 0], face_xz[:, 1]
 
-    d_crack = dist_to_segments(face_xz, c_pts[:-1], c_pts[1:])
-    n_med = fbm_3d(fx, np.zeros_like(fx), fz, base_scale=18.0, octaves=3, seed=801)
-    n_fine = fbm_3d(fx, np.zeros_like(fx), fz, base_scale=115.0, octaves=3, seed=802)
-    _, _, cid_b, *_ = worley_3d(fx, np.zeros_like(fx), fz, scale=58.0, seed=803)
-    d_scan = (sample_tile(scans["disp"], (fx + 0.5) * 1.35 + 0.12, fz * 1.35 + 0.08) - 0.5) * 2.0
-
-    # Hewn stone block courses (horizontal joint at z=0.44 and z=0.66, staggered vertical joints)
-    # Recessed 5 mm deep with chipped edges, NEVER flat glowing white!
-    course = np.floor((fz - 0.22) / 0.22)
-    j_h = np.minimum(np.abs(fz - 0.44 + n_med * 0.002), np.abs(fz - 0.66 + n_med * 0.002))
-    vx_pos = np.where((course % 2) == 0, 0.04, -0.07)
-    j_v = np.abs(fx - vx_pos + n_med * 0.002)
-    d_mortar = np.minimum(j_h, j_v)
-    mortar_groove = np.clip(1.0 - (d_mortar - 0.0025) / 0.0055, 0.0, 1.0)
-    mortar_groove = mortar_groove * mortar_groove * (3.0 - 2.0 * mortar_groove)
-
-    # Sharp CDT-aligned crack recess
-    w_loc = 0.0044 * (0.45 + 0.75 * np.exp(-(((fz - 0.50) / 0.18) ** 2)))
-    crack_open = np.clip(1.0 - d_crack / np.maximum(w_loc, 0.0012), 0.0, 1.0)
-    crack_depth = (crack_open ** 0.85) * 0.018
-
-    if high:
-        fy = y_core + crack_depth + mortar_groove * 0.0052 + d_scan * 0.0022 + (cid_b - 0.5) * 0.0020 + n_fine * 0.0008
-    else:
-        fy = y_core + crack_depth * 0.92 + mortar_groove * 0.0042
+    y_rel, stone_mask, crack_open, stone_tone = evaluate_3d_stones(fx, fz, stones, c_pts, scans, high)
+    fy = y_core + y_rel
 
     bm = bmesh.new()
     uv_layer = bm.loops.layers.uv.new("UVMap")
@@ -868,8 +971,8 @@ def build_masonry_core(y_core, layout, scans, high):
     bm_v = [bm.verts.new((float(fx[i]), float(fy[i]), float(fz[i]))) for i in range(len(fx))]
 
     def core_uv(x, z):
-        u = 0.702 + (x + 0.36) / 0.66 * 0.282
-        v = 0.582 + (z - 0.14) / 0.68 * 0.400
+        u = 0.702 + (x + 0.26) / 0.50 * 0.282
+        v = 0.582 + (z - 0.24) / 0.52 * 0.400
         return (float(u), float(v))
 
     for f_idx in out_f:
@@ -886,7 +989,8 @@ def build_masonry_core(y_core, layout, scans, high):
         face.smooth = True
         for loop, vi in zip(face.loops, f_idx):
             loop[uv_layer].uv = core_uv(fx[vi], fz[vi])
-            loop[mask_layer] = (1.0, float(mortar_groove[vi]), float(crack_open[vi]), 1.0)
+            # SurfMask for core: R=1.0, G=stone_mask (1=stone, 0=recessed mortar bed), B=crack_open, A=stone_tone
+            loop[mask_layer] = (1.0, float(stone_mask[vi]), float(crack_open[vi]), float(stone_tone[vi]))
 
     bm.normal_update()
     mesh = bpy.data.meshes.new("MasonryCore" + ("_High" if high else "_Low"))
@@ -922,7 +1026,6 @@ def build_ledge_crumbs(layout, high):
             tl = math.hypot(t[0], t[1])
             if tl < 1e-5:
                 continue
-            # Inward normal into hole: (-tz, tx) / tl -> upward ledge has nz > 0.55!
             nz = t[0] / tl
             if nz > 0.55:
                 mid = 0.5 * (a + b)
@@ -1011,7 +1114,7 @@ def build_ledge_crumbs(layout, high):
 # ---------------------------------------------------------------------------
 
 def make_plaster_sand_detail_maps(scans, out_dir):
-    """Crisp seamless 512x512 sand-plaster & quartz-grit detail map (~8.5 cm tile, strictly neutral Non-Color)."""
+    """Crisp seamless 512x512 sand-plaster & quartz-grit detail map (~8.8 cm tile, strictly neutral Non-Color)."""
     import cv2 as cv
 
     n = 512
@@ -1085,11 +1188,11 @@ def make_plaster_sand_detail_maps(scans, out_dir):
 
 
 # ---------------------------------------------------------------------------
-# 5. Pixel-Level High-Poly Shaders (Distinct Lime Plaster vs Sandy Undercoat vs Hewn Stone Core)
+# 5. Pixel-Level High-Poly Shaders (Varied 3D Stones, Recessed Mortar, Lime Plaster)
 # ---------------------------------------------------------------------------
 
 def make_high_plaster_material(scans_dir, role="plaster"):
-    """Warm, strictly non-blue palette clearly distinguishing lime finish plaster, sandy undercoat & hewn stone."""
+    """Warm, strictly non-blue palette clearly separating finish plaster, coarse undercoat, varied stones & mortar."""
     mat = bpy.data.materials.new("HighPlasterMat_" + role)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -1165,39 +1268,57 @@ def make_high_plaster_material(scans_dir, role="plaster"):
         return mat
 
     if role == "core":
-        # Aged grey-tan hewn Orisune masonry blocks behind undercoat (brighter weathered stone blocks)
+        # INDIVIDUAL VARIED STONE COLORS driven by SurfMask.Alpha (ash-taupe, warm buff sandstone, reddish-brown stone!)
+        stone_palette = nt.nodes.new("ShaderNodeValToRGB")
+        stone_palette.color_ramp.elements[0].position = 0.10
+        stone_palette.color_ramp.elements[0].color = (0.42, 0.37, 0.31, 1.0)   # darker grey-taupe stone
+        e_mid = stone_palette.color_ramp.elements.new(0.48)
+        e_mid.color = (0.64, 0.55, 0.44, 1.0)                                   # warm ochre sandstone
+        stone_palette.color_ramp.elements[-1].position = 0.90
+        stone_palette.color_ramp.elements[-1].color = (0.76, 0.69, 0.57, 1.0)   # pale weathered limestone
+        link(vmsk.outputs["Alpha"], stone_palette.inputs["Fac"])
+
         hsv_c = nt.nodes.new("ShaderNodeHueSaturation")
         hsv_c.inputs["Saturation"].default_value = 0.42
-        hsv_c.inputs["Value"].default_value = 2.05
+        hsv_c.inputs["Value"].default_value = 2.25
         link(img_diff.outputs["Color"], hsv_c.inputs["Color"])
 
-        tint_c = nt.nodes.new("ShaderNodeMix")
-        tint_c.data_type = "RGBA"
-        tint_c.blend_type = "MULTIPLY"
-        tint_c.inputs["Factor"].default_value = 0.75
-        link(hsv_c.outputs["Color"], tint_c.inputs["A"])
-        tint_c.inputs["B"].default_value = (0.64, 0.58, 0.49, 1.0)
+        stone_col = nt.nodes.new("ShaderNodeMix")
+        stone_col.data_type = "RGBA"
+        stone_col.blend_type = "MULTIPLY"
+        stone_col.inputs["Factor"].default_value = 0.82
+        link(hsv_c.outputs["Color"], stone_col.inputs["A"])
+        link(stone_palette.outputs["Color"], stone_col.inputs["B"])
 
-        # RECESSED dark-dusty mortar joint (clearly DARKER & rougher than stone blocks, never bright painted white!)
+        # Deep recessed sandy mortar bed (clearly rougher, darker dusty ochre-grey mortar!)
         mortar_col = nt.nodes.new("ShaderNodeValToRGB")
         mortar_col.color_ramp.elements[0].position = 0.2
-        mortar_col.color_ramp.elements[0].color = (0.068, 0.061, 0.050, 1.0)
+        mortar_col.color_ramp.elements[0].color = (0.088, 0.079, 0.065, 1.0)
         mortar_col.color_ramp.elements[1].position = 0.8
-        mortar_col.color_ramp.elements[1].color = (0.118, 0.106, 0.088, 1.0)
+        mortar_col.color_ramp.elements[1].color = (0.148, 0.133, 0.110, 1.0)
         link(noise_sand.outputs["Fac"], mortar_col.inputs["Fac"])
 
-        mix_m = nt.nodes.new("ShaderNodeMix")
-        mix_m.data_type = "RGBA"
-        link(sep_m.outputs["Green"], mix_m.inputs["Factor"])
-        link(tint_c.outputs["Result"], mix_m.inputs["A"])
-        link(mortar_col.outputs["Color"], mix_m.inputs["B"])
+        # SurfMask.G = stone_mask (0 in mortar bed, 1 on protruding stone face!)
+        # Sharpen transition so stone edges read cleanly against mortar bed
+        st_fac = nt.nodes.new("ShaderNodeMapRange")
+        st_fac.inputs["From Min"].default_value = 0.04
+        st_fac.inputs["From Max"].default_value = 0.24
+        st_fac.inputs["To Min"].default_value = 0.0
+        st_fac.inputs["To Max"].default_value = 1.0
+        link(sep_m.outputs["Green"], st_fac.inputs["Value"])
 
-        # Deep structural split dark stone interior
+        mix_ms = nt.nodes.new("ShaderNodeMix")
+        mix_ms.data_type = "RGBA"
+        link(st_fac.outputs["Result"], mix_ms.inputs["Factor"])
+        link(mortar_col.outputs["Color"], mix_ms.inputs["A"])
+        link(stone_col.outputs["Result"], mix_ms.inputs["B"])
+
+        # Deep structural crack dark interior (SurfMask.B)
         mix_k = nt.nodes.new("ShaderNodeMix")
         mix_k.data_type = "RGBA"
         link(sep_m.outputs["Blue"], mix_k.inputs["Factor"])
-        link(mix_m.outputs["Result"], mix_k.inputs["A"])
-        mix_k.inputs["B"].default_value = (0.032, 0.028, 0.023, 1.0)
+        link(mix_ms.outputs["Result"], mix_k.inputs["A"])
+        mix_k.inputs["B"].default_value = (0.028, 0.025, 0.020, 1.0)
 
         link(mix_k.outputs["Result"], bsdf.inputs["Base Color"])
         bsdf.inputs["Roughness"].default_value = 0.96
@@ -1214,7 +1335,7 @@ def make_high_plaster_material(scans_dir, role="plaster"):
         link(bump.outputs["Normal"], bsdf.inputs["Normal"])
         return mat
 
-    # --- LAYER 1: AGED CHALKY ORISUNE LIME FINISH PLASTER (11 years Clemency humidity & runoff!) ---
+    # --- LAYER 1: CONTINUOUS AGED CHALKY ORISUNE LIME FINISH PLASTER (NO panel grid!) ---
     lime_ramp = nt.nodes.new("ShaderNodeValToRGB")
     lime_ramp.color_ramp.elements[0].position = 0.20
     lime_ramp.color_ramp.elements[0].color = (0.29, 0.264, 0.220, 1.0)
@@ -1233,7 +1354,6 @@ def make_high_plaster_material(scans_dir, role="plaster"):
     link(lime_ramp.outputs["Color"], plaster_base.inputs["A"])
     link(hsv_p.outputs["Color"], plaster_base.inputs["B"])
 
-    # Vertical damp runoff streaks (stretched noise along Z) for authentic aged outdoor/courtyard plaster
     map_streak = nt.nodes.new("ShaderNodeMapping")
     map_streak.inputs["Scale"].default_value = (14.0, 2.0, 1.8)
     link(tcoord.outputs["Object"], map_streak.inputs["Vector"])
@@ -1256,7 +1376,6 @@ def make_high_plaster_material(scans_dir, role="plaster"):
     link(plaster_base.outputs["Result"], m_streak.inputs["A"])
     m_streak.inputs["B"].default_value = (0.64, 0.59, 0.51, 1.0)
 
-    # Ground-splash dust & damp darkening near the floor junction (Z in [0.0, 0.28])
     z_damp = nt.nodes.new("ShaderNodeMapRange")
     z_damp.inputs["From Min"].default_value = 0.0
     z_damp.inputs["From Max"].default_value = 0.28
@@ -1271,19 +1390,11 @@ def make_high_plaster_material(scans_dir, role="plaster"):
     link(m_streak.outputs["Result"], m_damp.inputs["A"])
     m_damp.inputs["B"].default_value = (0.65, 0.60, 0.52, 1.0)
 
-    # Darken architectural joint (G), hairlines (B), subtle edge dust/shadow near break (Alpha)
-    m_j = nt.nodes.new("ShaderNodeMix")
-    m_j.data_type = "RGBA"
-    m_j.blend_type = "MULTIPLY"
-    link(sep_m.outputs["Green"], m_j.inputs["Factor"])
-    link(m_damp.outputs["Result"], m_j.inputs["A"])
-    m_j.inputs["B"].default_value = (0.48, 0.45, 0.39, 1.0)
-
     m_r = nt.nodes.new("ShaderNodeMix")
     m_r.data_type = "RGBA"
     m_r.blend_type = "MULTIPLY"
     link(vmsk.outputs["Alpha"], m_r.inputs["Factor"])
-    link(m_j.outputs["Result"], m_r.inputs["A"])
+    link(m_damp.outputs["Result"], m_r.inputs["A"])
     m_r.inputs["B"].default_value = (0.82, 0.79, 0.73, 1.0)
 
     m_h = nt.nodes.new("ShaderNodeMix")
@@ -1293,7 +1404,7 @@ def make_high_plaster_material(scans_dir, role="plaster"):
     link(m_r.outputs["Result"], m_h.inputs["A"])
     m_h.inputs["B"].default_value = (0.14, 0.13, 0.11, 1.0)
 
-    # --- LAYER 2: COARSE SANDY BASECOAT / UNDERCOAT (clearly warmer-darker ochre-grey sand mortar!) ---
+    # --- LAYER 2: COARSE SANDY BASECOAT / UNDERCOAT ---
     under_base = nt.nodes.new("ShaderNodeValToRGB")
     under_base.color_ramp.elements[0].position = 0.18
     under_base.color_ramp.elements[0].color = (0.165, 0.144, 0.114, 1.0)
@@ -1321,7 +1432,6 @@ def make_high_plaster_material(scans_dir, role="plaster"):
     link(under_base.outputs["Color"], under_mix.inputs["A"])
     link(speck_col.outputs["Color"], under_mix.inputs["B"])
 
-    # --- BROKEN PLASTER RIM CROSS-SECTION (chalky-sandy fractured edge!) ---
     rim_col = nt.nodes.new("ShaderNodeMix")
     rim_col.data_type = "RGBA"
     rim_col.inputs["Factor"].default_value = 0.52
@@ -1463,12 +1573,12 @@ def bake_all_maps(low_objs, high_objs, cage_objs, mat_crumbs, out_dir, tex_size=
                     if cg is not None:
                         scene.render.bake.use_cage = True
                         scene.render.bake.cage_object = cg
-                        scene.render.bake.max_ray_distance = 0.011
+                        scene.render.bake.max_ray_distance = 0.014
                     else:
                         scene.render.bake.use_cage = False
                         scene.render.bake.cage_object = None
-                        scene.render.bake.cage_extrusion = 0.005
-                        scene.render.bake.max_ray_distance = 0.011
+                        scene.render.bake.cage_extrusion = 0.0055
+                        scene.render.bake.max_ray_distance = 0.014
                 kwargs = {"type": bake_type}
                 if pass_filter is not None:
                     kwargs["pass_filter"] = pass_filter
@@ -1499,12 +1609,12 @@ def bake_all_maps(low_objs, high_objs, cage_objs, mat_crumbs, out_dir, tex_size=
                     if cg is not None:
                         scene.render.bake.use_cage = True
                         scene.render.bake.cage_object = cg
-                        scene.render.bake.max_ray_distance = 0.011
+                        scene.render.bake.max_ray_distance = 0.014
                     else:
                         scene.render.bake.use_cage = False
                         scene.render.bake.cage_object = None
-                        scene.render.bake.cage_extrusion = 0.005
-                        scene.render.bake.max_ray_distance = 0.011
+                        scene.render.bake.cage_extrusion = 0.0055
+                        scene.render.bake.max_ray_distance = 0.014
                     bpy.ops.object.bake(type=bake_type)
 
         scene.render.bake.use_cage = False
@@ -1567,7 +1677,7 @@ def bake_all_maps(low_objs, high_objs, cage_objs, mat_crumbs, out_dir, tex_size=
     empty_col = np.linalg.norm(col, axis=2) < 0.015
     col[empty_col] = np.array([0.34, 0.308, 0.255], dtype=np.float32)
     rgh = np.clip(np.where(empty_col, 0.94, rgh), 0.82, 0.99)
-    ao = np.clip(np.where(empty_col, 1.0, ao), 0.22, 1.0)
+    ao = np.clip(np.where(empty_col, 1.0, ao), 0.20, 1.0)
 
     nrm_dx = nrm.copy()
     nrm_dx[:, :, 1] = 1.0 - nrm_dx[:, :, 1]
@@ -1680,7 +1790,7 @@ def make_game_material(out_dir, mode="Farbe"):
 
     ao_mix = nt.nodes.new("ShaderNodeMixRGB")
     ao_mix.blend_type = "MULTIPLY"
-    ao_mix.inputs[0].default_value = 0.25
+    ao_mix.inputs[0].default_value = 0.28
     nt.links.new(tex_c.outputs["Color"], ao_mix.inputs[1])
     nt.links.new(sep_actr.outputs["Red"], ao_mix.inputs[2])
 
@@ -1741,12 +1851,10 @@ def render_views(root, modes, quick=False):
     scene.collection.objects.link(cam_obj)
     scene.camera = cam_obj
 
-    # 50cm: oblique close-up showing all 3 layers (intact lime plaster + hairline + 7mm chipped edge +
-    #       wide coarse sandy undercoat shelf + crumbs on lower ledge + 9mm chipped edge + hewn stone & fissure)!
-    # 2m:   full 1x1 m standing wall sample at 2.0 m distance!
-    # Kombi-2m: ENTIRE unclipped 1x1 m standing wall + ENTIRE unclipped 1x1 m approved bodenriss08 floor slab!
+    # 50cm: oblique close-up showcasing protruding 3D stone courses, recessed mortar bed, organic oblique plaster
+    #       break, hollow lifted flake with parallel delamination crack, sandy undercoat & ledge crumbs!
     cameras = {
-        "50cm": ((-0.12, -0.46, 0.36), (0.04, 0.012, 0.44), 34.0),
+        "50cm": ((-0.12, -0.46, 0.39), (0.04, 0.014, 0.46), 34.0),
         "2m": ((-0.24, -1.96, 0.52), (0.00, 0.01, 0.50), 44.0),
         "Kombi-2m": ((-0.88, -2.74, 1.32), (0.00, -0.28, 0.36), 31.0),
     }
@@ -1893,36 +2001,35 @@ def build_all(root):
     low_objs, high_objs, cage_objs = [], [], []
     rim_lo, rim_hi = RimUVPacker(), RimUVPacker()
 
-    # Layer 1: 7 mm Top Finish Lime Plaster
-    print("Building Layer 1: 7 mm Top Finish Plaster (Low + Cage & High)...", flush=True)
+    # Layer 1: 7 mm Continuous Top Finish Lime Plaster (no grid cross, oblique edges, lifted hollow flake!)
+    print("Building Layer 1: 7 mm Continuous Top Finish Plaster (Low + Cage & High)...", flush=True)
     m_top_lo, cg_top = build_perforated_layer(
         "PlasterTop", 0.0, 0.007, [layout["h_top"], layout["h_sat"]], layout["hairlines"],
-        scans, False, (0.022, 0.295, 0.688, 0.961), rim_lo, layer_id=0.0,
+        layout["hollow_flake_center"], scans, False, (0.022, 0.295, 0.688, 0.961), rim_lo, layer_id=0.0,
     )
     m_top_hi, _ = build_perforated_layer(
         "PlasterTop", 0.0, 0.007, [layout["h_top"], layout["h_sat"]], layout["hairlines"],
-        scans, True, (0.022, 0.295, 0.688, 0.961), rim_hi, layer_id=0.0,
+        layout["hollow_flake_center"], scans, True, (0.022, 0.295, 0.688, 0.961), rim_hi, layer_id=0.0,
     )
     m_top_hi.materials.append(mat_plaster)
 
     # Layer 2: 9 mm Coarse Sandy Undercoat behind cutouts
-    # Note: layer_id=0.68 in BYTE_COLOR converts to linear 0.42 (strictly between 0.25 undercoat and 0.62 rim!)
-    under_box = np.array([(-0.36, 0.08), (0.34, 0.08), (0.34, 0.84), (-0.36, 0.84)], dtype=np.float64)
+    under_box = np.array([(-0.38, 0.10), (0.32, 0.10), (0.32, 0.80), (-0.38, 0.80)], dtype=np.float64)
     print("Building Layer 2: 9 mm Coarse Sandy Undercoat (Low + Cage & High)...", flush=True)
     m_und_lo, cg_und = build_perforated_layer(
         "Undercoat", 0.007, 0.009, [layout["h_under"]], [],
-        scans, False, (0.702, 0.295, 0.985, 0.568), rim_lo, layer_id=0.68, clip_outer_poly=under_box,
+        layout["hollow_flake_center"], scans, False, (0.702, 0.295, 0.985, 0.568), rim_lo, layer_id=0.68, clip_outer_poly=under_box,
     )
     m_und_hi, _ = build_perforated_layer(
         "Undercoat", 0.007, 0.009, [layout["h_under"]], [],
-        scans, True, (0.702, 0.295, 0.985, 0.568), rim_hi, layer_id=0.68, clip_outer_poly=under_box,
+        layout["hollow_flake_center"], scans, True, (0.702, 0.295, 0.985, 0.568), rim_hi, layer_id=0.68, clip_outer_poly=under_box,
     )
     m_und_hi.materials.append(mat_plaster)
 
-    # Layer 3: Cracked Hewn Orisune Masonry Core behind Undercoat (CDT-aligned crack!)
-    print("Building Layer 3: Cracked Hewn Masonry Core (Low + Cage & High)...", flush=True)
-    m_cor_lo, cg_cor = build_masonry_core(0.016, layout, scans, False)
-    m_cor_hi, _ = build_masonry_core(0.016, layout, scans, True)
+    # Layer 3: Real 3D Individual Protruding Stone Blocks in Deep Recessed Sandy Mortar Bed!
+    print("Building Layer 3: Real 3D Individual Stone Blocks & Recessed Mortar (Low + Cage & High)...", flush=True)
+    m_cor_lo, cg_cor = build_masonry_core(0.017, layout, scans, False)
+    m_cor_hi, _ = build_masonry_core(0.017, layout, scans, True)
     m_cor_hi.materials.append(mat_core)
 
     # Ledge mortar/plaster crumbs
