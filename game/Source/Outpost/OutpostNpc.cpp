@@ -1055,6 +1055,16 @@ void AOutpostNpc::ApplyEnemyDamage(float Damage)
 		ForceNetUpdate();
 		UE_LOG(LogTemp, Display, TEXT("outpost.Npc: patrol soldier '%s' (%s, rifle gen %d) fell in combat"),
 			*RepState.DisplayName, *NpcId.ToString(), RepState.RifleGeneration);
+
+		// HW1 P10: R-02 ("I'm fine! It's only blood!") when Dunmore goes down — respects 60s callout cooldown.
+		if (NpcId.ToString().Contains(TEXT("dunmore"), ESearchCase::IgnoreCase)
+			|| RepState.DisplayName.Contains(TEXT("Dunmore"), ESearchCase::IgnoreCase))
+		{
+			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
+			{
+				Dialog->TriggerDialog(TEXT("Dialog.Callout.DunmoreDown"));
+			}
+		}
 	}
 }
 

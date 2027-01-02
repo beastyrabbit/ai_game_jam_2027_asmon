@@ -4802,4 +4802,115 @@ bool FOutpostBossHW1P9FirstScreamH812Test::RunTest(const FString& Parameters)
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostDialogHW1P10CalloutsTest,
+	"Outpost.Dialog.HW1P10_CalloutsR01R02R04R05AndCooldown",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostDialogHW1P10CalloutsTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for HW1 P10"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	UOutpostRescueSubsystem* RescueSys = UOutpostRescueSubsystem::Find(World);
+	if (!TestNotNull(TEXT("DialogSys"), DialogSys) || !TestNotNull(TEXT("RescueSys"), RescueSys))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(
+		AOutpostCharacter::StaticClass(), FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(
+		AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	if (!TestNotNull(TEXT("Hero"), Hero) || !TestNotNull(TEXT("PS"), PS))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	Hero->SetPlayerState(PS);
+	UOutpostInventoryComponent* Inv = PS->GetInventory();
+	if (!TestNotNull(TEXT("Inventory"), Inv))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Hero);
+	Inv->InitializeLoadout(Key, false);
+	DialogSys->ResetDialogState();
+
+	auto AdvancePastCalloutCooldown = [&]()
+	{
+		for (int32 i = 0; i < 250; ++i)
+		{
+			DialogSys->Tick(0.25f); // 62.5 s > 60 s global callout cooldown
+		}
+	};
+
+	auto PopPlayerLine = [&]() -> FName
+	{
+		FOutpostDialogActiveSubtitle Sub;
+		if (DialogSys->GetCurrentSubtitleForPlayer(Key, Sub) && Sub.IsActive())
+		{
+			const FName Id = Sub.LineId;
+			DialogSys->SkipCurrentLineForPlayer(Key);
+			return Id;
+		}
+		return NAME_None;
+	};
+
+	// 1. R-01: Player revived -> Wick says R-01; immediate second revive respects 60s cooldown (does not spam).
+	RescueSys->CompleteReviveOnServer(Hero, FVector(0.f, 0.f, 100.f), true);
+	TestEqual(TEXT("R-01 fires when player is revived"), PopPlayerLine(), FName(TEXT("R-01")));
+
+	RescueSys->CompleteReviveOnServer(Hero, FVector(0.f, 0.f, 100.f), true);
+	TestEqual(TEXT("R-01 suppressed within 60s callout cooldown"), PopPlayerLine(), NAME_None);
+
+	// 2. R-02: Dunmore goes down -> Dunmore says R-02!
+	AdvancePastCalloutCooldown();
+	AOutpostNpc* Dunmore = World->SpawnActor<AOutpostNpc>(
+		AOutpostNpc::StaticClass(), FVector(200.f, 0.f, 100.f), FRotator::ZeroRotator, SpawnParams);
+	if (TestNotNull(TEXT("Dunmore spawned"), Dunmore))
+	{
+		FOutpostNpcDef DunmoreDef;
+		DunmoreDef.Id = FName(TEXT("dunmore"));
+		DunmoreDef.DisplayName = TEXT("Dunmore");
+		Dunmore->InitializeWorker(DunmoreDef, nullptr);
+		Dunmore->ApplyEnemyDamage(9999.f);
+
+		FOutpostDialogActiveSubtitle GlobalSub;
+		TestTrue(TEXT("R-02 active when Dunmore goes down"), DialogSys->GetCurrentSubtitle(GlobalSub) && GlobalSub.LineId == FName(TEXT("R-02")));
+		DialogSys->SkipCurrentLine();
+	}
+
+	// 3. R-04: First weapon soul rise (>= 100 soul -> Common) triggers Ovid's R-04 (and respects quest line suppression!).
+	AdvancePastCalloutCooldown();
+	const TArray<FOutpostEquippedSlotEntry>& Equipped = Inv->GetEquippedItems();
+	if (TestTrue(TEXT("Hero has equipped starter weapon"), !Equipped.IsEmpty()))
+	{
+		const int64 WepId = Equipped[0].Item.InstanceId;
+		TestEqual(TEXT("Grant 100 soul for 1st weapon soul rise"),
+			Inv->AddSoul(WepId, 100), EOutpostInventoryOpResult::Success);
+		TestEqual(TEXT("R-04 fires on 1st weapon soul rise"), PopPlayerLine(), FName(TEXT("R-04")));
+
+		// 4. R-05: Second weapon soul rise (>= 400 soul -> Uncommon) after cooldown triggers Ovid's R-05!
+		AdvancePastCalloutCooldown();
+		TestEqual(TEXT("Grant +300 soul for 2nd weapon soul rise"),
+			Inv->AddSoul(WepId, 300), EOutpostInventoryOpResult::Success);
+		TestEqual(TEXT("R-05 fires on 2nd weapon soul rise"), PopPlayerLine(), FName(TEXT("R-05")));
+	}
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
 #endif

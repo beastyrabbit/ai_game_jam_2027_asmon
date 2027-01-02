@@ -439,6 +439,7 @@ private:
 	bool ContainerAcceptsItemInArray(const TArray<FOutpostItemInstance>& Items, FName ContainerId, const FOutpostItemDef& Def, const FOutpostItemInstance& Inst, const UOutpostItemDatabase& Db) const;
 	int64 AllocateInstanceId();
 	void RollThreeSoulChoices(const FOutpostItemDef& Def, const FOutpostItemInstance& Item, const UOutpostItemDatabase& Db, int32 RollSeed, TArray<FOutpostItemStatRoll>& OutChoices) const;
+	void TryTriggerWeaponSoulCallout(int32 SoulRiseLevel);
 	bool ValidateOwnerCanClaimLootAt(const FVector& LootWorldPosCm, EOutpostInventoryOpResult& OutFailReason) const;
 	EOutpostInventoryOpResult EnqueueOrDispatchClientOp(const FPendingClientOp& Op);
 	void DispatchClientOp(const FPendingClientOp& Op);
@@ -491,6 +492,8 @@ private:
 	bool bFastArraySyncScheduled = false;
 	bool bForcePerPlayerServerStorageForTests = false;
 	bool bSimulateRemoteClientForTests = false;
+	bool bTriggeredSoulCallout1 = false;
+	bool bTriggeredSoulCallout2 = false;
 	TWeakObjectPtr<UOutpostInventoryComponent> TestServerTarget;
 	int32 LastFastArrayDirtyCount = 0;
 	FText LastSaveWarning;

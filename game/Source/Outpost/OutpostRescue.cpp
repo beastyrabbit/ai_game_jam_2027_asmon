@@ -19,6 +19,7 @@
 #include "Net/UnrealNetwork.h"
 #include "OutpostBoss.h"
 #include "OutpostCharacter.h"
+#include "OutpostDialog.h"
 #include "OutpostEnemy.h"
 #include "OutpostEnemyRules.h"
 #include "OutpostGraybox.h"
@@ -1394,6 +1395,13 @@ void UOutpostRescueSubsystem::CompleteReviveOnServer(
 		bUsedSerum,
 		RevivedByAllyName);
 	RescuePhaseChangedEvent.Broadcast(Character, EOutpostDeathUiPhase::RevivedProtection);
+
+	// HW1 P10: R-01 ("Up. The rifle's still working.") — rate-limited by dialog.json 60s callout cooldown and suppressed during quest lines.
+	if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(Character))
+	{
+		const FString PlayerKey = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Character);
+		Dialog->TriggerDialogForPlayer(PlayerKey, TEXT("Dialog.Callout.Revived"));
+	}
 }
 
 void UOutpostRescueSubsystem::CleanupForCharacter(AOutpostCharacter* Character)

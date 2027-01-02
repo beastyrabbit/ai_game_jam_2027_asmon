@@ -212,6 +212,20 @@
       ]
     },
     {
+      "id": "dunmore",
+      "displayName": "Dunmore",
+      "role": "worker",
+      "minCourtyardState": "vorposten",
+      "weaponId": "assault_rifle",
+      "armorColor": [0.24, 0.22, 0.20],
+      "accentColor": [0.74, 0.34, 0.18],
+      "dialogLineIds": ["R-02"],
+      "schedule": [
+        { "workplace": "Wache_Nord", "activity": "wache", "durationSeconds": 45.0 },
+        { "workplace": "Hof_Rast", "activity": "rasten", "durationSeconds": 20.0 }
+      ]
+    },
+    {
       "id": "mott",
       "displayName": "Mott",
       "role": "worker",
