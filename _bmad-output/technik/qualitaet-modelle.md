@@ -116,15 +116,15 @@ Vorschlag von Main, gepackte Größe. Der erste gepackte Bau entscheidet, ob sie
 | Bereich | Schätzung |
 | --- | ---: |
 | Wald, Boden, Straßen | 116 MB |
-| Welt: Räume und Nest 88,85, Landedeck und Ankunft 24,85, übrige Außenanlagen 2,88 | 116,58 MB |
+| Welt mit Räumen, Nest und Außenanlagen, dritte Rechnung, vorläufig (zweite: 116,58) | 124,75 MB |
 | Gegner und Bosse mit Varianten, davon 155,70 nur Karten | 199,68 MB |
 | Figuren und Waffen | 72 MB |
 | Drohnen | 10 MB |
 | Ton, Musik, Stimmen | 40 MB |
 | Interface und Effekte | 10 MB |
-| **Summe ohne Programm** | **rund 564 MB** |
+| **Summe ohne Programm** | **rund 572 MB** |
 
-- Der Bau bricht über 480 MiB ab, das sind 503 MB. Die Jam-Grenze sind 512 MiB, also 537 MB. **Schon ohne Engine und Programm liegen wir rund 61 MB über unserer und 27 MB über der Jam-Grenze.**
+- Der Bau bricht über 480 MiB ab, das sind 503 MB. Die Jam-Grenze sind 512 MiB, also 537 MB. **Schon ohne Engine und Programm liegen wir rund 69 MB über unserer und 35 MB über der Jam-Grenze.**
 - Die Gegnerschätzung ist eine Probe an den Quelldaten: Karten in BC1, BC5 und BC3 mit allen Mips, echte FBX, alles mit Deflate. Die Netze werden im Spiel voraussichtlich kleiner. Eine Vergleichsrechnung mit kompakten Netzen folgt.
 - **Ab sofort:** keine neuen Gegnervarianten mit eigenen Kartensätzen. Varianten entstehen über Masken, Farbe, Abnutzung, Zusatzteile und Größe. Feine Struktur kommt aus Detailkarten, die sich alle Gegner teilen. Kopf, Maul und Augen behalten die volle Größe.
 - Die ältere Planung auf `jam/technik` (`technik/empfehlung.md`) rechnet mit 150 MB für Engine und Programm. Die 60 MB in der Tabelle oben samt Interface und Reserve waren von Main zu knapp angesetzt. **Gemessen ist die Größe des Programms noch nie.**

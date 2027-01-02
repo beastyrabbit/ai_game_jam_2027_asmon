@@ -120,7 +120,7 @@ Main geht diese Liste nach jeder Übergabe und bei jeder Kontrolle durch.
 | K1: Kernteile an die Quests anschließen | `technik/auftrag-kernteile.md`, Modelle auf `jam/welt` ab ffb8765 | bereit. Anzeige bei Bau und Test zusammen mit W3, Auslöser bei Quests vor I6 |
 | F1: Kompilierfehler vor dem sechsten gemeinsamen Stand | `technik/auftrag-kompilierfehler.md` | **fertig**, im Stand 95bc667 bestätigt |
 | F2: Funde am sechsten Stand | `technik/auftrag-stand7.md` | **läuft.** A Spielstand, Ende und Brutmutter: Punkte 1 bis 4 fertig, `jam/spiel` e9ce2b9. B Schüsse und Trucks: in Arbeit. **C Import: fertig**, `jam/bau` 173a9fb. Nach A und B Gegenprüfung von GPT Astra |
-| Größe des Pakets messen und senken | Bau-PC frei, Shipping linkt | vorbereitet, `technik/packen-sparen-ue59.md` auf `jam/bau` 96e1e92. Schon ohne Programm schätzen wir rund 564 MB bei 537 MB Jam-Grenze, Stand in `technik/qualitaet-modelle.md` |
+| Größe des Pakets messen und senken | Bau-PC frei, Shipping linkt | vorbereitet, `technik/packen-sparen-ue59.md` auf `jam/bau` 96e1e92. Schon ohne Programm schätzen wir rund 572 MB bei 537 MB Jam-Grenze, Stand in `technik/qualitaet-modelle.md` |
 | S1: Militärstraße und fahrende Trucks | `technik/auftrag-trucks.md`, Wunsch des Users | Straße c6d927a, Truck 668e8f3 und Fahrt e95ac4b **geschrieben**. Kommt in den sechsten gemeinsamen Stand, Test im Spiel steht aus |
 | W2: Luke, Bulldozer, Uhr mit Glocke, Bodenbruch | W1 | geschrieben, wartet auf den ersten Bau |
 | Auftrag 9: Aufzug aus dem Nest | W2 | geschrieben, d70ebf7, gegengelesen, **Korrekturen laufen**. Vorerst ein gemeinsamer Aufzug für alle |
