@@ -430,8 +430,29 @@ namespace OutpostCharacterAnimRules
 				? static_cast<int32>((*MarksArr)[1]->AsNumber())
 				: OutParams.StoryMarksStart;
 		}
+		// Parse Patience.json (a81f9be) "story_switch": { "parameter": "StoryMarks", "default": 7, "material": "M_Patience_Eighth", "opacity_mask": "StoryMarks > 7.5" }
+		const TSharedPtr<FJsonObject>* StorySwitchObj = nullptr;
+		if (Root->TryGetObjectField(TEXT("story_switch"), StorySwitchObj) && StorySwitchObj && StorySwitchObj->IsValid())
+		{
+			FString SwitchMat;
+			if ((*StorySwitchObj)->TryGetStringField(TEXT("material"), SwitchMat) && !SwitchMat.IsEmpty())
+			{
+				OutParams.StoryMarksMaterialSlot = SwitchMat;
+			}
+			FString SwitchParam;
+			if ((*StorySwitchObj)->TryGetStringField(TEXT("parameter"), SwitchParam) && !SwitchParam.IsEmpty())
+			{
+				OutParams.StoryMarksParam = FName(*SwitchParam);
+			}
+			double DefaultMarks = 0.0;
+			if ((*StorySwitchObj)->TryGetNumberField(TEXT("default"), DefaultMarks) && DefaultMarks > 0.0 && OutParams.StoryMarksStart <= 0)
+			{
+				OutParams.StoryMarksStart = static_cast<int32>(DefaultMarks);
+			}
+		}
 		FString MarkSlot;
-		if (Root->TryGetStringField(TEXT("story_mark_8_material"), MarkSlot) || Root->TryGetStringField(TEXT("story_marks_material"), MarkSlot))
+		if (OutParams.StoryMarksMaterialSlot.IsEmpty()
+			&& (Root->TryGetStringField(TEXT("story_mark_8_material"), MarkSlot) || Root->TryGetStringField(TEXT("story_marks_material"), MarkSlot)))
 		{
 			OutParams.StoryMarksMaterialSlot = MarkSlot;
 		}
@@ -529,7 +550,7 @@ namespace OutpostCharacterAnimRules
 			|| S.Contains(TEXT("Notch_8"), ESearchCase::IgnoreCase)
 			|| S.Contains(TEXT("Kerbe8"), ESearchCase::IgnoreCase)
 			|| S.Contains(TEXT("Kerbe_8"), ESearchCase::IgnoreCase)
-			|| S.Contains(TEXT("EighthMark"), ESearchCase::IgnoreCase)
+			|| S.Contains(TEXT("Eighth"), ESearchCase::IgnoreCase)
 			|| S.Contains(TEXT("StoryMark8"), ESearchCase::IgnoreCase);
 	}
 

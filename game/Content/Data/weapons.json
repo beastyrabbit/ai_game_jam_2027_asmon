@@ -65,6 +65,8 @@
 				"ammoMaterialParam": "Fill",
 				"storyMarksStart": 7,
 				"storyMarksAfterStory": 8,
+				"storyMarksMaterialSlot": "M_Patience_Eighth",
+				"storyMarksParam": "StoryMarks",
 				"pickupCenterCm": [27.4, 0.0, -1.295],
 				"pickupHalfExtentsCm": [50.84, 9.46366, 17.845]
 			}

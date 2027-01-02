@@ -579,7 +579,13 @@ bool FOutpostDataDrivenWeaponsAndPatienceTest::RunTest(const FString&)
 		},
 		"ammo": { "material": "M_Ammo_Patience", "parameter": "Fill", "capacity": 75 },
 		"animation": { "seconds": { "Fire": 0.1, "Reload": 2.9 }, "insert_fraction": 0.72 },
-		"story_marks": [7, 8]
+		"story_marks": [7, 8],
+		"story_switch": {
+			"parameter": "StoryMarks",
+			"default": 7,
+			"material": "M_Patience_Eighth",
+			"opacity_mask": "StoryMarks > 7.5"
+		}
 	})JSON");
 	TestTrue(TEXT("Write Patience.json test fixture"), FFileHelper::SaveStringToFile(PatienceExportJson, *TempJsonPath));
 	FOutpostWeaponPoseParams ParsedPatience;
@@ -600,6 +606,10 @@ bool FOutpostDataDrivenWeaponsAndPatienceTest::RunTest(const FString&)
 	TestEqual(TEXT("Parsed Patience ammo param == Fill"), ParsedPatience.AmmoMaterialParam, FName(TEXT("Fill")));
 	TestEqual(TEXT("Parsed Patience story marks start == 7"), ParsedPatience.StoryMarksStart, 7);
 	TestEqual(TEXT("Parsed Patience story marks after H7 == 8"), ParsedPatience.StoryMarksAfterStory, 8);
+	TestEqual(TEXT("Parsed Patience story_switch material == M_Patience_Eighth"), ParsedPatience.StoryMarksMaterialSlot, FString(TEXT("M_Patience_Eighth")));
+	TestEqual(TEXT("Parsed Patience story_switch parameter == StoryMarks"), ParsedPatience.StoryMarksParam, FName(TEXT("StoryMarks")));
+	TestTrue(TEXT("M_Patience_Eighth recognized as 8th story notch slot"),
+		IsEighthStoryMarkMaterialSlot(FName(TEXT("M_Patience_Eighth")), ParsedPatience.StoryMarksMaterialSlot));
 
 	// 3. Verify Door Opener (Schleuse.json, 99467b5) parses cleanly: 6 rounds, 95 RPM, Fire 0.60 s, Eject 0.30 s,
 	//    Reload 2.40 s / seat 1.56 s (65%), Foregrip_L on bolt with 3.35 cm pump travel, fixed MagTarget vs moving Magazine,

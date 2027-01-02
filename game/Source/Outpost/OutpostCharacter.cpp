@@ -1617,24 +1617,18 @@ void AOutpostCharacter::EnsureRealWeaponModelForSlot(int32 SlotIndex)
 		{
 			continue;
 		}
-		// Remember base stock material in case a dedicated 8th-notch material slot needs to swap cleanly to blank stock at 7 marks.
+		// Optional material-swap fallback ONLY when an explicit hidden replacement material slot is configured.
+		// Masked materials like M_Patience_Eighth (Patience.json a81f9be, opacity_mask "StoryMarks > 7.5")
+		// stay bound as a Dynamic Material Instance and hide/show purely via the StoryMarks scalar parameter!
 		if (!Def.Model.StoryMarksHiddenMaterialSlot.IsEmpty()
 			&& SlotStr.Equals(Def.Model.StoryMarksHiddenMaterialSlot, ESearchCase::IgnoreCase))
 		{
 			FallbackStockBaseMat = Comp->GetMaterial(m);
 		}
-		else if (!FallbackStockBaseMat
-			&& !OutpostCharacterAnimRules::IsEighthStoryMarkMaterialSlot(SlotName, Def.Model.StoryMarksMaterialSlot)
-			&& (SlotStr.Contains(TEXT("Ceramic"), ESearchCase::IgnoreCase)
-				|| SlotStr.Contains(TEXT("Steel"), ESearchCase::IgnoreCase)
-				|| SlotStr.Contains(TEXT("Stock"), ESearchCase::IgnoreCase)))
-		{
-			FallbackStockBaseMat = Comp->GetMaterial(m);
-		}
 
 		// Supports BOTH art variants seamlessly:
-		// (A) dedicated material slot for the 8th notch (swapped + driven via StoryMarks/StoryMark8),
-		// (B) dedicated mask parameter on stock/mark/service material slots (StoryMarks = 7/8, StoryMark8 = 0/1).
+		// (A) masked dedicated slot (M_Patience_Eighth: StoryMarks = 7 -> hidden, 8 -> visible; optional explicit hidden material swap),
+		// (B) mask parameters on stock/mark/service material slots (StoryMarks = 7/8, StoryMark8 = 0/1).
 		if (OutpostCharacterAnimRules::IsEighthStoryMarkMaterialSlot(SlotName, Def.Model.StoryMarksMaterialSlot))
 		{
 			UMaterialInstanceDynamic* Mid = Comp->CreateAndSetMaterialInstanceDynamic(m);
@@ -1642,6 +1636,10 @@ void AOutpostCharacter::EnsureRealWeaponModelForSlot(int32 SlotIndex)
 			EighthMarkVisibleMaterialPerWeapon[SlotIndex] = Mid ? static_cast<UMaterialInterface*>(Mid) : Comp->GetMaterial(m);
 			if (Mid)
 			{
+				const float InitMarks = static_cast<float>(FMath::Max(1, Def.Model.StoryMarksStart));
+				const FName InitParam = Def.Model.StoryMarksParam.IsEmpty() ? FName(TEXT("StoryMarks")) : FName(*Def.Model.StoryMarksParam);
+				Mid->SetScalarParameterValue(InitParam, InitMarks);
+				Mid->SetScalarParameterValue(Def.Model.StoryMark8Param.IsEmpty() ? FName(TEXT("StoryMark8")) : FName(*Def.Model.StoryMark8Param), 0.f);
 				StoryMarksMaterials.Add(Mid);
 				StoryMarksMaterialOwnerSlot.Add(SlotIndex);
 			}
