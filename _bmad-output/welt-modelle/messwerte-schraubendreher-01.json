@@ -1,0 +1,28 @@
+{
+  "drivers": [
+    "SL80",
+    "PH2",
+    "SL55",
+    "PH1"
+  ],
+  "high_triangles": 12864,
+  "low_triangles": 5376,
+  "reimported_triangles": 5376,
+  "zero_uv_triangles": 0,
+  "uv_bounds": [
+    [
+      0.02,
+      0.016
+    ],
+    [
+      0.97,
+      0.984
+    ]
+  ],
+  "fbx_bytes": 134892,
+  "textures": {
+    "Schraubendreher_ACTR.png": 747490,
+    "Schraubendreher_C.png": 816611,
+    "Schraubendreher_DX.png": 814357
+  }
+}

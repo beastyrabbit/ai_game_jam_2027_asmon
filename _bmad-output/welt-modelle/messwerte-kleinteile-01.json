@@ -1,0 +1,11 @@
+{
+  "high_triangles": 14442,
+  "low_triangles": 8070,
+  "reimported_triangles": 8070,
+  "zero_uv_triangles": 0,
+  "fbx_bytes": 197932,
+  "textures": {
+    "NotesStencil_C.png": 978286,
+    "NotesStencil_DX.png": 1232315
+  }
+}
