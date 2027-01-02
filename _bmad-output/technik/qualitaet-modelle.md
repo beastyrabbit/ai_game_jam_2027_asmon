@@ -54,7 +54,7 @@ Alles Rohdaten vor dem Packen. Was davon im ZIP landet, zeigt erst der gepackte 
 | --- | --- | --- |
 | Alle Gegner des Kerns mit Varianten, Brutling, Eiern und beiden Bossen | 2048, Bosse zusätzlich je einmal 4096, gleiche Werkstoffe geteilt | rund 345 MB |
 | Dasselbe | alle Karten getrennt, je Boss zweimal 4096 | rund 470 MB |
-| Figuren: Ovid, Spare mit drei Rüstungen, fünf vom Trupp | folgt von 3D-Modelle | offen |
+| Figuren: Ovid, Spare mit drei Rüstungen, fünf vom Trupp | 2048, jede Figur mit eigenen Karten | rund 189 MiB, mit 4096 rund 364 MiB |
 | Kernwald mit 8 Pflanzenarten und 3 Baumfamilien | 4 Kartensätze 4096, 24 mit 2048, Detailstufen ohne Nanite | 936 bis 1.040 MiB, davon allein Texturen nach BC-Kompression rund 533 MiB. **Passt nicht ins ZIP** |
 
 ### Vorläufige Aufteilung des ZIP
@@ -74,6 +74,8 @@ Vorschlag von Main, gepackte Größe. Der erste gepackte Bau entscheidet, ob sie
 ### Speicher im Repo
 
 GitHub gibt 10 GiB LFS-Speicher kostenlos, am 2. Januar waren rund 4,8 GiB belegt. Jede Fassung zählt dauerhaft, die Historie bleibt unverändert. Deshalb: Hochmodelle, 4096er-Sätze und Vergleichsfassungen bleiben gesichert auf dem Rechner des Threads. Ins Repo kommt nur, was importiert wird. Mehr als 100 MB in einem Push nur nach Rückfrage bei Main.
+
+**Feine Struktur kommt aus gemeinsamen Detailkarten.** Bei Ovid war 2048 aus 2 m praktisch gleich gut wie die Vorlage, aus 50 cm fehlten Gewebe, Poren und Stiche. Diese kommen aus kleinen kachelnden Karten, die sich alle Modelle mit demselben Werkstoff teilen. Die Form, die Abnutzung und die Farbe bleiben je Modell eigen. [Main, Versuch läuft]
 
 Normale Gegner bekommen 2048. Beim Läufer war aus 2 m fast kein Unterschied zu 4096 zu sehen, 37 statt 79 MB. [Main]
 
