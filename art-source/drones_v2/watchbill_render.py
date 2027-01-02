@@ -33,6 +33,68 @@ def import_fbx(path):
     return (arms[0] if arms else None), meshes
 
 
+def wire_decal_material(mat, decals_dir: Path):
+    """Wire shared fleet Trim/Mesh-Decal shader (RGBA alpha cutout + DirectX -Y Normal + ORM, CastShadow=False!)."""
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    transp = nt.nodes.new("ShaderNodeBsdfTransparent")
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    mix_sh = nt.nodes.new("ShaderNodeMixShader")
+    # Floating Mesh-Decals cast ZERO offset shadow onto the underlying panel (matches UE CastShadow=False!)
+    nt.links.new(lp.outputs["Is Shadow Ray"], mix_sh.inputs["Fac"])
+    nt.links.new(bsdf.outputs["BSDF"], mix_sh.inputs[1])
+    nt.links.new(transp.outputs["BSDF"], mix_sh.inputs[2])
+    nt.links.new(mix_sh.outputs["Shader"], out.inputs["Surface"])
+
+    uv = nt.nodes.new("ShaderNodeUVMap")
+    uv.uv_map = "Stock"
+
+    def load_tex(fname, colorspace):
+        img = bpy.data.images.load(str(decals_dir / fname), check_existing=True)
+        img.colorspace_settings.name = colorspace
+        t = nt.nodes.new("ShaderNodeTexImage")
+        t.image = img
+        nt.links.new(uv.outputs["UV"], t.inputs["Vector"])
+        return t
+
+    t_bc = load_tex("T_DroneDecal_BaseColor.png", "sRGB")
+    t_no = load_tex("T_DroneDecal_Normal.png", "Non-Color")
+    t_orm = load_tex("T_DroneDecal_ORM.png", "Non-Color")
+
+    sep_orm = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(t_orm.outputs["Color"], sep_orm.inputs["Color"])
+
+    mix_ao = nt.nodes.new("ShaderNodeMix")
+    mix_ao.data_type = "RGBA"
+    mix_ao.blend_type = "MULTIPLY"
+    mix_ao.inputs["Factor"].default_value = 0.55
+    nt.links.new(t_bc.outputs["Color"], mix_ao.inputs["A"])
+    nt.links.new(sep_orm.outputs["Red"], mix_ao.inputs["B"])
+    nt.links.new(mix_ao.outputs["Result"], bsdf.inputs["Base Color"])
+    nt.links.new(t_bc.outputs["Alpha"], bsdf.inputs["Alpha"])
+    nt.links.new(sep_orm.outputs["Green"], bsdf.inputs["Roughness"])
+    nt.links.new(sep_orm.outputs["Blue"], bsdf.inputs["Metallic"])
+
+    # DirectX (-Y) Normal -> OpenGL (+Y) for Cycles
+    sn = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(t_no.outputs["Color"], sn.inputs["Color"])
+    ig = nt.nodes.new("ShaderNodeMath")
+    ig.operation = "SUBTRACT"
+    ig.inputs[0].default_value = 1.0
+    nt.links.new(sn.outputs["Green"], ig.inputs[1])
+    cn = nt.nodes.new("ShaderNodeCombineColor")
+    nt.links.new(sn.outputs["Red"], cn.inputs["Red"])
+    nt.links.new(ig.outputs["Value"], cn.inputs["Green"])
+    nt.links.new(sn.outputs["Blue"], cn.inputs["Blue"])
+    nmap = nt.nodes.new("ShaderNodeNormalMap")
+    nmap.inputs["Strength"].default_value = 1.0
+    nt.links.new(cn.outputs["Color"], nmap.inputs["Color"])
+    nt.links.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+
+
 def wire_pbr_material(mat, atlas_dir: Path, shared_dir: Path, prefix: str, mat_base: str, is_drive=False):
     """Wire full Unreal-matching PBR shader: baked BaseColor + DirectX(-Y) Normal + ORM + shared 512px CC0 tiling detail."""
     is_amber = mat_base == "M_WB_AmberLight"
@@ -230,6 +292,7 @@ def setup_hdri_world(scene, hdri_path: Path, cc0_dir: Path):
     scene.cycles.diffuse_bounces = 2
     scene.cycles.glossy_bounces = 3
     scene.cycles.transmission_bounces = 4
+    scene.cycles.transparent_max_bounces = 8
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGB"
     scene.view_settings.view_transform = "AgX"
@@ -345,10 +408,10 @@ def main():
 
     craft = json.loads((export_dir / "Watchbill.json").read_text(encoding="utf-8"))
     # Re-import ACTUAL exported Watchbill LOD0 modular FBXs (excluding placeholder Weapon -> mounting REAL Patience!)
+    shared_decals_dir = export_dir.parent / "shared_decals"
     wb_arms = []
     wb_arm_by_slot = {}
     wb_meshes = []
-    wb_body_mats = []
     for slot in ("Frame", "Face", "Antenna", "Drive", "Mount"):
         rec = craft["lods"]["LOD0"]["parts"][slot]
         arm, meshes = import_fbx(export_dir / rec["file"])
@@ -359,21 +422,21 @@ def main():
         for ob in meshes:
             wb_meshes.append(ob)
             for i, m in enumerate(ob.data.materials):
-                # Clone per atlas so Drive & Body each bind their own baked texture set
-                new_m = m.copy()
-                new_m.name = f"{m.name.split('.')[0]}_{prefix}"
-                ob.data.materials[i] = new_m
                 base_n = m.name.split(".")[0]
-                wire_pbr_material(
-                    new_m,
-                    tex_dir,
-                    export_dir.parent / "shared_details",
-                    prefix,
-                    base_n,
-                    is_drive=is_drv,
-                )
-                if not is_drv:
-                    wb_body_mats.append((new_m, base_n))
+                new_m = m.copy()
+                new_m.name = f"{base_n}_{prefix}"
+                ob.data.materials[i] = new_m
+                if base_n == "M_WB_Decal":
+                    wire_decal_material(new_m, shared_decals_dir)
+                else:
+                    wire_pbr_material(
+                        new_m,
+                        tex_dir,
+                        export_dir.parent / "shared_details",
+                        prefix,
+                        base_n,
+                        is_drive=is_drv,
+                    )
 
     # Mount the REAL unaltered ce823c74 SK_Patience_LOD1.fbx at origin (0, 0, 30) (payload (1, 0, 44))!
     pat_arm, pat_meshes = import_fbx(patience_dir / "SK_Patience_LOD1.fbx")
@@ -395,40 +458,23 @@ def main():
     place_cam(cam, (-225.0, -195.0, 138.0), (-4.0, 0.0, 62.0), lens_mm=50.0)
     render_png(scene, renders_dir / "wb-hdri-heck-2m.png", 1920, 1200, samples=36)
 
-    # 1d. 50 cm Detail: Deep Armored Optical Turret + Glare Shield + Cables + Front Vector Pod Recessed Louvers!
+    # 1d. 50 cm Detail: Deep Armored Optical Turret + Glare Shield + Nose Hood Corners + Front Pod (proves ZERO smears!)
     place_cam(cam, (112.0, -56.0, 79.0), (54.0, -12.0, 73.0), lens_mm=44.0)
     render_png(scene, renders_dir / "wb-hdri-50cm-optik-duese.png", 1920, 1200, samples=44)
 
-    # 1e. 50 cm Detail: Bolted Swivel Turret, Ribbed U-Yoke, Side-Clamping Jaws, Corrugated Hose, Wheel Well & Heavy Oleo Leg!
+    # 1e. 50 cm Detail (NEW): Roof Crimson Stencil Stripes, Bolted Service Hatches, Rivet Seams, Nose Hood & Pod Stripes!
+    place_cam(cam, (82.0, -78.0, 146.0), (12.0, -8.0, 88.0), lens_mm=48.0)
+    render_png(scene, renders_dir / "wb-hdri-50cm-haube-dach.png", 1920, 1200, samples=44)
+
+    # 1f. 50 cm Detail (NEW): Twin Tail Fins, Aft Louver Bay, Wing Hatches & Repaired Grey Primer Pod Drive_-1_1!
+    place_cam(cam, (-115.0, -82.0, 132.0), (-34.0, -18.0, 92.0), lens_mm=48.0)
+    render_png(scene, renders_dir / "wb-hdri-50cm-heck-flosse.png", 1920, 1200, samples=44)
+
+    # 1g. 50 cm Detail: Bolted Swivel Turret, Ribbed U-Yoke, Side-Clamping Jaws, Corrugated Hose, Wheel Well & Heavy Oleo Leg!
     place_cam(cam, (42.0, -96.0, 44.0), (8.0, 0.0, 43.0), lens_mm=46.0)
     render_png(scene, renders_dir / "wb-hdri-50cm-waffenschuh.png", 1920, 1200, samples=44)
 
-    # 1f. MAIN POINT 4: Render 50 cm comparison twin with local Body 2048px + 512px shared CC0 detail maps!
-    tex_2048_dir = local_dir / "tex_2048"
-    if (tex_2048_dir / "T_WB_Body_BaseColor.png").exists():
-        for new_m, base_n in wb_body_mats:
-            wire_pbr_material(
-                new_m,
-                tex_2048_dir,
-                export_dir.parent / "shared_details",
-                "WB_Body",
-                base_n,
-                is_drive=False,
-            )
-        place_cam(cam, (112.0, -56.0, 79.0), (54.0, -12.0, 73.0), lens_mm=44.0)
-        render_png(scene, renders_dir / "wb-hdri-50cm-optik-duese-2048.png", 1920, 1200, samples=44)
-        # Restore exported 1024px Body textures for hover pose
-        for new_m, base_n in wb_body_mats:
-            wire_pbr_material(
-                new_m,
-                tex_dir,
-                export_dir.parent / "shared_details",
-                "WB_Body",
-                base_n,
-                is_drive=False,
-            )
-
-    # 1g. Retracted Hover / Bank Flight Pose (proving legs fold cleanly into wheel wells & Patience tracks exact payload bone!)
+    # 1h. Retracted Hover / Bank Flight Pose (proving legs fold cleanly into wheel wells & Patience tracks exact payload bone!)
     hover_arm, _ = import_fbx(export_dir / craft["clips"]["Hover"]["file"])
     hover_act = hover_arm.animation_data.action
     hover_slot = hover_arm.animation_data.action_slot
@@ -477,7 +523,18 @@ def main():
     scene.view_settings.view_transform = "Standard"
     scene.world.color = (0.14, 0.15, 0.165)
 
-    # Hide Patience on clay & wire so Watchbill's own geometry & mount plate are 100% exposed!
+    # Hide Patience on clay & wire, AND strip floating alpha-masked M_WB_Decal polygons for clean solid Workbench clay/wire!
+    import bmesh as _bm
+    for ob in wb_meshes:
+        dec_idx = next((i for i, mt in enumerate(ob.data.materials) if mt and mt.name.startswith("M_WB_Decal")), None)
+        if dec_idx is not None:
+            bm = _bm.new()
+            bm.from_mesh(ob.data)
+            del_f = [f for f in bm.faces if f.material_index == dec_idx]
+            if del_f:
+                _bm.ops.delete(bm, geom=del_f, context="FACES")
+            bm.to_mesh(ob.data)
+            bm.free()
     for pm in pat_meshes:
         pm.hide_render = True
     floor.hide_render = True

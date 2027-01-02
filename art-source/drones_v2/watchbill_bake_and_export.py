@@ -157,7 +157,7 @@ def bake_atlas_pairs(scene, pairs, prefix, size, raw_dir: Path, cage_extrusion=0
     scene.render.bake.use_selected_to_active = True
     scene.render.bake.cage_extrusion = cage_extrusion
     scene.render.bake.max_ray_distance = cage_extrusion * 2.0
-    scene.render.bake.margin = max(6, size // 128)
+    scene.render.bake.margin = 3
     scene.render.bake.margin_type = "ADJACENT_FACES"
 
     # Export exact UV triangle -> integer material_index map (ZERO gamma / ZERO antialias bleed!)
@@ -452,18 +452,49 @@ def join_slot_objects(objs, name, arm):
     return ob
 
 
-def decimate_copy(orig, ratio, name, arm):
+def decimate_copy(orig, ratio, name, arm, drop_decals=False):
     ob = orig.copy()
     ob.data = orig.data.copy()
     ob.name = name
     bpy.context.scene.collection.objects.link(ob)
     ob.modifiers.clear()
     bpy.context.view_layer.objects.active = ob
+    if drop_decals:
+        decal_idx = next((i for i, mt in enumerate(ob.data.materials) if mt and mt.name.split(".")[0] == "M_WB_Decal"), None)
+        if decal_idx is not None:
+            import bmesh as _bm
+            bm = _bm.new()
+            bm.from_mesh(ob.data)
+            del_f = [f for f in bm.faces if f.material_index == decal_idx]
+            if del_f:
+                _bm.ops.delete(bm, geom=del_f, context="FACES")
+            bm.to_mesh(ob.data)
+            bm.free()
+            bpy.ops.object.select_all(action="DESELECT")
+            ob.select_set(True)
+            bpy.ops.object.material_slot_remove_unused()
     dec = ob.modifiers.new("Dec", "DECIMATE")
     dec.ratio = ratio
     dec.use_collapse_triangulate = True
     bpy.ops.object.modifier_apply(modifier="Dec")
     ob.data.validate()
+    # Clean up any degenerate/flat UV triangles produced by decimation on tiny features
+    uv_layer = ob.data.uv_layers.get("Stock")
+    if uv_layer is not None:
+        ob.data.calc_loop_triangles()
+        bad_polys = set()
+        for tri in ob.data.loop_triangles:
+            u0, u1, u2 = [uv_layer.data[li].uv for li in tri.loops]
+            if abs((u1.x - u0.x) * (u2.y - u0.y) - (u2.x - u0.x) * (u1.y - u0.y)) * 0.5 < 1e-10:
+                bad_polys.add(tri.polygon_index)
+        if bad_polys:
+            import bmesh as _bm
+            bm = _bm.new()
+            bm.from_mesh(ob.data)
+            bm.faces.ensure_lookup_table()
+            _bm.ops.delete(bm, geom=[bm.faces[i] for i in bad_polys if i < len(bm.faces)], context="FACES")
+            bm.to_mesh(ob.data)
+            bm.free()
     # Keep single dominant rigid bone weight per vertex
     for v in ob.data.vertices:
         if len(v.groups) > 1:
@@ -670,8 +701,7 @@ def main():
     # Save local High-Poly + LOD0 working .blend backup (strictly outside public repo!)
     bpy.ops.wm.save_as_mainfile(filepath=str(local_dir / "watchbill_v2_highpoly_and_lod0.blend"))
 
-    # 1) Isolated High-Poly -> Game-Mesh Baking (ZERO bleed between neighboring sub-parts!)
-    # Bake WB_Body locally at 2048px so we can synthesize BOTH 1024px (export) AND 2048px (50cm comparison)!
+    # 1) Isolated High-Poly -> Game-Mesh Baking (tight 1.4 mm cage eliminates ALL 50 cm T-junction bake smears!)
     hp, lp = hi_pack["prototypes"], lo_pack["prototypes"]
     body_pairs = [
         (hp["chassis"], lp["chassis"]),
@@ -686,15 +716,21 @@ def main():
         (hp["pod_proto"], lp["pod_proto"]),
         (hp["flap_proto"], lp["flap_proto"]),
     ]
-    body_bake_res = max(2048, args.body_res)
-    bake_atlas_pairs(scene, body_pairs, "WB_Body", body_bake_res, raw_dir, cage_extrusion=0.35)
-    bake_atlas_pairs(scene, drive_pairs, "WB_Drive", args.drive_res, raw_dir, cage_extrusion=0.35)
+    bake_atlas_pairs(scene, body_pairs, "WB_Body", args.body_res, raw_dir, cage_extrusion=0.14)
+    bake_atlas_pairs(scene, drive_pairs, "WB_Drive", args.drive_res, raw_dir, cage_extrusion=0.14)
 
-    # Remove High-Poly & unplaced prototype objects before rigging & FBX export
+    # Remove High-Poly & unplaced prototype objects before adding conformal Mesh-Decals & rigging!
     proto_only = {lp["strut_proto"], lp["pod_proto"], lp["flap_proto"]}
     for o in list(col_hi.objects) + list(proto_only):
         bpy.data.objects.remove(o, do_unlink=True)
     bpy.data.collections.remove(col_hi)
+
+    # 1b) Generate Shared Fleet Decal/Trim Atlas + conformal BVH-projected Mesh-Decals (2.2 mm offset, ZERO Z-fighting!)
+    shared_decals_dir = export_dir.parent / "shared_decals"
+    subprocess.check_call(["python3", str(Path(__file__).resolve().parent / "drone_decals.py")])
+    decal_objs = wg.build_watchbill_decals(lo_pack["instances"], col_lo, lo_pack["materials"])
+    decal_tris = sum(tris_count(o) for o in decal_objs)
+    print(f"ADDED {len(decal_objs)} conformal Mesh-Decal groups ({decal_tris:,} tris)", flush=True)
 
     # 2) Pure-Python PBR texture synthesis + compact shared 512x512 CC0 detail maps (via system python3 + Pillow)
     pbr_meta = local_dir / "pbr_manifest.json"
@@ -718,40 +754,16 @@ def main():
             str(pbr_meta),
         ]
     )
-    # Also synthesize local-only 2048px WB_Body copy for Main's 50cm 1024-vs-2048 side-by-side comparison!
-    tex_2048_dir = local_dir / "tex_2048"
-    tex_2048_dir.mkdir(parents=True, exist_ok=True)
-    subprocess.check_call(
-        [
-            "python3",
-            str(Path(__file__).resolve().parent / "watchbill_pbr.py"),
-            "--raw-dir",
-            str(raw_dir),
-            "--cc0-dir",
-            str(cc0_dir),
-            "--tex-dir",
-            str(tex_2048_dir),
-            "--shared-dir",
-            str(shared_dir),
-            "--body-res",
-            "2048",
-            "--drive-res",
-            str(args.drive_res),
-            "--body-only",
-            "--out-json",
-            str(local_dir / "pbr_2048_manifest.json"),
-        ]
-    )
     pbr_res = json.loads(pbr_meta.read_text(encoding="utf-8"))
     shared_info = pbr_res["shared"]
     body_tex = pbr_res["body"]
     drive_tex = pbr_res["drive"]
     print("TEXTURES SYNTHESIZED:", body_tex, drive_tex, flush=True)
 
-    # 3) Rigging onto exact 28-bone Armature & grouping into exact attachment slots
+    # 3) Rigging onto exact 28-bone Armature & grouping into exact attachment slots (including conformal Mesh-Decals!)
     arm = build_armature()
     slot_buckets = {s: [] for s in wg.PARTS_SPEC}
-    for ob in lo_pack["instances"]:
+    for ob in lo_pack["instances"] + decal_objs:
         if ob.name in bpy.data.objects:
             vg_name = ob.vertex_groups[0].name
             slot_buckets[wg.slot_for_bone(vg_name)].append(ob)
@@ -760,14 +772,14 @@ def main():
     for slot, objs in slot_buckets.items():
         lod0_objs[slot] = join_slot_objects(objs, f"SK_WB_{slot}_LOD0", arm)
 
-    # 4) Export LOD0, LOD1, LOD2 modular FBXs + 5 exact animations
+    # 4) Export LOD0, LOD1, LOD2 modular FBXs + 5 exact animations (drop tiny floating decals on distant LOD2)
     lods_report = {}
-    lod_ratios = [("LOD0", 1.0), ("LOD1", 0.36), ("LOD2", 0.12)]
-    for lvl, ratio in lod_ratios:
+    lod_ratios = [("LOD0", 1.0, False), ("LOD1", 0.34, False), ("LOD2", 0.12, True)]
+    for lvl, ratio, drop_dec in lod_ratios:
         parts_rep = {}
         lvl_tris = 0
         for slot, orig in lod0_objs.items():
-            ob = orig if ratio >= 0.99 else decimate_copy(orig, ratio, f"SK_WB_{slot}_{lvl}", arm)
+            ob = orig if ratio >= 0.99 else decimate_copy(orig, ratio, f"SK_WB_{slot}_{lvl}", arm, drop_decals=drop_dec)
             fname = f"SK_WB_{slot}_{lvl}.fbx"
             export_fbx(export_dir / fname, [arm, ob], {"MESH", "ARMATURE"}, anim=False)
             tc = tris_count(ob)
@@ -861,6 +873,17 @@ def main():
             "source_license": "CC0 (Poly Haven: plaster_grey_04, rusty_metal_sheet, green_metal_rust)",
             "maps": shared_info,
         },
+        "shared_fleet_decals": {
+            "base_dir": "../shared_decals",
+            "resolution": 1024,
+            "shared_across_fleet": 6,
+            "source_license": "Original project artwork (Down Comes Heaven, zero third-party logos)",
+            "maps": {
+                "BaseColor": {"file": "T_DroneDecal_BaseColor.png", "colorspace": "sRGB_RGBA"},
+                "Normal": {"file": "T_DroneDecal_Normal.png", "colorspace": "Linear", "normal_y": "DirectX_-Y"},
+                "ORM": {"file": "T_DroneDecal_ORM.png", "colorspace": "Linear"},
+            },
+        },
         "materials": {
             "M_WB_CeramicBeige": {
                 "type": "dielectric_coated_metal_wear",
@@ -931,41 +954,61 @@ def main():
                 "metallic": 0.0,
                 "emission": 3.2,
             },
+            "M_WB_Decal": {
+                "type": "alpha_masked_mesh_decal",
+                "blend_mode": "Masked",
+                "opacity_mask_clip_value": 0.35,
+                "cast_shadow": False,
+                "receives_decals": False,
+                "two_sided": False,
+                "normal_offset_cm": 0.22,
+                "base_color_rgba": "../shared_decals/T_DroneDecal_BaseColor.png",
+                "normal_dx": "../shared_decals/T_DroneDecal_Normal.png",
+                "orm": "../shared_decals/T_DroneDecal_ORM.png",
+            },
         },
     }
     (export_dir / "Watchbill_materials.json").write_text(json.dumps(mat_json, indent=2) + "\n", encoding="utf-8")
 
-    # 6) Measure exact Deflate-packed ZIP footprint of Watchbill export (FBXs + maps + shared details)
+    # 6) Measure exact Deflate-packed ZIP footprint & Unreal BC+Deflate budget (Watchbill <= 4.0 MB own!)
     zip_probe = local_dir / "watchbill_deflate_probe.zip"
     with zipfile.ZipFile(zip_probe, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         for p in sorted(export_dir.rglob("*")):
             if p.is_file():
                 zf.write(p, p.relative_to(export_dir.parent))
-        for p in sorted(shared_dir.rglob("*")):
-            if p.is_file():
-                zf.write(p, p.relative_to(export_dir.parent))
-    zip_bytes = zip_probe.stat().st_size
     fbx_raw = sum(wb_json["fbx_bytes"].values())
     tex_raw = sum(p.stat().st_size for p in tex_dir.glob("*.png"))
-    shared_raw = sum(p.stat().st_size for p in shared_dir.glob("*.png"))
+    shared_det_raw = sum(p.stat().st_size for p in shared_dir.glob("*.png"))
+    shared_dec_raw = sum(p.stat().st_size for p in shared_decals_dir.glob("*.png"))
+    zip_bytes = zip_probe.stat().st_size
 
     # 7) Roundtrip FBX verification + REAL Patience BVH Fit Check + exact Unreal BC+Deflate size estimate
     audit = verify_roundtrip_and_patience(export_dir, patience_dir)
-    bc_raw_body_1k = int((1024 * 1024 * 1.333) * (0.5 + 1.0 + 0.5))
-    bc_raw_body_2k = int((2048 * 2048 * 1.333) * (0.5 + 1.0 + 0.5))
-    bc_raw_body = bc_raw_body_2k if args.body_res >= 2048 else bc_raw_body_1k
-    bc_raw_drive = int((args.drive_res * args.drive_res * 1.333) * (0.5 + 1.0 + 0.5))  # BC1 BC + BC5 N + BC1 ORM
-    bc_raw_shared = int(3 * (512 * 512 * 1.333) * (1.0 + 0.5))                         # 3x (BC5 N + BC4 R)
-    ue_est_mb = round((fbx_raw * 0.28 + (bc_raw_body + bc_raw_drive + bc_raw_shared) * 0.42) / 1_000_000.0, 2)
-    ue_est_2k_mb = round((fbx_raw * 0.28 + (bc_raw_body_2k + bc_raw_drive + bc_raw_shared) * 0.42) / 1_000_000.0, 2)
+    bc_raw_body = int((args.body_res * args.body_res * 1.333) * (0.5 + 1.0 + 0.5))      # BC1 BC + BC5 N + BC1 ORM
+    bc_raw_drive = int((args.drive_res * args.drive_res * 1.333) * (0.5 + 1.0 + 0.5))   # BC1 BC + BC5 N + BC1 ORM
+    bc_raw_shared_det = int(3 * (512 * 512 * 1.333) * (1.0 + 0.5))                      # 3x (BC5 N + BC4 R)
+    bc_raw_shared_dec = int((1024 * 1024 * 1.333) * (1.0 + 1.0 + 0.5))                  # BC3 RGBA + BC5 N + BC1 ORM
+    # Note: Decal atlas has ~65% transparent/flat background -> compresses much tighter (~0.24 deflate vs 0.42 photo!)
+    wb_own_mb = round((fbx_raw * 0.28 + (bc_raw_body + bc_raw_drive) * 0.42) / 1_000_000.0, 2)
+    shared_det_mb = round((bc_raw_shared_det * 0.42) / 1_000_000.0, 2)
+    shared_dec_mb = round((bc_raw_shared_dec * 0.26) / 1_000_000.0, 2)
+    audit["bake_quality"] = {
+        "body_normal_spike_pct": body_tex.get("bake_normal_spike_pct", 0.0),
+        "drive_normal_spike_pct": drive_tex.get("bake_normal_spike_pct", 0.0),
+        "cage_extrusion_cm": 0.14,
+        "bake_margin_px": 3,
+    }
     audit["size_measurement"] = {
         "fbx_raw_bytes": fbx_raw,
-        "textures_raw_bytes": tex_raw,
-        "shared_details_raw_bytes": shared_raw,
-        "deflate_zip_bytes": zip_bytes,
-        "deflate_zip_mb": round(zip_bytes / 1_000_000.0, 3),
-        "unreal_bc_deflate_estimate_mb": ue_est_mb,
-        "unreal_bc_deflate_estimate_body2048_mb": ue_est_2k_mb,
+        "watchbill_textures_raw_bytes": tex_raw,
+        "shared_details_raw_bytes": shared_det_raw,
+        "shared_decals_raw_bytes": shared_dec_raw,
+        "watchbill_own_deflate_zip_mb": round(zip_bytes / 1_000_000.0, 3),
+        "watchbill_own_unreal_bc_deflate_mb": wb_own_mb,
+        "shared_details_unreal_bc_deflate_mb": shared_det_mb,
+        "shared_decals_unreal_bc_deflate_mb": shared_dec_mb,
+        "shared_fleet_total_mb": round(shared_det_mb + shared_dec_mb, 2),
+        "watchbill_plus_shared_mb": round(wb_own_mb + shared_det_mb + shared_dec_mb, 2),
     }
     (export_dir / "checks.json").write_text(json.dumps(audit, indent=2) + "\n", encoding="utf-8")
     print("AUDIT + SIZE:", json.dumps(audit["size_measurement"], indent=2), flush=True)

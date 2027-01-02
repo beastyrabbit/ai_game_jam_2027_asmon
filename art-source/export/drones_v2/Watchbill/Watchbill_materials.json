@@ -85,6 +85,27 @@
       }
     }
   },
+  "shared_fleet_decals": {
+    "base_dir": "../shared_decals",
+    "resolution": 1024,
+    "shared_across_fleet": 6,
+    "source_license": "Original project artwork (Down Comes Heaven, zero third-party logos)",
+    "maps": {
+      "BaseColor": {
+        "file": "T_DroneDecal_BaseColor.png",
+        "colorspace": "sRGB_RGBA"
+      },
+      "Normal": {
+        "file": "T_DroneDecal_Normal.png",
+        "colorspace": "Linear",
+        "normal_y": "DirectX_-Y"
+      },
+      "ORM": {
+        "file": "T_DroneDecal_ORM.png",
+        "colorspace": "Linear"
+      }
+    }
+  },
   "materials": {
     "M_WB_CeramicBeige": {
       "type": "dielectric_coated_metal_wear",
@@ -179,6 +200,18 @@
       "roughness": 0.16,
       "metallic": 0.0,
       "emission": 3.2
+    },
+    "M_WB_Decal": {
+      "type": "alpha_masked_mesh_decal",
+      "blend_mode": "Masked",
+      "opacity_mask_clip_value": 0.35,
+      "cast_shadow": false,
+      "receives_decals": false,
+      "two_sided": false,
+      "normal_offset_cm": 0.22,
+      "base_color_rgba": "../shared_decals/T_DroneDecal_BaseColor.png",
+      "normal_dx": "../shared_decals/T_DroneDecal_Normal.png",
+      "orm": "../shared_decals/T_DroneDecal_ORM.png"
     }
   }
 }

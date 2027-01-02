@@ -2,32 +2,32 @@
   "fbx_audit": {
     "LOD0": {
       "Frame": {
-        "triangles": 21740,
+        "triangles": 23188,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 7
+      },
+      "Face": {
+        "triangles": 6064,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 9
+      },
+      "Antenna": {
+        "triangles": 768,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 4
+      },
+      "Drive": {
+        "triangles": 31054,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
         "materials": 6
-      },
-      "Face": {
-        "triangles": 5344,
-        "max_bone_err_cm": 0.0,
-        "flat_uv_tris": 0,
-        "bad_weight_verts": 0,
-        "materials": 8
-      },
-      "Antenna": {
-        "triangles": 632,
-        "max_bone_err_cm": 0.0,
-        "flat_uv_tris": 0,
-        "bad_weight_verts": 0,
-        "materials": 3
-      },
-      "Drive": {
-        "triangles": 25892,
-        "max_bone_err_cm": 0.0,
-        "flat_uv_tris": 0,
-        "bad_weight_verts": 0,
-        "materials": 5
       },
       "Mount": {
         "triangles": 3924,
@@ -46,42 +46,42 @@
     },
     "LOD1": {
       "Frame": {
-        "triangles": 7813,
+        "triangles": 7873,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 7
+      },
+      "Face": {
+        "triangles": 2060,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 9
+      },
+      "Antenna": {
+        "triangles": 260,
+        "max_bone_err_cm": 0.0,
+        "flat_uv_tris": 0,
+        "bad_weight_verts": 0,
+        "materials": 4
+      },
+      "Drive": {
+        "triangles": 10481,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
         "materials": 6
       },
-      "Face": {
-        "triangles": 1922,
-        "max_bone_err_cm": 0.0,
-        "flat_uv_tris": 0,
-        "bad_weight_verts": 0,
-        "materials": 8
-      },
-      "Antenna": {
-        "triangles": 226,
-        "max_bone_err_cm": 0.0,
-        "flat_uv_tris": 0,
-        "bad_weight_verts": 0,
-        "materials": 3
-      },
-      "Drive": {
-        "triangles": 9213,
-        "max_bone_err_cm": 0.0,
-        "flat_uv_tris": 0,
-        "bad_weight_verts": 0,
-        "materials": 5
-      },
       "Mount": {
-        "triangles": 1411,
+        "triangles": 1330,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
         "materials": 5
       },
       "Weapon": {
-        "triangles": 76,
+        "triangles": 72,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
@@ -90,35 +90,35 @@
     },
     "LOD2": {
       "Frame": {
-        "triangles": 2440,
+        "triangles": 2578,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
         "materials": 6
       },
       "Face": {
-        "triangles": 604,
+        "triangles": 680,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
         "materials": 8
       },
       "Antenna": {
-        "triangles": 64,
+        "triangles": 70,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
         "materials": 3
       },
       "Drive": {
-        "triangles": 2617,
+        "triangles": 3234,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
         "materials": 5
       },
       "Mount": {
-        "triangles": 437,
+        "triangles": 438,
         "max_bone_err_cm": 0.0,
         "flat_uv_tris": 0,
         "bad_weight_verts": 0,
@@ -152,13 +152,22 @@
     "overlaps": [],
     "overlap_count": 0
   },
+  "bake_quality": {
+    "body_normal_spike_pct": 2.2628,
+    "drive_normal_spike_pct": 1.2411,
+    "cage_extrusion_cm": 0.14,
+    "bake_margin_px": 3
+  },
   "size_measurement": {
-    "fbx_raw_bytes": 5434932,
-    "textures_raw_bytes": 8034820,
+    "fbx_raw_bytes": 5744868,
+    "watchbill_textures_raw_bytes": 6730682,
     "shared_details_raw_bytes": 1222296,
-    "deflate_zip_bytes": 12248436,
-    "deflate_zip_mb": 12.248,
-    "unreal_bc_deflate_estimate_mb": 4.53,
-    "unreal_bc_deflate_estimate_body2048_mb": 8.05
+    "shared_decals_raw_bytes": 463951,
+    "watchbill_own_deflate_zip_mb": 10.009,
+    "watchbill_own_unreal_bc_deflate_mb": 3.96,
+    "shared_details_unreal_bc_deflate_mb": 0.66,
+    "shared_decals_unreal_bc_deflate_mb": 0.91,
+    "shared_fleet_total_mb": 1.57,
+    "watchbill_plus_shared_mb": 5.53
   }
 }

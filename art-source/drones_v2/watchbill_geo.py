@@ -23,19 +23,26 @@ All coordinates are in centimetres (Blender scene scale_length = 0.01, 1 BU = 1 
 """
 
 import math
+import sys
+from pathlib import Path
 import bmesh
 import bpy
 from mathutils import Euler, Matrix, Vector
+from mathutils.bvhtree import BVHTree
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import drone_decals as dd
 
 MAT_NAMES = [
-    "M_WB_CeramicBeige",   # 0: Matte worn CARC desert beige + red tactical stripes + stencils
-    "M_WB_DarkSteel",      # 1: Structural gunmetal rolled/cast dark steel
+    "M_WB_CeramicBeige",   # 0: Matte worn CARC desert beige (base armor)
+    "M_WB_DarkSteel",      # 1: Neutral rougher structural gunmetal steel + top dust
     "M_WB_HeatMetal",      # 2: Titanium/Inconel exhaust throat & inner flaps (heat bluing/soot/oil)
     "M_WB_MachinedSteel",  # 3: Chrome oleo rods, hydraulic pushrods, trunnion pins, recoil rails
     "M_WB_Brass",          # 4: Aged military brass bolts, bushings, iris ring, hose ferrules
     "M_WB_Rubber",         # 5: Matte vulcanized rubber skid soles, braided hose jacket, seals
     "M_WB_OpticsGlass",    # 6: Multi-coated convex AR optical lens glass
     "M_WB_AmberLight",     # 7: EXACTLY TWO calm amber navigation lamps on visor cheeks
+    "M_WB_Decal",          # 8: Floating conformal Mesh-Decals (shared fleet Trim/Decal atlas, 2.2 mm offset)
 ]
 
 M_BEIGE = 0
@@ -46,6 +53,7 @@ M_BRASS = 4
 M_RUBBER = 5
 M_GLASS = 6
 M_AMBER = 7
+M_DECAL = 8
 
 DATUM = 78.0
 HINGES_CM = {
@@ -493,7 +501,8 @@ def build_chassis_bm(hi=False):
         add_box(bm, (-63.5, s * 14.5, DATUM + 3.0), (11.5, 1.2, 6.2), M_BEIGE, rot_deg=(0, 0, s * 24), bevel=0.14, segs=1)
         add_bolt_row(bm, (-66.5, s * 14.0, DATUM + 5.2), (-59.5, s * 16.5, DATUM + 5.2), 3, (0, s, 0), 0.3, 0.2, M_BRASS, hi=hi)
 
-    # 2) Separated upper CARC-beige armor shells with true shadow seams
+    # 2) Separated upper CARC-beige armor shells with softer rounded chamfers (0.48 cm) & true shadow seams
+    b_soft = 4 if hi else 2
     add_oct_hull(
         bm,
         [
@@ -502,8 +511,8 @@ def build_chassis_bm(hi=False):
             (-26.2, 0, DATUM + 14.8, 14.2, 4.2),
         ],
         M_BEIGE,
-        bevel=0.32,
-        segs=bs,
+        bevel=0.48,
+        segs=b_soft,
     )
     # Aft recessed circular diagnostic port + bolted cover plate on rear dorsal deck
     add_cyl(bm, (-55.5, 0.0, DATUM + 14.5), (-55.5, 0.0, DATUM + 16.2), 3.6, 3.3, M_STEEL, segs=cs, bevel=0.12, bsegs=1)
@@ -518,8 +527,8 @@ def build_chassis_bm(hi=False):
             (24.0, 0, DATUM + 12.2, 8.8, 2.6),
         ],
         M_BEIGE,
-        bevel=0.28,
-        segs=bs,
+        bevel=0.46,
+        segs=b_soft,
     )
     add_plate_poly(
         bm,
@@ -569,8 +578,8 @@ def build_chassis_bm(hi=False):
                 (-14.0, s * 17.5, DATUM + 12.2, 4.8, 1.8),
             ],
             M_BEIGE,
-            bevel=0.24,
-            segs=bs,
+            bevel=0.40,
+            segs=b_soft,
         )
         add_bolt_row(bm, (-52.0, s * 19.5, DATUM + 14.2), (-20.0, s * 18.8, DATUM + 14.5), 4 if hi else 3, (0, 0, 1), 0.36, 0.24, M_BRASS, hi=hi)
 
@@ -581,7 +590,7 @@ def build_chassis_bm(hi=False):
             DATUM - 3.6,
             DATUM + 3.4,
             M_STEEL,
-            bevel=0.35,
+            bevel=0.40,
             segs=bs,
         )
         add_plate_poly(
@@ -590,8 +599,8 @@ def build_chassis_bm(hi=False):
             DATUM + 3.8,
             DATUM + 6.6,
             M_BEIGE,
-            bevel=0.24,
-            segs=bs,
+            bevel=0.42,
+            segs=b_soft,
         )
         add_bolt_row(bm, (-52.0, s * 22.0, DATUM + 6.6), (34.0, s * 20.0, DATUM + 6.6), 6 if hi else 5, (0, 0, 1), 0.4, 0.24, M_BRASS, hi=hi)
         # Rear wing-spar stiffening ribs & armored fuel/data feed pipe along trailing edge (breaks up empty rear wing box!)
@@ -663,36 +672,40 @@ def build_chassis_bm(hi=False):
 
 def build_brow_bm(hi=False):
     """Build `brow` bone geometry (Face/visor at (59, 0, 78)):
-    FIX 1: Deep recessed armored optics bay + slightly proud precision 40/64-seg optical barrel
-    catching daylight + VISIBLE machined brass/chrome inner iris aperture ring behind real AR convex glass!
+    - Clean physical separation between upper ceramic nose hood, glare shield, sensor cheek box & lower chin
+      so Cycles cage baking has ZERO T-junction ray-hit smears at 50 cm!
+    - Softer molded-composite ceramic bevels (0.46 cm, segs=4/2) + AR convex glass & visible brass/chrome iris!
     """
     bm = bmesh.new()
     bs = 3 if hi else 1
-    ls = 64 if hi else 36
+    b_soft = 4 if hi else 2
+    ls = 64 if hi else 32
 
     for s in (-1, 1):
+        # Upper ceramic nose carapace shells: clean 0.8 cm center shadow seam & clean step above glare shield (ZERO corner smear!)
         add_oct_hull(
             bm,
             [
-                (19.5, s * 9.8, DATUM + 8.5, 7.4, 5.4),
-                (48.0, s * 9.0, DATUM + 7.5, 7.6, 4.8),
-                (68.0, s * 6.2, DATUM + 3.8, 6.2, 2.8),
-                (74.2, s * 4.2, DATUM + 1.8, 4.0, 1.2),
+                (19.5, s * 9.8, DATUM + 8.6, 7.2, 5.2),
+                (48.0, s * 9.0, DATUM + 7.8, 7.3, 4.7),
+                (67.8, s * 6.5, DATUM + 4.8, 5.8, 2.5),
+                (73.8, s * 4.5, DATUM + 4.0, 3.8, 1.3),
             ],
             M_BEIGE,
-            bevel=0.28,
-            segs=bs,
+            bevel=0.46,
+            segs=b_soft,
         )
-        add_bolt_row(bm, (28.0, s * 10.2, DATUM + 13.0), (62.0, s * 6.8, DATUM + 7.4), 4 if hi else 3, (0.2, s * 0.25, 0.95), 0.34, 0.22, M_BRASS, hi=hi)
+        add_bolt_row(bm, (28.0, s * 10.2, DATUM + 13.0), (62.0, s * 6.8, DATUM + 7.9), 4 if hi else 3, (0.2, s * 0.25, 0.95), 0.34, 0.22, M_BRASS, hi=hi)
+        # Lower steel chin fairing stepped cleanly BELOW vertical sensor cheek box (eliminates lower cheek bake smear!)
         add_oct_hull(
             bm,
             [
-                (29.0, s * 13.5, DATUM - 6.8, 4.0, 4.6),
-                (55.0, s * 12.4, DATUM - 7.8, 3.8, 3.6),
-                (69.5, s * 7.4, DATUM - 7.5, 3.0, 1.8),
+                (29.0, s * 13.5, DATUM - 7.6, 3.8, 3.8),
+                (55.0, s * 12.2, DATUM - 8.4, 3.5, 2.8),
+                (69.2, s * 7.4, DATUM - 8.1, 2.8, 1.4),
             ],
             M_STEEL,
-            bevel=0.24,
+            bevel=0.34,
             segs=bs,
         )
         add_recessed_louver_bay(
@@ -708,12 +721,12 @@ def build_brow_bm(hi=False):
             hi=hi,
         )
 
-    # Deep shadowed optics chamber (back bulkhead at X = 61.5, brow hood reaches X = 74.8)
-    add_box(bm, (61.5, 0.0, DATUM - 2.2), (4.2, 20.4, 9.2), M_HEAT, bevel=0.2, segs=1)
-    add_plate_poly(bm, [(59.5, -12.4), (74.8, -9.2), (74.8, 9.2), (59.5, 12.4)], DATUM + 1.8, DATUM + 3.6, M_STEEL, bevel=0.24, segs=bs)
-    add_plate_poly(bm, [(59.5, -11.6), (72.6, -8.8), (72.6, 8.8), (59.5, 11.6)], DATUM - 7.8, DATUM - 6.3, M_STEEL, bevel=0.20, segs=bs)
+    # Deep shadowed optics chamber (clean vertical steps, zero grazing T-junction overlap!)
+    add_box(bm, (61.5, 0.0, DATUM - 2.1), (4.2, 20.0, 8.2), M_HEAT, bevel=0.20, segs=1)
+    add_plate_poly(bm, [(59.5, -12.4), (74.8, -9.2), (74.8, 9.2), (59.5, 12.4)], DATUM + 1.6, DATUM + 3.2, M_STEEL, bevel=0.28, segs=b_soft)
+    add_plate_poly(bm, [(59.5, -11.4), (72.6, -8.8), (72.6, 8.8), (59.5, 11.4)], DATUM - 7.4, DATUM - 6.0, M_STEEL, bevel=0.24, segs=b_soft)
     for s in (-1, 1):
-        add_box(bm, (66.8, s * 10.6, DATUM - 2.2), (11.2, 2.2, 8.6), M_STEEL, rot_deg=(0, 0, s * -13), bevel=0.20, segs=bs)
+        add_box(bm, (66.8, s * 10.6, DATUM - 2.1), (11.2, 2.2, 7.4), M_STEEL, rot_deg=(0, 0, s * -13), bevel=0.26, segs=b_soft)
 
     # FIX 1: Optical turret seated slightly further forward (X = 68.2) so HDRI catches convex glass & brass iris ring!
     add_box(bm, (66.0, -2.5, DATUM - 2.2), (5.6, 8.6, 7.2), M_STEEL, bevel=0.22, segs=bs)
@@ -788,13 +801,13 @@ def build_brow_bm(hi=False):
 def build_antenna_bm(s, hi=False):
     bm = bmesh.new()
     bs = 3 if hi else 1
+    b_soft = 4 if hi else 2
     y_c = s * 14.0
-    add_box(bm, (-48.0, y_c, 91.2), (18.8, 4.8, 2.6), M_STEEL, bevel=0.20, segs=bs)
+    add_box(bm, (-48.0, y_c, 91.2), (18.8, 4.8, 2.6), M_STEEL, bevel=0.26, segs=bs)
     add_bolt_row(bm, (-55.5, y_c + s * 1.7, 92.5), (-40.5, y_c + s * 1.7, 92.5), 4, (0, 0, 1), 0.32, 0.22, M_BRASS, hi=hi)
-    add_fin_xz(bm, [(-57.0, 91.5), (-43.2, 91.5), (-61.5, 113.4), (-64.8, 113.4)], y_c, 1.35, M_BEIGE, bevel=0.20, segs=bs)
+    add_fin_xz(bm, [(-57.0, 91.5), (-43.2, 91.5), (-61.5, 113.4), (-64.8, 113.4)], y_c, 1.35, M_BEIGE, bevel=0.34, segs=b_soft)
     add_cyl(bm, (-44.6, y_c, 92.2), (-61.6, y_c, 112.9), 0.72, 0.48, M_STEEL, segs=12 if hi else 8, bevel=0.04, bsegs=1)
-    add_box(bm, (-63.0, y_c, 112.4), (3.8, 2.2, 2.0), M_STEEL, bevel=0.12, segs=1)
-    add_box(bm, (-52.0, y_c + s * 1.25, 98.5), (6.5, 0.6, 5.2), M_STEEL, bevel=0.08, segs=1)
+    add_box(bm, (-63.0, y_c, 112.4), (3.8, 2.2, 2.0), M_STEEL, bevel=0.14, segs=1)
     return bm
 
 
@@ -916,12 +929,13 @@ def build_canonical_pod_bm(hi=False):
     bm_pod = bmesh.new()
     bm_flap = bmesh.new()
     bs = 3 if hi else 1
-    cs = 28 if hi else 16
+    b_soft = 4 if hi else 2
+    cs = 28 if hi else 14
 
     def q(u, v, w):
         return (u - 0.36 * v, -v, w - 0.27 * max(v, 0.0))
 
-    def pod_shell(bm_target, sections, mat_idx, bev=0.24):
+    def pod_shell(bm_target, sections, mat_idx, bev=0.26, segs_ov=None):
         ring_tpl = [
             (-1.0, -0.52),
             (-0.56, -1.0),
@@ -933,7 +947,7 @@ def build_canonical_pod_bm(hi=False):
             (-1.0, 0.52),
         ]
         sec_list = [[q(u_l + dx * hw, v_l, h_l + dz * hh) for dx, dz in ring_tpl] for v_l, u_l, h_l, hw, hh in sections]
-        add_loft(bm_target, sec_list, mat_idx, bevel=bev, segs=bs, cap_ends=True)
+        add_loft(bm_target, sec_list, mat_idx, bevel=bev, segs=segs_ov if segs_ov is not None else bs, cap_ends=True)
 
     # 1) Bolted root collar connecting pod to wing spar
     add_cyl(bm_pod, q(0, -23.0, 0), q(0, -13.5, 0), 7.2, 8.2, M_STEEL, segs=cs, bevel=0.20, bsegs=bs)
@@ -949,10 +963,11 @@ def build_canonical_pod_bm(hi=False):
             (18.5, 0.0, -2.5, 9.6, 7.6),
         ],
         M_STEEL,
-        bev=0.24,
+        bev=0.34,
+        segs_ov=bs,
     )
 
-    # 3) Separated upper CARC-beige armored thermal hood + top ceramic cap
+    # 3) Separated upper CARC-beige armored thermal hood + top ceramic cap (softer 0.44 cm molded chamfers!)
     pod_shell(
         bm_pod,
         [
@@ -962,7 +977,8 @@ def build_canonical_pod_bm(hi=False):
             (24.5, 0.5, 4.0, 6.8, 2.2),
         ],
         M_BEIGE,
-        bev=0.24,
+        bev=0.44,
+        segs_ov=b_soft,
     )
     pod_shell(
         bm_pod,
@@ -973,7 +989,8 @@ def build_canonical_pod_bm(hi=False):
             (21.0, 1.2, 8.2, 4.8, 1.2),
         ],
         M_BEIGE,
-        bev=0.20,
+        bev=0.36,
+        segs_ov=b_soft,
     )
     add_bolt_row(bm_pod, q(-6.0, -4.0, 14.2), q(-6.0, 10.0, 13.0), 3, (0, 0, 1), 0.34, 0.22, M_BRASS, hi=hi)
     add_bolt_row(bm_pod, q(8.0, -4.0, 14.2), q(8.0, 10.0, 13.0), 3, (0, 0, 1), 0.34, 0.22, M_BRASS, hi=hi)
@@ -1157,6 +1174,7 @@ def make_materials():
         "M_WB_Rubber": (0.08, 0.085, 0.09, 1.0),
         "M_WB_OpticsGlass": (0.03, 0.08, 0.10, 1.0),
         "M_WB_AmberLight": (0.95, 0.56, 0.12, 1.0),
+        "M_WB_Decal": (0.52, 0.16, 0.14, 1.0),
     }
     for name in MAT_NAMES:
         mat = bpy.data.materials.get(name) or bpy.data.materials.new(name)
@@ -1320,11 +1338,11 @@ def build_watchbill_parts(collection, detail="lod0", unwrap=True):
                     return (u - 0.36 * v, -v, w - 0.27 * max(v, 0.0))
 
                 if (s, j) == (-1, 1):
-                    # Large bolted dark-steel field repair patch plate clearly visible from 2m on upper cowl & flank!
-                    add_box(bm_var, qv(4.0, 2.5, 11.8), (13.5, 15.0, 1.4), M_STEEL, rot_deg=(10, 18, -19), bevel=0.14, segs=1)
-                    for bu in (-1.0, 4.0, 9.0):
-                        for bv in (-3.2, 7.6):
-                            add_hex_bolt(bm_var, qv(bu, bv, 12.7), (0.2, -0.1, 0.97), 0.42, 0.32, M_BRASS, hi=hi)
+                    # Large bolted dark-steel field repair patch seated cleanly proud on upper cowl (ZERO corner poke-through!)
+                    add_box(bm_var, qv(2.6, 1.8, 14.5), (10.8, 11.8, 1.1), M_STEEL, rot_deg=(0, 6, -19), bevel=0.14, segs=1)
+                    for bu in (-1.4, 2.6, 6.6):
+                        for bv in (-2.6, 6.2):
+                            add_hex_bolt(bm_var, qv(bu, bv, 15.1), (0.08, 0.0, 0.99), 0.38, 0.28, M_BRASS, hi=hi)
                 elif (s, j) == (1, 0):
                     # Wide bolted brass/steel dorsal reinforcement clamp band + external armored telemetry sensor probe!
                     add_box(bm_var, qv(1.2, 2.5, 13.6), (17.5, 4.2, 1.8), M_BRASS, rot_deg=(0, 0, -19), bevel=0.12, segs=1)
@@ -1380,3 +1398,340 @@ def build_watchbill_parts(collection, detail="lod0", unwrap=True):
         "flap_proto": ob_flap_proto,
     }
     return {"prototypes": prototypes, "instances": instances, "materials": mats}
+
+
+# ---------------------------------------------------------------------------
+# Conformal BVH-Projected Floating Mesh-Decals (Shared Fleet Trim/Decal Atlas)
+# ---------------------------------------------------------------------------
+
+
+def _bvh_from_obj(obj):
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.triangulate(bm, faces=bm.faces)
+    bvh = BVHTree.FromBMesh(bm)
+    bm.free()
+    return bvh
+
+
+def _add_decal_patch(
+    bm,
+    uv_layer,
+    bvh,
+    origin,
+    u_axis,
+    v_axis,
+    width_u,
+    height_v,
+    uv_name,
+    nx=4,
+    ny=2,
+    offset=0.22,
+    u_repeat=1.0,
+    wrap_deg=0.0,
+    wrap_center_drop=10.0,
+    min_dot=0.22,
+):
+    """Project a subdivided floating Mesh-Decal cleanly onto `bvh` at exact `offset` cm above surface.
+    Supports both planar projection (`wrap_deg=0`) and cylindrical wrap (`wrap_deg>0`) over curved beveled hoods.
+    """
+    u = Vector(u_axis).normalized()
+    v = Vector(v_axis).normalized()
+    w = u.cross(v).normalized()
+    # Re-orthogonalize v so (u, v, w) is strictly right-handed
+    v = w.cross(u).normalized()
+    orig = Vector(origin)
+    u0, v0, u1, v1 = dd.DECAL_UVS[uv_name]
+    du_uv = (u1 - u0) * u_repeat
+    dv_uv = v1 - v0
+
+    grid = [[None] * (nx + 1) for _ in range(ny + 1)]
+    half_rad = math.radians(wrap_deg * 0.5)
+
+    for iy in range(ny + 1):
+        tv = iy / ny
+        sv = (tv - 0.5) * height_v
+        for ix in range(nx + 1):
+            tu = ix / nx
+            if wrap_deg > 1.0:
+                ang = (tu - 0.5) * 2.0 * half_rad
+                c_pt = orig + v * sv - w * wrap_center_drop
+                ray_dir = -(u * math.sin(ang) + w * math.cos(ang)).normalized()
+                ray_start = c_pt - ray_dir * (wrap_center_drop + 16.0)
+            else:
+                su = (tu - 0.5) * width_u
+                ray_start = orig + u * su + v * sv + w * 12.0
+                ray_dir = -w
+            loc, hit_n, _, dist = bvh.ray_cast(ray_start, ray_dir, 36.0)
+            if loc is not None and hit_n.dot(-ray_dir) >= min_dot:
+                pos = loc + hit_n.normalized() * offset
+                grid[iy][ix] = (bm.verts.new(pos), u0 + tu * du_uv, v0 + tv * dv_uv, hit_n.normalized())
+
+    for iy in range(ny):
+        for ix in range(nx):
+            c00 = grid[iy][ix]
+            c10 = grid[iy][ix + 1]
+            c11 = grid[iy + 1][ix + 1]
+            c01 = grid[iy + 1][ix]
+            if not (c00 and c10 and c11 and c01):
+                continue
+            # Reject stretched bridge quads jumping across deep shell gaps/steps
+            pts = (c00[0].co, c10[0].co, c11[0].co, c01[0].co)
+            step_lim = max(width_u / max(1, nx), height_v / max(1, ny)) * 1.85 + 0.95
+            if (
+                (pts[1] - pts[0]).length > step_lim
+                or (pts[2] - pts[1]).length > step_lim
+                or (pts[3] - pts[2]).length > step_lim
+                or (pts[0] - pts[3]).length > step_lim
+            ):
+                continue
+            # Also reject quads spanning a >55° sudden normal cliff (prevents decals bending 90° over steps!)
+            n0 = c00[3]
+            if min(n0.dot(c10[3]), n0.dot(c11[3]), n0.dot(c01[3])) < 0.55:
+                continue
+            try:
+                f = bm.faces.new((c00[0], c10[0], c11[0], c01[0]))
+            except ValueError:
+                continue
+            f.material_index = M_DECAL
+            f.smooth = True
+            uvs = ((c00[1], c00[2]), (c10[1], c10[2]), (c11[1], c11[2]), (c01[1], c01[2]))
+            for loop, uv_co in zip(f.loops, uvs):
+                loop[uv_layer].uv = uv_co
+
+
+def _finalize_decal_obj(bm, name, collection, mats, bone_name):
+    if len(bm.faces) == 0:
+        bm.free()
+        return None
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    for m in mats:
+        mesh.materials.append(m)
+    obj = bpy.data.objects.new(name, mesh)
+    collection.objects.link(obj)
+    vg = obj.vertex_groups.new(name=bone_name)
+    vg.add(list(range(len(mesh.vertices))), 1.0, "REPLACE")
+    ca = obj.data.color_attributes.new(name="Wear", type="FLOAT_COLOR", domain="POINT")
+    ca.data.foreach_set("color", [0.45, 0.0, 0.35, 1.0] * len(mesh.vertices))
+    return obj
+
+
+def build_watchbill_decals(lo_instances, collection, mats):
+    """Build conformal BVH-projected Mesh-Decals (2.2 mm offset) across all empty hero panels & striped pods.
+    Called AFTER High->Low baking so decals never affect base baking and stay razor-sharp at 50 cm!
+    """
+    by_bone = {}
+    for ob in lo_instances:
+        if ob.vertex_groups:
+            by_bone[ob.vertex_groups[0].name] = ob
+
+    decal_objs = []
+
+    # --- 1) CHASSIS DECALS (dorsal crimson stripes, service hatches, vent hatches, rivet seams, NO STEP, ports) ---
+    ob_ch = by_bone.get("chassis")
+    if ob_ch:
+        bvh = _bvh_from_obj(ob_ch)
+        bm = bmesh.new()
+        uv = bm.loops.layers.uv.new("Stock")
+
+        # Clean dorsal crimson tactical stripes (ZERO overlap with raised central steel intake hatch/latch!)
+        # 1) Aft carapace crimson band cleanly behind the -40.0 central steel hatch tip
+        _add_decal_patch(bm, uv, bvh, (-43.2, 0.0, DATUM + 17.5), (0, 1, 0), (-1, 0, 0), 25.0, 8.4, "red_stripe", nx=18, ny=2, offset=0.22, wrap_deg=86.0, wrap_center_drop=11.0)
+        # 2) Forward twin symmetrical crimson flank bands seated cleanly beside the central steel intake plate
+        for s in (-1, 1):
+            _add_decal_patch(bm, uv, bvh, (10.5, s * 9.8, DATUM + 18.2), (0, 1, 0), (-1, 0, 0), 6.2, 8.6, "red_stripe", nx=5, ny=2, offset=0.22, u_repeat=0.35)
+        # Longitudinal sheet-metal seam + rivet rows on dorsal roof flanks (cleanly clear of hatches & red stripes)
+        _add_decal_patch(bm, uv, bvh, (-11.0, -9.8, DATUM + 18.4), (1, 0, 0), (0, 1, 0), 28.0, 3.0, "seam_rivets", nx=8, ny=2, offset=0.21, u_repeat=0.9)
+        _add_decal_patch(bm, uv, bvh, (-11.0, 9.8, DATUM + 18.4), (-1, 0, 0), (0, -1, 0), 28.0, 3.0, "seam_rivets", nx=8, ny=2, offset=0.21, u_repeat=0.9)
+        # Swept ceramic wing tops: bolted service hatches, NO STEP stencils, rivet seams & Dzus ports (all 100% on flat decks!)
+        for s in (-1, 1):
+            # Service hatch cleanly centered on wide flat mid-swept ceramic wing panel
+            _add_decal_patch(bm, uv, bvh, (-22.0, s * 36.0, DATUM + 7.2), (1, 0, 0), (0, 1, 0), 13.8, 7.8, "hatch_service", nx=3, ny=2, offset=0.22)
+            # NO STEP / LIFT PT stencil on flat forward wing deck
+            _add_decal_patch(bm, uv, bvh, (8.0, s * 28.5, DATUM + 7.2), (1, 0, 0), (0, 1, 0), 8.6, 9.4, "stencil_nostep", nx=2, ny=2, offset=0.22)
+            # Louvered vent hatch on flat upper shoulder ceramic cheek
+            _add_decal_patch(bm, uv, bvh, (-34.5, s * 19.6, DATUM + 15.0), (1, 0, 0), (0, 1, 0), 13.8, 7.4, "hatch_vent", nx=4, ny=2, offset=0.22)
+            # Circular diagnostic Dzus port cleanly on flat aft swept wing deck (well clear of keel step!)
+            _add_decal_patch(bm, uv, bvh, (-44.5, s * 39.5, DATUM + 7.2), (1, 0, 0), (0, 1, 0), 7.6, 8.4, "stencil_access", nx=2, ny=2, offset=0.22)
+            # Crisp charcoal hazard ticks on rear side cheek
+            _add_decal_patch(bm, uv, bvh, (-42.0, s * 26.5, DATUM + 3.5), (1 if s == -1 else -1, 0, 0), (0, 0, 1), 16.0, 4.0, "hazard_band", nx=6, ny=2, offset=0.22)
+
+        d_ch = _finalize_decal_obj(bm, "WB_lod0_chassis_decals", collection, mats, "chassis")
+        if d_ch:
+            decal_objs.append(d_ch)
+
+    # --- 2) BROW / NOSE HOOD DECALS (ZERO overlap between seam_rivets and hatch_service!) ---
+    ob_br = by_bone.get("brow")
+    if ob_br:
+        bvh = _bvh_from_obj(ob_br)
+        bm = bmesh.new()
+        uv = bm.loops.layers.uv.new("Stock")
+        for s in (-1, 1):
+            # Longitudinal sheet-metal seam + countersunk bolts along inner-forward ceramic nose ridge (X = 43..65)
+            _add_decal_patch(bm, uv, bvh, (54.0, s * 6.4, DATUM + 11.2), (1, 0, 0), (0, 1, 0), 21.0, 2.8, "seam_rivets", nx=8, ny=2, offset=0.22, u_repeat=0.8)
+            # Bolted service inspection hatch cleanly on aft-outboard nose panel (X = 27..39, ZERO overlap with seam!)
+            _add_decal_patch(bm, uv, bvh, (33.0, s * 10.6, DATUM + 13.0), (1, 0, 0), (0, 1, 0), 11.4, 6.4, "hatch_service", nx=4, ny=2, offset=0.22)
+            # Optical calibration crosshair on lower outer visor cheek (crisp behind amber light)
+            _add_decal_patch(bm, uv, bvh, (64.2, s * 12.0, DATUM - 2.1), (1 if s == -1 else -1, 0, 0), (0, 0, 1), 4.2, 4.6, "stencil_calib", nx=2, ny=2, offset=0.20)
+        d_br = _finalize_decal_obj(bm, "WB_lod0_brow_decals", collection, mats, "brow")
+        if d_br:
+            decal_objs.append(d_br)
+
+    # --- 3) TWIN TAIL FIN DECALS (clean flat fin surface: full-chord crimson band, louvered vent hatch, root hazard) ---
+    for s in (-1, 1):
+        bname = f"antenna_{s}"
+        ob_a = by_bone.get(bname)
+        if not ob_a:
+            continue
+        bvh = _bvh_from_obj(ob_a)
+        bm = bmesh.new()
+        uv = bm.loops.layers.uv.new("Stock")
+        y_c = s * 14.0
+        for side_n in (-1, 1):
+            u_ax = (1, 0, 0) if side_n == -1 else (-1, 0, 0)
+            # Full-chord razor-sharp crimson tactical band + charcoal pinstripe across upper tail fin
+            _add_decal_patch(bm, uv, bvh, (-58.6, y_c + side_n * 1.5, 107.2), u_ax, (0, 0, 1), 13.6, 4.0, "red_stripe", nx=6, ny=2, offset=0.20, u_repeat=0.55)
+            # Clean louvered vent hatch on flat mid tail fin (ZERO raised-box collision!)
+            _add_decal_patch(bm, uv, bvh, (-53.5, y_c + side_n * 1.5, 99.2), u_ax, (0, 0, 1), 8.6, 4.8, "hatch_vent", nx=3, ny=2, offset=0.20)
+            # Crisp charcoal hazard strip along fin root
+            _add_decal_patch(bm, uv, bvh, (-50.5, y_c + side_n * 1.5, 94.0), u_ax, (0, 0, 1), 10.6, 2.3, "hazard_band", nx=4, ny=2, offset=0.20, u_repeat=0.5)
+        d_a = _finalize_decal_obj(bm, f"WB_lod0_{bname}_decals", collection, mats, bname)
+        if d_a:
+            decal_objs.append(d_a)
+
+    # --- 4) VECTOR POD DECALS (6 pods get razor-sharp crimson stripe + exhaust stencils; 2 grey primer pods get hatches/ports!) ---
+    primer_pods = {(-1, 1), (1, 2)}
+    for s in (-1, 1):
+        for j in range(4):
+            dname = f"Drive_{s}_{j}"
+            ob_p = by_bone.get(dname)
+            if not ob_p:
+                continue
+            bvh = _bvh_from_obj(ob_p)
+            bm = bmesh.new()
+            uv = bm.loops.layers.uv.new("Stock")
+
+            px = -51.0 + 31.0 * j
+            py = s * (62.0 - 8.6 * j)
+            pz = 86.0 - 2.1 * j
+            # Local pod world helper matching q(u, v, w) mirrored for s == 1
+            def q_world(u_l, v_l, w_l):
+                lx = u_l - 0.36 * v_l
+                ly = s * v_l  # s=-1 -> -v_l; s=+1 -> +v_l (mirrored!)
+                lz = w_l - 0.27 * max(v_l, 0.0)
+                return Vector((px + lx, py + ly, pz + lz))
+
+            # Pod outboard axis along hood top & perpendicular wrap axis (strictly right-handed u x v = +Z up!)
+            v_out = (q_world(0.0, 10.0, 8.0) - q_world(0.0, 0.0, 8.0)).normalized()
+            u_across = v_out.cross(Vector((0.0, 0.0, 1.0))).normalized()
+            # Ensure u_across x v_out points UP (+Z)
+            if u_across.cross(v_out).z < 0:
+                u_across = -u_across
+
+            if (s, j) not in primer_pods:
+                # 1) RAZOR-SHARP crimson tactical stripe + pinstripe wrapped cleanly over curved pod hood (nx=20 avoids step-pinch!)
+                _add_decal_patch(
+                    bm, uv, bvh,
+                    origin=q_world(0.8, 3.8, 12.8),
+                    u_axis=u_across,
+                    v_axis=v_out,
+                    width_u=24.0,
+                    height_v=10.6,
+                    uv_name="red_stripe",
+                    nx=20,
+                    ny=2,
+                    offset=0.22,
+                    u_repeat=0.85,
+                    wrap_deg=116.0,
+                    wrap_center_drop=9.5,
+                )
+                # 2) Crisp stenciled charcoal hazard/alignment band aft of the crimson stripe!
+                _add_decal_patch(
+                    bm, uv, bvh,
+                    origin=q_world(0.8, 13.8, 11.2),
+                    u_axis=u_across,
+                    v_axis=v_out,
+                    width_u=18.5,
+                    height_v=4.4,
+                    uv_name="hazard_band",
+                    nx=16,
+                    ny=2,
+                    offset=0.22,
+                    u_repeat=0.75,
+                    wrap_deg=92.0,
+                    wrap_center_drop=8.5,
+                )
+                # 3) Forward sheet-metal seam + countersunk rivet row centered cleanly on flat top ceramic cap!
+                _add_decal_patch(
+                    bm, uv, bvh,
+                    origin=q_world(1.5, -6.2, 13.8),
+                    u_axis=u_across,
+                    v_axis=v_out,
+                    width_u=12.6,
+                    height_v=3.2,
+                    uv_name="seam_rivets",
+                    nx=6,
+                    ny=2,
+                    offset=0.22,
+                    u_repeat=0.65,
+                )
+                # 4) Cleanly legible EXHAUST / JET BLAST stencil on flat upper-aft beige nozzle lip (ZERO overhang clipping!)
+                _add_decal_patch(
+                    bm, uv, bvh,
+                    origin=q_world(1.0, 19.2, 9.2),
+                    u_axis=u_across,
+                    v_axis=v_out,
+                    width_u=6.4,
+                    height_v=6.8,
+                    uv_name="stencil_exhaust",
+                    nx=3,
+                    ny=2,
+                    offset=0.22,
+                )
+            else:
+                # Grey primer replacement hoods (NO red stripe!): field-bolted service hatch + Dzus port + clean top rivet seam!
+                _add_decal_patch(
+                    bm, uv, bvh,
+                    origin=q_world(1.0, 10.5, 13.0),
+                    u_axis=u_across,
+                    v_axis=v_out,
+                    width_u=11.0,
+                    height_v=6.8,
+                    uv_name="hatch_service",
+                    nx=5,
+                    ny=2,
+                    offset=0.23,
+                )
+                _add_decal_patch(
+                    bm, uv, bvh,
+                    origin=q_world(1.5, -6.2, 13.8),
+                    u_axis=u_across,
+                    v_axis=v_out,
+                    width_u=12.6,
+                    height_v=3.2,
+                    uv_name="seam_rivets",
+                    nx=6,
+                    ny=2,
+                    offset=0.23,
+                    u_repeat=0.65,
+                )
+                _add_decal_patch(
+                    bm, uv, bvh,
+                    origin=q_world(1.0, 17.5, 9.8),
+                    u_axis=u_across,
+                    v_axis=v_out,
+                    width_u=6.2,
+                    height_v=6.8,
+                    uv_name="stencil_access",
+                    nx=3,
+                    ny=2,
+                    offset=0.23,
+                )
+
+            d_p = _finalize_decal_obj(bm, f"WB_lod0_{dname}_decals", collection, mats, dname)
+            if d_p:
+                decal_objs.append(d_p)
+
+    return decal_objs

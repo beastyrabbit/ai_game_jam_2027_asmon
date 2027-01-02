@@ -8,7 +8,7 @@
   "up": "+Z",
   "fps": 30,
   "leader": "Frame",
-  "high_poly_triangles": 159876,
+  "high_poly_triangles": 171716,
   "attachments": [
     {
       "slot": "Frame",
@@ -329,20 +329,20 @@
   },
   "lods": {
     "LOD0": {
-      "triangles": 57744,
+      "triangles": 65210,
       "parts": {
         "Frame": {
           "file": "SK_WB_Frame_LOD0.fbx",
-          "triangles": 21740,
+          "triangles": 23188,
           "bounds_cm": [
             [
               -73.2182,
-              -65.8762,
+              -65.8586,
               0.0
             ],
             [
               58.0,
-              65.8762,
+              65.8586,
               98.8
             ]
           ],
@@ -352,22 +352,23 @@
             "M_WB_HeatMetal",
             "M_WB_MachinedSteel",
             "M_WB_Brass",
-            "M_WB_Rubber"
+            "M_WB_Rubber",
+            "M_WB_Decal"
           ]
         },
         "Face": {
           "file": "SK_WB_Face_LOD0.fbx",
-          "triangles": 5344,
+          "triangles": 6064,
           "bounds_cm": [
             [
               19.5,
-              -17.488,
-              66.6
+              -17.2791,
+              66.6026
             ],
             [
               74.8,
-              17.488,
-              91.8843
+              17.2791,
+              91.779
             ]
           ],
           "materials": [
@@ -378,12 +379,13 @@
             "M_WB_Brass",
             "M_WB_Rubber",
             "M_WB_OpticsGlass",
-            "M_WB_AmberLight"
+            "M_WB_AmberLight",
+            "M_WB_Decal"
           ]
         },
         "Antenna": {
           "file": "SK_WB_Antenna_LOD0.fbx",
-          "triangles": 632,
+          "triangles": 768,
           "bounds_cm": [
             [
               -64.9,
@@ -399,12 +401,13 @@
           "materials": [
             "M_WB_CeramicBeige",
             "M_WB_DarkSteel",
-            "M_WB_Brass"
+            "M_WB_Brass",
+            "M_WB_Decal"
           ]
         },
         "Drive": {
           "file": "SK_WB_Drive_LOD0.fbx",
-          "triangles": 25892,
+          "triangles": 31054,
           "bounds_cm": [
             [
               -69.6815,
@@ -414,7 +417,7 @@
             [
               58.6831,
               95.2023,
-              101.1404
+              101.3434
             ]
           ],
           "materials": [
@@ -422,7 +425,8 @@
             "M_WB_DarkSteel",
             "M_WB_HeatMetal",
             "M_WB_MachinedSteel",
-            "M_WB_Brass"
+            "M_WB_Brass",
+            "M_WB_Decal"
           ]
         },
         "Mount": {
@@ -472,20 +476,20 @@
       }
     },
     "LOD1": {
-      "triangles": 20661,
+      "triangles": 22076,
       "parts": {
         "Frame": {
           "file": "SK_WB_Frame_LOD1.fbx",
-          "triangles": 7813,
+          "triangles": 7873,
           "bounds_cm": [
             [
-              -73.2579,
-              -65.8531,
+              -73.2574,
+              -65.8321,
               0.0704
             ],
             [
               58.0,
-              65.8531,
+              65.8321,
               98.7964
             ]
           ],
@@ -495,22 +499,23 @@
             "M_WB_HeatMetal",
             "M_WB_MachinedSteel",
             "M_WB_Brass",
-            "M_WB_Rubber"
+            "M_WB_Rubber",
+            "M_WB_Decal"
           ]
         },
         "Face": {
           "file": "SK_WB_Face_LOD1.fbx",
-          "triangles": 1922,
+          "triangles": 2060,
           "bounds_cm": [
             [
               19.5,
-              -17.4032,
-              66.6425
+              -17.2144,
+              66.6651
             ],
             [
-              74.7031,
-              17.4228,
-              91.8064
+              74.7101,
+              17.2284,
+              91.7184
             ]
           ],
           "materials": [
@@ -521,33 +526,35 @@
             "M_WB_Brass",
             "M_WB_Rubber",
             "M_WB_OpticsGlass",
-            "M_WB_AmberLight"
+            "M_WB_AmberLight",
+            "M_WB_Decal"
           ]
         },
         "Antenna": {
           "file": "SK_WB_Antenna_LOD1.fbx",
-          "triangles": 226,
+          "triangles": 260,
           "bounds_cm": [
             [
-              -64.8539,
-              -16.3167,
-              89.9833
+              -64.8462,
+              -16.3303,
+              89.9
             ],
             [
-              -38.6769,
-              16.3167,
-              113.35
+              -38.7,
+              16.3303,
+              113.3417
             ]
           ],
           "materials": [
             "M_WB_CeramicBeige",
             "M_WB_DarkSteel",
-            "M_WB_Brass"
+            "M_WB_Brass",
+            "M_WB_Decal"
           ]
         },
         "Drive": {
           "file": "SK_WB_Drive_LOD1.fbx",
-          "triangles": 9213,
+          "triangles": 10481,
           "bounds_cm": [
             [
               -69.6513,
@@ -557,7 +564,7 @@
             [
               58.6528,
               95.1879,
-              101.1534
+              101.4212
             ]
           ],
           "materials": [
@@ -565,12 +572,13 @@
             "M_WB_DarkSteel",
             "M_WB_HeatMetal",
             "M_WB_MachinedSteel",
-            "M_WB_Brass"
+            "M_WB_Brass",
+            "M_WB_Decal"
           ]
         },
         "Mount": {
           "file": "SK_WB_Mount_LOD1.fbx",
-          "triangles": 1411,
+          "triangles": 1330,
           "bounds_cm": [
             [
               -17.2254,
@@ -593,7 +601,7 @@
         },
         "Weapon": {
           "file": "SK_WB_Weapon_LOD1.fbx",
-          "triangles": 76,
+          "triangles": 72,
           "bounds_cm": [
             [
               -11.9308,
@@ -615,20 +623,20 @@
       }
     },
     "LOD2": {
-      "triangles": 6185,
+      "triangles": 7023,
       "parts": {
         "Frame": {
           "file": "SK_WB_Frame_LOD2.fbx",
-          "triangles": 2440,
+          "triangles": 2578,
           "bounds_cm": [
             [
               -73.0328,
-              -65.8531,
+              -65.8321,
               0.0642
             ],
             [
-              57.9945,
-              65.8531,
+              57.8815,
+              65.8321,
               98.6524
             ]
           ],
@@ -643,17 +651,17 @@
         },
         "Face": {
           "file": "SK_WB_Face_LOD2.fbx",
-          "triangles": 604,
+          "triangles": 680,
           "bounds_cm": [
             [
-              19.5802,
-              -17.0948,
-              66.6763
+              19.6222,
+              -16.9053,
+              66.7017
             ],
             [
-              74.9493,
-              17.1151,
-              91.8064
+              74.7101,
+              16.9053,
+              91.6818
             ]
           ],
           "materials": [
@@ -669,17 +677,17 @@
         },
         "Antenna": {
           "file": "SK_WB_Antenna_LOD2.fbx",
-          "triangles": 64,
+          "triangles": 70,
           "bounds_cm": [
             [
-              -65.1375,
-              -16.3167,
-              89.9833
+              -65.125,
+              -16.2917,
+              90.0083
             ],
             [
-              -38.3187,
-              16.3167,
-              113.8241
+              -38.7,
+              16.2917,
+              113.3417
             ]
           ],
           "materials": [
@@ -690,7 +698,7 @@
         },
         "Drive": {
           "file": "SK_WB_Drive_LOD2.fbx",
-          "triangles": 2617,
+          "triangles": 3234,
           "bounds_cm": [
             [
               -69.5561,
@@ -700,7 +708,7 @@
             [
               58.8766,
               95.1854,
-              100.5904
+              100.5707
             ]
           ],
           "materials": [
@@ -713,10 +721,10 @@
         },
         "Mount": {
           "file": "SK_WB_Mount_LOD2.fbx",
-          "triangles": 437,
+          "triangles": 438,
           "bounds_cm": [
             [
-              -16.9218,
+              -17.1386,
               -12.1085,
               42.9656
             ],
@@ -764,23 +772,23 @@
     "AS_WB_Hover.fbx": 294220,
     "AS_WB_Land.fbx": 295996,
     "AS_WB_Takeoff.fbx": 295980,
-    "SK_WB_Antenna_LOD0.fbx": 87052,
-    "SK_WB_Antenna_LOD1.fbx": 80204,
-    "SK_WB_Antenna_LOD2.fbx": 74156,
-    "SK_WB_Drive_LOD0.fbx": 723436,
-    "SK_WB_Drive_LOD1.fbx": 452268,
-    "SK_WB_Drive_LOD2.fbx": 231740,
-    "SK_WB_Face_LOD0.fbx": 228940,
-    "SK_WB_Face_LOD1.fbx": 157948,
-    "SK_WB_Face_LOD2.fbx": 107452,
-    "SK_WB_Frame_LOD0.fbx": 617196,
-    "SK_WB_Frame_LOD1.fbx": 390732,
-    "SK_WB_Frame_LOD2.fbx": 204028,
-    "SK_WB_Mount_LOD0.fbx": 182876,
-    "SK_WB_Mount_LOD1.fbx": 133772,
-    "SK_WB_Mount_LOD2.fbx": 97148,
+    "SK_WB_Antenna_LOD0.fbx": 91756,
+    "SK_WB_Antenna_LOD1.fbx": 83164,
+    "SK_WB_Antenna_LOD2.fbx": 74428,
+    "SK_WB_Drive_LOD0.fbx": 871868,
+    "SK_WB_Drive_LOD1.fbx": 502012,
+    "SK_WB_Drive_LOD2.fbx": 253420,
+    "SK_WB_Face_LOD0.fbx": 249900,
+    "SK_WB_Face_LOD1.fbx": 164860,
+    "SK_WB_Face_LOD2.fbx": 110764,
+    "SK_WB_Frame_LOD0.fbx": 659916,
+    "SK_WB_Frame_LOD1.fbx": 395980,
+    "SK_WB_Frame_LOD2.fbx": 209948,
+    "SK_WB_Mount_LOD0.fbx": 182812,
+    "SK_WB_Mount_LOD1.fbx": 130956,
+    "SK_WB_Mount_LOD2.fbx": 97196,
     "SK_WB_Weapon_LOD0.fbx": 75964,
-    "SK_WB_Weapon_LOD1.fbx": 73628,
-    "SK_WB_Weapon_LOD2.fbx": 71644
+    "SK_WB_Weapon_LOD1.fbx": 73516,
+    "SK_WB_Weapon_LOD2.fbx": 71660
   }
 }

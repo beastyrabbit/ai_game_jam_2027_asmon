@@ -230,37 +230,17 @@ def synthesize_atlas(
     rough = np.full((h, w), 0.74, dtype=np.float32)
     metal = np.zeros((h, w), dtype=np.float32)
 
-    # --- 0: M_WB_CeramicBeige (Heavily weathered, chalky-matte military CARC beige + crisp red stripes + stencils!) ---
+    # --- 0: M_WB_CeramicBeige (Pure chalky-matte military CARC beige; crisp red stripes & stencils live on shared Mesh-Decal atlas!) ---
     m0 = mid == 0
-    # Warm sun-weathered desert CARC beige with organic tonal variation (NOT flat plastic and NOT muddy grey!)
-    beige = np.array([0.46, 0.385, 0.265], dtype=np.float32)
-    beige_var = beige * (0.86 + 0.18 * cer_r[..., None] + 0.12 * (mottle[..., None] - 0.5) - 0.10 * rst_r[..., None])
+    # Warm sun-weathered desert CARC beige with rich 16-bit CC0 organic tonal variation (NO blurry spray stripes!)
+    beige = np.array([0.465, 0.390, 0.270], dtype=np.float32)
+    col0 = beige * (0.85 + 0.19 * cer_r[..., None] + 0.13 * (mottle[..., None] - 0.5) - 0.10 * rst_r[..., None])
 
-    # MAIN POINT 1: Crisp anti-aliased military red tactical stripes (ZERO pixelated staircase edges!)
-    # broken ONLY by localized, believable battle chips & panel-edge scuffs!
-    red_paint = np.array([0.30, 0.044, 0.032], dtype=np.float32) * (0.88 + 0.22 * cer_r[..., None])
-    if is_drive:
-        stripe_raw = _soft_band(y_norm, 0.315, 0.445, feather=0.0035) * _smoothstep(0.495, 0.515, z_norm)
-    else:
-        s_fwd = _soft_band(x_norm, 0.582, 0.652, feather=0.0032)
-        s_aft = _soft_band(x_norm, 0.218, 0.282, feather=0.0032)
-        stripe_raw = np.maximum(s_fwd, s_aft) * _smoothstep(0.625, 0.648, z_norm)
-    # Gentle 0.6px Gaussian feather guarantees crisp masked paint borders with ZERO pixel staircase at 1024px & 2048px
-    stripe_clean = _blur_mask(stripe_raw, radius=0.60)
-    # Crisp localized chips along beveled edges & sparse impact scuffs (NOT noisy jagged edge dithering!)
-    localized_chip = np.clip(edge_chip * 1.15 + np.clip((scuff_patch - 0.25) * 3.0, 0.0, 1.0), 0.0, 1.0)
-    stripe_f = np.clip(stripe_clean * (1.0 - localized_chip * 0.90), 0.0, 1.0)
-    col0 = beige_var * (1.0 - stripe_f[..., None]) + red_paint * stripe_f[..., None]
-
-    # Weathered dark charcoal military stencils / maintenance hazard ticks
-    stencil = _make_stencil_mask(pos, is_drive) * np.clip(1.0 - edge_chip * 0.9 - scuff_patch * 0.8, 0.0, 1.0) * 0.72
-    col0 = col0 * (1.0 - stencil[..., None]) + np.array([0.055, 0.055, 0.050], dtype=np.float32) * stencil[..., None]
-
-    # Multi-layer battle wear: Paint -> dark olive-grey primer -> exposed raw scuffed steel!
+    # Multi-layer battle wear: Paint -> dark olive-grey primer -> exposed raw scuffed steel on sharp armor corners!
     primer_col = np.array([0.125, 0.122, 0.115], dtype=np.float32)
     bare_steel = np.array([0.34, 0.335, 0.325], dtype=np.float32)
     col0 = col0 * (1.0 - primer_ring[..., None] * 0.80) + primer_col * (primer_ring[..., None] * 0.80)
-    col0 = col0 * (1.0 - scuff_patch[..., None] * 0.50) + primer_col * (scuff_patch[..., None] * 0.50)
+    col0 = col0 * (1.0 - scuff_patch[..., None] * 0.48) + primer_col * (scuff_patch[..., None] * 0.48)
     col0 = col0 * (1.0 - edge_chip[..., None]) + bare_steel * edge_chip[..., None]
 
     # Deep seam grime, top dust & visible exhaust soot streaking across rear of pod cowls!
@@ -381,7 +361,11 @@ def synthesize_atlas(
     nor_dx = nor_gl.copy()
     nor_dx[..., 1] = 1.0 - nor_dx[..., 1]
 
-    # Pack ORM (Linear: R=AO, G=Roughness, B=Metallic); CT intentionally omitted from game export for 10 MB budget!
+    # Automated 50cm normal-bake smear check: measure fraction of UV pixels with extreme ray-hit deviation (B < 0.55)
+    valid_px = ao > 0.02
+    spike_pct = float(((nor_gl[..., 2] < 0.55) & valid_px).sum() / max(1, valid_px.sum()) * 100.0)
+
+    # Pack ORM (Linear: R=AO, G=Roughness, B=Metallic); CT intentionally omitted from game export!
     orm = np.stack([ao, rough, metal], axis=-1)
     base_srgb = _srgb_encode(base_lin)
 
@@ -390,7 +374,6 @@ def synthesize_atlas(
         "Normal": out_dir / f"T_{prefix}_Normal.png",
         "ORM": out_dir / f"T_{prefix}_ORM.png",
     }
-    # Clean up any legacy CT png if present from earlier run
     old_ct = out_dir / f"T_{prefix}_CT.png"
     if old_ct.exists():
         old_ct.unlink()
@@ -398,7 +381,9 @@ def synthesize_atlas(
     _save_png(base_srgb, paths["BaseColor"], "RGB")
     _save_png(nor_dx, paths["Normal"], "RGB")
     _save_png(orm, paths["ORM"], "RGB")
-    return {k: {"file": v.name, "bytes": v.stat().st_size} for k, v in paths.items()}
+    info = {k: {"file": v.name, "bytes": v.stat().st_size} for k, v in paths.items()}
+    info["bake_normal_spike_pct"] = round(spike_pct, 4)
+    return info
 
 
 if __name__ == "__main__":
