@@ -1797,11 +1797,11 @@ bool FOutpostQuestReviewRound3Test::RunTest(const FString&)
 	TestTrue(TEXT("Stage 1 recovery enabled auto-advance"), RecoveredSnap.bAutoAdvance);
 	// Auftrag F2 A.5: 1st recovery failing/stalling MUST trigger a 2nd recovery (NOT ending fallback yet);
 	// only after BOTH recoveries fail (3rd 90s stall) does the last-resort fallback activate so nobody hangs!
-	for (int32 i = 0; i < 362; ++i) { QuestSys->Tick(0.25f); } // 90.5s post-recovery-1 stall -> triggers recovery 2/2!
+	for (int32 i = 0; i < 360; ++i) { QuestSys->Tick(0.25f); } // exact 90.0s post-recovery-1 stall -> triggers recovery 2/2!
 	TestFalse(TEXT("After 1st failed recovery, ending still waits for 2nd dialog recovery attempt"), QuestSys->HasPlayerReachedEnding(StalledKey));
 	for (int32 i = 0; i < 356; ++i) { QuestSys->Tick(0.25f); } // 89.0s post-recovery-2 stall
 	TestFalse(TEXT("Last-resort fallback waits full 90s after 2nd recovery"), QuestSys->HasPlayerReachedEnding(StalledKey));
-	for (int32 i = 0; i < 6; ++i) { QuestSys->Tick(0.25f); } // 90.5s post-recovery-2 stall
+	for (int32 i = 0; i < 6; ++i) { QuestSys->Tick(0.25f); } // +1.5s = 90.5s post-recovery-2 stall
 	TestTrue(TEXT("Last-resort fallback activates ending after 2 failed recoveries (no permanent hang)"), QuestSys->HasPlayerReachedEnding(StalledKey));
 
 	// 5c: Review 28441c8 Finding 1 — Save at 89s and reload MUST NOT trigger ending immediately (wait time NOT saved)!
@@ -3892,11 +3892,13 @@ bool FOutpostQuestEndingTwoRecoveryFallbackTest::RunTest(const FString&)
 	TestTrue(TEXT("Complete h9_report_foreman (stall rescue)"), QuestSys->CompleteCurrentObjectiveForPlayer(StallKey));
 	DialogSys->SetConversationLogOpenForPlayer(StallKey, true);
 
-	for (int32 i = 0; i < 362; ++i) { QuestSys->Tick(0.25f); } // 90.5s -> Recovery 1/2
+	for (int32 i = 0; i < 360; ++i) { QuestSys->Tick(0.25f); } // exact 90.0s -> Recovery 1/2
+	if (GLog) { GLog->FlushThreadedLogs(); }
 	TestFalse(TEXT("Case 1: 1st stall triggers recovery 1/2, NOT ending"), QuestSys->HasPlayerReachedEnding(StallKey));
 	TestTrue(TEXT("Case 1: recovery 1/2 logged warning"), Capture.HasContaining(TEXT("recovery 1/2")));
 
-	for (int32 i = 0; i < 362; ++i) { QuestSys->Tick(0.25f); } // +90.5s -> Recovery 2/2
+	for (int32 i = 0; i < 360; ++i) { QuestSys->Tick(0.25f); } // exact +90.0s -> Recovery 2/2
+	if (GLog) { GLog->FlushThreadedLogs(); }
 	TestFalse(TEXT("Case 1: 2nd stall triggers recovery 2/2, STILL NOT ending"), QuestSys->HasPlayerReachedEnding(StallKey));
 	TestTrue(TEXT("Case 1: recovery 2/2 logged warning"), Capture.HasContaining(TEXT("recovery 2/2")));
 
@@ -3904,6 +3906,7 @@ bool FOutpostQuestEndingTwoRecoveryFallbackTest::RunTest(const FString&)
 	TestFalse(TEXT("Case 1: waits full 90s after recovery 2/2"), QuestSys->HasPlayerReachedEnding(StallKey));
 
 	for (int32 i = 0; i < 6; ++i) { QuestSys->Tick(0.25f); } // +1.5s -> last-resort fallback!
+	if (GLog) { GLog->FlushThreadedLogs(); }
 	TestTrue(TEXT("Case 1: last-resort ending activates after 2 failed recoveries"), QuestSys->HasPlayerReachedEnding(StallKey));
 	TestTrue(TEXT("Case 1: last-resort fallback emitted warning log"), Capture.HasContaining(TEXT("last-resort ending fallback")));
 
@@ -3925,7 +3928,8 @@ bool FOutpostQuestEndingTwoRecoveryFallbackTest::RunTest(const FString&)
 	TestFalse(TEXT("Case 2: reload/import does NOT activate ending immediately when restart fails"),
 		QuestSys->HasPlayerReachedEnding(UnrecKey));
 
-	for (int32 i = 0; i < 362; ++i) { QuestSys->Tick(0.25f); } // 90.5s -> failed recovery 1/2
+	for (int32 i = 0; i < 360; ++i) { QuestSys->Tick(0.25f); } // exact 90.0s -> failed recovery 1/2
+	if (GLog) { GLog->FlushThreadedLogs(); }
 	TestFalse(TEXT("Case 2: 1st failed RestartDialogFromLineForPlayer does NOT activate ending"),
 		QuestSys->HasPlayerReachedEnding(UnrecKey));
 	TestTrue(TEXT("Case 2: 1st failed recovery logged retry warning"), Capture.HasContaining(TEXT("recovery 1/2 failed")));
@@ -3934,6 +3938,7 @@ bool FOutpostQuestEndingTwoRecoveryFallbackTest::RunTest(const FString&)
 	TestFalse(TEXT("Case 2: still waiting before 2nd retry"), QuestSys->HasPlayerReachedEnding(UnrecKey));
 
 	for (int32 i = 0; i < 6; ++i) { QuestSys->Tick(0.25f); } // +1.5s -> failed recovery 2/2 -> last-resort fallback!
+	if (GLog) { GLog->FlushThreadedLogs(); }
 	TestTrue(TEXT("Case 2: 2nd failed RestartDialogFromLineForPlayer activates last-resort ending fallback"),
 		QuestSys->HasPlayerReachedEnding(UnrecKey));
 	TestTrue(TEXT("Case 2: 2nd failed recovery emitted last-resort warning log"),
