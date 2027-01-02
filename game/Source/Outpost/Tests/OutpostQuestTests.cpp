@@ -56,14 +56,19 @@ bool FOutpostQuestDataValidationTest::RunTest(const FString& Parameters)
 	{
 		return false;
 	}
-	TestEqual(TEXT("dialog.json contains all 141 lines from sprechzeilen.md"), DialogFile.Lines.Num(), 141);
+	int32 CoreDialogLineCount = 0;
 	for (const FOutpostDialogLineDef& Line : DialogFile.Lines)
 	{
+		if (Line.Part.Equals(TEXT("core"), ESearchCase::IgnoreCase))
+		{
+			CoreDialogLineCount++;
+		}
 		TestFalse(FString::Printf(TEXT("Dialog %s has non-empty English text"), *Line.Id.ToString()), Line.TextEn.IsEmpty());
 		TestFalse(FString::Printf(TEXT("Dialog %s has non-empty German subtitle"), *Line.Id.ToString()), Line.TextDe.IsEmpty());
 		TestEqual(FString::Printf(TEXT("Dialog %s German subtitle marked ungeprueft"), *Line.Id.ToString()),
 			Line.DeStatus, FString(TEXT("ungeprüft")));
 	}
+	TestEqual(TEXT("dialog.json contains all 141 core lines from sprechzeilen.md"), CoreDialogLineCount, 141);
 
 	// Verify WAV reader against an existing sound asset and text-length fallback for missing voice files.
 	const FString ExistingWav = FPaths::ProjectContentDir() / TEXT("Sounds") / TEXT("rifle.wav");
@@ -326,7 +331,7 @@ bool FOutpostQuestCoreEndToEndTest::RunTest(const FString& Parameters)
 		return false;
 	}
 
-	TestEqual(TEXT("Completed all quests defined in quests.json"), Pass1.CompletedQuestOrder.Num(), QuestData->Quests().Num());
+	TestEqual(TEXT("Completed all main quests defined in quests.json"), Pass1.CompletedQuestOrder.Num(), QuestData->CountMainQuests());
 	TestTrue(TEXT("Campaign ending/credits state reached"), QuestSys->GetEndingState().bEnded);
 	TestEqual(TEXT("Courtyard transitioned to Fertig"), AOutpostScene::GetCourtyardState(World), EOutpostCourtyardState::Fertig);
 	TestTrue(TEXT("Wave succeeded after retry (AttemptNumber >= 2)"), QuestSys->GetWaveState().bWon && QuestSys->GetWaveState().AttemptNumber >= 2);
@@ -1303,7 +1308,7 @@ bool FOutpostQuestSaveAndFreshReloadEveryStepTest::RunTest(const FString& Parame
 		{
 			FOutpostPlayerEndingInfo EndInfo;
 			TestTrue(TEXT("Final ending info readable after cold reload"), QuestSys->GetPlayerEndingInfo(PlayerKey, EndInfo));
-			TestTrue(TEXT("Ending info confirms bEndingReached"), EndInfo.bEndingReached && EndInfo.CompletedQuestCount == QuestData->Quests().Num());
+			TestTrue(TEXT("Ending info confirms bEndingReached"), EndInfo.bEndingReached && EndInfo.CompletedQuestCount == QuestData->CountMainQuests());
 			bCampaignFinished = true;
 			WorldWrapper.DestroyTestWorld(false);
 			break;

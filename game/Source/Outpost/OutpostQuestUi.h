@@ -182,6 +182,12 @@ namespace OutpostQuestUiRules
 
 	/** Converts a replicated FOutpostTrackedQuestRef into a fallback FOutpostQuestBookEntry on pure remote clients. */
 	FOutpostQuestBookEntry MakeClientFallbackEntry(const FOutpostTrackedQuestRef& Tracked);
+
+	/** Splits Questbook entries into separate Main and Side lists (preserving order within each section). */
+	void PartitionEntriesByCategory(
+		const TArray<FOutpostQuestBookEntry>& AllEntries,
+		TArray<FOutpostQuestBookEntry>& OutMainEntries,
+		TArray<FOutpostQuestBookEntry>& OutSideEntries);
 }
 
 /**

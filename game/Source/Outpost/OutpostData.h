@@ -333,6 +333,8 @@ struct FOutpostEnemyModelDef
 	UPROPERTY() TArray<float> MuzzleLocalPos;
 	UPROPERTY() int32 ShotFrame = 0;
 	UPROPERTY() float ReloadSeconds = 0.f;
+	/** Optional static mesh path for non-skeletal props/targets (e.g. N17 range_target SM_Side_RangeTarget). */
+	UPROPERTY() FString StaticMeshPath;
 	/** Optional static egg-cluster state meshes, weakspot & pulse curve (BroodEgg02.json: Whole/Open/Broken, weak (0,0,73) r=13 before 1.5x). */
 	UPROPERTY() FString EggMeshWholePath;
 	UPROPERTY() FString EggMeshOpenPath;

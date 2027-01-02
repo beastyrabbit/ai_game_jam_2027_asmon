@@ -433,6 +433,26 @@ namespace OutpostQuestUiRules
 		}
 		return E;
 	}
+
+	void PartitionEntriesByCategory(
+		const TArray<FOutpostQuestBookEntry>& AllEntries,
+		TArray<FOutpostQuestBookEntry>& OutMainEntries,
+		TArray<FOutpostQuestBookEntry>& OutSideEntries)
+	{
+		OutMainEntries.Reset();
+		OutSideEntries.Reset();
+		for (const FOutpostQuestBookEntry& E : AllEntries)
+		{
+			if (E.Category.IsNone() || E.Category.ToString().Equals(TEXT("main"), ESearchCase::IgnoreCase))
+			{
+				OutMainEntries.Add(E);
+			}
+			else
+			{
+				OutSideEntries.Add(E);
+			}
+		}
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -784,15 +804,21 @@ private:
 		TArray<FOutpostQuestBookEntry> All;
 		bool bFallback = false;
 		if (Sub) { Sub->QueryQuestbookEntries(All, bFallback); }
-		TArray<FOutpostQuestBookEntry> Out;
+		TArray<FOutpostQuestBookEntry> Filtered;
 		for (const FOutpostQuestBookEntry& E : All)
 		{
 			const bool bCompleted = (E.State == EOutpostQuestBookState::Completed);
 			if (bCompleted == bShowCompletedTab)
 			{
-				Out.Add(E);
+				Filtered.Add(E);
 			}
 		}
+		TArray<FOutpostQuestBookEntry> MainList, SideList;
+		OutpostQuestUiRules::PartitionEntriesByCategory(Filtered, MainList, SideList);
+		TArray<FOutpostQuestBookEntry> Out;
+		Out.Reserve(MainList.Num() + SideList.Num());
+		Out.Append(MainList);
+		Out.Append(SideList);
 		return Out;
 	}
 
@@ -1037,41 +1063,69 @@ private:
 		}
 		else
 		{
-			for (const FOutpostQuestBookEntry& E : Entries)
-			{
-				if (LY + 54.f * Scale > WindowRect.Bottom() - Pad) { break; }
-				const FOutpostInvRect RowR{ WindowRect.Left + Pad, LY, LeftW, 50.f * Scale };
-				CachedListRows.Add({ E.EntryId, RowR });
-				const bool bSel = (Selected && Selected->EntryId == E.EntryId);
-				const bool bIsMain = E.Category.ToString().Equals(TEXT("main"), ESearchCase::IgnoreCase);
+			TArray<FOutpostQuestBookEntry> MainEntries, SideEntries;
+			OutpostQuestUiRules::PartitionEntriesByCategory(Entries, MainEntries, SideEntries);
 
+			auto PaintSection = [&](const FString& SectionTitle, const TArray<FOutpostQuestBookEntry>& SectionList, bool bSectionIsMain)
+			{
+				if (SectionList.IsEmpty() || LY + 24.f * Scale > WindowRect.Bottom() - Pad)
+				{
+					return;
+				}
+				// Section heading (Main vs Side quests clearly separated)
+				DrawTextAligned(Geom, OutDrawElements, LayerId++, SectionTitle, FontSmall,
+					FVector2f(WindowRect.Left + Pad + 2.f * Scale, LY + 10.f * Scale), 0.f, 0.5f, bSectionIsMain ? Gold : Dim);
 				ScratchVerts.Reset();
 				ScratchIndices.Reset();
-				AppendRectVerts(T, RowR.Left, RowR.Top, RowR.Width, RowR.Height, bSel ? FLinearColor(0.24f, 0.19f, 0.11f, 0.95f) : SlotBg);
-				AppendRectOutline(T, RowR.Left, RowR.Top, RowR.Width, RowR.Height, bSel ? 2.f * Scale : 1.1f * Scale, bSel ? Gold : Border);
-
-				// Diamond badge (gold solid for main quest, dark with light border for side quest)
-				const FVector2f DiaC(RowR.Left + 22.f * Scale, RowR.Top + RowR.Height * 0.5f);
-				if (bIsMain)
-				{
-					AppendDiamond(T, DiaC, 12.f * Scale, Gold);
-				}
-				else
-				{
-					AppendDiamond(T, DiaC, 13.f * Scale, Ink);
-					AppendDiamond(T, DiaC, 10.f * Scale, FLinearColor(0.08f, 0.075f, 0.07f, 1.f));
-				}
+				AppendRectVerts(T, WindowRect.Left + Pad, LY + 21.f * Scale, LeftW, 1.f * Scale, bSectionIsMain ? FLinearColor(0.65f, 0.50f, 0.24f, 0.7f) : Border);
 				FlushCustomVerts(OutDrawElements, LayerId++, WhiteHandle);
+				LY += 26.f * Scale;
 
-				if (E.TrackSlot >= 1 && E.TrackSlot <= 3)
+				for (const FOutpostQuestBookEntry& E : SectionList)
 				{
-					DrawTextAligned(Geom, OutDrawElements, LayerId, FString::FromInt(E.TrackSlot), FontSmall,
-						DiaC, 0.5f, 0.5f, bIsMain ? FLinearColor(0.04f, 0.03f, 0.02f, 1.f) : InkBright);
+					if (LY + 54.f * Scale > WindowRect.Bottom() - Pad) { break; }
+					const FOutpostInvRect RowR{ WindowRect.Left + Pad, LY, LeftW, 50.f * Scale };
+					CachedListRows.Add({ E.EntryId, RowR });
+					const bool bSel = (Selected && Selected->EntryId == E.EntryId);
+
+					ScratchVerts.Reset();
+					ScratchIndices.Reset();
+					AppendRectVerts(T, RowR.Left, RowR.Top, RowR.Width, RowR.Height, bSel ? FLinearColor(0.24f, 0.19f, 0.11f, 0.95f) : SlotBg);
+					AppendRectOutline(T, RowR.Left, RowR.Top, RowR.Width, RowR.Height, bSel ? 2.f * Scale : 1.1f * Scale, bSel ? Gold : Border);
+
+					// Diamond badge (gold solid for main quest, dark with light border for side quest)
+					const FVector2f DiaC(RowR.Left + 22.f * Scale, RowR.Top + RowR.Height * 0.5f);
+					if (bSectionIsMain)
+					{
+						AppendDiamond(T, DiaC, 12.f * Scale, Gold);
+					}
+					else
+					{
+						AppendDiamond(T, DiaC, 13.f * Scale, Ink);
+						AppendDiamond(T, DiaC, 10.f * Scale, FLinearColor(0.08f, 0.075f, 0.07f, 1.f));
+					}
+					FlushCustomVerts(OutDrawElements, LayerId++, WhiteHandle);
+
+					if (E.TrackSlot >= 1 && E.TrackSlot <= 3)
+					{
+						DrawTextAligned(Geom, OutDrawElements, LayerId, FString::FromInt(E.TrackSlot), FontSmall,
+							DiaC, 0.5f, 0.5f, bSectionIsMain ? FLinearColor(0.04f, 0.03f, 0.02f, 1.f) : InkBright);
+					}
+					DrawTextAligned(Geom, OutDrawElements, LayerId++, Pick(E.TitleEn, E.TitleDe), FontBody,
+						FVector2f(RowR.Left + 44.f * Scale, RowR.Top + RowR.Height * 0.5f), 0.f, 0.5f, bSel ? Gold : InkBright);
+					LY += 56.f * Scale;
 				}
-				DrawTextAligned(Geom, OutDrawElements, LayerId++, Pick(E.TitleEn, E.TitleDe), FontBody,
-					FVector2f(RowR.Left + 44.f * Scale, RowR.Top + RowR.Height * 0.5f), 0.f, 0.5f, bSel ? Gold : InkBright);
-				LY += 56.f * Scale;
-			}
+				LY += 8.f * Scale;
+			};
+
+			PaintSection(
+				OutpostQuestUiRules::GetLocalizedText(TEXT("SectionMain"), TEXT("Main")).ToString(),
+				MainEntries,
+				true);
+			PaintSection(
+				OutpostQuestUiRules::GetLocalizedText(TEXT("SectionSide"), TEXT("Side")).ToString(),
+				SideEntries,
+				false);
 		}
 
 		// Right detail pane: place banner, giver portrait + quote (<= 3 short sentences), steps, reward, Track + Show on Map

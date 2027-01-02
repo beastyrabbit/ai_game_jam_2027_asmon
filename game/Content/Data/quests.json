@@ -2542,6 +2542,1050 @@
         200.0
       ],
       "respawnYaw": 0.0
+    },
+    {
+      "id": "n2_one_short",
+      "tag": "Quest.Side.N2",
+      "category": "side",
+      "titleEn": "One Short",
+      "titleDe": "One Short",
+      "autoStart": false,
+      "repeatable": false,
+      "requiredAssets": [
+        "/Game/Characters/Spare/SK_Spare",
+        "/Game/World/Meshes/SM_Service_Handfunk",
+        "/Game/World/Meshes/SM_Quartier_Bettrolle",
+        "/Game/Characters/SideQuests/SK_Npc_Ennis"
+      ],
+      "prerequisites": {
+        "allOf": [
+          "h2_lower_level"
+        ],
+        "anyOf": []
+      },
+      "offer": {
+        "location": [
+          1546.0,
+          -1123.3,
+          600.0
+        ],
+        "radiusCm": 500.0,
+        "interactTag": "Interact.Side.N2.Offer",
+        "dialogTrigger": "Dialog.Side.N2.Offer",
+        "mapLayer": "hall"
+      },
+      "onStart": [],
+      "onComplete": [
+        {
+          "type": "grant_item",
+          "target": "munition",
+          "intValue": 0,
+          "equip": false
+        },
+        {
+          "type": "grant_item",
+          "target": "verband",
+          "intValue": 0,
+          "equip": false
+        }
+      ],
+      "objectives": [
+        {
+          "id": "n2_find_ennis",
+          "type": "talk_to",
+          "labelEn": "Find Ennis",
+          "labelDe": "Ennis finden",
+          "hideInHud": false,
+          "location": [
+            1950.0,
+            3200.0,
+            0.0
+          ],
+          "radiusCm": 450.0,
+          "speakerName": "Ennis",
+          "dialogTrigger": "Dialog.Side.N2.Ennis",
+          "interactTag": "Talk.Side.N2.Ennis",
+          "targetKind": "search_circle",
+          "searchRadiusCm": 900.0,
+          "mapLayer": "outside"
+        },
+        {
+          "id": "n2_decide_ennis",
+          "type": "branch_choice",
+          "labelEn": "Report Ennis at the field radio, or walk away",
+          "labelDe": "Ennis am Feldfunk melden oder weggehen",
+          "hideInHud": false,
+          "location": [
+            2850.0,
+            2900.0,
+            0.0
+          ],
+          "radiusCm": 420.0,
+          "targetKind": "point",
+          "mapLayer": "outside",
+          "branches": [
+            {
+              "id": "report_ennis",
+              "kind": "interact",
+              "labelEn": "Report Ennis at the field radio",
+              "labelDe": "Ennis am Feldfunk melden",
+              "location": [
+                2850.0,
+                2900.0,
+                0.0
+              ],
+              "radiusCm": 420.0,
+              "interactTag": "Interact.Side.N2.FieldRadio",
+              "targetKind": "point",
+              "mapLayer": "outside",
+              "onChoose": [
+                {
+                  "type": "trigger_dialog",
+                  "target": "Dialog.Side.N2.Reported",
+                  "radio": true
+                },
+                {
+                  "type": "add_world_tag",
+                  "target": "Side.N2.Reported"
+                },
+                {
+                  "type": "core_world_event",
+                  "target": "n2_ennis_reported"
+                }
+              ]
+            },
+            {
+              "id": "walk_away",
+              "kind": "reach_location",
+              "labelEn": "Walk away",
+              "labelDe": "Weggehen",
+              "location": [
+                750.0,
+                2100.0,
+                0.0
+              ],
+              "radiusCm": 550.0,
+              "targetKind": "point",
+              "mapLayer": "outside",
+              "onChoose": [
+                {
+                  "type": "trigger_dialog",
+                  "target": "Dialog.Side.N2.Spared",
+                  "radio": true
+                },
+                {
+                  "type": "add_world_tag",
+                  "target": "Side.N2.Spared"
+                },
+                {
+                  "type": "core_world_event",
+                  "target": "n2_ennis_spared"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "giverEn": "Tully",
+      "giverDe": "Tully",
+      "giverId": "tully",
+      "placeNameEn": "Post Relief",
+      "placeNameDe": "Post Relief",
+      "placeImageId": "outpost",
+      "summaryEn": "We're one short on the south wall. Name's Ennis. His rifle's here, so that's something.",
+      "summaryDe": "An der Südmauer fehlt uns einer. Heißt Ennis. Sein Gewehr ist hier, also immerhin.",
+      "rewardEn": "Ammunition and bandage",
+      "rewardDe": "Munition und Verband"
+    },
+    {
+      "id": "n4_tags",
+      "tag": "Quest.Side.N4",
+      "category": "side",
+      "titleEn": "Tags",
+      "titleDe": "Tags",
+      "autoStart": false,
+      "repeatable": false,
+      "requiredAssets": [
+        "/Game/Characters/Spare/SK_Spare",
+        "/Game/Weapons/Rifle/SK_Rifle",
+        "/Game/World/Meshes/SM_Cult_Schrein",
+        "/Game/World/SideQuests/SM_Side_DogTags"
+      ],
+      "prerequisites": {
+        "allOf": [
+          "h2_lower_level"
+        ],
+        "anyOf": []
+      },
+      "offer": {
+        "location": [
+          2150.0,
+          950.0,
+          200.0
+        ],
+        "radiusCm": 360.0,
+        "interactTag": "Interact.Side.N4.Offer",
+        "dialogTrigger": "Dialog.Side.N4.Offer",
+        "mapLayer": "hall"
+      },
+      "onStart": [],
+      "onComplete": [
+        {
+          "type": "grant_weapon_soul",
+          "target": "active_weapon",
+          "intValue": 100
+        },
+        {
+          "type": "add_world_tag",
+          "target": "Side.N4.Complete"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "n4_recover_rifles_and_tags",
+          "type": "collect_and_install",
+          "labelEn": "Recover rifles and tags",
+          "labelDe": "Gewehre und Marken bergen",
+          "hideInHud": false,
+          "location": [
+            2150.0,
+            950.0,
+            200.0
+          ],
+          "radiusCm": 360.0,
+          "interactTag": "Interact.Side.N4.TurnIn",
+          "targetKind": "point",
+          "mapLayer": "hall",
+          "parts": [
+            {
+              "id": "n4_rifle_0",
+              "labelEn": "Fallen rifle & tag (Entry Hall)",
+              "labelDe": "Gewehr & Marke (Eingangshalle)",
+              "location": [
+                -3800.0,
+                -4900.0,
+                0.0
+              ],
+              "radiusCm": 360.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 750.0,
+              "mapLayer": "hall",
+              "coreEvent": "n4_rifle_0"
+            },
+            {
+              "id": "n4_rifle_1",
+              "labelEn": "Fallen rifle & tag (North Passage)",
+              "labelDe": "Gewehr & Marke (Norddurchgang)",
+              "location": [
+                -3500.0,
+                -3500.0,
+                0.0
+              ],
+              "radiusCm": 360.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 750.0,
+              "mapLayer": "hall",
+              "coreEvent": "n4_rifle_1"
+            },
+            {
+              "id": "n4_rifle_2",
+              "labelEn": "Fallen rifle & tag (Light Room)",
+              "labelDe": "Gewehr & Marke (Lichtraum)",
+              "location": [
+                -2300.0,
+                -4200.0,
+                0.0
+              ],
+              "radiusCm": 360.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 750.0,
+              "mapLayer": "hall",
+              "coreEvent": "n4_rifle_2"
+            },
+            {
+              "id": "n4_rifle_3",
+              "labelEn": "Fallen rifle & tag (Corridor)",
+              "labelDe": "Gewehr & Marke (Gang)",
+              "location": [
+                -1300.0,
+                -3300.0,
+                0.0
+              ],
+              "radiusCm": 360.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 750.0,
+              "mapLayer": "hall",
+              "coreEvent": "n4_rifle_3"
+            },
+            {
+              "id": "n4_rifle_4",
+              "labelEn": "Fallen rifle & tag (Narrow Hall)",
+              "labelDe": "Gewehr & Marke (Enger Gang)",
+              "location": [
+                200.0,
+                -4200.0,
+                0.0
+              ],
+              "radiusCm": 360.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 750.0,
+              "mapLayer": "hall",
+              "coreEvent": "n4_rifle_4"
+            },
+            {
+              "id": "n4_rifle_5",
+              "labelEn": "Fallen rifle & tag (East Passage)",
+              "labelDe": "Gewehr & Marke (Ostdurchgang)",
+              "location": [
+                1500.0,
+                -3900.0,
+                0.0
+              ],
+              "radiusCm": 360.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 750.0,
+              "mapLayer": "hall",
+              "coreEvent": "n4_rifle_5"
+            },
+            {
+              "id": "n4_rifle_6",
+              "labelEn": "Fallen rifle & tag (Inner Yard)",
+              "labelDe": "Gewehr & Marke (Innenhof)",
+              "location": [
+                -800.0,
+                -900.0,
+                0.0
+              ],
+              "radiusCm": 360.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 750.0,
+              "mapLayer": "hall",
+              "coreEvent": "n4_rifle_6"
+            },
+            {
+              "id": "n4_rifle_7",
+              "labelEn": "Fallen rifle & tag (Gallery)",
+              "labelDe": "Gewehr & Marke (Galerie)",
+              "location": [
+                1600.0,
+                -800.0,
+                600.0
+              ],
+              "radiusCm": 360.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 750.0,
+              "mapLayer": "hall",
+              "coreEvent": "n4_rifle_7"
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.Side.N4.Complete"
+            },
+            {
+              "type": "core_world_event",
+              "target": "n4_tags_wall_display"
+            }
+          ]
+        }
+      ],
+      "giverEn": "Tender Ovid",
+      "giverDe": "Tender Ovid",
+      "giverId": "ovid",
+      "placeNameEn": "Post Relief",
+      "placeNameDe": "Post Relief",
+      "placeImageId": "ruine",
+      "summaryEn": "Eight of ours are lying out there. Bring me the rifles. Bring the tags too, if they're loose.",
+      "summaryDe": "Acht von uns liegen da draußen. Bring mir die Gewehre. Bring die Marken auch mit, wenn sie lose sind.",
+      "rewardEn": "Soul power for one weapon",
+      "rewardDe": "Seelenkraft für eine Waffe"
+    },
+    {
+      "id": "n16_hold_that_pose",
+      "tag": "Quest.Side.N16",
+      "category": "side",
+      "titleEn": "Hold That Pose",
+      "titleDe": "Hold That Pose",
+      "autoStart": false,
+      "repeatable": false,
+      "requiredAssets": [
+        "/Game/Characters/SideQuests/SK_Npc_Lyle",
+        "/Game/World/SideQuests/SM_Side_CameraTripod",
+        "/Game/World/SideQuests/SM_Side_RecruitPoster",
+        "/Game/World/Meshes/SM_Bastion_Mauer"
+      ],
+      "prerequisites": {
+        "allOf": [
+          "h2_lower_level"
+        ],
+        "anyOf": []
+      },
+      "offer": {
+        "location": [
+          -3600.0,
+          -5600.0,
+          0.0
+        ],
+        "radiusCm": 500.0,
+        "interactTag": "Interact.Side.N16.Offer",
+        "dialogTrigger": "Dialog.Side.N16.Offer",
+        "mapLayer": "hall"
+      },
+      "onStart": [],
+      "onComplete": [
+        {
+          "type": "add_world_tag",
+          "target": "Side.N16.PosterHung"
+        },
+        {
+          "type": "core_world_event",
+          "target": "n16_poster_hung"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "n16_fight_in_camera_view",
+          "type": "defeat_enemies",
+          "labelEn": "Fight in view of the camera",
+          "labelDe": "Im Blickfeld der Kamera kämpfen",
+          "hideInHud": false,
+          "location": [
+            -3600.0,
+            -4500.0,
+            0.0
+          ],
+          "radiusCm": 2200.0,
+          "enemyTag": "Enemy.Side.N16.CameraTargets",
+          "enemyId": "runner",
+          "requiredCount": 10,
+          "targetKind": "search_circle",
+          "searchRadiusCm": 1400.0,
+          "mapLayer": "hall",
+          "viewCone": {
+            "origin": [
+              -3600.0,
+              -5600.0,
+              0.0
+            ],
+            "yaw": 90.0,
+            "halfAngleDeg": 55.0,
+            "rangeCm": 2400.0
+          },
+          "onStart": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.Side.N16.CameraTargets",
+              "intValue": 5,
+              "perExtraPlayer": 1,
+              "location": [
+                -3600.0,
+                -4600.0,
+                0.0
+              ],
+              "spreadRadiusCm": 450.0
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "spitter",
+              "enemyTag": "Enemy.Side.N16.CameraTargets",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -3800.0,
+                -4200.0,
+                0.0
+              ],
+              "spreadRadiusCm": 250.0
+            }
+          ],
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.Side.N16.CameraTargets",
+              "intValue": 5,
+              "perExtraPlayer": 1,
+              "location": [
+                -3600.0,
+                -4600.0,
+                0.0
+              ],
+              "spreadRadiusCm": 450.0,
+              "suppressLootAndSoul": true
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "spitter",
+              "enemyTag": "Enemy.Side.N16.CameraTargets",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -3800.0,
+                -4200.0,
+                0.0
+              ],
+              "spreadRadiusCm": 250.0,
+              "suppressLootAndSoul": true
+            }
+          ]
+        },
+        {
+          "id": "n16_report_lyle",
+          "type": "talk_to",
+          "labelEn": "Return to Image Officer Lyle",
+          "labelDe": "Zu Bildoffizier Lyle zurückkehren",
+          "hideInHud": false,
+          "location": [
+            -3600.0,
+            -5600.0,
+            0.0
+          ],
+          "radiusCm": 450.0,
+          "speakerName": "Lyle",
+          "dialogTrigger": "Dialog.Side.N16.Complete",
+          "interactTag": "Talk.Side.N16.Lyle",
+          "targetKind": "point",
+          "mapLayer": "hall"
+        }
+      ],
+      "giverEn": "Image Officer Lyle",
+      "giverDe": "Bildoffizier Lyle",
+      "giverId": "lyle",
+      "placeNameEn": "Post Relief",
+      "placeNameDe": "Post Relief",
+      "placeImageId": "ruine",
+      "summaryEn": "I need a hero for the poster, and everyone else is busy. Kill ten of them in front of my camera. Chin up.",
+      "summaryDe": "Ich brauche einen Helden fürs Plakat, und alle anderen haben zu tun. Töte zehn von ihnen vor meiner Kamera. Kinn hoch.",
+      "rewardEn": "Outpost poster featuring your weapon",
+      "rewardDe": "Plakat im Outpost mit deiner Waffe"
+    },
+    {
+      "id": "n17_top_of_the_board",
+      "tag": "Quest.Side.N17",
+      "category": "side",
+      "titleEn": "Top of the Board",
+      "titleDe": "Top of the Board",
+      "autoStart": false,
+      "repeatable": true,
+      "firstClearRewardsOnly": true,
+      "requiredAssets": [
+        "/Game/Characters/Spare/SK_Spare",
+        "/Game/World/Meshes/SM_Outlook_Gesuch",
+        "/Game/World/SideQuests/SM_Side_RangeTarget"
+      ],
+      "prerequisites": {
+        "allOf": [
+          "h2_lower_level"
+        ],
+        "anyOf": []
+      },
+      "offer": {
+        "location": [
+          4200.0,
+          2000.0,
+          0.0
+        ],
+        "radiusCm": 500.0,
+        "interactTag": "Interact.Side.N17.Offer",
+        "dialogTrigger": "Dialog.Side.N17.Offer",
+        "mapLayer": "outside"
+      },
+      "onStart": [],
+      "onComplete": [
+        {
+          "type": "trigger_dialog",
+          "target": "Dialog.Side.N17.Complete"
+        },
+        {
+          "type": "core_world_event",
+          "target": "n17_leaderboard_updated"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "n17_beat_dunmore",
+          "type": "shooting_range",
+          "labelEn": "Beat Dunmore's score",
+          "labelDe": "Dunmores Punktzahl schlagen",
+          "hideInHud": false,
+          "location": [
+            4200.0,
+            2000.0,
+            0.0
+          ],
+          "radiusCm": 500.0,
+          "interactTag": "Interact.Side.N17.StartRange",
+          "targetKind": "point",
+          "mapLayer": "outside",
+          "rangeTargetSpots": [
+            [
+              5100.0,
+              1500.0,
+              0.0
+            ],
+            [
+              5100.0,
+              2000.0,
+              0.0
+            ],
+            [
+              5100.0,
+              2500.0,
+              0.0
+            ],
+            [
+              5600.0,
+              1650.0,
+              0.0
+            ],
+            [
+              5600.0,
+              2150.0,
+              0.0
+            ],
+            [
+              5600.0,
+              2450.0,
+              0.0
+            ]
+          ],
+          "rangeDifficulties": [
+            {
+              "id": "standard",
+              "labelEn": "Standard",
+              "labelDe": "Standard",
+              "targetCount": 30,
+              "durationSeconds": 60.0,
+              "scoreToBeat": 15,
+              "targetScale": 0.9,
+              "maxSimultaneousTargets": 5,
+              "firstClearRewards": [
+                {
+                  "type": "add_player_tag",
+                  "target": "Side.N17.Diff0Cleared"
+                },
+                {
+                  "type": "grant_item",
+                  "target": "munition",
+                  "intValue": 0,
+                  "equip": false
+                }
+              ]
+            },
+            {
+              "id": "veteran",
+              "labelEn": "Veteran",
+              "labelDe": "Veteran",
+              "targetCount": 30,
+              "durationSeconds": 60.0,
+              "scoreToBeat": 22,
+              "targetScale": 0.78,
+              "maxSimultaneousTargets": 5,
+              "firstClearRewards": [
+                {
+                  "type": "add_player_tag",
+                  "target": "Side.N17.Diff1Cleared"
+                },
+                {
+                  "type": "grant_item",
+                  "target": "munition",
+                  "intValue": 0,
+                  "equip": false
+                }
+              ]
+            },
+            {
+              "id": "expert",
+              "labelEn": "Expert",
+              "labelDe": "Experte",
+              "targetCount": 30,
+              "durationSeconds": 60.0,
+              "scoreToBeat": 27,
+              "targetScale": 0.66,
+              "maxSimultaneousTargets": 6,
+              "firstClearRewards": [
+                {
+                  "type": "add_player_tag",
+                  "target": "Side.N17.Diff2Cleared"
+                },
+                {
+                  "type": "grant_item",
+                  "target": "munition",
+                  "intValue": 0,
+                  "equip": false
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "giverEn": "Dunmore",
+      "giverDe": "Dunmore",
+      "giverId": "dunmore",
+      "placeNameEn": "Post Relief",
+      "placeNameDe": "Post Relief",
+      "placeImageId": "outpost",
+      "summaryEn": "Thirty targets, sixty seconds! Beat my score and I'll carry your pack! I won't, but try!",
+      "summaryDe": "Dreißig Ziele, sechzig Sekunden! Schlag meine Punktzahl und ich trag dein Gepäck! Mach ich nicht, aber versuch's!",
+      "rewardEn": "Ammunition (first clear per difficulty) and board record",
+      "rewardDe": "Munition (Erstabschluss je Schwierigkeit) und Bestenliste"
+    },
+    {
+      "id": "n39_known_offenders",
+      "tag": "Quest.Side.N39",
+      "category": "side",
+      "titleEn": "Known Offenders",
+      "titleDe": "Known Offenders",
+      "autoStart": false,
+      "repeatable": true,
+      "firstClearRewardsOnly": true,
+      "autoOfferOnSighting": true,
+      "sightingRadiusCm": 2800.0,
+      "requiredAssets": [
+        "/Game/World/Meshes/SM_Outlook_Gesuch",
+        "/Game/Enemies/Runner/SK_Runner02",
+        "/Game/Enemies/Spitter/SK_Spitter02",
+        "/Game/Enemies/Shepherd/SK_Shepherd02",
+        "/Game/Enemies/Shooter/SK_Shooter02"
+      ],
+      "prerequisites": {
+        "allOf": [
+          "h2_lower_level"
+        ],
+        "anyOf": []
+      },
+      "offer": {
+        "location": [
+          240.0,
+          -320.0,
+          0.0
+        ],
+        "radiusCm": 450.0,
+        "interactTag": "Interact.Side.N39.NoticeBoard",
+        "dialogTrigger": "Dialog.Side.N39.Offer",
+        "mapLayer": "hall"
+      },
+      "worldAmbientSpawns": [
+        {
+          "type": "spawn_enemies",
+          "enemyId": "runner_old",
+          "enemyTag": "Enemy.Side.N39.OldTin",
+          "intValue": 1,
+          "perExtraPlayer": 0,
+          "location": [
+            -3800.0,
+            -10400.0,
+            120.0
+          ],
+          "spreadRadiusCm": 150.0,
+          "overrideName": "Old Tin",
+          "overrideHealth": 420.0,
+          "overrideScale": 1.25,
+          "overrideSpeed": 420.0,
+          "soulValue": 40,
+          "eliteBackShield": true,
+          "suppressLootAndSoulOnRepeat": true
+        },
+        {
+          "type": "spawn_enemies",
+          "enemyId": "spitter",
+          "enemyTag": "Enemy.Side.N39.Choirboy",
+          "intValue": 1,
+          "perExtraPlayer": 0,
+          "location": [
+            5200.0,
+            -2800.0,
+            0.0
+          ],
+          "spreadRadiusCm": 150.0,
+          "overrideName": "The Choirboy",
+          "overrideHealth": 280.0,
+          "overrideScale": 1.2,
+          "soulValue": 40,
+          "eliteHighPitchTelegraph": true,
+          "suppressLootAndSoulOnRepeat": true
+        },
+        {
+          "type": "spawn_enemies",
+          "enemyId": "shepherd",
+          "enemyTag": "Enemy.Side.N39.MothersHelp",
+          "intValue": 1,
+          "perExtraPlayer": 0,
+          "location": [
+            -1600.0,
+            5200.0,
+            0.0
+          ],
+          "spreadRadiusCm": 150.0,
+          "overrideName": "Mother's Help",
+          "overrideHealth": 360.0,
+          "overrideScale": 1.2,
+          "soulValue": 45,
+          "eliteReviveSeconds": 1.0,
+          "eliteReviveCooldown": 2.0,
+          "suppressLootAndSoulOnRepeat": true
+        },
+        {
+          "type": "spawn_enemies",
+          "enemyId": "shooter",
+          "enemyTag": "Enemy.Side.N39.NineLives",
+          "intValue": 1,
+          "perExtraPlayer": 0,
+          "location": [
+            -1800.0,
+            -4000.0,
+            0.0
+          ],
+          "spreadRadiusCm": 150.0,
+          "overrideName": "Nine Lives",
+          "overrideHealth": 320.0,
+          "overrideScale": 1.15,
+          "overrideSpeed": 540.0,
+          "soulValue": 45,
+          "eliteMaxFleeCount": 3,
+          "suppressLootAndSoulOnRepeat": true
+        }
+      ],
+      "onStart": [],
+      "onComplete": [
+        {
+          "type": "add_world_tag",
+          "target": "Side.N39.FirstClear"
+        },
+        {
+          "type": "grant_item",
+          "target": "munition",
+          "intValue": 0,
+          "equip": false
+        },
+        {
+          "type": "grant_item",
+          "target": "verband",
+          "intValue": 0,
+          "equip": false
+        }
+      ],
+      "objectives": [
+        {
+          "id": "n39_kill_old_tin",
+          "type": "defeat_enemies",
+          "labelEn": "Hunt Old Tin",
+          "labelDe": "Old Tin jagen",
+          "hideInHud": false,
+          "parallelGroup": "known_offenders",
+          "location": [
+            -3800.0,
+            -10400.0,
+            120.0
+          ],
+          "radiusCm": 2200.0,
+          "enemyTag": "Enemy.Side.N39.OldTin",
+          "enemyId": "runner_old",
+          "requiredCount": 1,
+          "targetKind": "search_circle",
+          "searchRadiusCm": 1400.0,
+          "mapLayer": "outside",
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner_old",
+              "enemyTag": "Enemy.Side.N39.OldTin",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -3800.0,
+                -10400.0,
+                120.0
+              ],
+              "spreadRadiusCm": 150.0,
+              "overrideName": "Old Tin",
+              "overrideHealth": 420.0,
+              "overrideScale": 1.25,
+              "overrideSpeed": 420.0,
+              "soulValue": 40,
+              "eliteBackShield": true,
+              "suppressLootAndSoulOnRepeat": true
+            }
+          ]
+        },
+        {
+          "id": "n39_kill_choirboy",
+          "type": "defeat_enemies",
+          "labelEn": "Hunt The Choirboy",
+          "labelDe": "The Choirboy jagen",
+          "hideInHud": false,
+          "parallelGroup": "known_offenders",
+          "location": [
+            5200.0,
+            -2800.0,
+            0.0
+          ],
+          "radiusCm": 2200.0,
+          "enemyTag": "Enemy.Side.N39.Choirboy",
+          "enemyId": "spitter",
+          "requiredCount": 1,
+          "targetKind": "search_circle",
+          "searchRadiusCm": 1400.0,
+          "mapLayer": "outside",
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "spitter",
+              "enemyTag": "Enemy.Side.N39.Choirboy",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                5200.0,
+                -2800.0,
+                0.0
+              ],
+              "spreadRadiusCm": 150.0,
+              "overrideName": "The Choirboy",
+              "overrideHealth": 280.0,
+              "overrideScale": 1.2,
+              "soulValue": 40,
+              "eliteHighPitchTelegraph": true,
+              "suppressLootAndSoulOnRepeat": true
+            }
+          ]
+        },
+        {
+          "id": "n39_kill_mothers_help",
+          "type": "defeat_enemies",
+          "labelEn": "Hunt Mother's Help",
+          "labelDe": "Mother's Help jagen",
+          "hideInHud": false,
+          "parallelGroup": "known_offenders",
+          "location": [
+            -1600.0,
+            5200.0,
+            0.0
+          ],
+          "radiusCm": 2200.0,
+          "enemyTag": "Enemy.Side.N39.MothersHelp",
+          "enemyId": "shepherd",
+          "requiredCount": 1,
+          "targetKind": "search_circle",
+          "searchRadiusCm": 1400.0,
+          "mapLayer": "outside",
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "shepherd",
+              "enemyTag": "Enemy.Side.N39.MothersHelp",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -1600.0,
+                5200.0,
+                0.0
+              ],
+              "spreadRadiusCm": 150.0,
+              "overrideName": "Mother's Help",
+              "overrideHealth": 360.0,
+              "overrideScale": 1.2,
+              "soulValue": 45,
+              "eliteReviveSeconds": 1.0,
+              "eliteReviveCooldown": 2.0,
+              "suppressLootAndSoulOnRepeat": true
+            },
+            {
+              "type": "spawn_enemies",
+              "enemyId": "runner",
+              "enemyTag": "Enemy.Side.N39.MothersHelpAdds",
+              "intValue": 2,
+              "perExtraPlayer": 0,
+              "location": [
+                -1500.0,
+                5000.0,
+                0.0
+              ],
+              "spreadRadiusCm": 300.0,
+              "suppressLootAndSoulOnRepeat": true
+            }
+          ]
+        },
+        {
+          "id": "n39_kill_nine_lives",
+          "type": "defeat_enemies",
+          "labelEn": "Hunt Nine Lives",
+          "labelDe": "Nine Lives jagen",
+          "hideInHud": false,
+          "parallelGroup": "known_offenders",
+          "location": [
+            -1800.0,
+            -4000.0,
+            0.0
+          ],
+          "radiusCm": 2200.0,
+          "enemyTag": "Enemy.Side.N39.NineLives",
+          "enemyId": "shooter",
+          "requiredCount": 1,
+          "targetKind": "search_circle",
+          "searchRadiusCm": 1400.0,
+          "mapLayer": "hall",
+          "encounterSpawns": [
+            {
+              "type": "spawn_enemies",
+              "enemyId": "shooter",
+              "enemyTag": "Enemy.Side.N39.NineLives",
+              "intValue": 1,
+              "perExtraPlayer": 0,
+              "location": [
+                -1800.0,
+                -4000.0,
+                0.0
+              ],
+              "spreadRadiusCm": 150.0,
+              "overrideName": "Nine Lives",
+              "overrideHealth": 320.0,
+              "overrideScale": 1.15,
+              "overrideSpeed": 540.0,
+              "soulValue": 45,
+              "eliteMaxFleeCount": 3,
+              "suppressLootAndSoulOnRepeat": true
+            }
+          ]
+        },
+        {
+          "id": "n39_turn_in_board",
+          "type": "interact",
+          "labelEn": "Cross them off the notice board",
+          "labelDe": "Am Aushang abstreichen",
+          "hideInHud": false,
+          "location": [
+            240.0,
+            -320.0,
+            0.0
+          ],
+          "radiusCm": 450.0,
+          "interactTag": "Interact.Side.N39.TurnIn",
+          "targetKind": "point",
+          "mapLayer": "hall",
+          "onComplete": [
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.Side.N39.Complete"
+            },
+            {
+              "type": "core_world_event",
+              "target": "n39_board_crossed_out"
+            }
+          ]
+        }
+      ],
+      "giverEn": "Notice Board",
+      "giverDe": "Aushang",
+      "giverId": "notice_board",
+      "placeNameEn": "Post Relief",
+      "placeNameDe": "Post Relief",
+      "placeImageId": "ruine",
+      "summaryEn": "KNOWN OFFENDERS. Bring proof, not stories.",
+      "summaryDe": "BEKANNTE ÜBELTÄTER. Bring Beweise, keine Geschichten.",
+      "rewardEn": "First-clear supplies and notice board tally",
+      "rewardDe": "Erstabschluss-Vorrat und Aushang-Liste"
     }
   ],
   "groups": [

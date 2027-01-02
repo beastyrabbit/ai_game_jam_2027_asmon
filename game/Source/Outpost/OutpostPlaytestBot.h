@@ -65,6 +65,8 @@ struct FOutpostPlaytestBotConfig
 	bool bTestDeathPerQuest = false;
 	bool bTestReloadPerQuest = false;
 	bool bTestLoseEachBoss = false;
+	/** Optional toggleable side-quest pass (OFF by default so main-quest timing stays comparable). */
+	bool bIncludeSideQuests = false;
 	int32 SimulatedPingMs = 0;
 	int32 SimulatedPingVarianceMs = 0;
 	int32 CoopPartyId = 0;
@@ -229,8 +231,10 @@ struct FOutpostPlaytestBotReport
 	FString FinishedAtUtc;
 	double TotalPlaytimeSeconds = 0.0;
 	double BotPauseOverheadSeconds = 0.0;
+	double SideQuestPlaytimeSeconds = 0.0;
 	double NetPlaytimeSeconds = 0.0;
 	int32 CompletedQuests = 0;
+	int32 CompletedSideQuests = 0;
 	int32 TotalQuests = 0;
 	FOutpostBotAmmoStats Ammo;
 	TArray<FOutpostBotQuestRecord> Quests;
@@ -448,6 +452,7 @@ private:
 	TSet<FName> QuestsWithDeathTested;
 	TSet<FName> QuestsWithReloadTested;
 	TSet<FString> BossesWithLossTested;
+	TSet<FName> CompletedSideQuestsInRun;
 	bool bIntentionalDeathInProgress = false;
 	bool bRespawningFromIntentionalDeath = false;
 	float IntentionalDeathTimer = 0.f;

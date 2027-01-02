@@ -240,10 +240,10 @@ public:
 	virtual UWorld* GetTickableGameObjectWorld() const override;
 
 	/** Starts the live roof ending sequence (e.g. triggered on H9-07 or H9-11). */
-	void BeginRoofEnding(double PlaytimeSeconds, int32 CompletedQuests);
+	void BeginRoofEnding(double PlaytimeSeconds, int32 CompletedQuests, int32 CompletedSideQuests = 0, int32 TotalSideQuests = 0);
 
 	/** Starts directly at the TitleCard over the live roof (e.g. when bCampaignEnded fires after H9-14 or 90 s failsafe). */
-	void BeginEndingFromCampaignComplete(double PlaytimeSeconds, int32 CompletedQuests);
+	void BeginEndingFromCampaignComplete(double PlaytimeSeconds, int32 CompletedQuests, int32 CompletedSideQuests = 0, int32 TotalSideQuests = 0);
 
 	/** Notifies the sequencer that H9-11 ("Four hundred and eleven.") finished so the three horizon lights trigger before H9-12. */
 	void NotifyH911Completed();
@@ -270,6 +270,8 @@ public:
 	const FSlateBrush* GetSlideBrush(int32 SlideIndex) const;
 	FString GetFormattedPlaytime() const;
 	int32 GetCompletedQuests() const { return SavedCompletedQuests; }
+	int32 GetCompletedSideQuests() const { return SavedCompletedSideQuests; }
+	int32 GetTotalSideQuests() const { return SavedTotalSideQuests; }
 	bool GetActiveRoofSubtitle(FString& OutSpeaker, FString& OutText) const;
 	TSharedPtr<SWidget> GetFocusWidget() const;
 
@@ -316,6 +318,8 @@ private:
 
 	double SavedPlaytimeSeconds = 0.0;
 	int32 SavedCompletedQuests = 0;
+	int32 SavedCompletedSideQuests = 0;
+	int32 SavedTotalSideQuests = 0;
 
 	FString ActivePlayerKey;
 	FName LastObservedDialogLineId = NAME_None;

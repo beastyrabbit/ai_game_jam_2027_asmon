@@ -343,6 +343,22 @@ def build_t1_catalog():
         ),
         281
     )
+    # The Choirboy (N39 elite spitter): unmistakable eerie high-pitched vocal tone before every attack
+    add_variants(
+        "enemy_choirboy_telegraph", 3,
+        lambda pm, lv, sd: render_t1(
+            0.58,
+            lambda t, w, l1, l2, bp, hp, _: (
+                (1.10 * math.sin(2 * math.pi * (1568.0 + 192.0 * t + 18.0 * math.sin(2 * math.pi * 6.5 * t)) * pm * t)
+                 + 0.45 * math.sin(2 * math.pi * (3136.0 + 384.0 * t + 36.0 * math.sin(2 * math.pi * 6.5 * t)) * pm * t)
+                 + 0.22 * math.sin(2 * math.pi * (4704.0 + 576.0 * t) * pm * t)
+                 + 0.20 * hp * (0.65 + 0.35 * math.sin(2 * math.pi * 14.0 * t)))
+                * ad(t, 0.045, 0.36)
+            ),
+            drive=1.2, seed=sd, peak=lv * 0.92, room_wet=0.22
+        ),
+        286
+    )
 
     # Shooter (Schütze): metallic bolt-rack chambering telegraph (unmistakable from behind!) + sharp whip shot
     add_variants(

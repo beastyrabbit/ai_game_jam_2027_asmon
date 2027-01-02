@@ -1149,6 +1149,45 @@ namespace OutpostHudLayout
 				}
 			}
 		}
+		else if (ObjDef.Type == EOutpostObjectiveType::BranchChoice)
+		{
+			for (const FOutpostQuestBranchDef& Branch : ObjDef.Branches)
+			{
+				if (!Branch.Kind.Equals(TEXT("interact"), ESearchCase::IgnoreCase))
+				{
+					continue;
+				}
+				const FVector BranchLoc = UOutpostQuestData::ResolveLocation(WorldContext, Branch.MarkerName, Branch.Location);
+				const float DistSq = static_cast<float>(FVector::DistSquared(PlayerLocation, BranchLoc));
+				const float RadiusSq = FMath::Square(FMath::Max(1.f, Branch.RadiusCm));
+				if (DistSq <= RadiusSq && DistSq < InOutBestDistSq)
+				{
+					const FString Label = (bGerman && !Branch.LabelDe.IsEmpty()) ? Branch.LabelDe : Branch.LabelEn;
+					if (!Label.IsEmpty())
+					{
+						InOutBestDistSq = DistSq;
+						InOutBestLabel = Label;
+						bMatched = true;
+					}
+				}
+			}
+		}
+		else if (ObjDef.Type == EOutpostObjectiveType::ShootingRange)
+		{
+			const FVector TargetLoc = UOutpostQuestData::ResolveLocation(WorldContext, ObjDef.MarkerName, ObjDef.Location);
+			const float DistSq = static_cast<float>(FVector::DistSquared(PlayerLocation, TargetLoc));
+			const float RadiusSq = FMath::Square(FMath::Max(1.f, ObjDef.RadiusCm));
+			if (DistSq <= RadiusSq && DistSq < InOutBestDistSq)
+			{
+				const FString Label = FormatInteractObjectiveLabel(ObjDef, bGerman);
+				if (!Label.IsEmpty())
+				{
+					InOutBestDistSq = DistSq;
+					InOutBestLabel = Label;
+					bMatched = true;
+				}
+			}
+		}
 		return bMatched;
 	}
 
@@ -1169,41 +1208,69 @@ namespace OutpostHudLayout
 
 		float BestDistSq = TNumericLimits<float>::Max();
 		bool bFound = false;
+		const UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(WorldContext);
+		const FString PromptPlayerKey = OptionalSummary ? OptionalSummary->PlayerKey : FString();
+		const bool bSideSuppressed = QuestSys && !PromptPlayerKey.IsEmpty()
+			&& QuestSys->IsSideQuestContextSuppressedForPlayer(PromptPlayerKey);
+		const bool bRangeActive = QuestSys && !PromptPlayerKey.IsEmpty()
+			&& QuestSys->IsShootingRangeActiveForPlayer(PromptPlayerKey);
 
-		// Primary path (authority / solo): check every actionable objective across all active quests.
+		// Primary path (authority / solo): check main quests before side quests so main prompts always win.
 		if (OptionalAuthorityEntries && !OptionalAuthorityEntries->IsEmpty())
 		{
-			for (const FOutpostQuestBookEntry& Entry : *OptionalAuthorityEntries)
+			for (int32 Pass = 0; Pass < 2 && !bFound; ++Pass)
 			{
-				if (Entry.State != EOutpostQuestBookState::Active)
+				const bool bWantMain = (Pass == 0);
+				if (!bWantMain && bSideSuppressed)
 				{
-					continue;
+					break;
 				}
-				for (const FOutpostQuestBookStep& Step : Entry.Steps)
+				for (const FOutpostQuestBookEntry& Entry : *OptionalAuthorityEntries)
 				{
-					if (!Step.bActionable || Step.bCompleted)
+					if (Entry.State != EOutpostQuestBookState::Active)
 					{
 						continue;
 					}
-					const FOutpostQuestDef* QDef = QuestData->FindQuest(Step.QuestId);
-					if (!QDef)
+					const bool bEntryIsMain = Entry.Category.IsNone() || Entry.Category == FName(TEXT("main"));
+					if (bEntryIsMain != bWantMain)
 					{
 						continue;
 					}
-					for (const FOutpostQuestObjectiveDef& ObjDef : QDef->Objectives)
+					for (const FOutpostQuestBookStep& Step : Entry.Steps)
 					{
-						if (ObjDef.Id == Step.StepId)
+						if (!Step.bActionable || Step.bCompleted)
 						{
-							if (TryCheckObjectiveInteractRange(
-								WorldContext, ObjDef, PlayerLocation, &Step.Targets,
-								Step.ProgressCurrent, nullptr, bGerman, BestDistSq, OutActionLabel))
+							continue;
+						}
+						const FOutpostQuestDef* QDef = QuestData->FindQuest(Step.QuestId);
+						if (!QDef)
+						{
+							continue;
+						}
+						for (const FOutpostQuestObjectiveDef& ObjDef : QDef->Objectives)
+						{
+							if (ObjDef.Id == Step.StepId)
 							{
-								bFound = true;
+								if (ObjDef.Type == EOutpostObjectiveType::ShootingRange && bRangeActive)
+								{
+									break;
+								}
+								if (TryCheckObjectiveInteractRange(
+									WorldContext, ObjDef, PlayerLocation, &Step.Targets,
+									Step.ProgressCurrent, nullptr, bGerman, BestDistSq, OutActionLabel))
+								{
+									bFound = true;
+								}
+								break;
 							}
-							break;
 						}
 					}
 				}
+			}
+			if (!bFound && QuestSys && !PromptPlayerKey.IsEmpty()
+				&& QuestSys->FindNearbySideQuestOfferPrompt(PromptPlayerKey, PlayerLocation, bGerman, OutActionLabel))
+			{
+				bFound = true;
 			}
 			return bFound;
 		}
@@ -1281,7 +1348,9 @@ namespace OutpostHudLayout
 					{
 						if (ObjDef.Type != EOutpostObjectiveType::Interact
 							&& ObjDef.Type != EOutpostObjectiveType::TalkTo
-							&& ObjDef.Type != EOutpostObjectiveType::CollectAndInstall)
+							&& ObjDef.Type != EOutpostObjectiveType::CollectAndInstall
+							&& ObjDef.Type != EOutpostObjectiveType::BranchChoice
+							&& ObjDef.Type != EOutpostObjectiveType::ShootingRange)
 						{
 							continue;
 						}
@@ -1302,6 +1371,12 @@ namespace OutpostHudLayout
 					}
 				}
 			}
+		}
+
+		if (!bFound && QuestSys && !PromptPlayerKey.IsEmpty()
+			&& QuestSys->FindNearbySideQuestOfferPrompt(PromptPlayerKey, PlayerLocation, bGerman, OutActionLabel))
+		{
+			bFound = true;
 		}
 
 		return bFound;
@@ -4002,6 +4077,12 @@ private:
 		const FString QuestsLine = FText::Format(
 			OutpostHudLayout::GetLocalizedText(TEXT("EndCompletedQuests"), TEXT("Completed quests: {0}")),
 			FText::AsNumber(Snap.EndingCompletedQuests)).ToString();
+		const FString SideQuestsLine = Snap.EndingTotalSideQuests > 0
+			? FString::Printf(TEXT("%s: %d/%d"),
+				*OutpostHudLayout::GetLocalizedText(TEXT("EndCompletedSideQuests"), TEXT("Side quests")).ToString(),
+				Snap.EndingCompletedSideQuests,
+				Snap.EndingTotalSideQuests)
+			: FString();
 		const FString HintLine = OutpostHudLayout::GetLocalizedText(TEXT("EndHint"), TEXT("Enter / A: Confirm   Esc / B: Continue playing")).ToString();
 
 		const float MidX = CX + CardW * 0.5f;
@@ -4009,6 +4090,10 @@ private:
 		DrawTextAligned(Geom, OutDrawElements, LayerId, SubLine, FontQuestMain, FVector2f(MidX, CY + 122.f * S), 0.5f, 0.5f, Ink, 0.96f);
 		DrawTextAligned(Geom, OutDrawElements, LayerId, TimeLine, FontQuestSub, FVector2f(MidX, CY + 174.f * S), 0.5f, 0.5f, Ink, 0.90f);
 		DrawTextAligned(Geom, OutDrawElements, LayerId, QuestsLine, FontQuestSub, FVector2f(MidX, CY + 210.f * S), 0.5f, 0.5f, Ink, 0.90f);
+		if (!SideQuestsLine.IsEmpty())
+		{
+			DrawTextAligned(Geom, OutDrawElements, LayerId, SideQuestsLine, FontQuestSub, FVector2f(MidX, CY + 240.f * S), 0.5f, 0.5f, Ink, 0.85f);
+		}
 
 		DrawTextAligned(Geom, OutDrawElements, LayerId,
 			OutpostHudLayout::GetLocalizedText(TEXT("EndContinue"), TEXT("Continue playing")).ToString(),
@@ -4776,13 +4861,15 @@ void AOutpostHUD::TriggerEndingScreenForLocalPlayer(const FString& TitleEn, cons
 	// Prefer the full live I6c ending sequence (live roof -> 412->411 title -> scrolling credits -> final screen).
 	if (UOutpostEndingSubsystem* EndingSub = UOutpostEndingSubsystem::Get(this))
 	{
-		EndingSub->BeginEndingFromCampaignComplete(ActivePlaySeconds, EndingCompletedQuests);
+		EndingSub->BeginEndingFromCampaignComplete(ActivePlaySeconds, EndingCompletedQuests, EndingCompletedSideQuests, EndingTotalSideQuests);
 		return;
 	}
 
 	bEndingScreenOpen = true;
 	Snapshot.bEndingScreenOpen = true;
 	Snapshot.EndingCompletedQuests = EndingCompletedQuests;
+	Snapshot.EndingCompletedSideQuests = EndingCompletedSideQuests;
+	Snapshot.EndingTotalSideQuests = EndingTotalSideQuests;
 	Snapshot.EndingSelectedButton = 0;
 	Snapshot.EndingPlaytime = OutpostHudLayout::FormatPlaytime(ActivePlaySeconds);
 	const bool bGerman = UOutpostDialogSubsystem::GetActiveLanguageCode().StartsWith(TEXT("de"));
@@ -5608,6 +5695,8 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 		//    bShouldShowEnding already enforces bCampaignEnded && !bEndingSeen && !IsSoloMainMenuActive().
 		if (LocalSummary.bShouldShowEnding || bEndingScreenOpen)
 		{
+			EndingCompletedSideQuests = LocalSummary.CompletedSideQuestCount;
+			EndingTotalSideQuests = LocalSummary.TotalSideQuestCount;
 			if (LocalSummary.bShouldShowEnding && !bEndingSeenForLocalPlayer && !bInMainMenu)
 			{
 				TriggerEndingScreenForLocalPlayer(LocalSummary.EndingTitleEn, LocalSummary.EndingTitleDe, LocalSummary.CompletedQuestCount);
@@ -5616,6 +5705,8 @@ void AOutpostHUD::UpdateSnapshot(float DeltaSeconds)
 			{
 				EndingCompletedQuests = FMath::Max(EndingCompletedQuests, LocalSummary.CompletedQuestCount);
 				Snapshot.EndingCompletedQuests = EndingCompletedQuests;
+				Snapshot.EndingCompletedSideQuests = EndingCompletedSideQuests;
+				Snapshot.EndingTotalSideQuests = EndingTotalSideQuests;
 				Snapshot.EndingTitle = (bGerman && !EndingTitleDe.IsEmpty()) ? EndingTitleDe : EndingTitleEn;
 				Snapshot.EndingPlaytime = OutpostHudLayout::FormatPlaytime(ActivePlaySeconds);
 			}

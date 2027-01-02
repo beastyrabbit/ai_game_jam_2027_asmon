@@ -217,6 +217,7 @@ bool OutpostDialogRules::ParseDialogFile(const FString& FilePath, FOutpostDialog
 				{
 					Choice.GestureAnim = FName(*AnimStr);
 				}
+				(*CObj)->TryGetStringField(TEXT("followUpTrigger"), Choice.FollowUpTrigger);
 				if (!Choice.Id.IsNone() && !Choice.LabelEn.IsEmpty())
 				{
 					Def.Choices.Add(MoveTemp(Choice));
@@ -1148,6 +1149,10 @@ bool UOutpostDialogSubsystem::SelectDialogChoiceForPlayer(const FString& PlayerK
 
 	// Gestures at H2-14 never alter the story outcome: continue smoothly to H2-15.
 	CompleteActiveLineForPlayer(PlayerKey, *Channel, false, false);
+	if (!Choice.FollowUpTrigger.IsEmpty())
+	{
+		TriggerDialogForPlayer(PlayerKey, Choice.FollowUpTrigger);
+	}
 	return true;
 }
 

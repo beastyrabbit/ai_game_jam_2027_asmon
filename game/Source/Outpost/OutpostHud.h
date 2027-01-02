@@ -374,6 +374,8 @@ struct FOutpostHudSnapshot
 	FString EndingTitle;
 	FString EndingPlaytime;
 	int32 EndingCompletedQuests = 0;
+	int32 EndingCompletedSideQuests = 0;
+	int32 EndingTotalSideQuests = 0;
 	int32 EndingSelectedButton = 0;
 
 	// One-time contextual control hint strip (toggleable in Interface settings; never blocks or pauses)
@@ -681,6 +683,8 @@ private:
 	FString EndingTitleEn;
 	FString EndingTitleDe;
 	int32 EndingCompletedQuests = 0;
+	int32 EndingCompletedSideQuests = 0;
+	int32 EndingTotalSideQuests = 0;
 	int32 EndingSelectedButton = 0;
 	double ActivePlaySeconds = 0.0;
 

@@ -3,10 +3,12 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "GameplayTagContainer.h"
+#include "Misc/Optional.h"
 #include "OutpostDialog.h"
 #include "OutpostSave.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Templates/Function.h"
 #include "OutpostQuest.generated.h"
 
 class AController;
@@ -40,6 +42,8 @@ enum class EOutpostObjectiveType : uint8
 	CollectAndInstall,
 	SurviveTime,
 	TalkTo,
+	BranchChoice,
+	ShootingRange,
 };
 
 UENUM()
@@ -59,6 +63,7 @@ enum class EOutpostEffectType : uint8
 	AddWorldTag,
 	AddPlayerTag,
 	GrantItem,
+	GrantWeaponSoul,
 	StartQuest,
 	ShowEnding,
 };
@@ -98,8 +103,51 @@ struct FOutpostQuestEffectDef
 	float OverrideAttackRange = 0.f;
 	/** Optional explicit kill-soul override from quests.json (0 = use enemy default formula; > 0 forwarded to inventory). */
 	int32 SoulValue = 0;
+	/** Data-driven elite combat traits (e.g. N39 Known Offenders: Old Tin, The Choirboy, Mother's Help, Nine Lives). */
+	bool bEliteBackShield = false;
+	bool bEliteHighPitchTelegraph = false;
+	float EliteReviveSeconds = 0.f;
+	float EliteReviveCooldown = 0.f;
+	int32 EliteMaxFleeCount = 0;
+	/** When true on repeatable quests, repeat spawns suppress soul & personal loot to prevent farming exploits. */
+	bool bSuppressLootAndSoul = false;
+	bool bSuppressLootAndSoulOnRepeat = false;
 	FVector GoalLocation = FVector::ZeroVector;
 	bool bHasGoalLocation = false;
+};
+
+/** One action-based outcome branch for EOutpostObjectiveType::BranchChoice (e.g. N2 report vs. walk away). */
+struct FOutpostQuestBranchDef
+{
+	FName Id = NAME_None;
+	/** "interact" (press E at Location/InteractTag) or "reach_location" (walk into Location/RadiusCm). */
+	FString Kind = TEXT("interact");
+	FString LabelEn;
+	FString LabelDe;
+	FString MarkerName;
+	FVector Location = FVector::ZeroVector;
+	float RadiusCm = 450.f;
+	FString InteractTag;
+	EOutpostQuestTargetKind TargetKind = EOutpostQuestTargetKind::Point;
+	float SearchRadiusCm = 0.f;
+	FName MapLayer = FName(TEXT("outside"));
+	TArray<FOutpostQuestEffectDef> OnChoose;
+};
+
+/** One difficulty tier for EOutpostObjectiveType::ShootingRange (e.g. N17 Top of the Board). */
+struct FOutpostShootingRangeDifficultyDef
+{
+	int32 DifficultyIndex = 0;
+	FName Id = NAME_None;
+	FString LabelEn;
+	FString LabelDe;
+	int32 TargetCount = 30;
+	float DurationSeconds = 60.f;
+	int32 ScoreToBeat = 15;
+	float TargetScale = 0.85f;
+	int32 MaxSimultaneousTargets = 5;
+	/** One-time first-clear rewards per difficulty (guarded by GrantedItemKeys; never repeatable-exploitable). */
+	TArray<FOutpostQuestEffectDef> FirstClearRewards;
 };
 
 struct FOutpostQuestPartDef
@@ -177,6 +225,20 @@ struct FOutpostQuestObjectiveDef
 	TArray<FOutpostQuestPartDef> Parts;
 	float DurationSeconds = 0.f;
 
+	/** Optional camera/view-cone kill filter for DefeatEnemies (e.g. N16 Hold That Pose). */
+	bool bRequireKillInViewCone = false;
+	FVector ViewOriginLocation = FVector::ZeroVector;
+	float ViewDirectionYaw = 0.f;
+	float ViewHalfAngleDegrees = 55.f;
+	float ViewRangeCm = 2400.f;
+
+	/** Action-based decision branches for BranchChoice (e.g. N2, N23, N26, N31, N33, N34). */
+	TArray<FOutpostQuestBranchDef> Branches;
+
+	/** Target spawn points & difficulty tiers for ShootingRange (e.g. N17 Top of the Board). */
+	TArray<FVector> RangeTargetSpots;
+	TArray<FOutpostShootingRangeDifficultyDef> RangeDifficulties;
+
 	FName WaveId = NAME_None;
 	int32 WaveStageIndex = INDEX_NONE;
 
@@ -224,6 +286,19 @@ struct FOutpostQuestDef
 	FString TitleStatus;
 	bool bAutoStart = true;
 	bool bRepeatable = false;
+	/** For repeatable quests: GrantItem/GrantWeaponSoul rewards are strictly first-clear only (never exploitable). */
+	bool bFirstClearRewardsOnly = true;
+	/** Optional giver/board offer point for non-autoStart side quests (and repeatable restarts). */
+	bool bHasOffer = false;
+	FVector OfferLocation = FVector::ZeroVector;
+	float OfferRadiusCm = 450.f;
+	FString OfferInteractTag;
+	FString OfferDialogTrigger;
+	FName OfferMapLayer = FName(TEXT("outside"));
+	/** When true (e.g. N39 Known Offenders), spotting one of the quest's WorldAmbientSpawns reveals & starts the quest. */
+	bool bAutoOfferOnSighting = false;
+	float SightingRadiusCm = 2800.f;
+	TArray<FOutpostQuestEffectDef> WorldAmbientSpawns;
 	FString GiverEn;
 	FString GiverDe;
 	FName GiverId = NAME_None;
@@ -241,6 +316,8 @@ struct FOutpostQuestDef
 	TArray<FName> AnyOfPrerequisites;
 	TArray<FOutpostQuestEffectDef> OnStart;
 	TArray<FOutpostQuestEffectDef> OnComplete;
+	/** Models and character assets without which this quest would show placeholders (hidden in Shipping if any is missing). */
+	TArray<FString> RequiredAssets;
 	TArray<FOutpostQuestObjectiveDef> Objectives;
 };
 
@@ -512,6 +589,8 @@ struct FOutpostPlayerEndingInfo
 	UPROPERTY() float PlaytimeSeconds = 0.f;
 	UPROPERTY() int32 CompletedQuestCount = 0;
 	UPROPERTY() int32 TotalQuestCount = 0;
+	UPROPERTY() int32 CompletedSideQuestCount = 0;
+	UPROPERTY() int32 TotalSideQuestCount = 0;
 	UPROPERTY() TArray<FName> CompletedQuestIds;
 };
 
@@ -577,6 +656,8 @@ struct FOutpostReplicatedQuestSummary
 	UPROPERTY() int32 ActiveQuestCount = 0;
 	UPROPERTY() int32 CompletedQuestCount = 0;
 	UPROPERTY() int32 TotalQuestCount = 0;
+	UPROPERTY() int32 CompletedSideQuestCount = 0;
+	UPROPERTY() int32 TotalSideQuestCount = 0;
 	UPROPERTY() float PlaytimeSeconds = 0.f;
 	UPROPERTY() TArray<FOutpostTrackedQuestRef> TrackedQuests;
 	UPROPERTY() TArray<FOutpostReplicatedInteractTarget> ActionableInteractTargets;
@@ -605,6 +686,7 @@ struct FOutpostQuestObjectiveSaveData
 	UPROPERTY() TArray<FName> CollectedParts;
 	UPROPERTY() TArray<FName> FiredProximityTriggers;
 	UPROPERTY() TArray<int32> FiredHealthTriggers;
+	UPROPERTY() FName ChosenBranchId = NAME_None;
 };
 
 /** Flat, pointer-free serializable save record for one active quest. */
@@ -644,6 +726,9 @@ struct FOutpostPlayerQuestSaveData
 	UPROPERTY() TArray<FName> PendingGrantKeys;
 	UPROPERTY() TArray<FName> AppliedCoreEventNames;
 	UPROPERTY() TArray<FName> ClaimedSupplyCrateIds;
+	UPROPERTY() TMap<FName, int32> QuestCompletionCounts;
+	UPROPERTY() TMap<FName, int32> ShootingRangeBestScores;
+	UPROPERTY() TMap<FName, FName> RecordedBranchChoices;
 };
 
 /** Recorded world event trigger (dispatched to AOutpostEvents on server). */
@@ -688,6 +773,17 @@ namespace OutpostQuestRules
 
 	/** Returns true when MapLayer matches one of the layers in karte/ebenen.json (outside, hall, nest). */
 	bool IsValidMapLayer(FName MapLayer);
+
+	/** Returns true when a required model/character package (/Game/...) or Content/... file exists on disk. */
+	bool DoesRequiredAssetExist(const FString& AssetPath);
+
+	/** Pure 2D+range cone check for view-constrained kills (e.g. N16 Hold That Pose camera frame). */
+	bool IsPointInsideViewCone(
+		const FVector& Point,
+		const FVector& Origin,
+		float DirectionYawDeg,
+		float HalfAngleDeg,
+		float MaxRangeCm);
 
 	/**
 	 * Applies a track/untrack request with the max-3 rule: when full, replaces the lowest tracked side quest,
@@ -880,6 +976,8 @@ public:
 	const FOutpostQuestDef* FindQuest(FName QuestId) const;
 	const FOutpostWaveConfigDef* FindWave(FName WaveId) const;
 	const FOutpostSupplyCrateDef* FindSupplyCrate(FName CrateId) const;
+	/** Counts quests belonging to category "main" (excluding side quests). */
+	int32 CountMainQuests() const;
 
 	/** Returns the Questbook/tracking entry ID for a quest (GroupId if grouped, otherwise QuestId). */
 	static FName GetEntryIdForQuest(const FOutpostQuestDef& Def) { return !Def.GroupId.IsNone() ? Def.GroupId : Def.Id; }
@@ -1052,6 +1150,40 @@ public:
 	void GetActiveQuestIdsForPlayer(const FString& PlayerKey, TArray<FName>& OutQuestIds) const;
 	void GetCompletedQuestIdsForPlayer(const FString& PlayerKey, TArray<FName>& OutQuestIds) const;
 
+	// --- Side quests: offer/accept, branching outcomes, repeatability & shooting range ---
+	/** Accepts an available (or repeatable) side quest on the server. Blocked during active wave/boss/nest. */
+	bool AcceptSideQuestForPlayer(const FString& PlayerKey, FName QuestId, bool bAllowRepeat = true);
+	bool IsQuestAvailableToAcceptForPlayer(const FString& PlayerKey, FName QuestId) const;
+	void GetAvailableSideQuestIdsForPlayer(const FString& PlayerKey, TArray<FName>& OutQuestIds) const;
+	int32 GetQuestCompletionCountForPlayer(const FString& PlayerKey, FName QuestId) const;
+	FName GetRecordedBranchChoiceForPlayer(const FString& PlayerKey, FName QuestId, FName ObjectiveId) const;
+	/** True while the Great Wave is active, or PlayerKey is inside the Nest or an active Boss encounter. */
+	bool IsSideQuestContextSuppressedForPlayer(const FString& PlayerKey) const;
+	/** Finds the closest available (and non-blocked/non-suppressed) side-quest offer prompt for the HUD "E" hint. */
+	bool FindNearbySideQuestOfferPrompt(const FString& PlayerKey, const FVector& PlayerLocation, bool bGerman, FString& OutLabel) const;
+
+	/** True when Shipping asset gating is active (always true in UE_BUILD_SHIPPING; overridable in non-Shipping tests). */
+	bool IsShippingAssetGateActive() const;
+	/** Checks whether every model/character listed in Def.RequiredAssets is present; optionally collects missing paths. */
+	bool AreQuestRequiredAssetsPresent(const FOutpostQuestDef& Def, TArray<FString>* OutMissing = nullptr) const;
+	/**
+	 * Returns true when Def must be completely hidden because required models/characters are missing in Shipping.
+	 * Outside Shipping, logs one warning per quest and returns false so development/test runs remain playable.
+	 */
+	bool IsQuestBlockedByMissingAssets(const FOutpostQuestDef& Def) const;
+	/** Non-Shipping test hooks so automation tests can verify both Shipping suppression and Dev warning behavior. */
+	void SetShippingAssetGateOverrideForTests(TOptional<bool> bSimulateShipping);
+	void SetAssetExistsOverrideForTests(TFunction<bool(const FString&)> InPredicate);
+
+	/** Starts a timed shooting-range run (e.g. N17 Top of the Board, difficulties 0..2). Never starts during wave/boss/nest. */
+	bool StartShootingRangeForPlayer(const FString& PlayerKey, FName QuestId, int32 DifficultyIndex = 0);
+	void CancelShootingRangeForPlayer(const FString& PlayerKey, bool bCleanupTargets = true);
+	bool IsShootingRangeActiveForPlayer(const FString& PlayerKey) const;
+	int32 GetShootingRangeBestScore(const FString& PlayerKey, FName QuestId, int32 DifficultyIndex) const;
+	int32 GetShootingRangeCurrentScore(const FString& PlayerKey) const;
+	float GetShootingRangeRemainingSeconds(const FString& PlayerKey) const;
+	static FName MakeShootingRangeTargetTag(const FString& PlayerKey, FName QuestId);
+
 	const FGameplayTagContainer& GetWorldTags() const { return WorldTags; }
 	const FGameplayTagContainer* FindPlayerTags(const FString& PlayerKey) const;
 	const FOutpostReplicatedWaveState& GetWaveState() const { return ReplicatedWave; }
@@ -1085,7 +1217,8 @@ public:
 	FOutpostPlaythroughReport RunAutomatedPlaythrough(
 		const FString& PlayerKey,
 		const TArray<FName>& PreferredChoiceOrder = TArray<FName>(),
-		bool bTestWaveFailureAndRetry = true);
+		bool bTestWaveFailureAndRetry = true,
+		bool bIncludeSideQuests = false);
 
 	/** Internal hook used by OutpostQuestRules::DispatchNamedWorldEvent to log into this world. */
 	void RecordWorldEvent(FName EventName, int32 Count);
@@ -1101,6 +1234,7 @@ private:
 		TSet<FName> CollectedParts;
 		TSet<FName> FiredProximityTriggers;
 		TSet<int32> FiredHealthTriggers;
+		FName ChosenBranchId = NAME_None;
 	};
 
 	struct FActiveQuestInstance
@@ -1130,6 +1264,10 @@ private:
 		TMap<FName, int32> EarlyKillsByTag;
 		TSet<FName> GrantedItemKeys;
 		TArray<FPendingQuestItemGrant> PendingItemGrants;
+		TMap<FName, int32> QuestCompletionCounts;
+		TMap<FName, int32> ShootingRangeBestScores;
+		TMap<FName, FName> RecordedBranchChoices;
+		TSet<FName> RepeatLootSuppressedQuests;
 		FOutpostReplicatedDialogState ActiveDialog;
 		FOutpostEndingHorizonState EndingHorizon;
 		float PlaytimeSeconds = 0.f;
@@ -1181,6 +1319,24 @@ private:
 		TArray<FWaveSpawnRuntime> StageSpawns;
 		TArray<FWaveEnemyEntry> SpawnedEnemies;
 		TMap<FString, int32> LastObservedStageWeaponMagByPlayer;
+	};
+
+	struct FShootingRangeRuntime
+	{
+		bool bActive = false;
+		FString PlayerKey;
+		FName QuestId = NAME_None;
+		FName ObjectiveId = NAME_None;
+		int32 DifficultyIndex = 0;
+		float RemainingSeconds = 0.f;
+		int32 TargetsSpawned = 0;
+		int32 TargetsHit = 0;
+		int32 TotalTargets = 30;
+		int32 ScoreToBeat = 15;
+		float TargetScale = 0.85f;
+		int32 MaxSimultaneous = 5;
+		FVector RangeOrigin = FVector::ZeroVector;
+		TArray<TWeakObjectPtr<AOutpostEnemy>> ActiveTargets;
 	};
 
 	bool IsServerWorld() const;
@@ -1236,8 +1392,19 @@ private:
 	void ExecuteWaveEffects(const FOutpostWaveConfigDef& Config, const TArray<FOutpostQuestEffectDef>& Effects, const TArray<FString>* OptionalParticipantKeys = nullptr);
 	void ExecuteSingleEffect(const FOutpostQuestEffectDef& Effect, const FString& ContextPlayerKey, FName ContextQuestId = NAME_None, FName ContextObjectiveId = NAME_None);
 	bool GrantQuestItemEffectForPlayer(const FString& PlayerKey, const FOutpostQuestEffectDef& Effect, FName GrantKey = NAME_None, bool* bOutDeferredMissingInventory = nullptr);
+	bool GrantWeaponSoulEffectForPlayer(const FString& PlayerKey, const FOutpostQuestEffectDef& Effect, FName GrantKey = NAME_None, bool* bOutDeferredMissingInventory = nullptr);
 	void ProcessPendingItemGrants();
 	static FName MakeGrantItemKey(FName QuestId, FName ObjectiveId, const FOutpostQuestEffectDef& Effect);
+	static FName MakeBranchRecordKey(FName QuestId, FName ObjectiveId);
+	static FName MakeRangeBestKey(FName QuestId, int32 DifficultyIndex);
+	bool IsQuestMainCategory(const FOutpostQuestDef& Def) const;
+	void TickShootingRanges(float DeltaSeconds);
+	void SpawnShootingRangeTargetsIfNeeded(FShootingRangeRuntime& Range, const FOutpostQuestObjectiveDef& ObjDef);
+	void CompleteShootingRangeRun(FShootingRangeRuntime& Range, bool bBeatScore);
+	void TickSideQuestSightingOffers(float DeltaSeconds);
+	bool TryAcceptSideQuestOfferByInteract(const FString& PlayerKey, const FVector& Location, FName OptionalInteractTag);
+	void CompleteBranchChoiceForParty(const FString& SourcePlayerKey, FName QuestId, int32 ObjIdx, const FOutpostQuestBranchDef& Branch);
+	void HandlePlayerDialogGesture(const FString& PlayerKey, FName LineId, FName ChoiceId, FName GestureAnim);
 	FVector FindFreeSpawnPoint(const FVector& BaseLoc, float SpreadRadiusCm, int32 SpawnIndex) const;
 	AOutpostEnemy* SpawnQuestEnemy(const FOutpostQuestEffectDef& Effect, const FVector& SpawnLoc);
 	int32 ResolveEnemyDefIndex(const FString& EnemyId) const;
@@ -1306,6 +1473,7 @@ private:
 	FDelegateHandle LogoutHandle;
 	FDelegateHandle DialogFinishedHandle;
 	FDelegateHandle PlayerDialogFinishedHandle;
+	FDelegateHandle PlayerDialogGestureHandle;
 	FDelegateHandle BeforeSaveHandle;
 	FOnOutpostQuestbookChanged QuestbookChangedEvent;
 
@@ -1340,6 +1508,12 @@ private:
 	FOnOutpostCoreWorldEvent CoreWorldEventDelegate;
 	FOnOutpostCoreWorldEventReset CoreWorldEventResetDelegate;
 	TArray<TWeakObjectPtr<AOutpostEnemy>> ManagedQuestEnemies;
+	TMap<FString, FShootingRangeRuntime> ActiveShootingRanges;
+	TOptional<bool> TestShippingAssetGateOverride;
+	TFunction<bool(const FString&)> TestAssetExistsOverride;
+	mutable TMap<FString, bool> CachedRequiredAssetExists;
+	mutable TSet<FName> WarnedMissingAssetQuests;
+	float SightingCheckTimer = 0.f;
 	FString PrimarySavedPlayerKey;
 	bool bAutoSaveEnabled = true;
 	bool bForcePerPlayerServerStorageForTests = false;
