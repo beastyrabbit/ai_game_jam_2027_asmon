@@ -2562,6 +2562,353 @@
         200.0
       ],
       "respawnYaw": 0.0
+    },
+    {
+      "id": "n2_one_short",
+      "tag": "Quest.Side.N2",
+      "category": "side",
+      "titleEn": "One Short",
+      "titleDe": "One Short",
+      "autoStart": false,
+      "repeatable": false,
+      "prerequisites": {
+        "allOf": [
+          "h2_lower_level"
+        ],
+        "anyOf": []
+      },
+      "offer": {
+        "location": [
+          1546.0,
+          -1123.3,
+          600.0
+        ],
+        "radiusCm": 500.0,
+        "interactTag": "Interact.Side.N2.Offer",
+        "dialogTrigger": "Dialog.Side.N2.Offer",
+        "mapLayer": "hall"
+      },
+      "onStart": [],
+      "onComplete": [
+        {
+          "type": "grant_item",
+          "target": "munition",
+          "intValue": 0,
+          "equip": false
+        },
+        {
+          "type": "grant_item",
+          "target": "verband",
+          "intValue": 0,
+          "equip": false
+        }
+      ],
+      "objectives": [
+        {
+          "id": "n2_find_ennis",
+          "type": "talk_to",
+          "labelEn": "Find Ennis",
+          "labelDe": "Ennis finden",
+          "hideInHud": false,
+          "location": [
+            1950.0,
+            3200.0,
+            0.0
+          ],
+          "radiusCm": 450.0,
+          "speakerName": "Ennis",
+          "dialogTrigger": "Dialog.Side.N2.Ennis",
+          "interactTag": "Talk.Side.N2.Ennis",
+          "targetKind": "search_circle",
+          "searchRadiusCm": 900.0,
+          "mapLayer": "outside"
+        },
+        {
+          "id": "n2_decide_ennis",
+          "type": "branch_choice",
+          "labelEn": "Report Ennis at the field radio, or walk away",
+          "labelDe": "Ennis am Feldfunk melden oder weggehen",
+          "hideInHud": false,
+          "location": [
+            2850.0,
+            2900.0,
+            0.0
+          ],
+          "radiusCm": 420.0,
+          "targetKind": "point",
+          "mapLayer": "outside",
+          "branches": [
+            {
+              "id": "report_ennis",
+              "kind": "interact",
+              "labelEn": "Report Ennis at the field radio",
+              "labelDe": "Ennis am Feldfunk melden",
+              "location": [
+                2850.0,
+                2900.0,
+                0.0
+              ],
+              "radiusCm": 420.0,
+              "interactTag": "Interact.Side.N2.FieldRadio",
+              "targetKind": "point",
+              "mapLayer": "outside",
+              "onChoose": [
+                {
+                  "type": "trigger_dialog",
+                  "target": "Dialog.Side.N2.Reported",
+                  "radio": true
+                },
+                {
+                  "type": "add_world_tag",
+                  "target": "Side.N2.Reported"
+                },
+                {
+                  "type": "core_world_event",
+                  "target": "n2_ennis_reported"
+                }
+              ]
+            },
+            {
+              "id": "walk_away",
+              "kind": "reach_location",
+              "labelEn": "Walk away",
+              "labelDe": "Weggehen",
+              "location": [
+                750.0,
+                2100.0,
+                0.0
+              ],
+              "radiusCm": 550.0,
+              "targetKind": "point",
+              "mapLayer": "outside",
+              "onChoose": [
+                {
+                  "type": "trigger_dialog",
+                  "target": "Dialog.Side.N2.Spared",
+                  "radio": true
+                },
+                {
+                  "type": "add_world_tag",
+                  "target": "Side.N2.Spared"
+                },
+                {
+                  "type": "core_world_event",
+                  "target": "n2_ennis_spared"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "giverEn": "Tully",
+      "giverDe": "Tully",
+      "giverId": "tully",
+      "placeNameEn": "Post Relief",
+      "placeNameDe": "Post Relief",
+      "placeImageId": "outpost",
+      "summaryEn": "We're one short on the south wall. Name's Ennis. His rifle's here, so that's something.",
+      "summaryDe": "An der Südmauer fehlt uns einer. Heißt Ennis. Sein Gewehr ist hier, also immerhin.",
+      "rewardEn": "Ammunition and bandage",
+      "rewardDe": "Munition und Verband"
+    },
+    {
+      "id": "n4_tags",
+      "tag": "Quest.Side.N4",
+      "category": "side",
+      "titleEn": "Tags",
+      "titleDe": "Tags",
+      "autoStart": false,
+      "repeatable": false,
+      "prerequisites": {
+        "allOf": [
+          "h2_lower_level"
+        ],
+        "anyOf": []
+      },
+      "offer": {
+        "location": [
+          1326.5,
+          1326.5,
+          0.0
+        ],
+        "radiusCm": 500.0,
+        "interactTag": "Interact.Side.N4.Offer",
+        "dialogTrigger": "Dialog.Side.N4.Offer",
+        "mapLayer": "hall"
+      },
+      "onStart": [],
+      "onComplete": [
+        {
+          "type": "grant_weapon_soul",
+          "target": "active_weapon",
+          "intValue": 100
+        },
+        {
+          "type": "add_world_tag",
+          "target": "Side.N4.Complete"
+        }
+      ],
+      "objectives": [
+        {
+          "id": "n4_recover_rifles_and_tags",
+          "type": "collect_and_install",
+          "labelEn": "Recover rifles and tags",
+          "labelDe": "Gewehre und Marken bergen",
+          "hideInHud": false,
+          "markerName": "Schrein",
+          "location": [
+            1400.0,
+            1400.0,
+            200.0
+          ],
+          "radiusCm": 500.0,
+          "interactTag": "Interact.Side.N4.TurnIn",
+          "targetKind": "point",
+          "mapLayer": "hall",
+          "parts": [
+            {
+              "id": "n4_rifle_0",
+              "labelEn": "Fallen rifle & tag (Entry Hall)",
+              "labelDe": "Gewehr & Marke (Eingangshalle)",
+              "location": [
+                -3800.0,
+                -4900.0,
+                0.0
+              ],
+              "radiusCm": 360.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 750.0,
+              "mapLayer": "hall",
+              "coreEvent": "n4_rifle_0"
+            },
+            {
+              "id": "n4_rifle_1",
+              "labelEn": "Fallen rifle & tag (North Passage)",
+              "labelDe": "Gewehr & Marke (Norddurchgang)",
+              "location": [
+                -3500.0,
+                -3500.0,
+                0.0
+              ],
+              "radiusCm": 360.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 750.0,
+              "mapLayer": "hall",
+              "coreEvent": "n4_rifle_1"
+            },
+            {
+              "id": "n4_rifle_2",
+              "labelEn": "Fallen rifle & tag (Light Room)",
+              "labelDe": "Gewehr & Marke (Lichtraum)",
+              "location": [
+                -2300.0,
+                -4200.0,
+                0.0
+              ],
+              "radiusCm": 360.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 750.0,
+              "mapLayer": "hall",
+              "coreEvent": "n4_rifle_2"
+            },
+            {
+              "id": "n4_rifle_3",
+              "labelEn": "Fallen rifle & tag (Corridor)",
+              "labelDe": "Gewehr & Marke (Gang)",
+              "location": [
+                -1300.0,
+                -3300.0,
+                0.0
+              ],
+              "radiusCm": 360.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 750.0,
+              "mapLayer": "hall",
+              "coreEvent": "n4_rifle_3"
+            },
+            {
+              "id": "n4_rifle_4",
+              "labelEn": "Fallen rifle & tag (Narrow Hall)",
+              "labelDe": "Gewehr & Marke (Enger Gang)",
+              "location": [
+                200.0,
+                -4200.0,
+                0.0
+              ],
+              "radiusCm": 360.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 750.0,
+              "mapLayer": "hall",
+              "coreEvent": "n4_rifle_4"
+            },
+            {
+              "id": "n4_rifle_5",
+              "labelEn": "Fallen rifle & tag (East Passage)",
+              "labelDe": "Gewehr & Marke (Ostdurchgang)",
+              "location": [
+                1500.0,
+                -3900.0,
+                0.0
+              ],
+              "radiusCm": 360.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 750.0,
+              "mapLayer": "hall",
+              "coreEvent": "n4_rifle_5"
+            },
+            {
+              "id": "n4_rifle_6",
+              "labelEn": "Fallen rifle & tag (Inner Yard)",
+              "labelDe": "Gewehr & Marke (Innenhof)",
+              "location": [
+                -800.0,
+                -900.0,
+                0.0
+              ],
+              "radiusCm": 360.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 750.0,
+              "mapLayer": "hall",
+              "coreEvent": "n4_rifle_6"
+            },
+            {
+              "id": "n4_rifle_7",
+              "labelEn": "Fallen rifle & tag (Gallery)",
+              "labelDe": "Gewehr & Marke (Galerie)",
+              "location": [
+                1600.0,
+                -800.0,
+                600.0
+              ],
+              "radiusCm": 360.0,
+              "targetKind": "search_circle",
+              "searchRadiusCm": 750.0,
+              "mapLayer": "hall",
+              "coreEvent": "n4_rifle_7"
+            }
+          ],
+          "onComplete": [
+            {
+              "type": "trigger_dialog",
+              "target": "Dialog.Side.N4.Complete"
+            },
+            {
+              "type": "core_world_event",
+              "target": "n4_tags_wall_display"
+            }
+          ]
+        }
+      ],
+      "giverEn": "Tender Ovid",
+      "giverDe": "Tender Ovid",
+      "giverId": "ovid",
+      "placeNameEn": "Post Relief",
+      "placeNameDe": "Post Relief",
+      "placeImageId": "ruine",
+      "summaryEn": "Eight of ours are lying out there. Bring me the rifles. Bring the tags too, if they're loose.",
+      "summaryDe": "Acht von uns liegen da draußen. Bring mir die Gewehre. Bring die Marken auch mit, wenn sie lose sind.",
+      "rewardEn": "Soul power for one weapon",
+      "rewardDe": "Seelenkraft für eine Waffe"
     }
   ],
   "groups": [
