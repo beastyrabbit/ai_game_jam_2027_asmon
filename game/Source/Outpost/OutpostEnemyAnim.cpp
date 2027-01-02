@@ -558,6 +558,7 @@ void UOutpostEnemyAnimInstance::ResetAnimationState()
 	LastBaseIdleClip = NAME_None;
 	LastBossClipRevision = 0;
 	bWasChannelingRevive = false;
+	bWasHatching = false;
 	ShooterSeqStage = 0;
 	bSnapPlaying = false;
 	SnapElapsed = 0.f;
@@ -862,6 +863,14 @@ void UOutpostEnemyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 	}
 	else
 	{
+		// Brood Hatchling 32-frame Hatch stand-up clip (ends seamlessly on Idle < 0.1 mm per brut.md).
+		const bool bHatching = Enemy->IsHatching();
+		if (bHatching && !bWasHatching && CachedModelDef.FindNamedClip(FName(TEXT("Hatch"))))
+		{
+			TriggerNamedClip(FName(TEXT("Hatch")), true);
+		}
+		bWasHatching = bHatching;
+
 		// Shepherd02 Revive & Cancel named clip sync (84 frames = 2.8 s revive channel, 22 frames = 0.733 s cancel).
 		const bool bChanneling = Enemy->IsChannelingRevive();
 		if (bChanneling && !bWasChannelingRevive)
@@ -935,7 +944,9 @@ void UOutpostEnemyAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 			Snap.bNamedClipLoop = bActiveLoop;
 			const float FadeIn = FMath::Clamp(NamedClipElapsed / 0.08f, 0.f, 1.f);
 			const float FadeOut = bActiveLoop ? 1.f : FMath::Clamp((ActiveLen - NamedClipElapsed) / 0.12f, 0.f, 1.f);
-			Snap.NamedClipBlendWeight = (CurrentNamedClip == FName(TEXT("Drop")) || ShooterSeqStage > 0) ? 1.f : FMath::Min(FadeIn, FadeOut);
+			Snap.NamedClipBlendWeight = (CurrentNamedClip == FName(TEXT("Drop"))
+				|| CurrentNamedClip == FName(TEXT("Hatch"))
+				|| ShooterSeqStage > 0) ? 1.f : FMath::Min(FadeIn, FadeOut);
 		}
 	}
 

@@ -34,6 +34,8 @@ struct FOutpostEnemyState
 	UPROPERTY() bool bAwake = false;
 	/** True while a cover-using Shooter is crouched/waiting in cover (replicated so clients play AS_Shooter02_Cover). */
 	UPROPERTY() bool bInCover = false;
+	/** True during the initial 32-frame Hatch stand-up clip (vulnerable to shots, does not move or attack yet). */
+	UPROPERTY() bool bHatching = false;
 	UPROPERTY() float Health = 0.f;
 	/** Replicated max-health override so clients (HUD boss bars, prediction) always match server scaling (Finding 8). */
 	UPROPERTY() float MaxHealthOverride = 0.f;
@@ -97,6 +99,9 @@ public:
 	AOutpostEnemy* GetReviveTarget() const { return State.ReviveTarget.Get(); }
 	int32 GetReviveCount() const { return ReviveCount; }
 	bool IsInCover() const { return State.bInCover || ShooterPhase == EShooterPhase::InCoverWait; }
+	bool IsHatching() const { return State.bHatching && !State.bDead; }
+	double GetHatchEndServerTime() const { return HatchEndServerTime; }
+	void TickHatchStateForTest(double SimulatedNow);
 	FVector ComputeMuzzleWorldLocation() const;
 	void PlayShooterMuzzleEffects();
 	void PlaySpitterMuzzleEffects();
@@ -301,6 +306,7 @@ private:
 	float WindupLength = 0.f;
 	float RunPhase = 0.f;
 	double DeadSince = -100.0;
+	double HatchEndServerTime = -1.0;
 	double NextAttack = 0.0;
 	double StaggeredUntil = 0.0;
 	uint32 LastTriggeredAttackId = 0;

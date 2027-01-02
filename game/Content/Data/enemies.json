@@ -4473,6 +4473,536 @@
         "hitZones": [],
         "footIkLegs": []
       }
+    },
+    {
+      "id": "brood_hatchling",
+      "name": "Brutling",
+      "health": 100,
+      "scale": 0.39,
+      "speed": 616,
+      "attackDamage": 12,
+      "attackRange": 190,
+      "attackWindup": 0.45,
+      "attackInterval": 1.1,
+      "plateColor": [
+        0.84,
+        0.8,
+        0.72
+      ],
+      "fleshColor": [
+        0.96,
+        0.62,
+        0.14
+      ],
+      "corpseSeconds": 6,
+      "role": "melee",
+      "visualStyle": "beetle",
+      "accentColor": [
+        0.96,
+        0.62,
+        0.14
+      ],
+      "partOverrides": [],
+      "attacks": [],
+      "preferredMinRange": 0,
+      "preferredMaxRange": 0,
+      "usesCover": false,
+      "shotsBeforeReposition": 0,
+      "canRevive": false,
+      "reviveRange": 0,
+      "reviveSeconds": 0,
+      "reviveCooldown": 0,
+      "hasWeakspotAccessory": false,
+      "accessoryHealth": 0,
+      "flankWeight": 0.7,
+      "dismemberDamage": 45,
+      "model": {
+        "skeletalMeshPath": "/Game/Enemies/Hatchling/SK_Hatchling02.SK_Hatchling02",
+        "materialPath": "",
+        "meshScale": 0.39,
+        "meshOffsetZ": -23.4,
+        "meshYawOffset": 0.0,
+        "animIdle": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Idle.AS_Beetle_Runner_Idle",
+        "animWalk": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Walk.AS_Beetle_Runner_Walk",
+        "animRun": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Run.AS_Beetle_Runner_Run",
+        "animChargeWarn": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_ChargeWarn.AS_Beetle_Runner_ChargeWarn",
+        "animChargeRun": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_ChargeRun.AS_Beetle_Runner_ChargeRun",
+        "animAttackLunge": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_AttackLunge.AS_Beetle_Runner_AttackLunge",
+        "animSpit": "",
+        "animRamStuck": "",
+        "animHitFront": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_HitFront.AS_Beetle_Runner_HitFront",
+        "animHitLeft": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_HitLeft.AS_Beetle_Runner_HitLeft",
+        "animHitRight": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_HitRight.AS_Beetle_Runner_HitRight",
+        "animStagger": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Stagger.AS_Beetle_Runner_Stagger",
+        "animDeath": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Death.AS_Beetle_Runner_Death",
+        "animSnap": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Snap.AS_Beetle_Runner_Snap",
+        "animBlink": "/Game/Enemies/Beetle/Runner/Animations/AS_Beetle_Runner_Blink.AS_Beetle_Runner_Blink",
+        "walkRefSpeedCmS": 41.73,
+        "runRefSpeedCmS": 191.88,
+        "chargeRefSpeedCmS": 255.84,
+        "jawBone": "jaw",
+        "tuskBones": [
+          "tusk_l",
+          "tusk_r"
+        ],
+        "lidBones": [
+          "lid_l",
+          "lid_r"
+        ],
+        "antennaBones": [
+          "fan_l",
+          "fan_r"
+        ],
+        "footIkFadeStartCm": 1000.0,
+        "footIkMaxDistCm": 1500.0,
+        "expectedPartCount": 11,
+        "hitZones": [
+          {
+            "part": 0,
+            "boneName": "body",
+            "capsuleRadius": 44.0,
+            "capsuleHalfHeight": 64.0,
+            "offset": [
+              10.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              90.0,
+              0.0,
+              0.0
+            ],
+            "weakspot": false,
+            "breakable": false,
+            "partHealth": 0.0,
+            "detachedMeshPath": "",
+            "slowsOnBreak": false,
+            "fallbackDetachedMeshPath": ""
+          },
+          {
+            "part": 1,
+            "boneName": "head",
+            "capsuleRadius": 28.0,
+            "capsuleHalfHeight": 36.0,
+            "offset": [
+              20.0,
+              0.0,
+              0.0
+            ],
+            "rotation": [
+              90.0,
+              0.0,
+              0.0
+            ],
+            "weakspot": true,
+            "breakable": false,
+            "partHealth": 0.0,
+            "detachedMeshPath": "",
+            "slowsOnBreak": false,
+            "fallbackDetachedMeshPath": ""
+          },
+          {
+            "part": 2,
+            "boneName": "vane_l",
+            "capsuleRadius": 24.0,
+            "capsuleHalfHeight": 58.0,
+            "offset": [
+              -40.0,
+              0.0,
+              32.0
+            ],
+            "rotation": [
+              52.0,
+              0.0,
+              0.0
+            ],
+            "weakspot": false,
+            "breakable": true,
+            "partHealth": 25.0,
+            "detachedMeshPath": "",
+            "slowsOnBreak": false,
+            "fallbackDetachedMeshPath": ""
+          },
+          {
+            "part": 3,
+            "boneName": "vane_r",
+            "capsuleRadius": 24.0,
+            "capsuleHalfHeight": 58.0,
+            "offset": [
+              -40.0,
+              0.0,
+              32.0
+            ],
+            "rotation": [
+              52.0,
+              0.0,
+              0.0
+            ],
+            "weakspot": false,
+            "breakable": true,
+            "partHealth": 25.0,
+            "detachedMeshPath": "",
+            "slowsOnBreak": false,
+            "fallbackDetachedMeshPath": ""
+          },
+          {
+            "part": 4,
+            "boneName": "organ",
+            "capsuleRadius": 26.0,
+            "capsuleHalfHeight": 36.0,
+            "offset": [
+              -10.0,
+              0.0,
+              12.0
+            ],
+            "rotation": [
+              70.0,
+              0.0,
+              0.0
+            ],
+            "weakspot": true,
+            "breakable": false,
+            "partHealth": 0.0,
+            "detachedMeshPath": "",
+            "slowsOnBreak": false,
+            "fallbackDetachedMeshPath": ""
+          },
+          {
+            "part": 5,
+            "boneName": "front_femur_l",
+            "capsuleRadius": 18.0,
+            "capsuleHalfHeight": 42.0,
+            "offset": [
+              16.0,
+              20.0,
+              -8.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              50.0
+            ],
+            "weakspot": false,
+            "breakable": true,
+            "partHealth": 45.0,
+            "detachedMeshPath": "",
+            "slowsOnBreak": true,
+            "fallbackDetachedMeshPath": ""
+          },
+          {
+            "part": 6,
+            "boneName": "front_femur_r",
+            "capsuleRadius": 18.0,
+            "capsuleHalfHeight": 42.0,
+            "offset": [
+              16.0,
+              -20.0,
+              -8.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              -50.0
+            ],
+            "weakspot": false,
+            "breakable": true,
+            "partHealth": 45.0,
+            "detachedMeshPath": "",
+            "slowsOnBreak": true,
+            "fallbackDetachedMeshPath": ""
+          },
+          {
+            "part": 7,
+            "boneName": "mid_femur_l",
+            "capsuleRadius": 16.0,
+            "capsuleHalfHeight": 40.0,
+            "offset": [
+              0.0,
+              22.0,
+              -8.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              55.0
+            ],
+            "weakspot": false,
+            "breakable": true,
+            "partHealth": 45.0,
+            "detachedMeshPath": "",
+            "slowsOnBreak": true,
+            "fallbackDetachedMeshPath": ""
+          },
+          {
+            "part": 8,
+            "boneName": "mid_femur_r",
+            "capsuleRadius": 16.0,
+            "capsuleHalfHeight": 40.0,
+            "offset": [
+              0.0,
+              -22.0,
+              -8.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              -55.0
+            ],
+            "weakspot": false,
+            "breakable": true,
+            "partHealth": 45.0,
+            "detachedMeshPath": "",
+            "slowsOnBreak": true,
+            "fallbackDetachedMeshPath": ""
+          },
+          {
+            "part": 11,
+            "boneName": "rear_femur_l",
+            "capsuleRadius": 17.0,
+            "capsuleHalfHeight": 42.0,
+            "offset": [
+              -16.0,
+              20.0,
+              -8.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              55.0
+            ],
+            "weakspot": false,
+            "breakable": true,
+            "partHealth": 45.0,
+            "detachedMeshPath": "",
+            "slowsOnBreak": true,
+            "fallbackDetachedMeshPath": ""
+          },
+          {
+            "part": 12,
+            "boneName": "rear_femur_r",
+            "capsuleRadius": 17.0,
+            "capsuleHalfHeight": 42.0,
+            "offset": [
+              -16.0,
+              -20.0,
+              -8.0
+            ],
+            "rotation": [
+              0.0,
+              0.0,
+              -55.0
+            ],
+            "weakspot": false,
+            "breakable": true,
+            "partHealth": 45.0,
+            "detachedMeshPath": "",
+            "slowsOnBreak": true,
+            "fallbackDetachedMeshPath": ""
+          }
+        ],
+        "footIkLegs": [
+          {
+            "hipBone": "front_femur_l",
+            "kneeBone": "front_tibia_l",
+            "footBone": "front_foot_l",
+            "breakablePart": 5,
+            "footSoleHeightCm": 15.0,
+            "gaitPhaseOffset": 0.0
+          },
+          {
+            "hipBone": "front_femur_r",
+            "kneeBone": "front_tibia_r",
+            "footBone": "front_foot_r",
+            "breakablePart": 6,
+            "footSoleHeightCm": 15.0,
+            "gaitPhaseOffset": 0.5
+          },
+          {
+            "hipBone": "mid_femur_l",
+            "kneeBone": "mid_tibia_l",
+            "footBone": "mid_foot_l",
+            "breakablePart": 7,
+            "footSoleHeightCm": 13.0,
+            "gaitPhaseOffset": 0.5
+          },
+          {
+            "hipBone": "mid_femur_r",
+            "kneeBone": "mid_tibia_r",
+            "footBone": "mid_foot_r",
+            "breakablePart": 8,
+            "footSoleHeightCm": 13.0,
+            "gaitPhaseOffset": 0.0
+          },
+          {
+            "hipBone": "rear_femur_l",
+            "kneeBone": "rear_tibia_l",
+            "footBone": "rear_foot_l",
+            "breakablePart": 11,
+            "footSoleHeightCm": 13.0,
+            "gaitPhaseOffset": 0.0
+          },
+          {
+            "hipBone": "rear_femur_r",
+            "kneeBone": "rear_tibia_r",
+            "footBone": "rear_foot_r",
+            "breakablePart": 12,
+            "footSoleHeightCm": 13.0,
+            "gaitPhaseOffset": 0.5
+          }
+        ],
+        "fallbackSkeletalMeshPath": "/Game/Enemies/Beetle/Runner/SK_Beetle_Runner.SK_Beetle_Runner",
+        "fallbackMaterialPath": "/Game/Enemies/Beetle/Shared/M_Beetle.M_Beetle",
+        "lod1DistanceCm": 2500.0,
+        "lod2DistanceCm": 0.0,
+        "lod3DistanceCm": 0.0,
+        "dyeParameterName": "Dye",
+        "dyeMaterialSlots": [
+          "M_Brood_Milk",
+          "M_Husk_Resin"
+        ],
+        "morphVariants": [],
+        "namedClips": [
+          {
+            "clipId": "Idle",
+            "assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Idle.AS_Runner02_Idle",
+            "lastFrame": 144,
+            "cueFrame": -1,
+            "fps": 30.0,
+            "loop": true,
+            "hanging": false,
+            "speedCmS": 0.0
+          },
+          {
+            "clipId": "Walk",
+            "assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Walk.AS_Runner02_Walk",
+            "lastFrame": 28,
+            "cueFrame": -1,
+            "fps": 30.0,
+            "loop": true,
+            "hanging": false,
+            "speedCmS": 41.73
+          },
+          {
+            "clipId": "Run",
+            "assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Run.AS_Runner02_Run",
+            "lastFrame": 14,
+            "cueFrame": -1,
+            "fps": 30.0,
+            "loop": true,
+            "hanging": false,
+            "speedCmS": 191.88
+          },
+          {
+            "clipId": "ChargeWarn",
+            "assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_ChargeWarn.AS_Runner02_ChargeWarn",
+            "lastFrame": 24,
+            "cueFrame": -1,
+            "fps": 30.0,
+            "loop": false,
+            "hanging": false,
+            "speedCmS": 0.0
+          },
+          {
+            "clipId": "ChargeRun",
+            "assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_ChargeRun.AS_Runner02_ChargeRun",
+            "lastFrame": 12,
+            "cueFrame": -1,
+            "fps": 30.0,
+            "loop": true,
+            "hanging": false,
+            "speedCmS": 255.84
+          },
+          {
+            "clipId": "AttackLunge",
+            "assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_AttackLunge.AS_Runner02_AttackLunge",
+            "lastFrame": 26,
+            "cueFrame": 12,
+            "fps": 30.0,
+            "loop": false,
+            "hanging": false,
+            "speedCmS": 0.0
+          },
+          {
+            "clipId": "HitFront",
+            "assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_HitFront.AS_Runner02_HitFront",
+            "lastFrame": 12,
+            "cueFrame": -1,
+            "fps": 30.0,
+            "loop": false,
+            "hanging": false,
+            "speedCmS": 0.0
+          },
+          {
+            "clipId": "HitLeft",
+            "assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_HitLeft.AS_Runner02_HitLeft",
+            "lastFrame": 12,
+            "cueFrame": -1,
+            "fps": 30.0,
+            "loop": false,
+            "hanging": false,
+            "speedCmS": 0.0
+          },
+          {
+            "clipId": "HitRight",
+            "assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_HitRight.AS_Runner02_HitRight",
+            "lastFrame": 12,
+            "cueFrame": -1,
+            "fps": 30.0,
+            "loop": false,
+            "hanging": false,
+            "speedCmS": 0.0
+          },
+          {
+            "clipId": "Stagger",
+            "assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Stagger.AS_Runner02_Stagger",
+            "lastFrame": 30,
+            "cueFrame": -1,
+            "fps": 30.0,
+            "loop": false,
+            "hanging": false,
+            "speedCmS": 0.0
+          },
+          {
+            "clipId": "Death",
+            "assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Death.AS_Runner02_Death",
+            "lastFrame": 45,
+            "cueFrame": -1,
+            "fps": 30.0,
+            "loop": false,
+            "hanging": false,
+            "speedCmS": 0.0
+          },
+          {
+            "clipId": "Snap",
+            "assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Snap.AS_Runner02_Snap",
+            "lastFrame": 26,
+            "cueFrame": -1,
+            "fps": 30.0,
+            "loop": false,
+            "hanging": false,
+            "speedCmS": 0.0
+          },
+          {
+            "clipId": "Blink",
+            "assetPath": "/Game/Enemies/Runner/Animations/AS_Runner02_Blink.AS_Runner02_Blink",
+            "lastFrame": 9,
+            "cueFrame": -1,
+            "fps": 30.0,
+            "loop": false,
+            "hanging": false,
+            "speedCmS": 0.0
+          },
+          {
+            "clipId": "Hatch",
+            "assetPath": "/Game/Enemies/Hatchling/Animations/AS_Hatchling02_Hatch.AS_Hatchling02_Hatch",
+            "lastFrame": 32,
+            "fps": 30.0,
+            "cueFrame": -1,
+            "loop": false,
+            "speedCmS": 0.0
+          }
+        ]
+      }
     }
   ],
   "wave": {

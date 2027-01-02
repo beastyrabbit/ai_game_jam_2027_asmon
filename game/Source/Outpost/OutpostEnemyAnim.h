@@ -622,6 +622,7 @@ private:
 	FName LastBaseIdleClip = NAME_None;
 	uint8 LastBossClipRevision = 0;
 	bool bWasChannelingRevive = false;
+	bool bWasHatching = false;
 	/** 0 = idle, 1 = Aim (32f), 2 = Shot (12f), 3 = Reload (54f = 1.8 s) for Shooter02. */
 	uint8 ShooterSeqStage = 0;
 	bool bSnapPlaying = false;

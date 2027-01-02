@@ -11,6 +11,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Misc/AutomationTest.h"
+#include "OutpostCharacter.h"
 #include "OutpostData.h"
 #include "OutpostEnemy.h"
 #include "OutpostEnemyAnim.h"
@@ -835,6 +836,96 @@ bool FOutpostClientDebrisCapAndFadeOutTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Debris piece destroys itself after fade-out completes"),
 			LastPiece->IsActorBeingDestroyed()
 			|| AOutpostDetachedPartActor::GetActiveDebrisCount(Harness.World) < CountBeforeDestroy);
+	}
+
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostBroodHatchlingScaleHatchAndVulnerabilityTest,
+	"Outpost.Model.BroodHatchlingScaleHatchAndVulnerability",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostBroodHatchlingScaleHatchAndVulnerabilityTest::RunTest(const FString& Parameters)
+{
+	FModelTestWorld Harness;
+	if (!TestTrue(TEXT("Hatchling test world created"), Harness.Create()))
+	{
+		return false;
+	}
+	const UOutpostData* Data = UOutpostData::Find(Harness.World);
+	const int32 HatchIdx = Data ? Data->FindEnemyIndex(TEXT("brood_hatchling")) : INDEX_NONE;
+	if (!TestTrue(TEXT("brood_hatchling defined in enemies.json"), HatchIdx != INDEX_NONE))
+	{
+		return false;
+	}
+
+	const FOutpostEnemyDef& Def = Data->Enemies()[HatchIdx];
+	const FOutpostEnemyModelDef& Model = Def.Model;
+	TestTrue(TEXT("Hatchling scale == 0.39 (~107x102x49 cm)"), FMath::IsNearlyEqual(Def.Scale, 0.39f, 0.002f));
+	TestTrue(TEXT("Hatchling meshScale == 0.39"), FMath::IsNearlyEqual(Model.MeshScale, 0.39f, 0.002f));
+	TestTrue(TEXT("Hatchling meshOffsetZ == -23.4 cm"), FMath::IsNearlyEqual(Model.MeshOffsetZ, -23.4f, 0.1f));
+	TestEqual(TEXT("Hatchling skeletal mesh points to SK_Hatchling02"),
+		Model.SkeletalMeshPath, FString(TEXT("/Game/Enemies/Hatchling/SK_Hatchling02.SK_Hatchling02")));
+	TestEqual(TEXT("Hatchling shares 13 Runner02 clips + 1 Hatch clip = 14 clips"), Model.NamedClips.Num(), 14);
+	TestEqual(TEXT("Hatchling shares 11 bone hit zones matching Runner02 skeleton"), Model.HitZones.Num(), 11);
+
+	const FOutpostEnemyNamedClipDef* HatchClip = Model.FindNamedClip(FName(TEXT("Hatch")));
+	TestTrue(TEXT("Hatch clip is 32 frames @ 30 Hz (~1.067 s, non-looping)"),
+		HatchClip && HatchClip->LastFrame == 32 && !HatchClip->Loop
+		&& FMath::IsNearlyEqual(HatchClip->GetDurationSeconds(), 32.f / 30.f, 0.005f));
+
+	// Stride speeds scaled to 0.39 (41.73 / 191.88 / 255.84 cm/s); running at 616 cm/s scales playRate cleanly to ~3.21x.
+	TestTrue(TEXT("Hatchling Walk ref speed == 41.73 cm/s"), FMath::IsNearlyEqual(Model.WalkRefSpeedCmS, 41.73f, 0.1f));
+	TestTrue(TEXT("Hatchling Run ref speed == 191.88 cm/s"), FMath::IsNearlyEqual(Model.RunRefSpeedCmS, 191.88f, 0.1f));
+	EOutpostLocomotionClip Prim = EOutpostLocomotionClip::Idle, Sec = EOutpostLocomotionClip::Idle;
+	float SecW = 0.f, Rate = 0.f;
+	OutpostEnemyAnimRules::ComputeLocomotionBlend(Def.Speed, false, Model.WalkRefSpeedCmS, Model.RunRefSpeedCmS, Model.ChargeRefSpeedCmS, Prim, Sec, SecW, Rate);
+	TestTrue(FString::Printf(TEXT("Hatchling at 616 cm/s scales Run playRate to ~3.21x (got %.2f)"), Rate),
+		Prim == EOutpostLocomotionClip::Run && FMath::IsNearlyEqual(Rate, Def.Speed / Model.RunRefSpeedCmS, 0.05f));
+
+	// Spawn a live Hatchling next to a player: scaled collision capsule, Hatch active, vulnerable to shots, does NOT attack during Hatch.
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Player = Harness.World->SpawnActor<AOutpostCharacter>(FVector(100.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	AOutpostEnemy* Hatchling = Harness.World->SpawnActor<AOutpostEnemy>(FVector(0.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("Player spawned"), Player) || !TestNotNull(TEXT("Hatchling spawned"), Hatchling))
+	{
+		return false;
+	}
+	Hatchling->Activate(HatchIdx, FVector(0.f, 0.f, 0.f));
+	Hatchling->SetQuestEnemyTag(FName(TEXT("Enemy.Boss.BroodHatchling")));
+
+	TestTrue(TEXT("Hatchling collision capsule radius scales to ~18.72 cm (48 * 0.39)"),
+		FMath::IsNearlyEqual(Hatchling->GetCapsuleComponent()->GetScaledCapsuleRadius(), 48.f * 0.39f, 0.25f));
+	TestTrue(TEXT("Hatchling collision capsule half-height scales to ~23.4 cm (60 * 0.39)"),
+		FMath::IsNearlyEqual(Hatchling->GetCapsuleComponent()->GetScaledCapsuleHalfHeight(), 60.f * 0.39f, 0.25f));
+	TestTrue(TEXT("Hatchling enters Hatch state immediately on spawn"), Hatchling->IsHatching());
+	TestFalse(TEXT("Hatchling is ALREADY vulnerable during Hatch"), Hatchling->IsInvulnerable());
+
+	// Tick during Hatch with player at 100 cm: must NOT claim attack slot or attack!
+	Hatchling->Tick(0.1f);
+	TestTrue(TEXT("Hatchling still hatching before 1.067 s"), Hatchling->IsHatching());
+	TestNull(TEXT("Hatchling does NOT claim an attack slot during Hatch"), Hatchling->GetClaimedTarget());
+
+	// Shooting the Hatchling during Hatch immediately deals full damage!
+	const float HpBefore = Hatchling->GetHealth();
+	Hatchling->ApplyHit(0, 35.f, FVector::ForwardVector, 0.f);
+	TestTrue(TEXT("Hatchling takes damage while hatching"), Hatchling->GetHealth() < HpBefore - 30.f);
+
+	// After Hatch completes (32 frames = 1.067 s), Hatch state clears so normal hunting/combat starts.
+	Hatchling->TickHatchStateForTest(Hatchling->GetHatchEndServerTime() + 0.05);
+	TestFalse(TEXT("Hatch state ends cleanly after 32 frames"), Hatchling->IsHatching());
+
+	// Killing another Hatchling mid-Hatch cleanly kills it and clears Hatch state.
+	AOutpostEnemy* KilledMidHatch = Harness.World->SpawnActor<AOutpostEnemy>(FVector(300.f, 0.f, 100.f), FRotator::ZeroRotator, Params);
+	if (TestNotNull(TEXT("Second hatchling spawned"), KilledMidHatch))
+	{
+		KilledMidHatch->Activate(HatchIdx, FVector(300.f, 0.f, 0.f));
+		TestTrue(TEXT("Second hatchling starts hatching"), KilledMidHatch->IsHatching());
+		KilledMidHatch->ApplyHit(0, 200.f, FVector::ForwardVector, 0.f);
+		TestFalse(TEXT("Hatchling can be killed mid-Hatch"), KilledMidHatch->IsAlive());
+		TestFalse(TEXT("Killed hatchling clears Hatch state"), KilledMidHatch->IsHatching());
 	}
 
 	return !HasAnyErrors();

@@ -1083,7 +1083,9 @@ void AOutpostEnemy::CompleteDeferredBossDeath()
 	}
 	State.Health = 0.f;
 	State.bDead = true;
+	State.bHatching = false;
 	State.bInvulnerable = false;
+	HatchEndServerTime = -1.0;
 	DeadSince = Now;
 	LastBiteTime = -100.0;
 	SetClaimedTarget(nullptr);
@@ -1218,6 +1220,8 @@ void AOutpostEnemy::ApplyBossEncounterReset(const FVector& ResetLocation)
 	State.bDead = false;
 	State.bDismembered = false;
 	State.bInvulnerable = false;
+	State.bHatching = false;
+	HatchEndServerTime = -1.0;
 	State.bAwake = false;
 	State.BrokenParts = 0;
 	State.HealRevision++;
@@ -1539,12 +1543,22 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	State.bDismembered = false;
 	State.bInvulnerable = false;
 	State.bAwake = false;
+	State.bHatching = false;
+	HatchEndServerTime = -1.0;
 	State.BrokenParts = 0;
 	State.MaxHealthOverride = 0.f;
 	State.ScaleOverride = 0.f;
 	State.ReviveTarget = nullptr;
 	const FOutpostEnemyDef& SpawnDef = UOutpostData::Get(this).Enemies()[DefIndex];
 	State.Health = SpawnDef.Health;
+	if (const FOutpostEnemyNamedClipDef* HatchClip = SpawnDef.Model.FindNamedClip(FName(TEXT("Hatch"))))
+	{
+		const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
+		const float HatchSec = FMath::Max(0.1f, HatchClip->GetDurationSeconds());
+		State.bHatching = true;
+		State.bAwake = true;
+		HatchEndServerTime = Now + static_cast<double>(HatchSec);
+	}
 	if (SpawnDef.Model.MorphVariants.Num() > 0)
 	{
 		static uint32 GVariantSpawnSeq = 0;
@@ -1766,7 +1780,9 @@ void AOutpostEnemy::SilentDespawnStuckWaveEnemy()
 		return;
 	}
 	State.bDead = true;
+	State.bHatching = false;
 	State.bInvulnerable = false;
+	HatchEndServerTime = -1.0;
 	State.Health = 0.f;
 	SetClaimedTarget(nullptr);
 	DamageByPlayerAndWeapon.Reset();
@@ -2061,6 +2077,8 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 			Boss->OnBossDeath();
 		}
 		State.bDead = true;
+		State.bHatching = false;
+		HatchEndServerTime = -1.0;
 		const int32 BrokenLimbs = OutpostEnemyRules::CountBrokenLimbs(State.BrokenParts, FirstPlate, PartCount);
 		State.bDismembered = OutpostEnemyRules::ShouldDismemberOnDeath(-State.Health, BrokenLimbs, Def().DismemberDamage);
 		State.bInvulnerable = false;
@@ -2803,6 +2821,15 @@ void AOutpostEnemy::RecoverFromStuck(const FVector& Goal, double Now)
 		*GetName(), StuckResetCount, bRecovered ? 1 : 0);
 }
 
+void AOutpostEnemy::TickHatchStateForTest(double SimulatedNow)
+{
+	if (State.bHatching && SimulatedNow >= HatchEndServerTime)
+	{
+		State.bHatching = false;
+		HatchEndServerTime = -1.0;
+	}
+}
+
 void AOutpostEnemy::Think(float DeltaSeconds)
 {
 	if (Boss && Boss->IsActiveBoss())
@@ -2816,6 +2843,20 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 	}
 	UWorld* World = GetWorld();
 	const double Now = World->GetTimeSeconds();
+	if (State.bHatching)
+	{
+		if (Now < HatchEndServerTime)
+		{
+			// Hatchling is already vulnerable to player fire during its 32-frame Hatch clip,
+			// but stays rooted and does not claim attack slots or attack until standing up.
+			SetClaimedTarget(nullptr);
+			ResetProgressTracker();
+			return;
+		}
+		State.bHatching = false;
+		HatchEndServerTime = -1.0;
+		ForceNetUpdate();
+	}
 	if (Now < StaggeredUntil)
 	{
 		ResetProgressTracker();

@@ -2071,7 +2071,11 @@ void UOutpostBossComponent::TickBroodEggs(const FOutpostBossDef& Def, double Now
 	{
 		return;
 	}
-	const int32 RunnerIdx = Data->FindEnemyIndex(TEXT("runner"));
+	int32 HatchlingIdx = Data->FindEnemyIndex(TEXT("brood_hatchling"));
+	if (HatchlingIdx == INDEX_NONE)
+	{
+		HatchlingIdx = Data->FindEnemyIndex(TEXT("runner"));
+	}
 
 	// C7 & C10: Strictly enforce MaxActiveBroodHatchlings (<= 8) using tracked SpawnedAdds in O(k),
 	// and throttle the defensive legacy Broodling scan to once every 1.5 s (never scanning the whole world every tick).
@@ -2142,7 +2146,7 @@ void UOutpostBossComponent::TickBroodEggs(const FOutpostBossDef& Def, double Now
 			HatchedEggCount++;
 			ActiveEggs.RemoveAtSwap(i);
 
-			if (RunnerIdx != INDEX_NONE && ToSpawn > 0)
+			if (HatchlingIdx != INDEX_NONE && ToSpawn > 0)
 			{
 				FActorSpawnParameters Params;
 				Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
@@ -2152,7 +2156,7 @@ void UOutpostBossComponent::TickBroodEggs(const FOutpostBossDef& Def, double Now
 					const FVector SpawnPos(HatchLoc.X + Offset.X, HatchLoc.Y + Offset.Y, Def.FloorZ);
 					if (AOutpostEnemy* Hatchling = World->SpawnActor<AOutpostEnemy>(SpawnPos, FRotator::ZeroRotator, Params))
 					{
-						Hatchling->Activate(RunnerIdx, SpawnPos);
+						Hatchling->Activate(HatchlingIdx, SpawnPos);
 						Hatchling->SetHomeLocation(Def.GetArenaCenter());
 						Hatchling->SetQuestEnemyTag(BroodHatchlingQuestTag);
 						Hatchling->SetSoulValue(8);

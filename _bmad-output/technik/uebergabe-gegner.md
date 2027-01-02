@@ -1,3 +1,18 @@
+# Brutling `SK_Hatchling02` (`origin/jam/gegner-3d` `47492c7`, `Enemy.Boss.BroodHatchling`)
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben unberührt.
+
+- **Modell, Größe `0,39` & geteiltes Läufer-Skelett (`enemies.json`, `OutpostBoss.cpp`):**
+  - Neuer Eintrag `brood_hatchling` in `enemies.json`, von `UOutpostBossComponent::TickBroodEggs` beim Schlüpfen aus Eiern mit Tag `Enemy.Boss.BroodHatchling` (90 cm vom Eizentrum, harte Obergrenze <= 8 aktive Brutlinge) genutzt; Rückfall auf `runner`, falls der Eintrag fehlt.
+  - `/Game/Enemies/Hatchling/SK_Hatchling02.SK_Hatchling02` (2 LODs: `4.370 / 1.348`, `lod1DistanceCm: 2500`, Materialslots `M_Brood_Milk` + `M_Husk_Resin` bleiben unangetastet) mit Rückfall auf `SK_Beetle_Runner` + `M_Beetle` bis zum Import.
+  - **Größe, Kollision & Schrittlänge auf `0,39` (~`107 × 102 × 49 cm`):** `scale: 0.39`, `meshScale: 0.39`, `meshOffsetZ: -23.4` (`-60 × 0,39`), Bewegungskapsel `18,72 cm` Radius × `23,4 cm` Halbhöhe, alle 11 Knochen-Trefferzonen skalieren sauber mit `RealMesh`. Schrittgeschwindigkeiten auf `0,39` angepasst (`Walk = 41,73`, `Run = 191,88`, `Charge = 255,84 cm/s`; bei `616 cm/s` zieht `ComputeLocomotionBlend` automatisch auf `3,21x` ohne Gleiten).
+- **Schlüpf-Animation `Hatch` (32 Bilder = `1,067 s`, verwundbar, greift nicht an — `OutpostEnemy.*`, `OutpostEnemyAnim.*`):**
+  - Teilt alle **13 `AS_Runner02_*`-Clips** plus **`Hatch`** (`/Game/Enemies/Hatchling/Animations/AS_Hatchling02_Hatch.AS_Hatchling02_Hatch`, 32 Bilder @ 30 Hz = `1,067 s`, nicht-schleifend, nahtloser Übergang auf `Idle` < 0,1 mm ohne Blend-Sprung).
+  - Replicated Flag `FOutpostEnemyState::bHatching`: `Activate()` setzt `bHatching = true`, `bInvulnerable = false` und `HatchEndServerTime = Now + 1,067 s`. Während `Hatch` steht der Brutling in `Think()` still, belegt keinen Angreiferplatz und greift nicht an — ist aber **ab dem ersten Frame voll verwundbar** und kann beim Schlüpfen erschossen werden (`ApplyHit` beendet `bHatching` und löst sofort `Death` aus).
+- **Test (`OutpostEnemyModelTests.cpp`):** `Outpost.Model.BroodHatchlingScaleHatchAndVulnerability` prüft `0,39`-Skalierung & Kollisionskapsel (`18,72 × 23,4 cm`), 14 Clips (13 Läufer + `Hatch` 32 Bilder), Schritt-Tempo (`3,21x` bei `616 cm/s`), keinen Angriff/Angreiferplatz während `Hatch`, volle Verwundbarkeit und Tod mitten im Schlüpfen sowie sauberes Ende nach `1,067 s`.
+
+---
+
 # Spucker 02 (`origin/jam/gegner-3d` `d4373b6`), 8 Bruchstücke beim Tod & datengetriebene Varianten
 
 **Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben unberührt.
