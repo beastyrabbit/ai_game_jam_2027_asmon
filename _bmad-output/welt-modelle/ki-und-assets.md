@@ -208,3 +208,7 @@ OpenAI Codex (GPT-6.3 Astra), Python und Pillow für einen externen Packversuch 
 ### Rundgang vom Absturz bis zum Dach
 
 OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python, NumPy und Pillow für die Sichtprüfung, Modellierung von Gang und Aufzug, prozedurale Kalk-, Feuchtigkeits- und Schieferkarten, Prüfbilder und Exportkontrolle. Eigene Rauschfunktionen aus dem Nest und vorhandene Beschläge und Metalloberflächen wiederverwendet. Für die Vorschauen kamen die bisherigen Teamdaten und bereits dokumentierten CC0-Oberflächen zum Einsatz. Keine neuen Fremddaten oder externen Bilddienste. [Vergleich und Messwerte](rundgang.md)
+
+### Sockel, Dachrampe und Tischlampe
+
+OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1 und Python für sechs neue Modelle, die schmalere Kabelführung, das Schieferrelief am Dachweg, Aufstellung, zwei Lichtquellen und die Messung der Laufbreite und der Lichtwege an exportierten Modellen. Wiederverwendet wurden die eigenen Kalk- und Schieferkarten des ersten Rundgangs sowie die vorhandenen Materiallisten und Beschläge. Keine neuen Bilder, Fremdmodelle oder Oberflächen. [Messwerte und Prüfweg](rundgang.md#zweiter-durchgang)

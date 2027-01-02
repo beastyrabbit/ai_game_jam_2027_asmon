@@ -60,7 +60,9 @@ def project(key, mesh):
             continue
         for loop in f.loop_indices:
             x, y, z = mesh.vertices[mesh.loops[loop].vertex_index].co
-            if key == "Laufstein" and abs(f.normal.z) < 0.42:
+            if key == "Riss" and abs(f.normal.z) > 0.42:
+                uv[loop].uv = (0.5 + x/4, 0.5 + y/4)
+            elif key == "Laufstein" and abs(f.normal.z) < 0.42:
                 uv[loop].uv = ((x if abs(f.normal.y) > 0.6 else y) * 0.5, z * 0.5)
             elif key == "Laufstein":
                 a, b = (x + 2) * 0.5, (y + 2) * 0.5

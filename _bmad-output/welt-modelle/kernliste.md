@@ -4,7 +4,7 @@
 
 ## Nachtrag zum Bestand
 
-- [Rundgang vom Absturz bis zum Dach](rundgang.md) mit fünf Bildbefunden und den überarbeiteten Fassungen von Gang und Aufzug. Welt gesamt 136.127.598 Bytes vor dem Packen.
+- [Rundgang vom Absturz bis zum Dach](rundgang.md) mit fünf Bildbefunden. Gang, Aufzug, Lampenraum, Dachrampe und Licht am Esstisch sind überarbeitet. Welt gesamt 136.950.577 Bytes vor dem Packen.
 
 - [Nest in dritter Fassung](nest.md) mit geprüften Griffstellen, eigenen Borkenkarten und Licht an Eiern, Harz und Ring. Die Werkbank hat eine zweite Lampe und die Risse am Dachweg sind tiefer. Welt gesamt 133.513.632 Bytes vor dem Packen.
 

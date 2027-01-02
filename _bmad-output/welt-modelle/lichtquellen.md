@@ -23,6 +23,8 @@
 
 Die bisherigen Quellen an Lichtrippen, schwebender Maschine und Deckenkranz bleiben erhalten. Im [Nest](nest.md) beleuchten jetzt auch die Eier und das frische Harz ihre Umgebung. Die Tabelle erfasst die Grundaufstellung. Die zusätzlich schaltbaren Gruppen für den [Spielkern](kern-einbau.md) werden getrennt gezählt.
 
+Die [Ergänzungen zum Rundgang](rundgang.md#zweiter-durchgang) enthalten zwei eigene Punktlichter für Pendelleuchte und Wimpel. Beide gehören zur Gruppe passage und sind im Test der Lichtpositionen enthalten. Die folgende Tabelle bleibt bei der Grundaufstellung.
+
 ## Anzahl und räumliche Überlappung
 
 Die Tabelle zählt die Lichtlisten einschließlich ausgeschalteter Lampen. Die beiden letzten Spalten zeigen, wie viele Lichtreichweiten an einem einzelnen Ort zusammentreffen können. Die erste davon berücksichtigt nur neue Punktlichter, die zweite auch die bisherigen Quellen. Wände, Blickrichtung und Ausblendung können den Wert senken. Für die ganze Welt steht der Räumer an seiner Startposition. Die Raumzeilen zählen nur die zugeordneten Quellen, die Weltzeilen berücksichtigen auch Überschneidungen zwischen Räumen. Tageslicht ist ausgenommen.
@@ -55,7 +57,7 @@ Die separate [Schlusskulisse H9](dach.md) ergänzt bei Aktivierung fünf weitere
 
 ## Nachweis
 
-Blender liest die höchste Detailstufe aus den FBX zurück. Der Test prüft die Lage an der leuchtenden Fläche und die Umrechnung von 1.744 Positionen auf 47 Modelltypen über alle Listen einschließlich der Vergleichsaufstellung. Die Mehrfachzählung der drei Hofzustände entfällt in den Weltzeilen.
+Blender liest die höchste Detailstufe aus den FBX zurück. Der Test prüft die Lage an der leuchtenden Fläche und die Umrechnung von 1.746 Positionen auf 49 Modelltypen über alle Listen einschließlich der Vergleichsaufstellung. Die Mehrfachzählung der drei Hofzustände entfällt in den Weltzeilen.
 
 ```sh
 art-source/world/reference/run.sh sockets

@@ -84,7 +84,9 @@ sky.fog verweist auf die 21 Felder in plants/hain/Nebel.json. Genau einmal laden
 
 passage vollständig ersetzen. Die Leuchten im Gang und an der Tafel strahlen kühl. Das warme Schrankvisier bleibt auch bei geschlossener Tür an. Nur das Innenlicht schaltet mit locker_open. Die Nummer und die Prüfkarte liegen zusammen mit dem lackierten Blech auf Locker_C.png. Die alten Lichtschlitze und ihre Punkte fallen mit den ausgetauschten Wandfeldern weg. Orisune_C.png beim Planeten und beim Wandbild neu einlesen. Die Anflugküste ist die helle Bucht neben dem zentralen Meer.
 
-Auf der langen Dachrampe liegen fünf aufgebrochene Platten mit Bruchkern, drei Flicken und zwei verklemmte Kabel am Rand. Die Pfützen liegen auf den ebenen Absätzen. Die Kisten, die Funkstation mit zwei Antennen und das Feldlicht ergänzen die obere Stellung. Die Höhendaten und die Kollision bleiben gleich. Die Bilder zeigen die unmittelbare Umgebung ohne die Fernlandschaft.
+Auf der langen Dachrampe liegen fünf aufgebrochene Platten mit Bruchkern, sechs Flicken und zwei befestigte Kabel am Rand. Die Pfützen liegen auf den ebenen Absätzen. Die Kisten, die Funkstation mit zwei Antennen und das Feldlicht ergänzen die obere Stellung. Die Höhendaten und die Kollision bleiben gleich. Die Bilder zeigen die unmittelbare Umgebung ohne die Fernlandschaft.
+
+[Nachtrag zum Rundgang](rundgang.md#zweiter-durchgang) · Die gesamte Gruppe passage aktualisieren und die zusammengefügten Listen neu schreiben. Die Pendelleuchte über dem vorderen Tisch gehört zu passage in Raum 6. In descent bleibt die Grundaufstellung erhalten. Tischleuchte und Leuchte am Wimpel jeweils einmal über die zugehörigen Einträge in lights laden. Für die neuen Modelle gilt die vorhandene Raumkollision. Die bisherigen Materialdateien bleiben gleich.
 
 ## H8 · Der Ring bricht
 

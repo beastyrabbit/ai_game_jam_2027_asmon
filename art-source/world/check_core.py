@@ -152,12 +152,15 @@ def check(kits):
                 surfaces[key] += 1
                 assert not row.get("useUCX")
                 assert row["zone"] in {
-                    "raum3_gang", "raum4a_aufgang", "raum4b_durchgang", "nest_aufzug"
+                    "raum2_licht", "raum3_gang", "raum4a_aufgang", "raum4b_durchgang", "nest_aufzug", "aussen_dach"
                 }
                 assert (index in moving) == (row["zone"] == "nest_aufzug")
                 if key == "Ranke":
-                    assert row["zone"] == "raum3_gang"
-            assert set(surfaces) == skins and surfaces["Ranke"] == 3
+                    assert row["zone"] in ("raum2_licht", "raum3_gang")
+                if row["zone"] == "aussen_dach":
+                    assert key == "Laufstein"
+            assert set(surfaces) == skins
+            assert sum(r["mesh"] == "SM_Passage_Ranke" and r["zone"] == "raum3_gang" for r in rows) == 3
             assert {
                 i for i, l in enumerate(d["lights"]) if l.get("ownerIndex") in moving
             } == set(lift["lightIndices"])
@@ -203,6 +206,8 @@ def check(kits):
                 l["ownerIndex"] for l in d["lights"] if "ownerIndex" in l
             )
             expected = {
+                "Pendelleuchte": 1,
+                "Wimpel": 1,
                 "Visier": 1,
                 "Blatt": 2,
                 "Taster": 1,
@@ -212,6 +217,14 @@ def check(kits):
             for i, r in enumerate(rows):
                 if r["mesh"].startswith("SM_Passage_"):
                     assert lightcount[i] == expected.get(r["mesh"].split("_")[-1], 0)
+            for model, zone in (("Pendelleuchte", "raum6_quartier"), ("Wimpel", "aussen_dach")):
+                (source,) = [
+                    lamp for lamp in d["lights"]
+                    if lamp.get("source") == "SM_Passage_" + model
+                ]
+                owner = rows[source["ownerIndex"]]
+                assert owner["zone"] == zone and owner["mesh"] == source["source"]
+                assert source["kind"] == "point" and source["intensityCd"] > 0
             workshop = [
                 l
                 for l in d["lights"]

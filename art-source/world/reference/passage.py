@@ -5,6 +5,7 @@ from math import ceil, cos, radians, sin, tau
 import bpy
 import common
 import journey
+import remnants
 import vault
 from corekit import Layout, cm, read
 from forms import polar, steps
@@ -25,7 +26,26 @@ CABIN = [LIFT, "nest_einstieg", "nest_ausstieg", "nest_sperre"]
 REGIONS = [*APPROACH, ALCOVE, ART, ROOF, *CABIN]
 
 
+def roof_details(extra, pos, yaw, tilt, top):
+    # The middle four metres are reserved for walking. Only flat patches cross them.
+    for x in (-9.8, -8.88, 0.79, 7.68):
+        extra.put("Gurtkiste", pos(x, 2.16, top), yaw, pitch=tilt)
+    for x, y, size in (
+        (-14, 2.16, 0.82), (-8.04, 2.16, 0.58), (-5.4, -2.14, 1),
+        (-0.91, 2.16, 0.9), (5.4, -2.14, 0.76), (8.82, 2.16, 1), (12.3, 2.16, 0.61),
+    ):
+        extra.put("Laub", pos(x, y, top), yaw, (size, size, 1), pitch=tilt)
+    extra.put("Wimpel", pos(0, 2.16, top), yaw)
+    for x, y, sx, sy in (
+        (-6.1, 1.24, 1.37, 0.6), (0.14, 1.14, 1.89, 0.9), (6.72, -1.27, 0.7, 0.69),
+    ):
+        extra.put("Flicken", pos(x, y, top), yaw, (sx, sy, 0.67), pitch=tilt)
+
+
 def skins(w):
+    # Append fittings after the old scene so owner and parent indices remain stable.
+    extra = Layout(NAME)
+    extra.zone = ROOF
     # All geometry, including the offset of a ramp's tread, is box-local.
     for zone, kind, c, d, a, t in journey.boxes(*REGIONS):
         if zone == ALCOVE and (a != 285 or c.xy.length <= 23):
@@ -39,7 +59,7 @@ def skins(w):
             d = d.copy()
             c.y += 0.5 if c.y > 38 else -0.5
             d.y -= 1
-        ceramic = zone in (TUNNEL, APPROACH[2], APPROACH[3], LIFT)
+        ceramic = zone in (*APPROACH, LIFT)
         w.zone = zone
         m = Matrix.Rotation(radians(a), 3, "Z") @ Matrix.Rotation(-radians(t), 3, "Y")
 
@@ -51,10 +71,11 @@ def skins(w):
             exposed = zone == ROOF and kind == "ramp" and d.x > 25
             paving = ceramic and (kind in ("floor", "ramp") or (zone == LIFT and c.z < -25))
             if exposed:
+                roof_details(extra, pos, a, t, d.z / 2)
                 for i in range(3):
                     w.put(
                         "Leitung",
-                        pos((i - 1) * d.x / 3, -2.16, d.z / 2),
+                        pos((i - 1) * d.x / 3, -2.2, d.z / 2),
                         a,
                         (d.x / 33, 1, 1),
                         pitch=t,
@@ -75,6 +96,7 @@ def skins(w):
                         "SM_Landing_Bodenlicht",
                         pos((i + 0.2) * d.x / nx - d.x / 2, 2.14, d.z / 2),
                         a,
+                        (1, 0.85, 1),
                         pitch=t,
                     )
             for i in range(nx):
@@ -88,7 +110,7 @@ def skins(w):
                         "Riss"
                         if exposed
                         and (i, j) in {(0, 1), (2, 0), (3, 0), (6, 1), (7, 1)}
-                        else "Laufstein" if paving else "Feld",
+                        else "Laufstein" if paving or exposed else "Feld",
                         p,
                         a,
                         (d.x / nx / 4, d.y / ny / 4, d.z / 0.3),
@@ -133,17 +155,30 @@ def skins(w):
                                 or (abs(p.y - 41) < 0.1 and -7 < p.x < -6)
                             )
                             skin = "Ranke" if tangled else "Krone"
+                    if zone == ROOM:
+                        if abs(c.x + 18) < 0.01 and abs(c.y - 33.2) < 0.01:
+                            skin = "Lampenstein"
+                        elif k == 2 and length / n > 2:
+                            # Ruined bays on either side leave a quiet field behind the lamp.
+                            behind = p.y < 30 and (
+                                (-23 < p.x < -21 and j == 0)
+                                or (-16 < p.x < -13 and j == 1)
+                            )
+                            if behind or (p.y > 46 and i == 2 and j == 0):
+                                skin = "Ausbruchwand"
+                            elif j == 1 and (p.x < -26 or p.x > -10) and i == 0:
+                                skin = "Ranke"
                     w.put(
                         skin,
                         p,
                         a,
                         (thickness, length / n, d.z / k),
                     )
+    return extra.rows
 
 
 def dark(p):
     p.box("Slate", (0, 0, 0), (0.944, 1.001, 1.002))
-    # The unpowered workshop has a single surviving light on a pedestal.
     block(p, "Slate", (0, 0, 0), (0.96, 1, 1), radius=0.025)
     for s in (-1, 1):
         block(p, "Ivory", (0.483 * s, 0, 0), (0.032, 0.965, 0.919))
@@ -194,8 +229,8 @@ def split(p):
                 (sign * 1.993, y, 0),
             ]
             rows.append(row if sign == 1 else row[::-1])
-        surfaces = ["Slate", U, "Burnt", "Silt", "Dust", "Slate"]
-        p.solid(rows, (surfaces if sign == 1 else surfaces[::-1]) + ["Slate"])
+        surfaces = ["Flag", U, "Burnt", "Silt", "Dust", "Flag"]
+        p.solid(rows, (surfaces if sign == 1 else surfaces[::-1]) + ["Flag"])
 
 
 def patch(p):
@@ -218,7 +253,7 @@ def leads(p):
             [
                 (
                     11 * (t - 0.5),
-                    0.107 * j + 0.073 * sin(t * tau * 2),
+                    0.094 * j + 0.057 * sin(t * tau * 2),
                     0.042 + 0.012 * j,
                 )
                 for t in steps(4 * p.N)
@@ -228,8 +263,8 @@ def leads(p):
         )
     for i in range(4):
         x = (i - 1.5) * 2.75
-        block(p, D, (x, 0.051, 0.056), (0.112, 0.385, 0.113))
-        block(p, Y, (x, 0.051, 0.109), (0.061, 0.32, 0.014))
+        block(p, D, (x, 0.051, 0.056), (0.112, 0.287, 0.113))
+        block(p, Y, (x, 0.051, 0.109), (0.061, 0.272, 0.014))
 
 
 def debris(p):
@@ -553,6 +588,8 @@ def project(key, mesh):
                 for x, lo, hi in zip(v.co, low, high, strict=True)
             ), (key, v.co)
         vault.project(key, mesh)
+    if key in ("Ausbruchwand", "Lampenstein", "Riss"):
+        vault.project(key, mesh)
     if key in ("Schrank", "Schranktuer"):
         for face in mesh.polygons:
             if mesh.materials[face.material_index].name != "Ref_Case":
@@ -608,12 +645,20 @@ KIT = {
     "Ranke": lambda p: vault.wall(p, True, True),
     "Taster": panel,
     "Wandbild": mural,
+    "Lampenstein": remnants.plinth,
+    "Ausbruchwand": remnants.scar,
+    "Gurtkiste": remnants.case,
+    "Laub": remnants.leaves,
+    "Wimpel": remnants.beacon,
+    "Pendelleuchte": remnants.pendant,
 }
 
 
 def layout():
     w = Layout(NAME)
     w.sockets = {
+        "Pendelleuchte": [((0, 0, -2.635), 175, 315, 21)],
+        "Wimpel": [((0, 0, 2.47), 48, 260, 20)],
         "Visier": [((0.434, 0, -0.097), 36, 290, 29)],
         "Leiste": [((0, 0, -0.242), 219, 586, 92)],
         "Blatt": [((s * 0.555, 0, 0.74), 38, 280, 14) for s in (-1, 1)],
@@ -624,7 +669,7 @@ def layout():
             for s in (-1, 1)
         ],
     }
-    skins(w)
+    additions = skins(w)
     w.zone = ROOM
     w.put("SM_Hoch_Leuchte", (-18, 33.2, 1))
     for i, (x, y) in enumerate(
@@ -765,6 +810,9 @@ def layout():
         (-2.2, -13.15, 24),
     ):
         w.put("SM_Hoch_Leuchte", (x, y, z))
+    w.rows.extend(additions)
+    w.zone = "raum6_quartier"
+    w.put("Pendelleuchte", (-71.52, -5.15, 5))
     return w
 
 
@@ -776,6 +824,8 @@ def tune(data):
             "SM_Passage_Blatt",
         }:
             l.update(colorLinear=[0.54, 0.82, 1])
+        if l.get("source") == "SM_Passage_Pendelleuchte":
+            l.update(colorLinear=[1, 0.68, 0.38])
         if l.get("source") == "SM_Passage_Visier":
             l.update(colorLinear=[1, 0.72, 0.44])
         if l.get("source") == "SM_Passage_Leiste":
