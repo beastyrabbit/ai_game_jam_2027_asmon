@@ -683,7 +683,7 @@ namespace OutpostTrafficRules
 
 		if (!OutConfig.RoadFile.IsEmpty())
 		{
-			const FString ExternalRoadPath = FPaths::IsRelative(OutConfig.RoadFile)
+			const FString ExternalRoadPath = (FPaths::IsRelative(OutConfig.RoadFile) && !IFileManager::Get().FileExists(*OutConfig.RoadFile))
 				? (FPaths::ProjectContentDir() / OutConfig.RoadFile)
 				: OutConfig.RoadFile;
 			if (!LoadZufahrtRouteFromFile(ExternalRoadPath, OutConfig.Route, &EmbeddedRouteVehicle, &Warn))
@@ -696,7 +696,7 @@ namespace OutpostTrafficRules
 		}
 		else if (!OutConfig.ZufahrtFile.IsEmpty())
 		{
-			const FString ZufahrtPath = FPaths::IsRelative(OutConfig.ZufahrtFile)
+			const FString ZufahrtPath = (FPaths::IsRelative(OutConfig.ZufahrtFile) && !IFileManager::Get().FileExists(*OutConfig.ZufahrtFile))
 				? (FPaths::ProjectContentDir() / OutConfig.ZufahrtFile)
 				: OutConfig.ZufahrtFile;
 			if (!LoadZufahrtRouteFromFile(ZufahrtPath, OutConfig.Route, &EmbeddedRouteVehicle, &Warn))
