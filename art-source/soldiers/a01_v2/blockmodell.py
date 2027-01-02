@@ -569,10 +569,13 @@ class BlockBuilder:
 
 
 # ---------------------------------------------------------------------------
-# 1. HELM (Punkt 6 + 7a702c77):
-#    Runder großer Dom OHNE Kamm, deutlich überstehende Stirnkante über
-#    schmalerem Visier, nach vorn gezogener kantiger Kinnschutz, tief
-#    sitzende Seitenkapseln (groß links, schlanke Schaftwange rechts!).
+# 1. HELM (Rev. 5 – Punkte 1, 2, 3 + 7a702c77):
+#    - Dom aus großen ebenen Facetten (oben flacher, hinten tief heruntergezogen,
+#      Platten + Fugen + seitliches Kabel links, KEINE glatte Halbkugel, KEIN Kamm!)
+#    - Stirnkante als kurzes, kantiges Vordach (KEIN umlaufender Ring/Wulst!)
+#    - Gestufter, nach vorn gezogener Kinnschutz mit tiefer dunkler Kerbe unten
+#    - Links: große kantige Kieferkapsel + kleinere Kapsel klar sichtbar darüber
+#    - Rechts: klein/schlank für den freien Waffenanschlag (7a702c77)
 # ---------------------------------------------------------------------------
 
 def build_helmet(b: BlockBuilder):
@@ -586,123 +589,165 @@ def build_helmet(b: BlockBuilder):
     b.set_target("Helmet", "head", 1)
     # Blickdichte dunkle Innenhaube
     b.add_ellipse_stack(
-        [(164.5, 0.6, 0.0, 10.6, 9.8), (169.5, 1.2, 0.0, 12.2, 11.4),
-         (176.5, 1.2, 0.0, 12.8, 12.0), (183.0, 0.4, 0.0, 12.4, 11.8), (189.2, -0.4, 0.0, 8.6, 8.4)],
-        mat=MAT_SUIT, n=24, mirror_y=False,
+        [(164.4, 0.6, 0.0, 10.6, 9.8), (169.5, 1.2, 0.0, 12.2, 11.4),
+         (176.5, 1.2, 0.0, 12.6, 11.8), (183.0, 0.2, 0.0, 12.2, 11.6), (188.6, -0.4, 0.0, 8.6, 8.2)],
+        mat=MAT_SUIT, n=20, mirror_y=False,
     )
 
-    # 1. GROSSER, RUNDER DOM OHNE MITTELKAMM (24 Segmente, glatt-voll gewölbt wie trupp-06.png!)
-    # KEIN Klonkrieger-Kamm, aber große runde Schädelkuppel mit steilem Hinterkopf!
+    # 1. DOM AUS GROSSEN FACETTEN (12 Segmente -> klare breite ebene Flächen, oben flacher, hinten tief!)
+    # Keine glatte Kugel, kein Kamm, kein umlaufender Bauhelm-Wulst!
     dome_sections = [
-        # (z, cx, rx_f, rx_b, ry)
-        (179.2, 0.8, 15.2, 14.2, 13.0),
-        (181.4, 0.8, 15.6, 14.4, 13.3),
-        (184.2, 0.3, 14.6, 13.8, 12.7),
-        (187.2, -0.2, 12.4, 12.2, 11.0),
-        (189.8, -0.5, 9.0, 9.2, 8.2),
-        (191.4, -0.6, 5.4, 5.6, 5.0),
-        (192.0, -0.6, 2.2, 2.4, 2.0),
+        # (z, cx, rx_f, rx_b, ry, bev)
+        (178.8, 0.6, 14.8, 14.2, 12.8, 0.50),
+        (181.2, 0.5, 15.0, 14.4, 13.0, 0.48),
+        (184.8, 0.0, 13.6, 13.8, 12.2, 0.48),
+        (188.2, -0.4, 10.6, 11.4, 9.6, 0.50),
+        (190.4, -0.6, 6.8, 7.6, 6.4, 0.52),   # Flacher facettierter Oberkopf (kein hoher runder Klon-Dom!)
     ]
     dome_rings = []
-    n_seg = 24
-    for z, cx, rxf, rxb, ry in dome_sections:
+    n_seg = 12
+    for z, cx, rxf, rxb, ry, bev in dome_sections:
         row = []
         for i in range(n_seg):
             ang = i * 2.0 * math.pi / n_seg
-            ca, sa = math.cos(ang), math.sin(ang)
-            rx = rxf if ca >= 0 else rxb
-            px = cx + rx * ca
-            py = ry * sa
+            ox, oy = oct_xy(ang, bev)
+            ca = math.cos(ang)
+            rx = rxf if ox >= 0 else rxb
+            px = cx + rx * ox
+            py = ry * oy
             pz = z
-            if z < 179.6 and ca < 0.22:
-                # Seiten & steiler Hinterkopf ziehen geschlossen herunter (Nackenbogen mittig frei!)
-                back_t = smoothstep((0.22 - ca) / 1.22)
-                nape_arch = 1.6 * smoothstep((-ca - 0.55) / 0.45) if ca < -0.55 else 0.0
-                pz = z - 14.0 * back_t + nape_arch
+            if z < 179.4 and ca < 0.28:
+                # Hinten tief heruntergezogen bis Z 164.6 (mit kleinem Nackenbogen mittig)
+                back_t = smoothstep((0.28 - ca) / 1.28)
+                nape_arch = 1.2 * smoothstep((-ca - 0.62) / 0.38) if ca < -0.62 else 0.0
+                pz = z - 14.4 * back_t + nape_arch
             row.append((px, py, pz))
         dome_rings.append(row)
-    b.add_loft(dome_rings, mat=MAT_CERAMIC, bevel=0.18, mirror_y=False)
+    b.add_loft(dome_rings, mat=MAT_CERAMIC, bevel=0.26, mirror_y=False)
 
-    # DEUTLICH ÜBERSTEHENDE, DICKE STIRNKANTE / VISIERBRAUE (trupp-06.png: kräftiger Schatten-Überhang!)
-    brow_rows = []
-    for z_b, rx_b, ry_b in [(179.0, 16.4, 12.8), (180.6, 17.5, 13.4), (182.8, 15.8, 13.0)]:
-        row = []
-        for k in range(11):
-            ang = math.radians(-68 + k * (136 / 10))
-            ca, sa = math.cos(ang), math.sin(ang)
-            # Vorne klar flach-trapezförmig überstehend
-            flat = 1.0 + 0.04 * (1.0 - abs(sa))
-            row.append((1.0 + rx_b * flat * ca, ry_b * sa, z_b))
-        brow_rows.append(row)
-    b.add_curved_shell(brow_rows, thickness=1.5, mat=MAT_CERAMIC,
-                       out_dir_fn=lambda p: (p.x - 1.0, p.y * 0.7, 0.25), bevel=0.28, mirror_y=False)
-
-    # Dezente bündige Stirn-Panzerkachel & seitliche Dom-Bänder (trupp-06.png, KEIN Kamm!)
+    # ABGESETZTE DOM-PANZERPLATTEN MIT SICHTBAREN FUGEN (trupp-06.png: Platten + Fugen statt glatter Schale!)
+    # Flache obere Mittelplatte (kein Kamm, nur 1,0 cm flach aufgesetzt mit klarer Fuge!)
     b.add_plate(
-        [(16.2, -5.0, 182.2), (16.2, 5.0, 182.2), (11.2, 4.4, 188.6), (11.2, -4.4, 188.6)],
-        thickness=1.1, mat=MAT_CERAMIC, normal_hint=(0.64, 0.0, 0.76), bevel=0.24, mirror_y=False,
+        [(10.4, -4.4, 188.6), (10.4, 4.4, 188.6), (-8.8, 4.6, 189.6), (-8.8, -4.6, 189.6)],
+        thickness=1.0, mat=MAT_CERAMIC, normal_hint=(0.14, 0.0, 0.99), bevel=0.22, mirror_y=False,
     )
+    # Schräge Stirnplatte vor dem Dachplateau
+    b.add_plate(
+        [(15.4, -5.8, 181.2), (15.4, 5.8, 181.2), (10.8, 4.6, 188.0), (10.8, -4.6, 188.0)],
+        thickness=1.3, mat=MAT_CERAMIC, normal_hint=(0.68, 0.0, 0.73), bevel=0.24, mirror_y=False,
+    )
+    # Seitliche facettierte Dom-Platten mit tiefer dunkler Fuge dazwischen
+    for side in (1, -1):
+        b.set_target("Helmet", "head", side)
+        b.add_plate(
+            [(9.4, 8.2, 181.6), (-6.8, 9.6, 181.6), (-6.2, 6.6, 188.4), (8.2, 6.0, 188.0)],
+            thickness=1.3, mat=MAT_CERAMIC, normal_hint=(0.06, 0.80, 0.60), bevel=0.22,
+        )
+        b.add_plate(
+            [(-7.6, 9.2, 181.4), (-12.8, 4.6, 180.6), (-11.6, 4.0, 187.4), (-7.0, 6.4, 188.2)],
+            thickness=1.2, mat=MAT_CERAMIC, normal_hint=(-0.64, 0.62, 0.45), bevel=0.20,
+        )
+        b.add_rivet((6.4, 8.8, 184.4), axis=(0.2, 0.85, 0.48), radius=0.44, mat=MAT_METAL)
 
-    # 2. SCHMALERES, TIEF EINGELASSENES, GEKRÜMMTES VISIER (Z 173.4 .. 179.2 -> 5,8 cm hoch wie trupp-06.png!)
+    # KURZES, KANTIGES STIRN-VORDACH (KEIN umlaufender Bauhelm-Ring! Nur vorn über dem Visier ±42°!)
+    b.set_target("Helmet", "head", 1)
+    vordach_rings = [
+        [(14.4, -9.2, 179.2), (16.4, -5.8, 179.0), (16.8, 5.8, 179.0), (14.4, 9.2, 179.2)],
+        [(15.8, -8.8, 180.4), (18.6, -5.4, 180.0), (18.6, 5.4, 180.0), (15.8, 8.8, 180.4)],
+        [(14.8, -8.2, 182.0), (17.0, -5.2, 181.8), (17.0, 5.2, 181.8), (14.8, 8.2, 182.0)],
+    ]
+    # Als dicke kantige Haube aus 2 Segmenten
+    vd_rows = [
+        [(14.2, -9.2, 179.1), (16.8, -5.4, 178.9), (16.8, 5.4, 178.9), (14.2, 9.2, 179.1)],
+        [(14.4, -8.6, 181.4), (17.2, -5.2, 181.2), (17.2, 5.2, 181.2), (14.4, 8.6, 181.4)],
+    ]
+    b.add_curved_shell(vd_rows, thickness=1.8, mat=MAT_CERAMIC,
+                       out_dir_fn=lambda p: (0.94, p.y * 0.03, 0.22), bevel=0.28, mirror_y=False)
+
+    # 2. SCHMALERES, EINGELASSENES VISIER (Z 173.4 .. 179.0, im Schatten des kurzen Vordachs!)
     for mat_v, z0, z1, r_off, thick in [
-        (MAT_STRAP, 172.8, 179.5, 0.0, 0.9),
-        (MAT_VISOR, 173.4, 179.0, 0.45, 0.55),
+        (MAT_STRAP, 172.9, 179.3, 0.0, 0.9),
+        (MAT_VISOR, 173.5, 178.8, 0.45, 0.55),
     ]:
         v_rows = []
         for z in (z0, (z0 + z1) * 0.5, z1):
             t_z = (z - z0) / (z1 - z0)
             row = []
-            for k in range(15):
-                ang = math.radians(-70 + k * (140 / 14))
-                ca, sa = math.cos(ang), math.sin(ang)
-                rx = 14.0 + 0.5 * t_z + r_off
-                ry = 12.0 + r_off
-                row.append((1.2 + rx * ca, ry * sa, z))
+            for k in range(13):
+                ang = math.radians(-68 + k * (136 / 12))
+                ox, oy = oct_xy(ang, 0.48)
+                rx = 13.8 + 0.4 * t_z + r_off
+                ry = 11.8 + r_off
+                row.append((1.2 + rx * ox, ry * oy, z))
             v_rows.append(row)
         b.add_curved_shell(v_rows, thickness=thick, mat=mat_v,
                            out_dir_fn=lambda p: (p.x - 1.2, p.y, 0.0), bevel=0.06, mirror_y=False)
 
-    # 3. NACH VORN GEZOGENER, HOHER, KANTIGER KINNSCHUTZ (Z 164.3 .. 173.4, trupp-06.png + 7a702c77!)
-    # Rechts (oy < 0, UE +Y) im unteren Schaft-Kontaktbereich bewusst schlank gehalten!
+    # 3. NACH VORN GEZOGENER, GESTUFTER KINNSCHUTZ MIT TIEFER DUNKLER KERBE UNTEN (Punkt 3 + 7a702c77!)
     jaw_rows = []
-    for z, rf, rs in [(164.3, 13.8, 10.0), (168.8, 15.6, 11.4), (173.4, 15.4, 12.2)]:
+    for z, rf, rs in [(164.4, 13.6, 9.8), (168.8, 15.6, 11.2), (173.2, 15.0, 12.0)]:
         row = []
         for k in range(13):
-            ang = math.radians(-118 + k * (236 / 12))
-            ox, oy = oct_xy(ang, 0.48)
+            ang = math.radians(-116 + k * (232 / 12))
+            ox, oy = oct_xy(ang, 0.46)
             ca = math.cos(ang)
-            rs_eff = rs - (1.3 if (oy < -0.15 and z <= 170.0) else (0.5 if oy < -0.15 else 0.0))
+            rs_eff = rs - (1.4 if (oy < -0.15 and z <= 170.5) else (0.5 if oy < -0.15 else 0.0))
             row.append((1.4 + rf * ox, rs_eff * oy, z + 0.7 * max(0.0, -ca)))
         jaw_rows.append(row)
-    b.add_curved_shell(jaw_rows, thickness=1.7, mat=MAT_CERAMIC,
-                       out_dir_fn=lambda p: (p.x - 1.4, p.y, -0.06), bevel=0.28, mirror_y=False)
+    b.add_curved_shell(jaw_rows, thickness=1.6, mat=MAT_CERAMIC,
+                       out_dir_fn=lambda p: (p.x - 1.4, p.y, -0.05), bevel=0.26, mirror_y=False)
 
-    # Weit nach vorn gezogene, dicke trapezförmige Kinnschutz-Front (trupp-06.png!)
+    # Obere Kinnstufe direkt unter dem Visier (vorgezogener Absatz!)
     b.add_plate(
-        [(16.6, -5.2, 173.4), (16.6, 5.2, 173.4), (15.8, 3.4, 164.6), (15.8, -3.4, 164.6)],
-        thickness=2.6, mat=MAT_CERAMIC, normal_hint=(0.98, 0.0, -0.16), bevel=0.40, dome=0.65, mirror_y=False,
+        [(16.4, -5.8, 173.2), (16.4, 5.8, 173.2), (17.2, 4.8, 170.4), (17.2, -4.8, 170.4)],
+        thickness=2.2, mat=MAT_CERAMIC, normal_hint=(0.94, 0.0, 0.34), bevel=0.30, mirror_y=False,
     )
-    # Markante Kinn-Kerbe & dunkles Atemgitter unten
-    b.add_box((18.6, 0.0, 167.2), (1.0, 3.2, 2.2), mat=MAT_METAL, rot_deg=(0, 10, 0), bevel=0.10, mirror_y=False)
-    # Oxidroter Nacken-Streifen hinten am Helm
-    b.add_box((-13.4, 0.0, 171.8), (1.5, 12.6, 2.8), mat=MAT_ACCENT, bevel=0.22, mirror_y=False)
-
-    # 4. SEITLICH TIEF SITZENDE KAPSELN (Punkt 6 + 7a702c77: groß links, schlanke Schaftwange rechts!)
+    # Linke & rechte gestufte Kinn-Backen (lassen unten-mittig eine TIEFE DUNKLE KERBE frei!)
     for side in (1, -1):
         b.set_target("Helmet", "head", side)
-        # Flacher seitlicher Visier-/Schläfen-Puffer (weich in den großen runden Dom eingebunden)
-        b.add_box((0.2, 12.6, 176.2), (6.6, 2.6, 5.4), mat=MAT_CERAMIC, rot_deg=(0, 4, 0), bevel=0.34)
-        b.add_box((0.4, 14.0, 176.2), (3.6, 0.8, 3.2), mat=MAT_METAL, rot_deg=(0, 4, 0), bevel=0.14)
+        b.add_plate(
+            [(17.0, 1.7, 170.6), (16.2, 5.2, 170.6), (15.4, 4.4, 164.6), (16.2, 2.0, 164.6)],
+            thickness=2.4, mat=MAT_CERAMIC, normal_hint=(0.96, 0.24, -0.12), bevel=0.30,
+        )
+    b.set_target("Helmet", "head", 1)
+    # Mittelsteg über der dunklen Kerbe + tief zurückgesetzte dunkle Atemkerbe ganz unten!
+    b.add_plate(
+        [(17.2, -2.0, 170.6), (17.2, 2.0, 170.6), (17.0, 1.7, 167.2), (17.0, -1.7, 167.2)],
+        thickness=2.4, mat=MAT_CERAMIC, normal_hint=(0.99, 0.0, -0.12), bevel=0.24, mirror_y=False,
+    )
+    b.add_box((16.6, 0.0, 165.6), (2.4, 3.8, 2.6), mat=MAT_STRAP, rot_deg=(0, 8, 0), bevel=0.10, mirror_y=False)
+    b.add_box((17.6, 0.0, 165.7), (0.8, 2.6, 1.8), mat=MAT_METAL, rot_deg=(0, 8, 0), bevel=0.08, mirror_y=False)
+    # Oxidrote Nacken-Leiste hinten
+    b.add_box((-13.4, 0.0, 171.6), (1.5, 12.6, 2.6), mat=MAT_ACCENT, bevel=0.20, mirror_y=False)
+
+    # 4. SEITLICHE KAPSELN + SEITLICHES KABEL (Punkt 1 & 2 + 7a702c77!)
+    # LINKS (side=+1): GROSSE kantige Kieferkapsel + klar abgesetzte KLEINERE Kapsel darüber + seitliches Kabel!
+    # RECHTS (side=-1): bewusst KLEIN/SCHLANK für den freien Waffenanschlag!
+    for side in (1, -1):
+        b.set_target("Helmet", "head", side)
         if side > 0:
-            # GROSSE, TIEF SITZENDE WANGEN-/OHRKAPSEL LINKS (trupp-06.png, Z 165.4..172.0, |Y| <= 15.8 -> >= 2.2 cm Reserve zur Schulter!)
-            b.add_box((4.4, 12.1, 168.4), (9.8, 4.6, 5.8), mat=MAT_CERAMIC, rot_deg=(-6, 5, -14), bevel=0.48)
-            b.add_box((4.8, 14.5, 168.4), (5.4, 1.0, 3.6), mat=MAT_METAL, rot_deg=(-6, 5, -14), bevel=0.16)
-            b.add_rivet((4.8, 15.1, 168.4), axis=(0.0, 1.0, 0.0), radius=1.2, mat=MAT_STRAP)
-            b.add_box((9.4, 11.2, 168.2), (1.5, 3.0, 3.2), mat=MAT_METAL, rot_deg=(-6, 5, -14), bevel=0.14)
+            # Kleinere kantige Ohr-/Schläfenkapsel OBEN (Z 173.4..178.6, klar abgesetzt!)
+            b.add_box((0.2, 13.0, 176.0), (5.8, 3.2, 5.0), mat=MAT_CERAMIC, rot_deg=(0, 6, 0), bevel=0.34)
+            b.add_box((0.4, 14.7, 176.0), (3.6, 0.9, 3.0), mat=MAT_METAL, rot_deg=(0, 6, 0), bevel=0.14)
+            b.add_rivet((0.4, 15.2, 176.0), axis=(0.0, 1.0, 0.0), radius=0.95, mat=MAT_STRAP)
+            # GROSSE kantige Kieferkapsel UNTEN (Z 165.2..171.6, |Y| <= 15.8 -> >= 2.2 cm Reserve zur Schulter!)
+            b.add_box((4.6, 12.2, 168.4), (9.8, 4.8, 6.0), mat=MAT_CERAMIC, rot_deg=(-6, 5, -14), bevel=0.46)
+            b.add_box((5.0, 14.7, 168.4), (5.4, 1.0, 3.8), mat=MAT_METAL, rot_deg=(-6, 5, -14), bevel=0.16)
+            b.add_rivet((5.0, 15.2, 168.4), axis=(0.0, 1.0, 0.0), radius=1.25, mat=MAT_STRAP)
+            b.add_box((9.6, 11.2, 168.2), (1.5, 3.2, 3.4), mat=MAT_METAL, rot_deg=(-6, 5, -14), bevel=0.14)
+            # SEITLICHES KABEL links am Helm (von großer Kieferkapsel über die Ohrkapsel nach hinten-unten!)
+            b.add_tube(
+                [(2.2, 13.6, 171.2), (-1.4, 13.8, 173.4), (-3.8, 13.2, 176.4),
+                 (-7.8, 11.8, 177.2), (-11.6, 8.6, 174.6), (-12.8, 5.4, 171.6)],
+                [(0.68, 0.68)] * 6, mat=MAT_STRAP, n=10,
+            )
+            b.add_box((-3.8, 13.2, 176.4), (1.8, 1.6, 1.8), mat=MAT_METAL, bevel=0.10)
         else:
-            # RECHTE SCHAFTWANGE (7a702c77): tief sitzende Kapselform angedeutet, aber bewusst schlank (|Y| <= 12.6!)
-            b.add_box((4.8, 10.1, 168.4), (8.4, 2.6, 5.2), mat=MAT_CERAMIC, rot_deg=(-6, 5, -18), bevel=0.36)
-            b.add_box((8.6, 9.4, 168.4), (1.2, 1.7, 3.0), mat=MAT_METAL, rot_deg=(-6, 5, -18), bevel=0.14)
+            # RECHTS (Schaftseite 7a702c77): klein & flach anliegend (|Y| <= 12.5 cm!)
+            b.add_box((0.2, 11.8, 176.0), (5.0, 2.0, 4.4), mat=MAT_CERAMIC, rot_deg=(0, 6, 0), bevel=0.28)
+            b.add_box((0.4, 12.9, 176.0), (3.0, 0.7, 2.6), mat=MAT_METAL, rot_deg=(0, 6, 0), bevel=0.12)
+            b.add_box((4.8, 9.8, 168.4), (7.6, 2.4, 4.8), mat=MAT_CERAMIC, rot_deg=(-6, 5, -18), bevel=0.32)
+            b.add_box((8.4, 9.1, 168.4), (1.1, 1.5, 2.6), mat=MAT_METAL, rot_deg=(-6, 5, -18), bevel=0.12)
 
 
 # ---------------------------------------------------------------------------
@@ -750,114 +795,125 @@ def build_chest(b: BlockBuilder):
         mat=MAT_SUIT, n=20, mirror_y=False,
     )
 
-    # 2. SCHRÄGER HELLER PANZERKRAGEN (Punkt 5) + INTEGRIERTE SCHULTERTASCHE (7a702c77: 12 / 6 / 162 UE!)
-    # Zwei durchgehende, dicke, schräge helle Kragenplatten rahmen den Hals sauber (trupp-06.png),
-    # fallen ab |Y| >= 5.8 unter Z = 155.5 ab -> 0 Kragen-Hindernisse in UE Y ∈ [6; 12] / Z ∈ [156; 166]!
-    # Die ebene Schaftauflage (X = 12.5 cm, Normale ~2° zu +X) liegt bündig im weich abfallenden
-    # Schulterträger (KEINE abstehenden schwarzen Quader mehr!).
+    # 2. HALS VERDECKEN: HOHER SCHRÄGER HELLER KRAGEN + GERIPPTER CORDURA-SCHULTERTRÄGER (Punkt 4 + 7a702c77!)
+    # - Kragenplatten ziehen innen am Hals hoch bis Z 162.4 (verdecken den Hals bullig bis unter das Kinn!)
+    #   und fallen ab |Y| >= 5.8 schräg nach außen unter Z 155.5 ab -> 0 Hindernisse in UE Y ∈ [6; 12] / Z ∈ [156; 166]!
+    # - Gerippte Cordura-Schulterpolster laufen bis Z 162.6 hoch an den Helm (statt glatter schwarzer Quader!),
+    #   mit exakt ebener vorderer Schaftauflage X = 12.5 cm (Normale ~2° zu +X)!
+    b.set_target("Chest", "neck_01", 1)
+    # Kräftige gerippte dunkle Hals-Manschette an neck_01 (erlaubt Z bis 166.0 -> schließt JEDEN Spalt bis an den Helm!)
+    for z_n, r_n in [(155.5, 8.7), (158.2, 8.6), (160.8, 8.6), (163.2, 8.5)]:
+        b.add_ellipse_stack(
+            [(z_n - 0.8, 0.1, 0.0, r_n - 0.4, r_n - 0.5),
+             (z_n, 0.2, 0.0, r_n, r_n - 0.2),
+             (z_n + 0.8, 0.1, 0.0, r_n - 0.4, r_n - 0.5)],
+            mat=MAT_STRAP, n=20, mirror_y=False,
+        )
     b.set_target("Chest", "spine_05", 1)
-    b.add_ellipse_stack(
-        [(154.5, 0.2, 0.0, 9.6, 9.2), (158.6, 0.2, 0.0, 8.7, 8.5), (161.6, 0.0, 0.0, 8.3, 8.1)],
-        mat=MAT_STRAP, n=20, mirror_y=False,
-    )
-    # Dunkles Mittelstück in der Kragenkerbe vorn
-    b.add_box((15.8, 0.0, 155.4), (2.4, 2.6, 5.4), mat=MAT_METAL, rot_deg=(0, 10, 0), bevel=0.16, mirror_y=False)
+    # Dunkles Mittelstück vorn in der hohen Kragen-Kerbe
+    b.add_box((15.8, 0.0, 157.4), (2.4, 2.6, 8.6), mat=MAT_METAL, rot_deg=(0, 8, 0), bevel=0.16, mirror_y=False)
 
     for side in (1, -1):
         b.set_target("Chest", "spine_05", side)
-        # 2a. EIN durchgehendes, dickes, schräges helles Kragen-Jochsegment (keine losen Kacheln!)
-        # Innen am Hals hoch bis Z 159.4 (streng |Y| <= 5.6 inkl. Dicke!), schräg abfallend unter Z 155.5 ab |Y| >= 5.8!
+        # 2a. HOHE, SCHRÄG NACH AUSSEN GESTELLTE HELLE KRAGENPLATTEN (verdecken den Hals wie trupp-06.png!)
+        # Innen am Hals bis Z 162.0 (streng |Y| <= 5.6 inkl. Dicke!), schräg abfallend unter Z 155.5 ab |Y| >= 5.8!
         col_rows = [
-            [(16.4, 1.2, 152.0), (15.8, 4.5, 152.0), (14.8, 6.4, 152.0), (12.8, 11.4, 152.2), (9.4, 15.6, 152.6)],
-            [(16.0, 1.2, 159.2), (15.0, 4.5, 158.8), (14.2, 6.4, 155.0), (12.2, 11.4, 155.1), (8.8, 15.4, 155.3)],
+            [(16.4, 1.2, 152.4), (15.8, 4.4, 152.2), (14.8, 6.4, 152.0), (12.8, 11.4, 152.0), (9.4, 15.8, 152.4)],
+            [(15.8, 1.2, 162.2), (14.8, 4.4, 161.8), (14.0, 6.4, 155.1), (12.0, 11.4, 155.1), (8.6, 15.6, 155.2)],
         ]
         b.add_curved_shell(col_rows, thickness=2.2, mat=MAT_CERAMIC,
-                           out_dir_fn=lambda p: (0.88, 0.42, 0.22), bevel=0.32)
-        # Äußere-hintere Nacken-Fortsetzung des Kragens (ab |Y| >= 14.4 vorn / X <= 7 hinten)
+                           out_dir_fn=lambda p: (0.90, 0.40, 0.14), bevel=0.32)
+        # Hoher hinterer/seitlicher Nackenkragen (verdeckt Hals auch seitlich-hinten, streng |Y| >= 14.2 / X <= 7!)
         b.add_plate(
             [
-                (7.6, 15.6, 152.8),
-                (-4.0, 15.4, 152.6),
+                (7.4, 15.8, 152.6),
+                (-4.0, 15.6, 152.4),
                 (-12.6, 8.8, 151.6),
-                (-12.0, 8.4, 155.6),
-                (-3.8, 14.8, 156.8),
-                (7.2, 15.0, 156.8),
+                (-11.8, 8.2, 157.8),
+                (-3.8, 14.6, 159.8),
+                (6.8, 15.0, 159.8),
             ],
-            thickness=2.0, mat=MAT_CERAMIC, normal_hint=(-0.35, 0.90, 0.24), bevel=0.28,
+            thickness=2.0, mat=MAT_CERAMIC, normal_hint=(-0.35, 0.90, 0.22), bevel=0.28,
         )
-        b.add_rivet((17.0, 3.4, 155.6), axis=(0.95, 0.24, 0.10), radius=0.44)
+        b.add_rivet((16.8, 3.2, 157.6), axis=(0.95, 0.24, 0.08), radius=0.44)
 
-        # 2b. Bündig integrierter, flach abfallender Schulter-Träger mit ebener Schaftauflage (7a702c77: X ≈ 12.5 cm!)
-        # Sitzt flach und geschmeidig hinter dem hellen Kragen (keine hohen dunklen Klötze!),
-        # bietet vorn bei |Y| ∈ [5.9; 13.0], Z ∈ [155.6; 160.8] exakt ebene Auflage X = 12.5 cm (Normale ~2° zu +X)!
+        # 2b. GERIPPTER CORDURA-SCHULTERTRÄGER BIS AN DEN HELM (Z 162.6, ebene Schaftauflage X = 12.5 cm!)
+        # Schliesst den Hals-Schulter-Übergang bullig ab; vorn exakt plan bei X = 12.54 cm (Normale ~2° zu +X)!
         carrier_rings = [
-            [(12.66, 5.9, 155.0), (12.50, 13.4, 154.6), (12.38, 13.4, 159.0), (12.54, 5.9, 160.6)],
-            [(9.4, 6.4, 153.8), (9.4, 15.2, 153.6), (9.4, 15.2, 158.6), (9.4, 6.4, 160.6)],
-            [(2.0, 6.8, 153.2), (2.0, 16.6, 153.2), (2.0, 16.6, 158.0), (2.0, 6.8, 160.2)],
-            [(-6.5, 6.8, 152.2), (-6.5, 16.6, 152.2), (-6.5, 16.6, 156.8), (-6.5, 6.8, 158.8)],
-            [(-15.2, 6.4, 150.0), (-15.2, 16.0, 149.2), (-15.2, 16.0, 152.4), (-15.2, 6.4, 153.8)],
+            [(12.66, 5.9, 155.0), (12.50, 13.4, 154.6), (12.38, 13.4, 160.0), (12.54, 5.9, 162.2)],
+            [(9.4, 6.2, 153.8), (9.4, 15.6, 153.6), (9.4, 15.6, 159.8), (9.4, 6.2, 162.4)],
+            [(2.0, 6.6, 153.2), (2.0, 17.0, 153.2), (2.0, 17.0, 159.0), (2.0, 6.6, 162.0)],
+            [(-6.5, 6.6, 152.2), (-6.5, 16.8, 152.2), (-6.5, 16.8, 157.4), (-6.5, 6.6, 160.2)],
+            [(-15.2, 6.4, 150.0), (-15.2, 16.0, 149.2), (-15.2, 16.0, 152.6), (-15.2, 6.4, 154.2)],
         ]
-        b.add_loft(carrier_rings, mat=MAT_STRAP, bevel=0.45)
+        b.add_loft(carrier_rings, mat=MAT_STRAP, bevel=0.38)
+        # 5 plastisch modellierte Cordura-Stepprippen über dem Schulterträger (kein glatter schwarzer Quader!)
+        for x_r, z_r in [(8.4, 161.2), (4.6, 161.0), (0.8, 160.5), (-3.0, 159.6), (-6.8, 158.4)]:
+            b.add_strap(
+                [(x_r, 6.4, z_r + 1.0), (x_r, 11.4, z_r + 0.1), (x_r, 16.2, z_r - 1.1)],
+                width=2.4, thick=1.1, mat=MAT_SUIT, w_hint=(1.0, 0.0, 0.0), bevel=0.14,
+            )
 
-    # 3. DICKER, WUCHTIGER V-BRUSTPANZER (trupp-06.png!) – KEINE FASS-BAUCHPLATTEN DARUNTER!
+    # 3. KÜRZERE, PLASTISCH GEKNICKTE V-BRUST (Punkt 6 – reicht NICHT mehr bis zum Bauch!)
+    # Zwei geknickte Platten mit klarer Oberkante, markanter horizontaler Knickkante, V-Spitze
+    # (Z 133.5 Cremeweiß, Z 129.0 dicke oxidrote Lage darunter -> viel kompakter & plastischer wie trupp-06.png!)
     for side in (1, -1):
         b.set_target("Chest", "spine_04", side)
-        # 3a. Dicke, breit vorstehende oxidrote V-Unterplatte (Z 123.5 .. 150.5!)
+        # 3a. Dicke, gestufte oxidrote V-Unterlage (Z 128.5 .. 150.4!)
         b.add_plate(
             [
-                (17.6, 0.8, 123.8),
-                (16.6, 11.4, 131.6),
-                (11.4, 23.2, 139.2),
-                (10.0, 21.8, 150.8),
-                (18.0, 0.8, 146.4),
+                (17.8, 0.8, 128.8),
+                (16.6, 11.2, 134.8),
+                (11.6, 22.4, 140.4),
+                (10.6, 21.2, 150.6),
+                (18.0, 0.8, 147.8),
             ],
             thickness=2.6, mat=MAT_ACCENT, normal_hint=(0.90, 0.40, 0.05), bevel=0.36,
         )
-        # 3b. Massiver, dick gefaster cremeweißer V-Hauptbrustkeil (thickness 3.2 cm, breite Fase!)
-        b.add_plate(
-            [
-                (19.2, 1.1, 129.4),
-                (18.2, 10.8, 136.6),
-                (12.8, 22.8, 143.4),
-                (11.4, 20.6, 153.4),
-                (17.8, 8.8, 153.0),
-                (19.4, 1.1, 150.2),
-            ],
-            thickness=3.2, mat=MAT_CERAMIC, normal_hint=(0.90, 0.40, 0.08), bevel=0.52, dome=1.05,
-        )
-        b.add_rivet((21.6, 4.0, 147.8), axis=(1.0, 0.2, 0.0), radius=0.50)
-        b.add_rivet((16.0, 17.8, 148.6), axis=(0.7, 0.7, 0.0), radius=0.50)
+        # 3b. PLASTISCH GEKNICKTE CREMEWEISSE BRUSTPLATTE (3-Reihen-Knick: Oberkante -> Brustgrat -> V-Spitze!)
+        chest_rows = [
+            # Abgeschrägte dicke Oberkante zum Kragen (Z 151.6..152.6)
+            [(18.4, 1.2, 151.4), (16.8, 9.6, 152.4), (11.2, 19.8, 152.0)],
+            # Nach vorn heraustretende plastische Brust-Knickkante (Z 144.4..147.0, +2.4 cm Plastizität!)
+            [(20.8, 1.2, 144.2), (19.6, 10.6, 146.4), (13.4, 21.8, 147.6)],
+            # Scharf abfallende untere V-Kante (endet hoch bei Z 133.6..142.8 -> NICHT mehr bis zum Bauch!)
+            [(18.8, 1.2, 133.6), (17.8, 10.6, 138.8), (12.4, 21.6, 142.8)],
+        ]
+        b.add_curved_shell(chest_rows, thickness=2.6, mat=MAT_CERAMIC,
+                           out_dir_fn=lambda p: (0.90, 0.40, 0.06), bevel=0.42)
+        b.add_rivet((21.8, 4.2, 147.2), axis=(1.0, 0.2, 0.08), radius=0.48)
+        b.add_rivet((16.2, 17.6, 148.2), axis=(0.72, 0.68, 0.08), radius=0.48)
 
-        # 3c. Nur EINE schmale, dunkle Rippen-/Flankenspange direkt unter dem V (kein weißes Fass!)
+        # 3c. Kurze, dunkle bewegliche V-Rippen-Lage direkt unter dem roten V (Z 121..132, schlanker Bauch darunter!)
         b.set_target("Chest", "spine_02", side)
         b.add_plate(
             [
-                (16.4, 1.4, 118.0),
-                (15.2, 10.2, 122.4),
-                (10.6, 19.2, 128.4),
-                (10.2, 19.8, 134.8),
-                (15.6, 10.4, 129.4),
-                (16.8, 1.4, 124.8),
+                (16.6, 1.4, 121.8),
+                (15.2, 9.8, 125.6),
+                (10.8, 18.8, 130.8),
+                (10.4, 19.4, 136.0),
+                (15.6, 10.2, 131.6),
+                (17.0, 1.4, 127.8),
             ],
-            thickness=2.0, mat=MAT_STRAP, normal_hint=(0.88, 0.44, 0.04), bevel=0.28,
+            thickness=1.9, mat=MAT_STRAP, normal_hint=(0.88, 0.44, 0.04), bevel=0.26,
         )
-        # Schmale dunkle Seiten-Tragegurte am Bauch (verbinden Brust- und Rückenpanzer seitlich)
+        # Schmale seitliche Tragegurte am dunklen Bauch
         b.add_strap(
-            [(10.4, 18.6, 115.0), (0.0, 19.6, 115.0), (-10.4, 18.6, 115.0)],
-            width=4.0, thick=1.1, mat=MAT_STRAP, w_hint=(0, 0, 1), bevel=0.10,
+            [(10.4, 18.4, 114.5), (0.0, 19.4, 114.5), (-10.4, 18.4, 114.5)],
+            width=3.8, thick=1.0, mat=MAT_STRAP, w_hint=(0, 0, 1), bevel=0.10,
         )
         b.add_strap(
-            [(10.8, 19.2, 123.5), (0.0, 20.4, 123.5), (-10.8, 19.2, 123.5)],
-            width=4.0, thick=1.1, mat=MAT_STRAP, w_hint=(0, 0, 1), bevel=0.10,
+            [(10.8, 19.0, 122.5), (0.0, 20.0, 122.5), (-10.8, 19.0, 122.5)],
+            width=3.8, thick=1.0, mat=MAT_STRAP, w_hint=(0, 0, 1), bevel=0.10,
         )
 
-    # Markante zentrale Brustbein-Fuge & schmaler dunkler Solarplexus-Einsatz unter dem V
+    # Markante zentrale Brustbein-Fuge (kürzer passend zur kompakten Brust!)
     b.set_target("Chest", "spine_04", 1)
-    b.add_box((19.0, 0.0, 140.5), (2.4, 1.8, 20.4), mat=MAT_METAL, bevel=0.18, mirror_y=False)
+    b.add_box((19.2, 0.0, 142.2), (2.4, 1.8, 16.4), mat=MAT_METAL, bevel=0.18, mirror_y=False)
     b.set_target("Chest", "spine_02", 1)
     b.add_plate(
-        [(16.6, -4.4, 124.6), (16.6, 4.4, 124.6), (15.4, 3.2, 116.2), (15.4, -3.2, 116.2)],
-        thickness=1.8, mat=MAT_STRAP, normal_hint=(1.0, 0.0, 0.0), bevel=0.26, dome=0.35, mirror_y=False,
+        [(16.4, -4.0, 127.6), (16.4, 4.0, 127.6), (15.2, 3.0, 120.2), (15.2, -3.0, 120.2)],
+        thickness=1.7, mat=MAT_STRAP, normal_hint=(1.0, 0.0, 0.0), bevel=0.24, dome=0.30, mirror_y=False,
     )
 
     # 4. BÜNDIGER, DICK GEFASTER RÜCKENPANZER + INTEGRIERTES M_HEALTH (0 Luftspalt in Seitenansicht!)
@@ -916,7 +972,7 @@ def build_chest(b: BlockBuilder):
         thickness=0.62, mat=MAT_HEALTH, normal_hint=(-1.0, 0.0, 0.0), bevel=0.0, mirror_y=False, health_uv=True,
     )
 
-    # 5. BREITE, DICKE, ABSTEHENDE SCHULTERPLATTEN (OHNE AUFSTZ, Z <= 161.3!) + OBERARMPLATTEN
+    # 5. KLEINERE, STÄRKER GEWÖLBTE SCHULTERN NÄHER AM ARM (Punkt 5 – klarer Abstand zu Warhammer!)
     for side in (1, -1):
         b.set_target("Chest", "upperarm", side)
         b.add_ribbed_limb((0.0, 20.5, 148.5), (-2.0, 40.0, 130.0), 8.4, 6.4, ribs=5, n=20, mat=MAT_SUIT, amp=0.22)
@@ -927,26 +983,26 @@ def build_chest(b: BlockBuilder):
 
         b.set_target("Chest", "clavicle", side)
         b.add_strap(
-            [(0.0, 18.2, 157.6), (0.0, 24.5, 156.8), (0.0, 31.0, 153.2)],
-            width=7.8, thick=1.8, mat=MAT_STRAP, w_hint=(1.0, 0.0, 0.0), bevel=0.14,
+            [(0.0, 18.2, 157.0), (0.0, 24.0, 155.8), (0.0, 29.2, 151.6)],
+            width=7.4, thick=1.6, mat=MAT_STRAP, w_hint=(1.0, 0.0, 0.0), bevel=0.14,
         )
-        # Dicke oxidrote Schulter-Unterplatte (kragt kräftig nach außen über bis |Y| = 39.2 cm!)
+        # Kompaktere, enger um den Arm gewölbte oxidrote Schulter-Unterplatte (|Y| bis ~34.5 statt 40.5!)
         red_sh = [
-            [(9.8, 21.4, 155.0), (0.0, 21.4, 156.2), (-9.8, 21.4, 155.0)],
-            [(12.2, 30.8, 150.6), (0.0, 31.6, 152.2), (-12.2, 30.8, 150.6)],
-            [(10.8, 38.0, 145.2), (0.0, 39.2, 146.0), (-10.8, 38.0, 145.2)],
+            [(8.6, 20.2, 155.4), (0.0, 20.2, 156.4), (-8.6, 20.2, 155.4)],
+            [(10.8, 27.6, 151.4), (0.0, 28.4, 152.6), (-10.8, 27.6, 151.4)],
+            [(9.4, 32.8, 143.6), (0.0, 33.8, 144.4), (-9.4, 32.8, 143.6)],
         ]
-        b.add_curved_shell(red_sh, thickness=2.4, mat=MAT_ACCENT, out_dir_fn=lambda p: (0.0, 0.55, 0.84), bevel=0.34)
+        b.add_curved_shell(red_sh, thickness=2.0, mat=MAT_ACCENT, out_dir_fn=lambda p: (0.0, 0.68, 0.73), bevel=0.28)
 
-        # Breite, spürbar dicke, breit gefaste cremeweiße Schulter-Oberplatte (Z <= 161.3 -> frei vom Helm!)
+        # Enger, stärker gewölbte cremeweiße Schulterkappe direkt über dem Oberarm (kein abstehendes Dach!)
         top_sh = [
-            [(10.6, 19.6, 157.4), (0.0, 19.6, 158.8), (-10.6, 19.6, 157.4)],
-            [(13.0, 28.6, 154.2), (0.0, 29.4, 156.0), (-13.0, 28.6, 154.2)],
-            [(11.8, 36.8, 148.2), (0.0, 38.2, 149.4), (-11.8, 36.8, 148.2)],
+            [(9.2, 19.2, 157.2), (0.0, 19.2, 158.4), (-9.2, 19.2, 157.2)],
+            [(11.4, 26.4, 154.0), (0.0, 27.2, 155.4), (-11.4, 26.4, 154.0)],
+            [(10.2, 31.8, 147.2), (0.0, 32.8, 148.2), (-10.2, 31.8, 147.2)],
         ]
-        b.add_curved_shell(top_sh, thickness=2.8, mat=MAT_CERAMIC, out_dir_fn=lambda p: (0.0, 0.48, 0.88), bevel=0.46)
-        b.add_rivet((9.0, 30.0, 156.8), axis=(0.2, 0.48, 0.86), radius=0.52)
-        b.add_rivet((-9.0, 30.0, 156.8), axis=(-0.2, 0.48, 0.86), radius=0.52)
+        b.add_curved_shell(top_sh, thickness=2.4, mat=MAT_CERAMIC, out_dir_fn=lambda p: (0.0, 0.62, 0.78), bevel=0.40)
+        b.add_rivet((7.8, 27.0, 156.0), axis=(0.2, 0.62, 0.76), radius=0.46)
+        b.add_rivet((-7.8, 27.0, 156.0), axis=(-0.2, 0.62, 0.76), radius=0.46)
 
         # Dicke, facettierte Oberarm-Panzerplatte (upperarm)
         b.set_target("Chest", "upperarm", side)
@@ -1004,20 +1060,24 @@ def build_legs(b: BlockBuilder):
         thickness=3.0, mat=MAT_CERAMIC, normal_hint=(1.0, 0.0, -0.14), bevel=0.46, dome=0.95, mirror_y=False,
     )
 
-    # Volle Taschenreihe an Front, Seite & schrägen Hüften (streng |Y| <= 22.8 <= 23.0!)
+    # Gürteltaschen in VERSCHIEDENEN GRÖSSEN (nicht alle identisch! + wuchtige rechte Hüfttasche wie trupp-06.png!)
     for side in (1, -1):
         b.set_target("Legs", "pelvis", side)
         b.add_strap([(15.0, 3.8, 103.2), (15.6, 3.8, 98.4)], width=2.4, thick=0.9, mat=MAT_STRAP, w_hint=(0, 1, 0))
-        # Zwei kräftige vordere Magazintaschen mit Deckelklappe (cremeweiß-beige wie in trupp-06.png!)
-        b.add_box((14.8, 7.2, 103.2), (5.2, 5.2, 8.6), mat=MAT_CERAMIC, rot_deg=(0, 0, -14), bevel=0.30)
-        b.add_box((16.2, 7.4, 106.0), (2.6, 5.4, 3.2), mat=MAT_STRAP, rot_deg=(0, 0, -14), bevel=0.14)
-
-        b.add_box((11.6, 13.8, 102.8), (5.6, 5.4, 8.8), mat=MAT_CERAMIC, rot_deg=(0, 0, -38), bevel=0.30)
-        b.add_box((12.8, 14.6, 105.6), (2.8, 5.4, 3.2), mat=MAT_STRAP, rot_deg=(0, 0, -38), bevel=0.14)
-
-        # Große schräge Seiten-Hüfttaschen (markante Silhouette an der Hüfte wie in trupp-06.png!)
-        b.add_box((3.2, 19.6, 101.4), (8.2, 5.0, 9.6), mat=MAT_CERAMIC, rot_deg=(0, 0, -6), bevel=0.32)
-        b.add_box((3.2, 21.0, 104.8), (7.6, 2.4, 3.2), mat=MAT_STRAP, rot_deg=(0, 0, -6), bevel=0.16)
+        if side < 0:
+            # Rechts (links im 3/4-Bild): schmale hohe Doppel-Magazintasche + mittlere Tasche + große Seitentasche!
+            b.add_box((15.0, 6.4, 103.4), (4.6, 3.6, 9.2), mat=MAT_CERAMIC, rot_deg=(0, 0, -12), bevel=0.26)
+            b.add_box((16.2, 6.5, 106.4), (2.4, 3.8, 3.0), mat=MAT_STRAP, rot_deg=(0, 0, -12), bevel=0.12)
+            b.add_box((12.4, 12.6, 102.6), (5.8, 6.2, 8.2), mat=MAT_CERAMIC, rot_deg=(0, 0, -34), bevel=0.30)
+            b.add_box((13.8, 13.6, 105.4), (2.8, 6.2, 2.8), mat=MAT_STRAP, rot_deg=(0, 0, -34), bevel=0.14)
+            b.add_box((2.6, 19.4, 101.0), (9.2, 5.4, 10.6), mat=MAT_CERAMIC, rot_deg=(0, 0, -8), bevel=0.34)
+            b.add_box((2.6, 20.8, 104.8), (8.6, 2.6, 3.4), mat=MAT_STRAP, rot_deg=(0, 0, -8), bevel=0.16)
+        else:
+            # Links: kompakte Utility-Tasche + schmale Granatentasche + flache Funk-/Verbandstasche
+            b.add_box((14.6, 7.8, 102.8), (5.2, 6.0, 7.4), mat=MAT_CERAMIC, rot_deg=(0, 0, -16), bevel=0.28)
+            b.add_box((16.0, 8.1, 105.2), (2.6, 6.0, 2.6), mat=MAT_STRAP, rot_deg=(0, 0, -16), bevel=0.12)
+            b.add_box((11.0, 14.8, 103.4), (4.6, 4.0, 8.8), mat=MAT_STRAP, rot_deg=(0, 0, -40), bevel=0.24)
+            b.add_box((3.6, 19.6, 102.0), (7.4, 4.6, 8.4), mat=MAT_CERAMIC, rot_deg=(0, 0, -6), bevel=0.28)
         b.add_box((-5.8, 19.0, 101.8), (7.0, 4.8, 8.8), mat=MAT_STRAP, rot_deg=(0, 0, 12), bevel=0.26)
 
         # Bündiger zweigeteilter Gesäß-/Lendenschutz hinten
@@ -1026,21 +1086,24 @@ def build_legs(b: BlockBuilder):
             thickness=2.4, mat=MAT_CERAMIC, normal_hint=(-0.95, 0.25, 0.0), bevel=0.34,
         )
 
-    # 2. OBERSCHENKEL (Punkt 3 & 8): Getrennte dicke Platten nebeneinander + bündige Hüftplatte!
+    # 2. OBERSCHENKEL (breiter & stärker um das Bein gewölbt + GROSSE RECHTE HÜFTTASCHE wie trupp-06.png!)
     for side in (1, -1):
         b.set_target("Legs", "thigh", side)
         hip, knee = V((0.0, 12.0, 97.0)), V((3.0, 17.0, 59.0))
         t_dir = (knee - hip).normalized()
-        # Kräftiger, muskulöser Oberschenkel-Unteranzug (füllt das Profil hinten & seitlich!)
         b.add_ribbed_limb((-0.4, 12.0, 96.5), (2.4, 17.0, 59.5), 11.4, 9.0, ribs=6, n=20, mat=MAT_SUIT, amp=0.20)
-        # Gepolstertes Hüft-Auflager unter der Hüftplatte (verhindert jedes Schweben in der Seitenansicht!)
         b.add_ellipse_stack(
             [(83.0, 0.6, 14.8, 11.8, 11.4), (90.0, 0.2, 13.8, 12.4, 12.6), (96.5, 0.0, 13.2, 11.8, 11.8)],
             mat=MAT_STRAP, n=20,
         )
 
-        # 2a. Schräge, dicke, bündige Hüft-/Tasset-Platte über dem Oberschenkel (trupp-06.png!)
-        # Sitzt direkt auf dem Hüft-Polster (back_ratio=0.55 -> 0 Luftspalt in der Seitenansicht!)
+        # GROSSE, WUCHTIGE RECHTE HÜFTTASCHE (trupp-06.png links im Bild: breite schräge Seitentasche über der Hüftplatte!)
+        if side < 0:
+            b.add_box((-0.6, 25.4, 92.2), (11.6, 6.8, 12.4), mat=MAT_STRAP, rot_deg=(12, 0, -6), bevel=0.40)
+            b.add_box((-0.6, 26.8, 96.2), (11.2, 4.4, 4.6), mat=MAT_CERAMIC, rot_deg=(12, 0, -6), bevel=0.28)
+            b.add_box((5.2, 26.4, 91.6), (1.8, 3.6, 8.2), mat=MAT_CERAMIC, rot_deg=(12, 0, -6), bevel=0.18)
+
+        # 2a. Schräge, dicke, bündige Hüft-/Tasset-Platte über dem Oberschenkel
         b.add_plate(
             [
                 (10.6, 16.0, 97.6),
@@ -1052,56 +1115,52 @@ def build_legs(b: BlockBuilder):
             bevel=0.46, dome=0.65, back_ratio=0.55,
         )
 
-        # 2b. VORDERE-ÄUSSERE HAUPT-OBERSCHENKELPLATTE (getrennt von der Innenplatte mit klarer Fuge!)
-        # Winkel +14° .. +82° (außen-vorn), dick & breit gefast!
+        # 2b. BREITERE, UM DAS BEIN GEWÖLBTE VORDERE-ÄUSSERE OBERSCHENKELPLATTE (5-Seg-Bogen statt flacher Latte!)
         outer_rows = []
-        for r, (s_t, rf, rs) in enumerate([(0.16, 11.8, 11.8), (0.48, 11.8, 11.6), (0.78, 10.6, 10.4)]):
+        for r, (s_t, rf, rs) in enumerate([(0.15, 12.2, 12.4), (0.48, 12.2, 12.2), (0.78, 11.0, 11.0)]):
             c = hip.lerp(knee, s_t)
             row = []
-            for k in range(4):
-                ang = math.radians(14.0 + k * (68.0 / 3.0))
-                crest = 0.9 if k in (1, 2) else 0.0
+            for k in range(5):
+                ang = math.radians(8.0 + k * (80.0 / 4.0))
+                crest = 0.8 if k in (1, 2) else 0.0
                 row.append((
                     c.x + (rf + crest) * math.cos(ang),
-                    c.y + (rs + crest * 0.6) * math.sin(ang),
+                    c.y + (rs + crest * 0.5) * math.sin(ang),
                     c.z + (1.0 if r == 0 else 0.0),
                 ))
             outer_rows.append(row)
         b.add_curved_shell(outer_rows, thickness=2.8, mat=MAT_CERAMIC,
                            out_dir_fn=lambda p: (p.x - 1.5, p.y - 14.5, 0.0), bevel=0.42)
 
-        # Oxidroter Streifen unten an der äußeren Oberschenkelplatte
         ro_rows = []
-        for s_t, rf, rs in [(0.74, 11.0, 10.8), (0.85, 10.4, 10.2)]:
+        for s_t, rf, rs in [(0.74, 11.4, 11.4), (0.85, 10.8, 10.8)]:
             c = hip.lerp(knee, s_t)
             row = []
-            for k in range(4):
-                ang = math.radians(16.0 + k * (64.0 / 3.0))
+            for k in range(5):
+                ang = math.radians(10.0 + k * (76.0 / 4.0))
                 row.append((c.x + rf * math.cos(ang), c.y + rs * math.sin(ang), c.z))
             ro_rows.append(row)
         b.add_curved_shell(ro_rows, thickness=2.0, mat=MAT_ACCENT,
                            out_dir_fn=lambda p: (p.x - 1.5, p.y - 14.5, 0.0), bevel=0.26)
 
-        # 2c. VORDERE-INNERE OBERSCHENKELPLATTE (eigenständige Platte, klare ~1,8 cm dunkle Fuge bei -4°..+14°!)
-        # Winkel -48° .. -4° (vorn-innen), dick gefast wie in trupp-06.png!
+        # 2c. BREITERE, UM DAS BEIN GEWÖLBTE VORDERE-INNERE OBERSCHENKELPLATTE (klare dunkle Fuge bei -4°..+8°!)
         inner_rows = []
-        for r, (s_t, rf, rs) in enumerate([(0.18, 11.6, 11.2), (0.50, 11.6, 11.0), (0.78, 10.5, 10.0)]):
+        for r, (s_t, rf, rs) in enumerate([(0.17, 12.0, 11.6), (0.50, 12.0, 11.4), (0.78, 10.8, 10.4)]):
             c = hip.lerp(knee, s_t)
             row = []
-            for k in range(3):
-                ang = math.radians(-46.0 + k * (42.0 / 2.0))
+            for k in range(4):
+                ang = math.radians(-52.0 + k * (48.0 / 3.0))
                 row.append((c.x + rf * math.cos(ang), c.y + rs * math.sin(ang), c.z))
             inner_rows.append(row)
         b.add_curved_shell(inner_rows, thickness=2.6, mat=MAT_CERAMIC,
                            out_dir_fn=lambda p: (p.x - 1.5, p.y - 14.5, 0.0), bevel=0.38)
 
-        # Oxidroter Streifen unten an der inneren Oberschenkelplatte
         ri_rows = []
-        for s_t, rf, rs in [(0.74, 10.8, 10.4), (0.84, 10.2, 9.8)]:
+        for s_t, rf, rs in [(0.74, 11.2, 10.8), (0.84, 10.6, 10.2)]:
             c = hip.lerp(knee, s_t)
             row = []
-            for k in range(3):
-                ang = math.radians(-44.0 + k * (38.0 / 2.0))
+            for k in range(4):
+                ang = math.radians(-50.0 + k * (44.0 / 3.0))
                 row.append((c.x + rf * math.cos(ang), c.y + rs * math.sin(ang), c.z))
             ri_rows.append(row)
         b.add_curved_shell(ri_rows, thickness=1.9, mat=MAT_ACCENT,
@@ -1342,16 +1401,16 @@ def build_boots(b: BlockBuilder):
         b.add_curved_shell(heel_rows, thickness=2.2, mat=MAT_CERAMIC,
                            out_dir_fn=lambda p: (p.x, p.y - 21.0, 0.0), bevel=0.32)
 
-        # 2c. DICKE, BREITE ANATOMISCHE VIBRAM-SOHLE (5,2 cm Gesamthöhe, 23 abgeschrägte Stollen exakt auf Z = 0,0000!)
+        # 2c. NOCH WUCHTIGERE VIBRAM-SOHLE MIT DICKER HELLER SOHLENKANTE (wie trupp-06.png, exakt Z = 0,0000!)
         midsole_rings = [
-            anatomical_foot_ring(1.8, scale_x=1.01, scale_y=1.04, arch_lift=1.2, toe_rocker=1.0),
-            anatomical_foot_ring(3.6, scale_x=1.04, scale_y=1.07, arch_lift=0.8, toe_rocker=0.8),
-            anatomical_foot_ring(5.2, scale_x=1.01, scale_y=1.04, arch_lift=0.3, toe_rocker=0.6),
+            anatomical_foot_ring(1.8, scale_x=1.02, scale_y=1.08, arch_lift=1.2, toe_rocker=1.0),
+            anatomical_foot_ring(3.4, scale_x=1.05, scale_y=1.12, arch_lift=0.8, toe_rocker=0.8),
+            anatomical_foot_ring(5.4, scale_x=1.02, scale_y=1.08, arch_lift=0.3, toe_rocker=0.6),
         ]
-        b.add_loft(midsole_rings, mat=MAT_STRAP, bevel=0.24)
-        # Markante cremeweiße Sohlen-Randrippen vorn/seitlich (wie die klobige Sohlenstruktur in trupp-06.png!)
-        for lx, ly in [(24.6, 17.6), (25.4, 20.6), (24.4, 23.6), (19.0, 28.4), (12.0, 29.4), (12.0, 13.4), (19.0, 14.0)]:
-            b.add_box((lx, ly, 3.6), (2.4, 2.2, 2.6), mat=MAT_STRAP, bevel=0.14)
+        b.add_loft(midsole_rings, mat=MAT_CERAMIC, bevel=0.26)
+        # Kräftige helle Sohlen-Randblöcke rundum (charakteristische wuchtige Sohlenkante aus trupp-06.png!)
+        for lx, ly in [(24.6, 17.0), (25.4, 20.6), (24.4, 24.2), (19.0, 29.2), (12.0, 30.0), (12.0, 12.6), (19.0, 13.4)]:
+            b.add_box((lx, ly, 3.6), (2.8, 2.6, 3.0), mat=MAT_CERAMIC, bevel=0.18)
 
         lug_h = 1.95
         heel_lugs = [
@@ -2025,100 +2084,37 @@ def main():
     objs = create_blender_objects(builder, mats)
 
     # Saubere A-Pose-Slots OHNE Platzhalter sichern!
-    bpy.ops.wm.save_as_mainfile(filepath=str(local_dir / "A01_Blockmodell_Rev4.blend"))
-    (local_dir / "blockmodell-rev4-pruefung.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    bpy.ops.wm.save_as_mainfile(filepath=str(local_dir / "A01_Blockmodell_Rev5.blend"))
+    (local_dir / "blockmodell-rev5-pruefung.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
 
-    # 1. A-POSE TECHNIK-RENDERS (Vorn, Seite, Hinten – reine 4 Slots ohne Platzhalter!)
-    p_vorn = local_dir / "a01-rev4-apose-vorn.png"
-    p_seite = local_dir / "a01-rev4-apose-seite.png"
-    p_hinten = local_dir / "a01-rev4-apose-hinten.png"
-    render_shot(scene, cam, p_vorn, (340, 0, 96), (0, 0, 96), res=(1000, 1500), ortho_scale=212.0)
-    render_shot(scene, cam, p_seite, (0, 340, 96), (0, 0, 96), res=(1000, 1500), ortho_scale=212.0)
-    render_shot(scene, cam, p_hinten, (-340, 0, 96), (0, 0, 96), res=(1000, 1500), ortho_scale=212.0)
-
-    v_pan, _ = place_render_on_panel(p_vorn, target_h=1420, panel_w=920, panel_h=1540)
-    s_pan, _ = place_render_on_panel(p_seite, target_h=1420, panel_w=920, panel_h=1540)
-    h_pan, _ = place_render_on_panel(p_hinten, target_h=1420, panel_w=920, panel_h=1540)
-    stitch_horizontal([v_pan, s_pan, h_pan], local_dir / "a01-rev4-apose-technik.png", out_webp_dir / "a01-rev4-apose-technik.webp")
-
-    # 2. A-POSE 50-cm-DETAILS (auf neutralem Hintergrund, vor Pose-Änderung!)
+    # REV. 5 KURZE OBERKÖRPER-RUNDE: MAX. 3 BILDER (schnell über fast-Spur!)
+    # Bild 1: 50-cm-Nahansicht Helm/Kragen/Schulter (links: rechts-vorn 3/4 mit Schultertasche; rechts: links-vorn 3/4 mit großer+kleiner Kapsel & Kabel!)
     scene.render.film_transparent = False
     scene.render.image_settings.color_mode = "RGB"
+    p_det_r = local_dir / "a01-rev5-detail-r.png"
+    p_det_l = local_dir / "a01-rev5-detail-l.png"
+    render_shot(scene, cam, p_det_r, (92, -58, 168), (2, -2, 158), res=(1100, 1100), lens=50.0)
+    render_shot(scene, cam, p_det_l, (92, 58, 168), (2, 2, 158), res=(1100, 1100), lens=50.0)
+    with Image.open(p_det_r) as ir, Image.open(p_det_l) as il:
+        stitch_horizontal([ir, il], local_dir / "a01-rev5-detail-helm-kragen.png", out_webp_dir / "a01-rev5-detail-helm-kragen.webp", bg_col=(85, 85, 90))
 
-    for name, loc, target, res, lens in [
-        ("a01-rev4-detail-helm-kragen", (80, -48, 170), (4, -4, 160), (1500, 1300), 52.0),
-        ("a01-rev4-detail-knie-stiefel", (118, 66, 46), (4, 19, 36), (1500, 1300), 52.0),
-        ("a01-rev4-detail-seite-bein", (12, 168, 56), (2, 18, 50), (1300, 1500), 54.0),
-    ]:
-        png = local_dir / f"{name}.png"
-        render_shot(scene, cam, png, loc, target, res=res, lens=lens)
-        with Image.open(png) as im:
-            save_webp_rgb(im, out_webp_dir / f"{name}.webp")
-
-    # 50 cm Sohle von schräg unten
-    under_data = bpy.data.lights.new("SoleFill", type="AREA")
-    under_data.energy = 135000.0
-    under_data.size = 110.0
-    under_obj = bpy.data.objects.new("SoleFill", under_data)
-    bpy.context.collection.objects.link(under_obj)
-    under_obj.location = V((55, 70, -68))
-    under_obj.rotation_euler = (V((6, 21, 2)) - under_obj.location).to_track_quat("-Z", "Y").to_euler()
-    p_sohle = local_dir / "a01-rev4-detail-sohle.png"
-    render_shot(scene, cam, p_sohle, (46, 52, -48), (6, 21, 4), res=(1300, 1300), lens=48.0)
-    with Image.open(p_sohle) as im:
-        save_webp_rgb(im, out_webp_dir / "a01-rev4-detail-sohle.webp")
-    bpy.data.objects.remove(under_obj, do_unlink=True)
-
-    # 3. DRAHTGITTER (A-Pose vorn & hinten)
-    wire_clones = []
-    for obj in objs.values():
-        obj.hide_render = True
-        clone = obj.copy()
-        clone.hide_render = False
-        clone.data = obj.data.copy()
-        clone.data.materials.clear()
-        clone.data.materials.append(m_clay)
-        clone.data.materials.append(m_wire)
-        for poly in clone.data.polygons:
-            poly.material_index = 0
-        wf = clone.modifiers.new(name="Wire", type="WIREFRAME")
-        wf.thickness = 0.09
-        wf.use_replace = False
-        wf.material_offset = 1
-        wf.use_even_offset = True
-        bpy.context.collection.objects.link(clone)
-        wire_clones.append(clone)
-
-    p_wv = local_dir / "a01-rev4-draht-vorn.png"
-    p_wh = local_dir / "a01-rev4-draht-hinten.png"
-    render_shot(scene, cam, p_wv, (295, -95, 118), (0, 0, 100), res=(1200, 1600), lens=62.0)
-    render_shot(scene, cam, p_wh, (-295, 95, 118), (0, 0, 100), res=(1200, 1600), lens=62.0)
-    with Image.open(p_wv) as iv, Image.open(p_wh) as ih:
-        stitch_horizontal([iv, ih], local_dir / "a01-rev4-draht.png", out_webp_dir / "a01-rev4-draht.webp", bg_col=(110, 110, 110))
-
-    for clone in wire_clones:
-        bpy.data.objects.remove(clone, do_unlink=True)
-    for obj in objs.values():
-        obj.hide_render = False
-
-    # 4. PFLICHT-VERGLEICH IN 3/4-HALTUNG WIE TRUPP-06.PNG (MIT PLATZHALTER-ARMEN/-HANDSCHUHEN/-GEWEHR!)
+    # Bild 2 & 3: 3/4-Ansicht direkt neben trupp-06.png + reiner schwarzer 3/4-Umrissvergleich!
     scene.render.film_transparent = True
     scene.render.image_settings.color_mode = "RGBA"
 
     arm_obj = create_pose_armature(objs)
     pose_for_trupp06_comparison(arm_obj, mats)
 
-    # Kamera exakt im 3/4-Blickwinkel von trupp-06.png mit vollständigem Kopf-bis-Sohle-Ausschnitt (ortho_scale=216!)
-    p_34 = local_dir / "a01-rev4-pose34-raw.png"
+    p_34 = local_dir / "a01-rev5-pose34-raw.png"
     render_shot(scene, cam, p_34, (390, -172, 100), (4, 0, 96), res=(1100, 1600), ortho_scale=216.0)
 
     ref_panel, ref_sil = extract_trupp_spare(trupp_path)
     p34_panel, p34_sil = place_render_on_panel(p_34)
 
-    stitch_horizontal([ref_panel, p34_panel], local_dir / "a01-rev4-vgl-34.png", out_webp_dir / "a01-rev4-vgl-34.webp")
-    stitch_horizontal([ref_sil, p34_sil], local_dir / "a01-rev4-umriss-34.png", out_webp_dir / "a01-rev4-umriss-34.webp", bg_col=(255, 255, 255))
+    stitch_horizontal([ref_panel, p34_panel], local_dir / "a01-rev5-vgl-34.png", out_webp_dir / "a01-rev5-vgl-34.webp")
+    stitch_horizontal([ref_sil, p34_sil], local_dir / "a01-rev5-umriss-34.png", out_webp_dir / "a01-rev5-umriss-34.webp", bg_col=(255, 255, 255))
 
-    print("BLOCKMODELL_REV4_OK")
+    print("BLOCKMODELL_REV5_OK")
     print(json.dumps(report, indent=2))
 
 

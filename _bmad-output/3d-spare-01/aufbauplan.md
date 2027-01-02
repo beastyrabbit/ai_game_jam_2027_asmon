@@ -28,26 +28,26 @@ Dieser Aufbauplan leitet alle fehlenden Ansichten (Seite, Rücken, Draufsicht, K
 ### 1. Helm (`Helmet` · `head`, `neck_02`)
 
 - **Front & Seite (streng nach `trupp-06.png` ganz links + Fotos 29–48):**
-  - Großer, runder Dom **OHNE Klonkrieger-Mittelkamm** (24-Segment-Schädelkuppel bis Z 192,0 cm, steiler Hinterkopf) mit **deutlich nach vorn überstehender, dicker Stirnkante / Visierbraue** (X bis 20,7 cm).
-  - **Schmaleres, tief eingelassenes, gekrümmtes Visier** (Z 173,4–179,0 cm, 5,6 cm hoch) im Schatten des Stirnschirms, getrennt durch eine umlaufende dunkle Gummidichtung.
-  - Nach vorn gezogener, hoher, kantig-trapezförmiger Kinnschutz (Z 164,3–173,4 cm) mit zurückgesetztem Atemgitter.
-  - **Seitlich tief sitzende Kapseln** auf Kieferhöhe (Z 165,4–172,0 cm): große markante Kapsel links (`|Y| = 15,73 cm`, 2,36 cm seitliche Reserve zur Schulter), während die **untere rechte Wangen-/Kinnpartie (Schaftseite)** nach `7a702c77` bewusst um 3,05 cm schlanker bleibt (`|Y| = 12,68 cm`), damit die Wange im Anschlag sauber anliegt, ohne in den Hinterschaft zu schneiden.
+  - **Dom aus großen ebenen Facetten** (12-Segment-Achteck-Facetten, oben flacher bis Z 190,4 cm, hinten tief heruntergezogen bis Z 164,6 cm, KEIN Klonkrieger-Kamm und keine glatte Bauhelm-Halbkugel), mit abgesetzten Dom-Panzerplatten, sichtbaren Fugen und einem **seitlichen Kabel links**.
+  - **Kurzes, kantiges Stirn-Vordach** nur über dem vorderen Visier (`±42°`, X bis 18,93 cm, kein umlaufender Ring/Wulst).
+  - **Schmaleres, tief eingelassenes Visier** (Z 173,5–178,8 cm) im Schatten des kurzen Vordachs.
+  - **Nach vorn gezogener, gestufter Kinnschutz** (Z 164,4–173,2 cm) mit abgesetzter Oberlippe und tiefer dunkler Atemkerbe ganz unten.
+  - **Seitliche Kapseln:** Auf der **linken Seite** die große kantige Kieferkapsel (`|Y| = 15,94 cm`, `2,10 cm ≥ 2,0 cm` Reserve zur Schulter) und die kleinere Ohrkapsel klar sichtbar darüber (Z 173,4–178,6 cm, verbunden über das seitliche Kabel); auf der **rechten Seite** nach `7a702c77` bewusst klein und schlank gehalten (`|Y| = 12,16 cm`) für den freien Waffenanschlag.
 - **Rücken & Unterseite:**
-  - Der Hinterhelm schließt oberhalb **Z 164,3 cm** mit bogenförmigem Nacken-Freigang ab (`head Y −20°` in Hocke, `±35°` Kopfdrehen).
-  - Darunter schließt ein weicher, dunkler Halseinsatz (`neck_02`, Radius ≤ 7,8 cm) bündig an den 20-Punkte-Halsring (`(0, 0, 165)`, Radius 7,2 cm, Tiefe +4 cm) an.
+  - Der Hinterhelm zieht tief herunter (Z ≥ 164,2 cm, Nackenbogen mittig frei für `head Y −20°` und `±35°` Kopfdrehen) und schließt bündig an den 20-Punkte-Halsring (`(0, 0, 165)`, Radius 7,2 cm, Tiefe +4 cm) an.
 - **Draufsicht:**
-  - Großer runder Dom ohne Kamm, ausgeprägte Stirn-Überhangkante, links große tiefe Seitenkapsel, rechts schlanke Anschlagwange.
+  - Flacher facettierter Dom mit abgesetzter Mittel- und Seitenplatten-Teilung, kurzes Stirn-Vordach, links große+kleine Seitenkapsel mit Kabel, rechts schlanke Anschlagwange.
 
 ### 2. Brust, Kragen, Schultern und Rücken (`Chest` · `pelvis`, `spine_01..05`, `neck_01`, `neck_02`, `clavicle`, `upperarm`, `lowerarm`)
 
-- **Schutzkragen inkl. Unterseite & symmetrische Schultertasche (Fotos 9–12, 101–106; Vorgabe `7a702c77` auf `jam/3d-sturmgewehr`, Variante B `12 / 6 / 162` cm UE):**
-  - **Zwei durchgehende, schräge, helle Kragenplatten:** Rahmen den Hals innen bis `Z = 159,4 cm` (`|Y| ≤ 5,6 cm`) und ziehen als zusammenhängende dick gefaste Platten unterhalb `Z = 155,5 cm` nach außen zur Schulter (keine losen Kacheln, keine schwarzen Quader!).
-  - **Rechte Schultertasche / Schaftauflage (`7a702c77` Variante B, offiziell beschlossen auf `(12 / 6 / 162)` cm UE):** Flacher, weich nach hinten-außen abfallender Schulter-Träger mit ebener Schaftauflage bei **`UE Y ∈ [6; 12] cm`**, **`Z ∈ [156; 166] cm`**, **`X = 12,54 cm`** (Normale ~2,3° zu `+X`, streng `≤ 10°`), **`0` Kragen-Hindernissen** und Schulterpolster (`clavicle`) erst ab `|Y| ≥ 18,09 cm > 14 cm`. **Kein hochstehender Schulter-Aufsatz/Kasten**: Die Schulterplatten bleiben tief (`Z ≤ 161,26 cm`) mit `2,36 cm` seitlicher Profilreserve zum Helm. `Chest.core` in `envelopes.json` deckelt feste Geometrie bei `Z = 163 cm`; `Z = 163–166 cm` bleibt komplett leer ohne Stufe.
-- **Front (streng nach `trupp-06.png` ganz links – KEIN Fass-Bauch!):**
-  - **Wuchtiger, dicker V-Brustpanzer:** Zwei 3,2 cm dicke, breit gefaste cremeweiße Haupt-Brustkeile (Z 129–153) über einer weit vorstehenden, dicken **oxidroten V-Unterplatte** bis Z 123,8 (`Mount_Tags` bei X 21,6 / Y 0 / Z 151, `Mount_Badge` bei X 20,6 / Y +10 / Z 145 in Blender).
-  - **Schlanker dunkler Bauch statt Fass-Platten:** Unter dem V-Brustpanzer zeigt sich der athletisch taillierte, quer-gerippte dunkle Unteranzug mit höchstens einer schmalen, dunklen beweglichen Rippen-Spange direkt unter dem V und seitlichen Gurten bis zur dichten Gürteltaschenreihe.
-- **Seitenansicht, Schultern & Achselraum (Fotos 25–28, 89–94):**
-  - Breite, dick gefaste 2-lagige Schulterplatten (cremeweiß über ausladender **oxidroter Unterplatte**, `|Y|` bis `40,5 cm`, `Z ≤ 161,26 cm`), darunter dicke Oberarm-Panzerplatten und offener Achsel-Bewegungsraum bis zu den 20-Punkte-Ellenbogenringen (`(−2, ±40, 130)`, Radius 6,2 cm).
+- **Hals verdecken: Hoher schräger Kragen + gerippter Cordura-Schulterträger (Fotos 9–12, 101–106; Vorgabe `7a702c77` `(12 / 6 / 162)` cm UE):**
+  - **Hohe schräge helle Kragenplatten:** Ziehen innen am Hals hoch bis `Z = 162,4 cm` (`|Y| ≤ 5,6 cm`, direkt unter das Kinn -> kein dünner Hals sichtbar!) und laufen ab `|Y| ≥ 5,8 cm` schräg unter `Z = 155,5 cm` nach außen.
+  - **Gerippter Cordura-Schulterträger (`7a702c77` Variante B):** Plastisch geripptes Schulterpolster bis `Z = 162,7 cm` direkt bis an den Helm (statt glatter schwarzer Quader!), mit exakt ebener vorderer Schaftauflage bei **`UE Y ∈ [6; 12] cm`**, **`Z ∈ [156; 166] cm`**, **`X = 12,54 cm`** (Normale ~2,3° zu `+X`, streng `≤ 10°`), **`0` Kragen-Hindernissen** und Schulterpolster (`clavicle`) erst ab `|Y| ≥ 18,04 cm > 14 cm`.
+- **Front (streng nach `trupp-06.png` – kürzere, plastisch geknickte Brust, kein Fass-Bauch!):**
+  - **Kürzere, plastisch geknickte V-Brust:** Zwei geknickte cremeweiße Brustplatten (`Z 133,6–152,4 cm`) mit abgeschrägter Oberkante, kräftiger nach vorn herausgearbeiteter Brust-Knickkante und V-Spitze über einer dicken **oxidroten V-Unterlage** (`Z 128,8–150,6 cm`).
+  - **Schlanker dunkler Bauch statt Fass-Platten:** Unter dem kurzen V-Brustpanzer zeigt sich der athletisch taillierte, quer-gerippte dunkle Unteranzug mit schmaler dunkler Rippen-Spange bis zur dichten, unterschiedlich großen Gürteltaschenreihe samt großer rechter Hüfttasche.
+- **Seitenansicht, kompakte Schultern & Achselraum (Fotos 25–28, 89–94):**
+  - **Kleinere, stärker um den Arm gewölbte Schulterplatten:** Enge 2-lagige Schulterkappen (`|Y|` bis `35,16 cm`, `Z ≤ 160,28 cm`, klarer Abstand zu Warhammer und `2,10 cm` seitliche Reserve zum Helm), darunter dicke Oberarm-Panzerplatten und offener Achsel-Bewegungsraum bis zu den 20-Punkte-Ellenbogenringen (`(−2, ±40, 130)`, Radius 6,2 cm).
 - **Rückenansicht & bündige `M_Health`-Rückeneinheit (Fotos 107–112):**
   - Zwei eng am Rückenprofil anliegende, doppelt gefaste cremeweiße Schulterblatt-Platten (mit oxidroter Oberkante, ohne Luftspalt zum Torso) rahmen einen schräg abgefasten, direkt aus dem Rücken wachsenden **Wirbelsäulen-Träger** ein.
   - An diesem Träger auf `spine_04` sitzt die Lebensanzeige **`M_Health`** exakt an **X = −25,58 cm, Z = 127…143 cm, halbe Breite bis 4,4 cm** (UV0.U = `(Z − 127) / 16`).
