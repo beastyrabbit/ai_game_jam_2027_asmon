@@ -2,7 +2,7 @@
 
 2. Januar 2027 · [Messung und Übergabe](uebergabe.md)
 
-OpenAI Codex (GPT-6.3 Astra) hat den vorhandenen Projektstand untersucht, die Fotos und Fachquellen ausgewertet, die ersten Messrechnungen erstellt und dieses Protokoll angelegt. Nach Erschöpfung des GPT-Kontingents hat Gemini Neon (High) am selben Tag die laufende Messung unabhängig gegengeprüft, auf Handschuhflächen über alle Gewehrteile, die 2.182 Fit01-Fälle sowie die A01-Visier- und Face01-Augenpunkt-Messung erweitert und die [Übergabe](uebergabe.md) fertiggestellt. Memex diente dem Abgleich mit vorhandenen Projektnotizen. Git, Python mit NumPy und Pillow dienten zum lokalen Lesen und Prüfen, der T3-Browser zur Ansicht öffentlicher Quellen. Weder KI-Tests noch Bilderzeugung, Modellbau, Exportänderungen oder Blender-Läufe.
+OpenAI Codex (GPT-6.3 Astra) hat den vorhandenen Projektstand untersucht, die Fotos und Fachquellen ausgewertet, die ersten Messrechnungen erstellt und dieses Protokoll angelegt. Nach Erschöpfung des GPT-Kontingents hat Gemini Neon (High) am selben Tag die laufende Messung unabhängig gegengeprüft, auf Handschuhflächen über alle Gewehrteile, die 2.182 Fit01-Fälle sowie die A01-Visier- und Face01-Augenpunkt-Messung erweitert, die [Übergabe](uebergabe.md) fertiggestellt und danach die rechten Fingerwinkel für `SK_Rifle`, `SK_Schleuse`, `SK_Patience` und `SK_Pistol` (`fingerwinkel-sturmgewehr.json`, `fingerwinkel-schrotflinte.json`, `fingerwinkel-patience.json`, `fingerwinkel-pistole.json`) sowie die A01-Schultertaschen- und Zielhaltungs-Nachmessung (`zielhaltung-referenz.json`) direkt an den importierten FBX-Modellen in Blender 5.3.1 (über die gemeinsame Sperre) geprüft und Vergleichsbilder gerendert. Memex diente dem Abgleich mit vorhandenen Projektnotizen. Git, Python mit NumPy und Pillow sowie Blender 5.3.1 dienten zum lokalen Lesen, Messen und Prüfen, der T3-Browser und `agent-browser` zur Ansicht öffentlicher Quellen. Weder KI-Tests noch Bilderzeugung, Modellbau oder Exportänderungen.
 
 **Übernommene Fremdassets in dieser Vorbereitung: keine.** Keine fremden Dateien, Fotos, Texturen, Scans, Marken, Formen oder Spielinhalte ins Projekt übernommen. Die Nutzungsrechte der verlinkten Werke bleiben bei den jeweiligen Rechteinhabern. Diese Liste dokumentiert reine Sichtvergleiche und erteilt keine Nutzungslizenz.
 
@@ -41,6 +41,32 @@ Ein Gegenstand, das bestehende Spielgewehr. 27 einzeln betrachtete Fotos über [
 | [25](https://commons.wikimedia.org/wiki/File:SPC_Reed_Jaracz_%287789447972%29.jpg) | Wenig Zeichnung im Schatten, einzelne Lichtpunkte oben |
 | [26](https://commons.wikimedia.org/wiki/File:SPC_Reed_Jaracz_%287789460704%29.jpg) | Lesbarkeit aus der Entfernung |
 | [27](https://commons.wikimedia.org/wiki/File:Tuna%27s_Firearm_Sales_M4.jpg) | Unterschiedliche Reflexbreite bei ähnlichem Grauwert |
+
+### Ergänzender Sichtvergleich · Hand am Griff und Abzug (2. Januar 2027)
+
+Vor Ermittlung der Fingerwinkel betrachtet (Wikimedia Commons, reine Sichtung ohne Übernahme oder Speicherung):
+
+| Foto | Beobachtung für Haltung 1 & 2 |
+| --- | --- |
+| [US-FIN Team Leader Academy (7310485)](https://commons.wikimedia.org/wiki/File:US-FIN_Team_Leader_Academy_July_22_%287310485%29.jpg) | Behandschuhte rechte Hand am Gewehrgriff, Zeigefinger gerade neben Gehäuse und Bügel, Mittelfinger eng unter dem Bügel |
+| [Trigger discipline](https://commons.wikimedia.org/wiki/File:Trigger_discipline.jpg) | Gestreckter Zeigefinger parallel zur Seitenfläche ohne Überstreckung |
+| [DM-SD-07-16602](https://commons.wikimedia.org/wiki/File:DM-SD-07-16602.JPG) | Nahansicht der gestreckten Zeigefingerlinie und Gelenkwinkel außerhalb des Bügels |
+| [M4 carbine qualification (6269769)](https://commons.wikimedia.org/wiki/File:M4_carbine_qualification_%286269769%29.jpg) | Zeigefinger im Bügel mit vorderem Glied am Abzug, restliche Finger fest um den Griff |
+| [M4 carbine qualification (6269780)](https://commons.wikimedia.org/wiki/File:M4_carbine_qualification_%286269780%29.jpg) | Daumenstellung und Handballenanlage am Griff aus Rückansicht |
+| [M4 carbine qualification (6269766)](https://commons.wikimedia.org/wiki/File:M4_carbine_qualification_%286269766%29.jpg) | Natürliche Biegung von PIP und DIP beim Anlegen an den Abzug ohne seitliches Abknicken |
+
+### Ergänzender Sichtvergleich · Stehender Anschlag mit Schutzweste / Plattenträger (2. Januar 2027)
+
+Vor Prüfung der Schultertasche an A01 betrachtet (Wikimedia Commons, reine Sichtung ohne Übernahme oder Speicherung):
+
+| Foto | Beobachtung für Schaftanlage mit Schutzweste |
+| --- | --- |
+| [2nd Commando Regiment Balikatan 22](https://commons.wikimedia.org/wiki/File:2nd_Commando_Regiment_soldier_aiming_a_rifle_during_Balikatan_22.jpg) | Schaftkappe sitzt innen in der Schultertasche an der äußeren Kante der Brustplatte (nicht außen auf der Schulterkappe); Brustplatte bleibt nach außen abgeflacht, sodass der Schaft hoch und weit innen anliegt |
+| [160504-Z-MW427-465](https://commons.wikimedia.org/wiki/File:160504-Z-MW427-465_%2826824667665%29.jpg) | Stehender Anschlag mit Plattenträger: Schaftkappe stützt sich oberhalb/seitlich des Brustplattenrands in der weichen Schultergrube vor dem Schlüsselbein ab; Kopf neigt leicht zur Wange |
+| [160504-Z-MW427-534](https://commons.wikimedia.org/wiki/File:160504-Z-MW427-534_%2826730863162%29.jpg) | Seitenansicht desselben Anschlags: Oberkante der Schaftkappe liegt knapp unterhalb der Schlüsselbeinkante, untere Hälfte liegt satt flächig an der Westenvorderseite an |
+| [173rd Airborne M4 qualification (9188769)](https://commons.wikimedia.org/wiki/File:173rd_Airborne_Brigade_Soldiers_conduct_M4_carbine_qualification_to_prepare_for_Expert_Soldier_and_Expert_Infantry_Badge_-Image_2_of_7-_%289188769%29.jpg) | Schützen mit IOTV/Plattenträger: Schaft wandert durch die Westendicke leicht weiter zur Mitte vor das Schlüsselbein, statt auf der Schulterkugel abzurutschen |
+| [7th SFG Best ODA (1004)](https://commons.wikimedia.org/wiki/File:200909-F-NS874-1004_-_7th_SFG_Soldiers_conduct_Best_ODA_Competition_%28Image_1_of_13%29.jpg) | Schräg vorn im stehenden Anschlag: flache Anlage zwischen Brustplatte und Schultergurt erlaubt geraden Oberkörper mit geringer Kopfneigung |
+| [7th SFG Best ODA (1043)](https://commons.wikimedia.org/wiki/File:200909-F-NS874-1043_-_7th_SFG_Soldiers_conduct_Best_ODA_Competition_%28Image_2_of_13%29.jpg) | Hohe, innenliegende Schaftposition mit kurzem Augenabstand zum Visier; Schulterpolster trägt nicht nach vorn auf |
 
 ## Fachquellen
 

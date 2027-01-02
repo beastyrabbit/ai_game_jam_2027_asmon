@@ -1,0 +1,1435 @@
+{
+  "weapon": "SK_Rifle",
+  "export_revision": "3595bb76",
+  "glove_model": "SK_Spare_A01_Gloves",
+  "hand_reference": {
+    "spare_socket": "Weapon_R",
+    "spare_bone": "hand_r",
+    "weapon_socket": "Grip_R",
+    "weapon_bone": "root",
+    "weapon_r_ue_ref_position_cm": [
+      10.86566,
+      51.59061,
+      98.39449
+    ],
+    "weapon_r_ue_ref_rotation_xyzw": [
+      0.19079104,
+      0.73010182,
+      0.22614557,
+      0.61596131
+    ]
+  },
+  "coordinate_system": {
+    "space": "Unreal Engine Component/Model Space (left-handed, cm)",
+    "axes": {
+      "+X": "forward",
+      "+Y": "right",
+      "+Z": "up"
+    },
+    "quaternion_order": "xyzw",
+    "euler_units": "degrees",
+    "sign_convention": "Matches sizes.json ue_reference_sockets: R_ue = diag(1,-1,1) * R_blender * diag(1,-1,1). In rest-aligned hand_r UE space (+X fwd, +Y right, +Z up), negative rx_deg curls index/middle/ring/pinky inward toward the palm (flexion); negative ry_deg lifts fingers radially (+Z rifle, toward receiver); negative rz_deg flexes thumb inward.",
+    "application_ue_cpp_rest_hand": "Independent of imported bone roll: accumulate parent-to-child in rest-aligned hand_r UE space Q_cum(B) = Q_cum(Parent) * FQuat(delta_rest_hand_ue), starting from Q_cum(hand_r) = Identity, then set ComponentSpace rotation R_CS(B) = HandDeltaCS * Q_cum(B) * HandDeltaCS.Inverse() * R_ref_CS(B).",
+    "application_ue_cpp_bone_local": "In FCompactPose (for FBX RefSkeleton imported with standard Y-mirror from SK_Spare_A01_Gloves.fbx): Pose[B].SetRotation((RefLocal(B).GetRotation() * FQuat(delta_bone_local_ue)).GetNormalized()) or directly FQuat(pose_bone_local_ue)."
+  },
+  "rest_pose_notes": {
+    "index_rest_curl_deg": {
+      "index_02_r": 13.041,
+      "index_03_r": 16.924
+    },
+    "anatomical_limits_respected": "PIP/DIP joints use pure single-axis flexion (0 deg lateral bend, 0 deg twist, >= +1 deg total anatomical flexion -> zero hyperextension). Pose 2 distributes curl evenly: PIP 25.04 deg total, DIP 25.42 deg total, MCP ry=-12.5 deg."
+  },
+  "pose1_weapon_r_height_limit_mm": {
+    "conclusion": "Barrel-parallel Trigger Discipline completely above the trigger guard on the flat receiver side is geometrically impossible with the unchanged Weapon_R socket.",
+    "index_01_r_mcp_ue_rifle_cm": [
+      -2.024,
+      5.981,
+      -4.166
+    ],
+    "trigger_guard_z_range_cm": [
+      -4.258,
+      1.107
+    ],
+    "receiver_side_plate_z_range_cm": [
+      0.34,
+      3.94
+    ],
+    "receiver_underside_z_cm": 0.06,
+    "gloved_index_diameter_mm": {
+      "index_01_r": 29.8,
+      "index_02_r": 28.0,
+      "index_03_r": 20.4
+    },
+    "missing_knuckle_height_to_guard_top_mm": 52.7,
+    "missing_knuckle_height_for_barrel_parallel_above_guard_mm": 67.6,
+    "missing_knuckle_height_for_barrel_parallel_on_side_plate_mm": 60.0,
+    "max_natural_abduction_note": "Even at max natural MCP radial abduction (ry = -20 deg, +30 deg uphill), index_01_r (Z=-4.17 cm), index_02_r (Z=-2.32 cm) and index_03_r DIP (Z=-0.73 cm) remain below the guard top (Z=+1.11 cm); only the distal tip reaches Z=+1.66 cm and direct SLERP to Pose 2 cuts through the lower receiver edge (Z=+0.06..+0.34 cm). With unchanged Weapon_R and collision-free direct 1-segment SLERP, ry=-8.5 deg is the highest clean straight-finger pose."
+  },
+  "bone_roll_notes": {
+    "pinky_03_r_90deg_roll_cause": "In art-source/soldiers/spare.py:18, bone roll switches reference axis at abs(d.z) < 0.88. For pinky_03_r, abs(d.z) = 0.8678 < 0.88 (vs >= 0.88 on index/middle/ring_03_r), producing a real 90-degree local roll jump in SK_Spare_A01_Gloves.fbx (imported RefLocal XYZ deg: [19.397, -90.0, 0.0]). Therefore flexion around rest-hand X legitimately maps to bone-local X on pinky_03_r instead of bone-local Z.",
+    "ue_path_equivalence_verified": {
+      "ready_finger_off": {
+        "max_error_all_15_bones_deg": 0.0,
+        "pinky_03_r_error_deg": 0.0
+      },
+      "fire_finger_on": {
+        "max_error_all_15_bones_deg": 0.0,
+        "pinky_03_r_error_deg": 0.0
+      }
+    }
+  },
+  "poses": {
+    "ready_finger_off": {
+      "description": "Zeigefinger gestreckt seitlich ausserhalb des Abzugsbuegels (hoechste kollisionsfreie direkte SLERP-Lage bei unveraendertem Weapon_R)",
+      "joints": {
+        "thumb_01_r": {
+          "parent": "hand_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "ZYX",
+            "euler_deg": {
+              "order": "ZYX",
+              "rx_deg": -19.349,
+              "ry_deg": 5.466,
+              "rz_deg": -9.15
+            },
+            "quaternion_xyzw": [
+              -0.16357544,
+              0.06024298,
+              -0.07055272,
+              0.98215896
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              -0.09297629,
+              0.0206425,
+              -0.16215156,
+              0.98215896
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              0.06100837,
+              -0.66455704,
+              -0.58281404,
+              0.46364844
+            ]
+          }
+        },
+        "thumb_02_r": {
+          "parent": "thumb_01_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "Z",
+            "euler_deg": {
+              "order": "Z",
+              "rx_deg": 0.0,
+              "ry_deg": 0.0,
+              "rz_deg": -12.152
+            },
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              -0.10584754,
+              0.99438238
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              2e-08,
+              -0.08894653,
+              -0.05737786,
+              0.99438238
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              7e-08,
+              -0.08894646,
+              -0.05737793,
+              0.9943825
+            ]
+          }
+        },
+        "thumb_03_r": {
+          "parent": "thumb_02_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "Z",
+            "euler_deg": {
+              "order": "Z",
+              "rx_deg": 0.0,
+              "ry_deg": 0.0,
+              "rz_deg": 17.028
+            },
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.14805111,
+              0.98897976
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              1e-08,
+              0.1244114,
+              0.0802554,
+              0.98897976
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              5.5e-07,
+              0.12441123,
+              0.08025559,
+              0.98897976
+            ]
+          }
+        },
+        "index_01_r": {
+          "parent": "hand_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "XY",
+            "euler_deg": {
+              "order": "XY",
+              "rx_deg": 18.0,
+              "ry_deg": -8.5,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              0.15600425,
+              -0.07319603,
+              -0.01159311,
+              0.98497242
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              -0.07385728,
+              -0.00609622,
+              0.15600425,
+              0.98497242
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              0.05007519,
+              -0.53664649,
+              -0.01040685,
+              0.84225577
+            ]
+          }
+        },
+        "index_02_r": {
+          "parent": "index_01_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": 12.0,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              0.10452849,
+              0.0,
+              0.0,
+              0.99452198
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              -2e-08,
+              -1e-08,
+              0.10452847,
+              0.99452192
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              7e-08,
+              6e-08,
+              -0.00908627,
+              0.99995875
+            ]
+          }
+        },
+        "index_03_r": {
+          "parent": "index_02_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": 15.0,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              0.13052617,
+              0.0,
+              0.0,
+              0.99144489
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              -9e-08,
+              -8e-08,
+              0.13052613,
+              0.99144489
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              -2.9e-07,
+              2.7e-07,
+              -0.01678656,
+              0.99985909
+            ]
+          }
+        },
+        "middle_01_r": {
+          "parent": "hand_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": 6.509,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              0.05677126,
+              0.0,
+              0.0,
+              0.99838722
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              -1e-08,
+              -1e-08,
+              0.05677126,
+              0.99838722
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              0.16678983,
+              -0.52630895,
+              -0.05631384,
+              0.83187068
+            ]
+          }
+        },
+        "middle_02_r": {
+          "parent": "middle_01_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -50.965,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.43023542,
+              0.0,
+              0.0,
+              0.90271676
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              2e-08,
+              3e-08,
+              -0.43023542,
+              0.90271676
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              6e-08,
+              4e-08,
+              -0.5245499,
+              0.85137975
+            ]
+          }
+        },
+        "middle_03_r": {
+          "parent": "middle_02_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -34.188,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.29394031,
+              0.0,
+              0.0,
+              0.95582378
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              -2e-08,
+              -2e-08,
+              -0.29394031,
+              0.9558239
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              5e-08,
+              -3e-08,
+              -0.42515329,
+              0.90512139
+            ]
+          }
+        },
+        "ring_01_r": {
+          "parent": "hand_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -12.416,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.10813816,
+              0.0,
+              0.0,
+              0.99413592
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              0.0,
+              2e-08,
+              -0.10813816,
+              0.99413592
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              0.25000969,
+              -0.49225518,
+              -0.19059843,
+              0.81169719
+            ]
+          }
+        },
+        "ring_02_r": {
+          "parent": "ring_01_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -31.026,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.26745695,
+              0.0,
+              0.0,
+              0.96356982
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              4e-08,
+              2e-08,
+              -0.26745698,
+              0.96356982
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              8e-08,
+              1.1e-07,
+              -0.37515029,
+              0.92696404
+            ]
+          }
+        },
+        "ring_03_r": {
+          "parent": "ring_02_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -44.364,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.37754992,
+              0.0,
+              0.0,
+              0.92598927
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              9e-08,
+              5e-08,
+              -0.37754992,
+              0.92598927
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              6e-08,
+              1e-07,
+              -0.50970286,
+              0.86035055
+            ]
+          }
+        },
+        "pinky_01_r": {
+          "parent": "hand_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -8.955,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.07806766,
+              0.0,
+              0.0,
+              0.99694806
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              -0.07806768,
+              0.99694806
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              0.23148645,
+              -0.50123262,
+              -0.16020872,
+              0.81823778
+            ]
+          }
+        },
+        "pinky_02_r": {
+          "parent": "pinky_01_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -39.414,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.3372103,
+              0.0,
+              0.0,
+              0.94142938
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              2e-08,
+              3e-08,
+              -0.33721033,
+              0.94142938
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              -2e-08,
+              5e-08,
+              -0.46098804,
+              0.88740635
+            ]
+          }
+        },
+        "pinky_03_r": {
+          "parent": "pinky_02_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -42.021,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.35853907,
+              0.0,
+              0.0,
+              0.93351471
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              -0.3585391,
+              2e-08,
+              0.0,
+              0.93351471
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              -0.36110553,
+              -0.60794967,
+              -0.36110544,
+              0.60794979
+            ]
+          }
+        }
+      },
+      "distances_mm": {
+        "right_hand_to_trigger_mm": 21.756,
+        "right_hand_to_guard_mm": 3.7,
+        "right_hand_to_grip_body_mm": 0.176,
+        "index_to_trigger_mm": 28.959,
+        "index_03_to_trigger_mm": 31.334,
+        "index_03_to_trigger_mid_mm": 33.483,
+        "index_03_to_trigger_left_half_mm": 32.229,
+        "index_to_guard_mm": 18.323,
+        "index_to_grip_body_mm": 3.595
+      },
+      "per_bone_distances_mm": {
+        "hand_r": {
+          "trigger_mm": 51.413,
+          "guard_mm": 18.441,
+          "grip_body_mm": 0.176
+        },
+        "thumb_01_r": {
+          "trigger_mm": 60.0,
+          "guard_mm": 52.885,
+          "grip_body_mm": 7.382
+        },
+        "thumb_02_r": {
+          "trigger_mm": 60.0,
+          "guard_mm": 48.675,
+          "grip_body_mm": 1.17
+        },
+        "thumb_03_r": {
+          "trigger_mm": 60.0,
+          "guard_mm": 51.355,
+          "grip_body_mm": 4.189
+        },
+        "index_01_r": {
+          "trigger_mm": 36.344,
+          "guard_mm": 29.679,
+          "grip_body_mm": 23.1
+        },
+        "index_02_r": {
+          "trigger_mm": 28.959,
+          "guard_mm": 26.944,
+          "grip_body_mm": 14.356
+        },
+        "index_03_r": {
+          "trigger_mm": 31.334,
+          "guard_mm": 18.323,
+          "grip_body_mm": 3.595
+        },
+        "middle_01_r": {
+          "trigger_mm": 41.946,
+          "guard_mm": 24.808,
+          "grip_body_mm": 24.076
+        },
+        "middle_02_r": {
+          "trigger_mm": 21.756,
+          "guard_mm": 3.7,
+          "grip_body_mm": 17.619
+        },
+        "middle_03_r": {
+          "trigger_mm": 24.173,
+          "guard_mm": 8.196,
+          "grip_body_mm": 2.338
+        },
+        "ring_01_r": {
+          "trigger_mm": 56.787,
+          "guard_mm": 36.642,
+          "grip_body_mm": 22.125
+        },
+        "ring_02_r": {
+          "trigger_mm": 47.394,
+          "guard_mm": 30.117,
+          "grip_body_mm": 19.434
+        },
+        "ring_03_r": {
+          "trigger_mm": 50.207,
+          "guard_mm": 33.101,
+          "grip_body_mm": 1.213
+        },
+        "pinky_01_r": {
+          "trigger_mm": 60.0,
+          "guard_mm": 60.0,
+          "grip_body_mm": 23.038
+        },
+        "pinky_02_r": {
+          "trigger_mm": 60.0,
+          "guard_mm": 55.913,
+          "grip_body_mm": 16.861
+        },
+        "pinky_03_r": {
+          "trigger_mm": 60.0,
+          "guard_mm": 60.0,
+          "grip_body_mm": 2.85
+        }
+      }
+    },
+    "fire_finger_on": {
+      "description": "Vorderes Zeigefingerglied (index_03_r) mit der Fingerbeerenmitte zentriert auf der Abzugsvorderseite",
+      "joints": {
+        "thumb_01_r": {
+          "parent": "hand_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "ZYX",
+            "euler_deg": {
+              "order": "ZYX",
+              "rx_deg": -19.349,
+              "ry_deg": 5.466,
+              "rz_deg": -9.15
+            },
+            "quaternion_xyzw": [
+              -0.16357544,
+              0.06024298,
+              -0.07055272,
+              0.98215896
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              -0.09297629,
+              0.0206425,
+              -0.16215156,
+              0.98215896
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              0.06100837,
+              -0.66455704,
+              -0.58281404,
+              0.46364844
+            ]
+          }
+        },
+        "thumb_02_r": {
+          "parent": "thumb_01_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "Z",
+            "euler_deg": {
+              "order": "Z",
+              "rx_deg": 0.0,
+              "ry_deg": 0.0,
+              "rz_deg": -12.152
+            },
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              -0.10584754,
+              0.99438238
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              2e-08,
+              -0.08894653,
+              -0.05737786,
+              0.99438238
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              7e-08,
+              -0.08894646,
+              -0.05737793,
+              0.9943825
+            ]
+          }
+        },
+        "thumb_03_r": {
+          "parent": "thumb_02_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "Z",
+            "euler_deg": {
+              "order": "Z",
+              "rx_deg": 0.0,
+              "ry_deg": 0.0,
+              "rz_deg": 17.028
+            },
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              0.14805111,
+              0.98897976
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              1e-08,
+              0.1244114,
+              0.0802554,
+              0.98897976
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              5.5e-07,
+              0.12441123,
+              0.08025559,
+              0.98897976
+            ]
+          }
+        },
+        "index_01_r": {
+          "parent": "hand_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "XY",
+            "euler_deg": {
+              "order": "XY",
+              "rx_deg": 12.0,
+              "ry_deg": -12.5,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              0.10390721,
+              -0.1082705,
+              -0.01137969,
+              0.98861086
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              -0.1088179,
+              -0.00326484,
+              0.10390718,
+              0.9886108
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              0.04904532,
+              -0.5224514,
+              -0.07139052,
+              0.8482585
+            ]
+          }
+        },
+        "index_02_r": {
+          "parent": "index_01_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -12.0,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.10452849,
+              0.0,
+              0.0,
+              0.99452198
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              2e-08,
+              1e-08,
+              -0.10452846,
+              0.99452192
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              9e-08,
+              9e-08,
+              -0.21679081,
+              0.9762181
+            ]
+          }
+        },
+        "index_03_r": {
+          "parent": "index_02_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -8.5,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.07410843,
+              0.0,
+              0.0,
+              0.9972502
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              5e-08,
+              5e-08,
+              -0.07410844,
+              0.9972502
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              -2e-07,
+              3.4e-07,
+              -0.22004773,
+              0.97548914
+            ]
+          }
+        },
+        "middle_01_r": {
+          "parent": "hand_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": 6.509,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              0.05677126,
+              0.0,
+              0.0,
+              0.99838722
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              -1e-08,
+              -1e-08,
+              0.05677126,
+              0.99838722
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              0.16678983,
+              -0.52630895,
+              -0.05631384,
+              0.83187068
+            ]
+          }
+        },
+        "middle_02_r": {
+          "parent": "middle_01_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -50.965,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.43023542,
+              0.0,
+              0.0,
+              0.90271676
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              2e-08,
+              3e-08,
+              -0.43023542,
+              0.90271676
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              6e-08,
+              4e-08,
+              -0.5245499,
+              0.85137975
+            ]
+          }
+        },
+        "middle_03_r": {
+          "parent": "middle_02_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -34.188,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.29394031,
+              0.0,
+              0.0,
+              0.95582378
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              -2e-08,
+              -2e-08,
+              -0.29394031,
+              0.9558239
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              5e-08,
+              -3e-08,
+              -0.42515329,
+              0.90512139
+            ]
+          }
+        },
+        "ring_01_r": {
+          "parent": "hand_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -12.416,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.10813816,
+              0.0,
+              0.0,
+              0.99413592
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              0.0,
+              2e-08,
+              -0.10813816,
+              0.99413592
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              0.25000969,
+              -0.49225518,
+              -0.19059843,
+              0.81169719
+            ]
+          }
+        },
+        "ring_02_r": {
+          "parent": "ring_01_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -31.026,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.26745695,
+              0.0,
+              0.0,
+              0.96356982
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              4e-08,
+              2e-08,
+              -0.26745698,
+              0.96356982
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              8e-08,
+              1.1e-07,
+              -0.37515029,
+              0.92696404
+            ]
+          }
+        },
+        "ring_03_r": {
+          "parent": "ring_02_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -44.364,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.37754992,
+              0.0,
+              0.0,
+              0.92598927
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              9e-08,
+              5e-08,
+              -0.37754992,
+              0.92598927
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              6e-08,
+              1e-07,
+              -0.50970286,
+              0.86035055
+            ]
+          }
+        },
+        "pinky_01_r": {
+          "parent": "hand_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -8.955,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.07806766,
+              0.0,
+              0.0,
+              0.99694806
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              0.0,
+              0.0,
+              -0.07806768,
+              0.99694806
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              0.23148645,
+              -0.50123262,
+              -0.16020872,
+              0.81823778
+            ]
+          }
+        },
+        "pinky_02_r": {
+          "parent": "pinky_01_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -39.414,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.3372103,
+              0.0,
+              0.0,
+              0.94142938
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              2e-08,
+              3e-08,
+              -0.33721033,
+              0.94142938
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              -2e-08,
+              5e-08,
+              -0.46098804,
+              0.88740635
+            ]
+          }
+        },
+        "pinky_03_r": {
+          "parent": "pinky_02_r",
+          "delta_rest_hand_ue": {
+            "intrinsic_order": "X",
+            "euler_deg": {
+              "order": "X",
+              "rx_deg": -42.021,
+              "ry_deg": 0.0,
+              "rz_deg": 0.0
+            },
+            "quaternion_xyzw": [
+              -0.35853907,
+              0.0,
+              0.0,
+              0.93351471
+            ]
+          },
+          "delta_bone_local_ue": {
+            "quaternion_xyzw": [
+              -0.3585391,
+              2e-08,
+              0.0,
+              0.93351471
+            ]
+          },
+          "pose_bone_local_ue": {
+            "quaternion_xyzw": [
+              -0.36110553,
+              -0.60794967,
+              -0.36110544,
+              0.60794979
+            ]
+          }
+        }
+      },
+      "distances_mm": {
+        "right_hand_to_trigger_mm": 0.143,
+        "right_hand_to_guard_mm": 3.7,
+        "right_hand_to_grip_body_mm": 0.176,
+        "index_to_trigger_mm": 0.143,
+        "index_03_to_trigger_mm": 0.143,
+        "index_03_to_trigger_mid_mm": 0.706,
+        "index_03_to_trigger_left_half_mm": 0.412,
+        "index_to_guard_mm": 12.381,
+        "index_to_grip_body_mm": 3.723
+      },
+      "per_bone_distances_mm": {
+        "hand_r": {
+          "trigger_mm": 51.413,
+          "guard_mm": 18.441,
+          "grip_body_mm": 0.176
+        },
+        "thumb_01_r": {
+          "trigger_mm": 60.0,
+          "guard_mm": 52.885,
+          "grip_body_mm": 7.382
+        },
+        "thumb_02_r": {
+          "trigger_mm": 60.0,
+          "guard_mm": 48.675,
+          "grip_body_mm": 1.17
+        },
+        "thumb_03_r": {
+          "trigger_mm": 60.0,
+          "guard_mm": 51.355,
+          "grip_body_mm": 4.189
+        },
+        "index_01_r": {
+          "trigger_mm": 33.795,
+          "guard_mm": 27.147,
+          "grip_body_mm": 19.671
+        },
+        "index_02_r": {
+          "trigger_mm": 11.093,
+          "guard_mm": 12.675,
+          "grip_body_mm": 7.284
+        },
+        "index_03_r": {
+          "trigger_mm": 0.143,
+          "guard_mm": 12.381,
+          "grip_body_mm": 3.723
+        },
+        "middle_01_r": {
+          "trigger_mm": 41.946,
+          "guard_mm": 24.808,
+          "grip_body_mm": 24.076
+        },
+        "middle_02_r": {
+          "trigger_mm": 21.756,
+          "guard_mm": 3.7,
+          "grip_body_mm": 17.619
+        },
+        "middle_03_r": {
+          "trigger_mm": 24.173,
+          "guard_mm": 8.196,
+          "grip_body_mm": 2.338
+        },
+        "ring_01_r": {
+          "trigger_mm": 56.787,
+          "guard_mm": 36.642,
+          "grip_body_mm": 22.125
+        },
+        "ring_02_r": {
+          "trigger_mm": 47.394,
+          "guard_mm": 30.117,
+          "grip_body_mm": 19.434
+        },
+        "ring_03_r": {
+          "trigger_mm": 50.207,
+          "guard_mm": 33.101,
+          "grip_body_mm": 1.213
+        },
+        "pinky_01_r": {
+          "trigger_mm": 60.0,
+          "guard_mm": 60.0,
+          "grip_body_mm": 23.038
+        },
+        "pinky_02_r": {
+          "trigger_mm": 60.0,
+          "guard_mm": 55.913,
+          "grip_body_mm": 16.861
+        },
+        "pinky_03_r": {
+          "trigger_mm": 60.0,
+          "guard_mm": 60.0,
+          "grip_body_mm": 2.85
+        }
+      }
+    }
+  },
+  "transition_check": {
+    "method": "Bone-local quaternion SLERP across 21 steps (t = 0.00..1.00) on evaluated SK_Spare_A01_Gloves.fbx vs SK_Rifle.fbx",
+    "min_guard_mm": 6.159,
+    "min_grip_body_mm": 1.517,
+    "min_trigger_before_end_mm": 1.771,
+    "end_trigger_mm": 0.143,
+    "intersections": 0,
+    "steps": [
+      {
+        "t": 0.0,
+        "trigger_mm": 28.959,
+        "guard_mm": 18.323,
+        "grip_body_mm": 3.595
+      },
+      {
+        "t": 0.05,
+        "trigger_mm": 28.059,
+        "guard_mm": 16.032,
+        "grip_body_mm": 3.05
+      },
+      {
+        "t": 0.1,
+        "trigger_mm": 27.14,
+        "guard_mm": 13.854,
+        "grip_body_mm": 3.173
+      },
+      {
+        "t": 0.15,
+        "trigger_mm": 26.205,
+        "guard_mm": 11.9,
+        "grip_body_mm": 3.171
+      },
+      {
+        "t": 0.2,
+        "trigger_mm": 25.216,
+        "guard_mm": 10.293,
+        "grip_body_mm": 2.711
+      },
+      {
+        "t": 0.25,
+        "trigger_mm": 24.133,
+        "guard_mm": 8.991,
+        "grip_body_mm": 2.346
+      },
+      {
+        "t": 0.3,
+        "trigger_mm": 23.024,
+        "guard_mm": 8.304,
+        "grip_body_mm": 1.556
+      },
+      {
+        "t": 0.35,
+        "trigger_mm": 21.591,
+        "guard_mm": 8.229,
+        "grip_body_mm": 1.517
+      },
+      {
+        "t": 0.4,
+        "trigger_mm": 19.973,
+        "guard_mm": 8.072,
+        "grip_body_mm": 1.537
+      },
+      {
+        "t": 0.45,
+        "trigger_mm": 18.326,
+        "guard_mm": 7.78,
+        "grip_body_mm": 1.584
+      },
+      {
+        "t": 0.5,
+        "trigger_mm": 16.662,
+        "guard_mm": 7.352,
+        "grip_body_mm": 1.66
+      },
+      {
+        "t": 0.55,
+        "trigger_mm": 14.992,
+        "guard_mm": 6.792,
+        "grip_body_mm": 1.763
+      },
+      {
+        "t": 0.6,
+        "trigger_mm": 13.334,
+        "guard_mm": 6.159,
+        "grip_body_mm": 1.894
+      },
+      {
+        "t": 0.65,
+        "trigger_mm": 11.679,
+        "guard_mm": 6.335,
+        "grip_body_mm": 2.054
+      },
+      {
+        "t": 0.7,
+        "trigger_mm": 10.019,
+        "guard_mm": 7.164,
+        "grip_body_mm": 2.241
+      },
+      {
+        "t": 0.75,
+        "trigger_mm": 8.359,
+        "guard_mm": 8.654,
+        "grip_body_mm": 2.455
+      },
+      {
+        "t": 0.8,
+        "trigger_mm": 6.701,
+        "guard_mm": 10.345,
+        "grip_body_mm": 2.697
+      },
+      {
+        "t": 0.85,
+        "trigger_mm": 5.048,
+        "guard_mm": 12.091,
+        "grip_body_mm": 2.967
+      },
+      {
+        "t": 0.9,
+        "trigger_mm": 3.404,
+        "guard_mm": 13.087,
+        "grip_body_mm": 3.263
+      },
+      {
+        "t": 0.95,
+        "trigger_mm": 1.771,
+        "guard_mm": 12.724,
+        "grip_body_mm": 3.544
+      },
+      {
+        "t": 1.0,
+        "trigger_mm": 0.143,
+        "guard_mm": 12.381,
+        "grip_body_mm": 3.723
+      }
+    ]
+  }
+}

@@ -168,3 +168,147 @@ Ausgewertet wurden die vorhandenen Projektbilder aus `3595bb76` (`gewehr-farbe.w
 3. **Handschuh- & Fingerpose:** Eigene Greifpose (inkl. Abzugsfinger) in Unreal prüfen, da `portrait.py` `GRIP` dort nicht läuft.
 4. **Schulterkamera:** Verdeckung durch A01-Helm/Schulterplatte und Lesbarkeit im Dunst/Gegenlicht (Helldivers-2-Vergleich) direkt in der Spielansicht testen.
 5. **Charakter-Editor (später):** Körperformabhängiges `Shoulder_R` (und optional `Eye_R` zur Außenprüfung) in den Exportdaten ablegen und im Code auslesen; Waffe, Rüstung und Schusslogik unverändert lassen.
+
+## 9. Fingerwinkel der rechten Hand für `SK_Rifle` (`SK_Spare_A01_Gloves`)
+
+Vollständige, maschinenlesbare Daten (inkl. `delta_rest_hand_ue`, `delta_bone_local_ue`, `pose_bone_local_ue`, Einzelknochenabstände und 21-Schritt-Übergang): [fingerwinkel-sturmgewehr.json](fingerwinkel-sturmgewehr.json).
+
+- **Waffe & Stand:** `SK_Rifle` / `SK_Spare_A01_Gloves`, Exportstand `3595bb76` (Modelle, Skelette und Exporte unverändert).
+- **Bezugspunkt der Hand:** `Weapon_R` an `hand_r` liegt fest auf `Grip_R` (`root` der Waffe); UE-Referenz aus `sizes.json`: Position `(10,86566; 51,59061; 98,39449)` cm, Quaternion `(0,19079104; 0,73010182; 0,22614557; 0,61596131)` (`xyzw`).
+- **Koordinatensystem, Achsen, Vorzeichen & Anwendung (UE C++):**
+  - Linkshändiger UE-Modellraum (`cm`, `+X` vorn, `+Y` rechts, `+Z` oben), Quaternion-Reihenfolge `xyzw`, Euler-Winkel in Grad.
+  - Vorzeichen folgen identisch `sizes.json` (`R_ue = diag(1,-1,1) * R_blender * diag(1,-1,1)`): Im ruhenden, auf `hand_r` ausgerichteten UE-Rahmen (`delta_rest_hand_ue`) beugt negatives `rx` die vier Langfinger nach innen zur Handfläche (Flexion), negatives `ry` hebt den Finger radial nach oben Richtung Gehäuse (`+Z` Waffe), negatives `rz` beugt den Daumen nach innen.
+  - **Roll-unabhängige Anwendung in `FCSPose`:** Vom Elternglied zum Kind im ruhenden Handrahmen akkumulieren `Q_cum(B) = Q_cum(Parent) * FQuat(delta_rest_hand_ue)` (`Q_cum(hand_r) = Identity`), dann `R_CS(B) = HandDeltaCS * Q_cum(B) * HandDeltaCS.Inverse() * R_ref_CS(B)`.
+  - **Direkte Anwendung in `FCompactPose` (Knochen-lokal):** `Pose[B].SetRotation((RefLocal(B).GetRotation() * FQuat(delta_bone_local_ue)).GetNormalized())` oder direkt `FQuat(pose_bone_local_ue)`.
+- **Anatomische Grenzen:** Die Grundhaltung enthält bereits `+13,04°` Beugung in `index_02_r` und `+16,92°` in `index_03_r`. In Haltung 1 verbleiben `+1,04°` bzw. `+1,92°` Restbeugung (keine Überstreckung); in Haltung 2 verteilt sich die Beugung gleichmäßig über alle drei Glieder (`index_01_r` `rx +12,0° / ry -12,5°`, Gesamtbeugung PIP `25,04°`, DIP `25,42°`), alle PIP/DIP-Gelenke drehen rein einachsig (`0°` Seitenknick, `0°` Torsion).
+- **Grenze von Haltung 1 bei unverändertem `Weapon_R`:** Eine laufparallele Ablage komplett oberhalb des Abzugsbügels am flachen Systemgehäuse ist ohne Verschieben von `Weapon_R` geometrisch unmöglich:
+  - `Weapon_R` legt den Knöchel `index_01_r` (MCP) im UE-Waffenraum auf `(-2,024; +5,981; -4,166)` cm — auf Höhe des unteren Bügelstegs (`Z = -4,258 cm`).
+  - Die Oberkante des Abzugsbügels liegt bei `Z = +1,107 cm` (`52,7 mm` über dem Knöchel), die Gehäuseunterkante bei `Z = +0,06 cm`, die rechte Gehäuseseitenplatte bei `Z ∈ [+0,34; +3,94]` cm (`Y = +3,44 cm`). Bei einem Handschuh-Fingerdurchmesser von `29,8 mm` (`index_01_r`) bzw. `20,4 mm` (`index_03_r`) fehlen für eine laufparallele Ablage oberhalb des Bügels **`67,6 mm`** Knöchelhöhe (bzw. **`60,0 mm`** für die Seitenplatte).
+  - Selbst bei maximal natürlicher MCP-Abduktion (`ry = -20°`, `+30°` steil nach oben) bleiben `index_01_r` (`Z = -4,17 cm`), `index_02_r` (`Z = -2,32 cm`) und `index_03_r`-DIP (`Z = -0,73 cm`) unterhalb der Bügeloberkante (`Z = +1,11 cm`); nur die Kuppe erreicht `Z = +1,66 cm`, und der direkte 1-Segment-SLERP nach Haltung 2 schneidet die Gehäuseunterkante (`Z = +0,06..+0,34 cm`). Bei unverändertem `Weapon_R` ist `ry = -8,5°` daher die höchste kollisionsfreie direkte SLERP-Ausgangslage (Finger komplett außerhalb des Bügels, Abzugsraum in der Frontansicht frei).
+- **Achsensprung bei `pinky_03_r` (90°-Knochenroll im FBX-RefSkeleton):** In `art-source/soldiers/spare.py:18` schaltet die Referenzachse für den Knochenroll bei `abs(d.z) < 0,88` von `(1, 0, 0)` auf `(0, 0, 1)`. Bei `pinky_03_r` gilt `abs(d.z) = 0,8678 < 0,88` (bei `index_03_r`, `middle_03_r`, `ring_03_r` jeweils `>= 0,88`). Dadurch liegt `pinky_03_r` in `SK_Spare_A01_Gloves.fbx` tatsächlich lokal um `-90°` gerollt (`RefLocal XYZ = [19,397°; -90,000°; 0,000°]`), weshalb dieselbe Beugung um Hand-X im Knochen-lokalen Rahmen auf **X** statt **Z** abgebildet wird. Beide UE-Wege (`delta_rest_hand_ue` vs. `RefLocal * delta_bone_local_ue` / `pose_bone_local_ue`) sind am importierten FBX in Blender gegengeprüft und liefern identische Weltlagen (Fehler `0,000000°` über alle 15 Knochen inkl. `pinky_03_r`).
+
+### Tabelle der Gelenkdrehungen (relativ zur Grundhaltung, `delta_rest_hand_ue` & `delta_bone_local_ue`)
+
+Mittel-, Ring-, kleiner Finger und Daumen bleiben zwischen beiden Haltungen identisch. Nur der Zeigefinger wechselt.
+
+| Knochen | Haltung | Reihenfolge | Euler `rx / ry / rz` (°) | Quaternion `delta_rest_hand_ue` (`xyzw`) | Quaternion `delta_bone_local_ue` (`xyzw`) |
+| --- | --- | --- | --- | --- | --- |
+| `thumb_01_r` | beide | `ZYX` | `-19,349 / +5,466 / -9,150` | `[-0.16357544, 0.06024298, -0.07055272, 0.98215896]` | `[-0.09297629, 0.02064250, -0.16215156, 0.98215896]` |
+| `thumb_02_r` | beide | `Z` | `0 / 0 / -12,152` | `[0, 0, -0.10584754, 0.99438238]` | `[0, -0.08894653, -0.05737786, 0.99438238]` |
+| `thumb_03_r` | beide | `Z` | `0 / 0 / +17,028` | `[0, 0, 0.14805111, 0.98897976]` | `[0, 0.12441140, 0.08025540, 0.98897976]` |
+| `index_01_r` | **1 (gestreckt)** | `XY` | `+18,000 / -8,500 / 0` | `[0.15600425, -0.07319603, -0.01159311, 0.98497242]` | `[-0.07385728, -0.00609622, 0.15600425, 0.98497242]` |
+| `index_02_r` | **1 (gestreckt)** | `X` | `+12,000 / 0 / 0` | `[0.10452849, 0, 0, 0.99452198]` | `[0, 0, 0.10452847, 0.99452192]` |
+| `index_03_r` | **1 (gestreckt)** | `X` | `+15,000 / 0 / 0` | `[0.13052617, 0, 0, 0.99144489]` | `[0, 0, 0.13052613, 0.99144489]` |
+| `index_01_r` | **2 (Abzug)** | `XY` | `+12,000 / -12,500 / 0` | `[0.10390721, -0.10827050, -0.01137969, 0.98861086]` | `[-0.10881790, -0.00326484, 0.10390718, 0.98861080]` |
+| `index_02_r` | **2 (Abzug)** | `X` | `-12,000 / 0 / 0` | `[-0.10452849, 0, 0, 0.99452198]` | `[0, 0, -0.10452846, 0.99452192]` |
+| `index_03_r` | **2 (Abzug)** | `X` | `-8,500 / 0 / 0` | `[-0.07410843, 0, 0, 0.99725020]` | `[0, 0, -0.07410844, 0.99725020]` |
+| `middle_01_r` | beide | `X` | `+6,509 / 0 / 0` | `[0.05677126, 0, 0, 0.99838722]` | `[0, 0, 0.05677126, 0.99838722]` |
+| `middle_02_r` | beide | `X` | `-50,965 / 0 / 0` | `[-0.43023542, 0, 0, 0.90271676]` | `[0, 0, -0.43023542, 0.90271676]` |
+| `middle_03_r` | beide | `X` | `-34,188 / 0 / 0` | `[-0.29394031, 0, 0, 0.95582378]` | `[0, 0, -0.29394031, 0.95582390]` |
+| `ring_01_r` | beide | `X` | `-12,416 / 0 / 0` | `[-0.10813816, 0, 0, 0.99413592]` | `[0, 0, -0.10813816, 0.99413592]` |
+| `ring_02_r` | beide | `X` | `-31,026 / 0 / 0` | `[-0.26745695, 0, 0, 0.96356982]` | `[0, 0, -0.26745698, 0.96356982]` |
+| `ring_03_r` | beide | `X` | `-44,364 / 0 / 0` | `[-0.37754992, 0, 0, 0.92598927]` | `[0, 0, -0.37754992, 0.92598927]` |
+| `pinky_01_r` | beide | `X` | `-8,955 / 0 / 0` | `[-0.07806766, 0, 0, 0.99694806]` | `[0, 0, -0.07806768, 0.99694806]` |
+| `pinky_02_r` | beide | `X` | `-39,414 / 0 / 0` | `[-0.33721030, 0, 0, 0.94142938]` | `[0, 0, -0.33721033, 0.94142938]` |
+| `pinky_03_r` | beide | `X` | `-42,021 / 0 / 0` | `[-0.35853907, 0, 0, 0.93351471]` | `[-0.35853910, 0, 0, 0.93351471]` *(FBX-90°-Roll)* |
+
+### Gemessene Abstände und Übergangsprüfung (exakte Dreieck-zu-Dreieck-Messung am importierten FBX in Blender)
+
+| Prüfung | Abzug (`Rifle_Trigger`) | Bügel (`guard`) | Griff / Gehäuse (`Rifle_Body`) | Schnitte |
+| --- | ---: | ---: | ---: | ---: |
+| **Haltung 1 (gestreckt)** · Zeigefinger (`index_01..03_r`) | `28,959 mm` (`index_03_r`: `31,334 mm`) | `18,323 mm` | `3,595 mm` | `0` |
+| **Haltung 1 (gestreckt)** · gesamte rechte Hand | `21,756 mm` (`middle_02_r`) | `3,700 mm` (`middle_02_r`) | `0,176 mm` (`hand_r`) | `0` |
+| **Haltung 2 (am Abzug)** · Zeigefinger (`index_01..03_r`) | **`0,143 mm`** (Mitte `0,706 mm`, linke Hälfte `0,412 mm`) | `12,381 mm` | `3,723 mm` | `0` |
+| **Haltung 2 (am Abzug)** · gesamte rechte Hand | **`0,143 mm`** (`index_03_r`) | `3,700 mm` (`middle_02_r`) | `0,176 mm` (`hand_r`) | `0` |
+| **Übergang 1 → 2** (21 Schritte Bone-Local-SLERP `t = 0..1`) | `>= 1,771 mm` (`t <= 0,95`), `0,143 mm` (`t = 1,00`) | **`>= 6,159 mm`** | **`>= 1,517 mm`** | **`0`** |
+
+## 10. Fingerwinkel der rechten Hand für `SK_Schleuse`, `SK_Patience` und `SK_Pistol`
+
+Gleicher Bezugspunkt (`Weapon_R` an `hand_r` auf `Grip_R = (0,0,0)`), gleiches Koordinatensystem, identischer `pinky_03_r`-90°-FBX-Roll (`0,000000°` Fehler zwischen `delta_rest_hand_ue`, `RefLocal * delta_bone_local_ue` und `pose_bone_local_ue` über alle 15 Knochen bei allen drei Waffen), Exportstand `3595bb76` (unverändert). Alle vier Waffen teilen dieselbe Griff-, Bügel- und Abzugsgeometrie; Unterschiede ergeben sich aus dem Gehäuseüberhang (`SK_Schleuse`, `SK_Patience`) bzw. dem ausgestellten Magazinboden (`SK_Pistol`).
+
+Vollständige JSON-Dateien: [fingerwinkel-schrotflinte.json](fingerwinkel-schrotflinte.json), [fingerwinkel-patience.json](fingerwinkel-patience.json), [fingerwinkel-pistole.json](fingerwinkel-pistole.json).
+
+### Abweichende Gelenkdrehungen je Waffe (`delta_rest_hand_ue` & `delta_bone_local_ue`)
+
+Alle nicht genannten Finger (`thumb_01..03_r`, `middle_01..03_r`, `ring_01..03_r`, `pinky_01_r`, sowie `pinky_02..03_r` bei `SK_Schleuse` und `SK_Patience`) sind identisch zur Tabelle in Abschnitt 9.
+
+| Waffe | Knochen | Haltung | Reihenf. | Euler `rx / ry / rz` (°) | Quaternion `delta_rest_hand_ue` (`xyzw`) | Quaternion `delta_bone_local_ue` (`xyzw`) |
+| --- | --- | --- | --- | --- | --- | --- |
+| **`SK_Schleuse`** | `index_01_r` | **1 (gestreckt)** | `XY` | `+18,000 / 0 / 0` | `[0.15643442, 0, 0, 0.98768836]` | `[0, 0, 0.15643440, 0.98768836]` |
+| **`SK_Schleuse`** | `index_02_r` | **1 (gestreckt)** | `X` | `+12,000 / 0 / 0` | `[0.10452849, 0, 0, 0.99452198]` | `[0, 0, 0.10452847, 0.99452192]` |
+| **`SK_Schleuse`** | `index_03_r` | **1 (gestreckt)** | `X` | `+15,000 / 0 / 0` | `[0.13052617, 0, 0, 0.99144489]` | `[0, 0, 0.13052613, 0.99144489]` |
+| **`SK_Schleuse`** | `index_01_r` | **2 (Abzug)** | `XY` | `+16,000 / -12,500 / 0` | `[0.13834594, -0.10780738, -0.01515134, 0.98438227]` | `[-0.10863769, -0.00706055, 0.13834596, 0.98438233]` |
+| **`SK_Schleuse`** | `index_02_r` | **2 (Abzug)** | `X` | `-14,000 / 0 / 0` | `[-0.12186937, 0, 0, 0.99254614]` | `[0, 0, -0.12186938, 0.99254614]` |
+| **`SK_Schleuse`** | `index_03_r` | **2 (Abzug)** | `X` | `-16,000 / 0 / 0` | `[-0.13917314, 0, 0, 0.99026811]` | `[0, 0, -0.13917314, 0.99026811]` |
+| **`SK_Patience`** | `index_01_r` | **1 (gestreckt)** | `XY` | `+18,000 / 0 / 0` | `[0.15643442, 0, 0, 0.98768836]` | `[0, 0, 0.15643440, 0.98768836]` |
+| **`SK_Patience`** | `index_02_r` | **1 (gestreckt)** | `X` | `+12,000 / 0 / 0` | `[0.10452849, 0, 0, 0.99452198]` | `[0, 0, 0.10452847, 0.99452192]` |
+| **`SK_Patience`** | `index_03_r` | **1 (gestreckt)** | `X` | `+15,000 / 0 / 0` | `[0.13052617, 0, 0, 0.99144489]` | `[0, 0, 0.13052613, 0.99144489]` |
+| **`SK_Patience`** | `index_01_r` | **2 (Abzug)** | `XY` | `+16,000 / -10,000 / 0` | `[0.13864356, -0.08630756, -0.01212974, 0.98649991]` | `[-0.08697224, -0.00565248, 0.13864355, 0.98649979]` |
+| **`SK_Patience`** | `index_02_r` | **2 (Abzug)** | `X` | `-16,000 / 0 / 0` | `[-0.13917314, 0, 0, 0.99026811]` | `[0, 0, -0.13917314, 0.99026811]` |
+| **`SK_Patience`** | `index_03_r` | **2 (Abzug)** | `X` | `-8,500 / 0 / 0` | `[-0.07410843, 0, 0, 0.99725020]` | `[0, 0, -0.07410844, 0.99725020]` |
+| **`SK_Pistol`** | `index_01..03_r` | **1 & 2** | — | identisch zu `SK_Rifle` (Abschnitt 9) | identisch zu `SK_Rifle` | identisch zu `SK_Rifle` |
+| **`SK_Pistol`** | `pinky_02_r` | beide | `X` | `-35,414 / 0 / 0` *(+4° geöffnet)* | `[-0.30414942, 0, 0, 0.95262432]` | `[0, 0, -0.30414942, 0.95262432]` |
+| **`SK_Pistol`** | `pinky_03_r` | beide | `X` | `-36,021 / 0 / 0` *(+6° geöffnet)* | `[-0.30919126, 0, 0, 0.95099992]` | `[-0.30919126, 0, 0, 0.95099992]` *(FBX-90°-Roll)* |
+
+### Abstände, waffenspezifische Grenzen und 21-Schritt-SLERP (gegen alle Waffen-Meshes in Blender geprüft)
+
+| Waffe | Haltung 1 (Index: Abzug / Bügel / Gehäuse) | Haltung 2 (Index: Abzug / Mitte / links / Bügel / Gehäuse) | 21-Schritt-SLERP (Bügel / Gehäuse / Abzug `t<1`) | Schnitte | Waffenspezifischer Befund |
+| --- | --- | --- | --- | ---: | --- |
+| **`SK_Schleuse`** | `28,167` / `18,361` / `7,769 mm` | **`0,146`** / `0,897` / `0,460` / `12,288` / `0,572 mm` | `>= 5,561` / `>= 0,572` / `>= 1,698 mm` | **`0`** | `Schleuse_Body` ragt ab `Z >= 0` bis `Y = +4,08..+5,00 cm` über den Bügel; Haltung 1 daher bei `ry = 0°` für kollisionsfreien SLERP. |
+| **`SK_Patience`** | `28,167` / `18,361` / `2,266 mm` | **`0,131`** / `2,792` / `1,437` / `9,421` / `0,678 mm` | `>= 4,309` / `>= 0,678` / `>= 1,636 mm` | **`0`** | Breites `Patience_Body`-Gehäuse (`Y` bis `+7,29 cm`) begrenzt Haltung 1 auf `ry = 0°` und Haltung 2 auf `ry = -10,0°`. |
+| **`SK_Pistol`** | `28,959` / `18,323` / `14,621 mm` | **`0,143`** / `0,706` / `0,412` / `12,381` / `2,488 mm` | `>= 6,159` / `>= 0,880` / `>= 1,771 mm` | **`0`** | Standard-`pinky_r` schnitt den ausgestellten Magazinboden (`Pistol_Magazine`); Öffnung von `pinky_02/03_r` um `4° / 6°` ergibt `1,116 mm` Luft. |
+
+## 11. Schultertasche A01, Vorderschaft-Greifgrenzen und Zielhaltung Variante B (`bb9062e`)
+
+Reine Messung und Sichtprüfung am unveränderten Exportstand `3595bb76` (alle A01-Module und Langwaffen) gegen `origin/jam/zielhaltung` (`bb9062e`, `_bmad-output/technik/zielhaltung-referenz.json`). Maschinenlesbare Messwerte: [zielhaltung-varB-messung.json](zielhaltung-varB-messung.json). Keine Änderungen an Modellen, Skeletten oder Exportdaten.
+
+### 11.1 Echte Oberfläche von A01 in Grundhaltung (`Y = 6..20 cm`, `Z = 155..168 cm`)
+
+Strahlmessung (`-X`) auf die echte Vorderfläche von `SK_Spare_A01_Chest` + `SK_Spare_Torso` (UE-Modellraum in cm, `+X` vorn, `+Y` rechts, `+Z` oben; in Klammern die waagerechte Flächenneigung `yaw` zur Frontalebene):
+
+| `Z` \ `Y` (cm) | `Y = 6` | `Y = 8` | `Y = 10` | `Y = 12` | `Y = 14` | `Y = 16` | `Y = 18` | `Y = 20` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **`167–168`** | frei (Luft) | frei | frei | frei | frei | frei | frei | frei |
+| **`165`** | `3,89` (+63°) | frei | frei | frei | frei | frei | frei | frei |
+| **`164`** | `5,45` (+41°) | `0,73` (+84°) | frei | frei | frei | frei | frei | frei |
+| **`163`** | `4,89` (+40°) | frei | frei | frei | frei | frei | frei | frei |
+| **`162`** | `5,49` (+51°) | `1,59` (+71°) | frei | frei | frei | frei | frei | frei |
+| **`161`** | **`12,76`** (+18°) | **`12,05`** (+35°) | **`10,66`** (+35°) | `8,37` (+53°) | frei | frei | `0,74` (−88°) | `8,06` (+11°) |
+| **`160`** | `13,91` (+18°) | `13,26` (+18°) | `12,08` (+35°) | `10,41` (+35°) | `10,27` (+20°) | frei | `9,22` (−2°) | `9,06` (+13°) |
+| **`159`** | `14,02` (+4°) | `13,72` (+18°) | `12,85` (+20°) | `12,12` (+20°) | `10,91` (+38°) | `5,89` (+69°) | `10,55` (+13°) | `10,09` (+13°) |
+| **`157`** | `16,02` (+22°) | `15,19` (+22°) | `14,36` (+22°) | `13,07` (+36°) | `12,58` (−1°) | `7,48` (+69°) | `11,55` (−12°) | `12,06` (+12°) |
+| **`155`** | `16,88` (+8°) | `16,27` (+22°) | `15,02` (+36°) | `11,86` (+34°) | `14,84` (−1°) | `9,98` (+36°) | `11,86` (−12°) | `12,29` (−12°) |
+
+- **Befund am alten A01-Modell:** Die Brustplatte endet oberhalb `Z = 161 cm` mit einer harten Stufe nach hinten (bei `Z = 162 cm` nur noch Kragen bei `X = 5,49 cm`, ab `Y >= 8 cm` Luft) und wölbt sich darunter bis `Z = 155 cm` auf `X = 16,88 cm` vor (`+18°..+35°` Schrägung). Über eine typische Schaftkappen-Fläche (`4 × 11 cm`) ergibt sich dadurch eine Stufe von `~4,5–5,3 cm`; ein rundum flächiges Aufsitzen ohne lokale Kantenüberlappung ist am alten A01-Mesh nicht möglich.
+- **Vorgabe für das neue Blockmodell `Spare 01 Mittel` (abgeglichen mit 6 Plattenträger-Anschlagfotos in `ki-und-assets.md`):** Flache, leicht zurückgesetzte Schultertasche zwischen Brustplattenrand und Schulterpolster bei **`Y ∈ [6; 12] cm`**, **`Z ∈ [156; 166] cm`**, Vorderfläche auf **`X ≈ 12–13 cm`**, Flächennormale nahezu rein `+X` (`<= 10°` seitlich), nutzbare ebene Anlage mindestens **`6 cm` breit × `12 cm` hoch**, frei vom Kragen (`Z <= 166 cm`) und frei von vorspringenden Schulterpolstern (`Y >= 14 cm`).
+
+### 11.2 Nutzbare hintere Greiffläche am Vorderschaft (`SK_Rifle`, `SK_Schleuse`, `SK_Patience`)
+
+Gemessen relativ zu `Foregrip_L` mit der realen halben Handschuhbreite (`5,3 cm`, `SK_Spare_A01_Gloves`):
+
+| Waffe | `Foregrip_L` `X` (cm) | Nächstes Hindernis vorn im Griffband (`X`, cm) | Pumpweg (cm) | Sauberer Rückzug ohne Magazinschnitt | Befund bei Variante B (`bb9062e`) |
+| --- | ---: | --- | ---: | ---: | --- |
+| **`SK_Rifle`** | `29,54` | `Rifle_Magazine` `18,13` (unten gebogen bis `23,32`) | `0,00` | **`<= 6,1 cm`** | Variante B zieht `-9,97 / -10,0 cm` → linker Handschuh schneidet `Rifle_Magazine` (`0,0 mm`). |
+| **`SK_Schleuse`** | `26,25` | `Schleuse_Magazine` `11,76` | `3,35` | **`<= 5,8 cm`** *(bei `-6,0 cm` real geprüft)* | Variante B zieht `-6,0 cm` → **`22,71–23,17 mm`** Luft in Ruhe, **`4,975 mm`** Luft selbst nach vollem `-3,35 cm`-Pumpweg (bestätigt). |
+| **`SK_Patience`** | `39,47` | `Patience_Magazine` `31,28` (Kasten `Y = ±8,46 cm`) | `0,00` | **`<= 2,9 cm`** | Variante B zieht `-10,0 cm` → linker Handschuh schneidet massiv in `Patience_Magazine` (`0,0 mm`). |
+
+### 11.3 Nachmessung Zielhaltung Variante B (`bb9062e`) an `(12 / 6 / 161)` und `(12 / 6 / 162)` cm in Blender
+
+Alle 6 Fälle mit dem kompletten modularen A01-Satz (`Chest`, `Helmet`, `Gloves`, `Legs`, `Boots`, `Torso`, `Head`, `Hips`) und den abgenommenen rechten Fingerwinkeln aus Abschnitt 9–10 in Blender gestellt und an den echten deformierten Dreiecken gemessen:
+
+| Punkt & Waffe | Kopfneigung | Hand L Rückzug | Auge → Visier seitl. / Höhe (cm) | Schaftkappe in `Chest` (max. Eindringtiefe / Pkt. innen) | Schaftkappe in `Torso` | Helm → Waffe min. | Linke Hand → Magazin (Ruhe / nach Pump) |
+| --- | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| **`(12/6/161)` · `SK_Rifle`** | `25,00°` | `-10,00 cm` | `-1,39` / `+1,17` | **`8,02 mm`** (`91/740` Pkt.) | `0,00 mm` | **`0,0 mm` (Schnitt)** | **`0,0 mm` (Schnitt)** |
+| **`(12/6/161)` · `SK_Schleuse`** | `16,50°` | `-6,00 cm` | `-2,52` / `-0,54` | **`2,44 mm`** (`14/548` Pkt.) | `0,00 mm` | **`0,0 mm` (Schnitt)** | **`22,71 mm`** / **`4,98 mm`** |
+| **`(12/6/161)` · `SK_Patience`** | `23,38°` | `-10,00 cm` | `-1,31` / `+1,20` | **`2,82 mm`** (`9/692` Pkt.) | `0,00 mm` | **`0,0 mm` (Schnitt)** | **`0,0 mm` (Schnitt)** |
+| **`(12/6/162)` · `SK_Rifle`** | **`21,15°`** | `-9,97 cm` | `-0,96` / `+1,19` | **`8,64 mm`** (`116/740` Pkt.) | `0,00 mm` | **`0,0 mm` (Schnitt)** | **`0,0 mm` (Schnitt)** |
+| **`(12/6/162)` · `SK_Schleuse`** | **`15,79°`** | `-6,00 cm` | `-2,77` / `-1,15` | **`1,71 mm`** (`4/548` Pkt.) | `0,00 mm` | **`0,0 mm` (Schnitt)** | **`23,17 mm`** / **`4,98 mm`** |
+| **`(12/6/162)` · `SK_Patience`** | **`19,01°`** | `-10,00 cm` | `-1,75` / `+1,16` | **`0,00 mm`** (`0/692` Pkt., `3,05 mm` Luft) | `0,00 mm` | **`0,0 mm` (Schnitt)** | **`0,0 mm` (Schnitt)** |
+
+- **Sichtbewertung (Vorn, Seite rechts, Schräg hinten):**
+  1. **Gesamthaltung & Kopfneigung:** **`(12 / 6 / 162)` cm** wirkt bei allen drei Waffen deutlich entspannter und natürlicher (`15,8°–21,2°` Kopfneigung statt `25,0°` bei `161`) und nicht verkrampft; die Außen-Silhouette von vorn, seitlich und schräg hinten überzeugt als taktischer Anschlag.
+  2. **Schaftanlage:** Am alten A01-Brustpanzer bleibt die Eindringtiefe gering (`0,0–1,7 mm` bei Patience/Schleuse, `8,6 mm` an der unteren Schaftkante beim Sturmgewehr; `0 mm` im Grundkörper `Torso`), im Gesamtbild sauber lesbar.
+  3. **Zwei offene reale Kollisionen für Code/Neubau:**
+     - **Helm-Kinnschutz (`SK_Spare_A01_Helmet`)** berührt bzw. schneidet in allen sechs Fällen seitlich den Hinterschaft/die Wangenauflage (sichtbar in den Seitenansichten, besonders bei `SK_Schleuse` und `SK_Patience`; am neuen A01-Helm schlankere Wangen-/Kinnpartie einplanen oder Visierhöhe/Wangenabstand prüfen).
+     - **Linke Hand am Vorderschaft:** Nur `SK_Schleuse` (`-6,0 cm`) ist real kollisionsfrei (`23,2 mm` Ruhe, `5,0 mm` nach Pumpweg). Bei `SK_Rifle` (`-10 cm`, sauber `<= 6,1 cm`) und `SK_Patience` (`-10 cm`, sauber `<= 2,9 cm`) greift der linke Handschuh sichtbar in das Magazin — diese realen Rückzugsgrenzen sollten analog zur 6-cm-Grenze der Schrotflinte im Zielhaltungs-Code berücksichtigt werden.
+

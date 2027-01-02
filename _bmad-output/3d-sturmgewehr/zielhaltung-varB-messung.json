@@ -1,0 +1,188 @@
+{
+  "assault_rifle_idle_aim_surface_12_6_161": {
+    "case": "assault_rifle_idle_aim_surface_12_6_161",
+    "shoulder_r_ref_cm": [
+      12.0,
+      6.0,
+      161.0
+    ],
+    "head_roll_deg": 25.0,
+    "foregrip_slide_cm": -10.0,
+    "left_arm_reserve_pct": 4.5,
+    "eye_vs_sight_lat_cm": -1.39,
+    "eye_vs_sight_vert_cm": 1.17,
+    "buttpad_to_chest_torso_min_mm": 0.0,
+    "buttpad_penetration_chest": {
+      "n_pts": 740,
+      "n_inside": 91,
+      "max_penetration_mm": 8.02,
+      "min_outside_gap_mm": 0.01,
+      "max_outside_gap_mm": 73.25
+    },
+    "buttpad_penetration_torso": {
+      "n_pts": 740,
+      "n_inside": 0,
+      "max_penetration_mm": 0.0,
+      "min_outside_gap_mm": 20.31,
+      "max_outside_gap_mm": 104.39
+    },
+    "helmet_to_weapon_min_mm": 0.0,
+    "left_glove_to_magazine_mm": 0.0,
+    "left_glove_to_magazine_after_pump_mm": null
+  },
+  "schrotflinte_idle_aim_surface_12_6_161": {
+    "case": "schrotflinte_idle_aim_surface_12_6_161",
+    "shoulder_r_ref_cm": [
+      12.0,
+      6.0,
+      161.0
+    ],
+    "head_roll_deg": 16.5,
+    "foregrip_slide_cm": -6.0,
+    "left_arm_reserve_pct": 4.5,
+    "eye_vs_sight_lat_cm": -2.52,
+    "eye_vs_sight_vert_cm": -0.54,
+    "buttpad_to_chest_torso_min_mm": 0.0,
+    "buttpad_penetration_chest": {
+      "n_pts": 548,
+      "n_inside": 14,
+      "max_penetration_mm": 2.44,
+      "min_outside_gap_mm": 1.74,
+      "max_outside_gap_mm": 115.99
+    },
+    "buttpad_penetration_torso": {
+      "n_pts": 548,
+      "n_inside": 0,
+      "max_penetration_mm": 0.0,
+      "min_outside_gap_mm": 17.69,
+      "max_outside_gap_mm": 116.42
+    },
+    "helmet_to_weapon_min_mm": 0.0,
+    "left_glove_to_magazine_mm": 22.71,
+    "left_glove_to_magazine_after_pump_mm": 4.976
+  },
+  "patience_idle_aim_surface_12_6_161": {
+    "case": "patience_idle_aim_surface_12_6_161",
+    "shoulder_r_ref_cm": [
+      12.0,
+      6.0,
+      161.0
+    ],
+    "head_roll_deg": 23.38,
+    "foregrip_slide_cm": -10.0,
+    "left_arm_reserve_pct": 4.5,
+    "eye_vs_sight_lat_cm": -1.31,
+    "eye_vs_sight_vert_cm": 1.2,
+    "buttpad_to_chest_torso_min_mm": 0.0,
+    "buttpad_penetration_chest": {
+      "n_pts": 692,
+      "n_inside": 9,
+      "max_penetration_mm": 2.82,
+      "min_outside_gap_mm": 0.73,
+      "max_outside_gap_mm": 70.48
+    },
+    "buttpad_penetration_torso": {
+      "n_pts": 692,
+      "n_inside": 0,
+      "max_penetration_mm": 0.0,
+      "min_outside_gap_mm": 12.95,
+      "max_outside_gap_mm": 105.45
+    },
+    "helmet_to_weapon_min_mm": 0.0,
+    "left_glove_to_magazine_mm": 0.0,
+    "left_glove_to_magazine_after_pump_mm": null
+  },
+  "assault_rifle_idle_aim_surface_12_6_162": {
+    "case": "assault_rifle_idle_aim_surface_12_6_162",
+    "shoulder_r_ref_cm": [
+      12.0,
+      6.0,
+      162.0
+    ],
+    "head_roll_deg": 21.15,
+    "foregrip_slide_cm": -9.97,
+    "left_arm_reserve_pct": 4.5,
+    "eye_vs_sight_lat_cm": -0.96,
+    "eye_vs_sight_vert_cm": 1.19,
+    "buttpad_to_chest_torso_min_mm": 0.0,
+    "buttpad_penetration_chest": {
+      "n_pts": 740,
+      "n_inside": 116,
+      "max_penetration_mm": 8.64,
+      "min_outside_gap_mm": 0.02,
+      "max_outside_gap_mm": 82.23
+    },
+    "buttpad_penetration_torso": {
+      "n_pts": 740,
+      "n_inside": 0,
+      "max_penetration_mm": 0.0,
+      "min_outside_gap_mm": 16.88,
+      "max_outside_gap_mm": 96.82
+    },
+    "helmet_to_weapon_min_mm": 0.0,
+    "left_glove_to_magazine_mm": 0.0,
+    "left_glove_to_magazine_after_pump_mm": null
+  },
+  "schrotflinte_idle_aim_surface_12_6_162": {
+    "case": "schrotflinte_idle_aim_surface_12_6_162",
+    "shoulder_r_ref_cm": [
+      12.0,
+      6.0,
+      162.0
+    ],
+    "head_roll_deg": 15.79,
+    "foregrip_slide_cm": -6.0,
+    "left_arm_reserve_pct": 4.5,
+    "eye_vs_sight_lat_cm": -2.77,
+    "eye_vs_sight_vert_cm": -1.15,
+    "buttpad_to_chest_torso_min_mm": 0.0,
+    "buttpad_penetration_chest": {
+      "n_pts": 548,
+      "n_inside": 4,
+      "max_penetration_mm": 1.71,
+      "min_outside_gap_mm": 0.08,
+      "max_outside_gap_mm": 121.13
+    },
+    "buttpad_penetration_torso": {
+      "n_pts": 548,
+      "n_inside": 0,
+      "max_penetration_mm": 0.0,
+      "min_outside_gap_mm": 19.24,
+      "max_outside_gap_mm": 121.13
+    },
+    "helmet_to_weapon_min_mm": 0.0,
+    "left_glove_to_magazine_mm": 23.17,
+    "left_glove_to_magazine_after_pump_mm": 4.975
+  },
+  "patience_idle_aim_surface_12_6_162": {
+    "case": "patience_idle_aim_surface_12_6_162",
+    "shoulder_r_ref_cm": [
+      12.0,
+      6.0,
+      162.0
+    ],
+    "head_roll_deg": 19.01,
+    "foregrip_slide_cm": -10.0,
+    "left_arm_reserve_pct": 4.5,
+    "eye_vs_sight_lat_cm": -1.75,
+    "eye_vs_sight_vert_cm": 1.16,
+    "buttpad_to_chest_torso_min_mm": 0.0,
+    "buttpad_penetration_chest": {
+      "n_pts": 692,
+      "n_inside": 0,
+      "max_penetration_mm": 0.0,
+      "min_outside_gap_mm": 3.05,
+      "max_outside_gap_mm": 80.38
+    },
+    "buttpad_penetration_torso": {
+      "n_pts": 692,
+      "n_inside": 0,
+      "max_penetration_mm": 0.0,
+      "min_outside_gap_mm": 10.4,
+      "max_outside_gap_mm": 100.5
+    },
+    "helmet_to_weapon_min_mm": 0.0,
+    "left_glove_to_magazine_mm": 0.0,
+    "left_glove_to_magazine_after_pump_mm": null
+  }
+}
