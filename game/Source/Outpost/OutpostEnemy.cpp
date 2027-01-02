@@ -588,15 +588,23 @@ void AOutpostEnemy::ConfigureRealModelOrFallback()
 					*Model.SkeletalMeshPath, *D.Id);
 			}
 		}
+		const bool bKeepSyntheticZones = bSyntheticBoneZonesActive && bHasValidZones;
 		bUsingRealModel = false;
 		bUsedFallbackRealMesh = false;
 		bHasCachedMuzzleBoneOffset = false;
-		bSyntheticBoneZonesActive = false;
+		bSyntheticBoneZonesActive = bKeepSyntheticZones;
 		LoadedRealMeshPath.Reset();
 		if (Visual)
 		{
-			// Restore placeholder root visibility (child visibility was already configured by ResetParts / ConfigureBossVisuals).
-			Visual->SetVisibility(true, false);
+			if (bKeepSyntheticZones)
+			{
+				SetPlaceholderVisualVisible(false);
+			}
+			else
+			{
+				// Restore placeholder root visibility (child visibility was already configured by ResetParts / ConfigureBossVisuals).
+				Visual->SetVisibility(true, false);
+			}
 		}
 		if (RealMesh)
 		{
@@ -847,9 +855,11 @@ void AOutpostEnemy::UpdateCapsulePointLight()
 	const bool bAttachToBone = bUsingRealModel && RealMesh && RealMesh->GetBoneIndex(LightBone) != INDEX_NONE;
 	USceneComponent* TargetParent = bAttachToBone
 		? static_cast<USceneComponent*>(RealMesh.Get())
-		: (Parts.IsValidIndex(AccessoryPart) && Parts[AccessoryPart].Mesh
-			? static_cast<USceneComponent*>(Parts[AccessoryPart].Mesh.Get())
-			: static_cast<USceneComponent*>(Visual.Get()));
+		: (bSyntheticBoneZonesActive && BoneHitZones.IsValidIndex(AccessoryPart) && BoneHitZones[AccessoryPart]
+			? static_cast<USceneComponent*>(BoneHitZones[AccessoryPart].Get())
+			: (Parts.IsValidIndex(AccessoryPart) && Parts[AccessoryPart].Mesh
+				? static_cast<USceneComponent*>(Parts[AccessoryPart].Mesh.Get())
+				: static_cast<USceneComponent*>(Visual.Get())));
 	if (TargetParent)
 	{
 		CapsulePointLight->AttachToComponent(TargetParent, FAttachmentTransformRules::KeepRelativeTransform, bAttachToBone ? LightBone : NAME_None);
@@ -914,6 +924,7 @@ void AOutpostEnemy::ActivateBoneHitZonesForTest()
 	bSyntheticBoneZonesActive = true;
 	SetPlaceholderVisualVisible(false);
 	BindBoneHitZones(false);
+	UpdateCapsulePointLight();
 }
 
 void AOutpostEnemy::SyncBrokenPartsOnRealModel(uint16 NewlyBrokenMask, const FVector& Direction)
