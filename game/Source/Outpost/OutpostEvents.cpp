@@ -1159,7 +1159,7 @@ AOutpostEvents* AOutpostEvents::FindEvents(UWorld* World)
 	{
 		return nullptr;
 	}
-	for (TActorIterator<AOutpostEvents> It(World); It; ++It)
+	if (TActorIterator<AOutpostEvents> It(World); It)
 	{
 		return *It;
 	}

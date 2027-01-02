@@ -34,7 +34,7 @@ struct FOutpostSceneSwitchState
 	UPROPERTY() bool bVisible = true;
 };
 
-/** One placement entry parsed from szene.json, hoehle.json, raeumer.json, zustaende/*.json or A1.json. */
+/** One placement entry parsed from szene.json, hoehle.json, raeumer.json, zustaende/<state>.json or A1.json. */
 struct FOutpostSceneInstance
 {
 	FName Mesh = NAME_None;
@@ -542,7 +542,7 @@ namespace OutpostSceneRules
 		float CutRadiusCm,
 		TArray<FOutpostGrayboxBox>& OutPieces);
 
-	/** Parses a scene JSON file (landing/bastion/descent szene.json, zustaende/*.json, brut/hoehle.json, raeumer.json, kern.json). */
+	/** Parses a scene JSON file (landing/bastion/descent szene.json, zustaende/<state>.json, brut/hoehle.json, raeumer.json, kern.json). */
 	bool ParseSceneFile(const FString& FilePath, bool bUseFbxCollisionByDefault, FOutpostSceneFile& OutFile, FString* OutError = nullptr);
 
 	/** Parses A1/A1.json (array of 8 local tree part placements). */
