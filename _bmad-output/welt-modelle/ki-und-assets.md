@@ -204,3 +204,7 @@ OpenAI Codex (GPT-6.3 Astra), Python und Pillow für die Rangliste der 20 größ
 ### Probe zur Kanalbelegung
 
 OpenAI Codex (GPT-6.3 Astra), Python und Pillow für einen externen Packversuch und pixelweisen Rückvergleich der eigenen Steuerkarten. Kein geändertes Bild im Projekt, keine Änderung am Import und kein neues Fremdmaterial.
+
+### Rundgang vom Absturz bis zum Dach
+
+OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python, NumPy und Pillow für die Sichtprüfung, Modellierung von Gang und Aufzug, prozedurale Kalk-, Feuchtigkeits- und Schieferkarten, Prüfbilder und Exportkontrolle. Eigene Rauschfunktionen aus dem Nest und vorhandene Beschläge und Metalloberflächen wiederverwendet. Für die Vorschauen kamen die bisherigen Teamdaten und bereits dokumentierten CC0-Oberflächen zum Einsatz. Keine neuen Fremddaten oder externen Bilddienste. [Vergleich und Messwerte](rundgang.md)

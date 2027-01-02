@@ -1599,7 +1599,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     -815.0,
     -3625.0,
@@ -1616,7 +1616,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     -815.0,
     -3975.0,
@@ -1633,7 +1633,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     -445.0,
     -3625.0,
@@ -1650,7 +1650,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     -445.0,
     -3975.0,
@@ -1667,7 +1667,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     -75.0,
     -3625.0,
@@ -1684,7 +1684,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     -75.0,
     -3975.0,
@@ -1701,7 +1701,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     295.0,
     -3625.0,
@@ -1718,7 +1718,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     295.0,
     -3975.0,
@@ -1735,7 +1735,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     665.0,
     -3625.0,
@@ -1752,7 +1752,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     665.0,
     -3975.0,
@@ -1769,7 +1769,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1035.0,
     -3625.0,
@@ -1786,7 +1786,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1035.0,
     -3975.0,
@@ -1803,7 +1803,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1405.0,
     -3625.0,
@@ -1820,7 +1820,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1405.0,
     -3975.0,
@@ -1837,7 +1837,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1775.0,
     -3625.0,
@@ -1854,7 +1854,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1775.0,
     -3975.0,
@@ -1871,7 +1871,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     2145.0,
     -3625.0,
@@ -1888,7 +1888,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     2145.0,
     -3975.0,
@@ -1905,7 +1905,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     2515.0,
     -3625.0,
@@ -1922,7 +1922,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     2515.0,
     -3975.0,
@@ -2279,7 +2279,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     -662.5,
     -4100.0,
@@ -2296,7 +2296,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Ranke",
    "cm": [
     -662.5,
     -4100.0,
@@ -2313,7 +2313,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     -887.5,
     -4100.0,
@@ -2330,7 +2330,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     -887.5,
     -4100.0,
@@ -2364,7 +2364,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     125.0,
     -4100.0,
@@ -2381,7 +2381,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     125.0,
     -4100.0,
@@ -2398,7 +2398,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     -125.0,
     -4100.0,
@@ -2415,7 +2415,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     -125.0,
     -4100.0,
@@ -2449,7 +2449,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1300.0,
     -4100.0,
@@ -2466,7 +2466,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     1300.0,
     -4100.0,
@@ -2483,7 +2483,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1000.0,
     -4100.0,
@@ -2500,7 +2500,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     1000.0,
     -4100.0,
@@ -2517,7 +2517,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     700.0,
     -4100.0,
@@ -2534,7 +2534,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     700.0,
     -4100.0,
@@ -2568,7 +2568,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     2541.667,
     -4100.0,
@@ -2585,7 +2585,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     2541.667,
     -4100.0,
@@ -2602,7 +2602,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     2225.0,
     -4100.0,
@@ -2619,7 +2619,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     2225.0,
     -4100.0,
@@ -2636,7 +2636,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1908.333,
     -4100.0,
@@ -2653,7 +2653,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     1908.333,
     -4100.0,
@@ -2670,7 +2670,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     -825.0,
     -3500.0,
@@ -2687,7 +2687,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     -825.0,
     -3500.0,
@@ -2721,7 +2721,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     518.667,
     -3500.0,
@@ -2738,7 +2738,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Ranke",
    "cm": [
     518.667,
     -3500.0,
@@ -2755,7 +2755,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     171.2,
     -3500.0,
@@ -2772,7 +2772,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     171.2,
     -3500.0,
@@ -2789,7 +2789,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     -176.267,
     -3500.0,
@@ -2806,7 +2806,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     -176.267,
     -3500.0,
@@ -2823,7 +2823,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1623.2,
     -3500.0,
@@ -2840,7 +2840,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     1623.2,
     -3500.0,
@@ -2857,7 +2857,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1347.76,
     -3500.0,
@@ -2874,7 +2874,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Ranke",
    "cm": [
     1347.76,
     -3500.0,
@@ -2891,7 +2891,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     2519.13,
     -3500.0,
@@ -2908,7 +2908,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     2519.13,
     -3500.0,
@@ -2925,7 +2925,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     2650.0,
     -3675.0,
@@ -2942,7 +2942,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     2650.0,
     -3675.0,
@@ -2959,7 +2959,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     2650.0,
     -3925.0,
@@ -2976,7 +2976,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     2650.0,
     -3925.0,
@@ -2993,7 +2993,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     -400.0,
     -4275.0,
@@ -3010,7 +3010,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     -400.0,
     -4425.0,
@@ -3027,7 +3027,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     -575.0,
     -4275.0,
@@ -3044,7 +3044,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     -225.0,
     -4275.0,
@@ -3078,7 +3078,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     400.0,
     -4275.0,
@@ -3095,7 +3095,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     400.0,
     -4425.0,
@@ -3112,7 +3112,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     225.0,
     -4275.0,
@@ -3129,7 +3129,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     575.0,
     -4275.0,
@@ -3163,7 +3163,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1600.0,
     -4275.0,
@@ -3180,7 +3180,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1600.0,
     -4425.0,
@@ -3197,7 +3197,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1425.0,
     -4275.0,
@@ -3214,7 +3214,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1775.0,
     -4275.0,
@@ -3248,7 +3248,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     -500.0,
     -3325.0,
@@ -3265,7 +3265,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     -500.0,
     -3175.0,
@@ -3282,7 +3282,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     -675.0,
     -3325.0,
@@ -3299,7 +3299,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     -325.0,
     -3325.0,
@@ -3333,7 +3333,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1210.872,
     -3359.915,
@@ -3350,7 +3350,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Schaft",
    "cm": [
     1210.872,
     -3359.915,
@@ -3367,7 +3367,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     1210.872,
     -3359.915,
@@ -3384,7 +3384,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1117.044,
     -3009.745,
@@ -3401,7 +3401,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Schaft",
    "cm": [
     1117.044,
     -3009.745,
@@ -3418,7 +3418,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     1117.044,
     -3009.745,
@@ -3435,7 +3435,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1023.216,
     -2659.575,
@@ -3452,7 +3452,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Schaft",
    "cm": [
     1023.216,
     -2659.575,
@@ -3469,7 +3469,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     1023.216,
     -2659.575,
@@ -3486,7 +3486,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     929.388,
     -2309.405,
@@ -3503,7 +3503,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Schaft",
    "cm": [
     929.388,
     -2309.405,
@@ -3520,7 +3520,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     929.388,
     -2309.405,
@@ -3537,7 +3537,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     594.908,
     -3379.33,
@@ -3554,7 +3554,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Schaft",
    "cm": [
     594.908,
     -3379.33,
@@ -3571,7 +3571,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     594.908,
     -3379.33,
@@ -3588,7 +3588,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     511.483,
     -3067.983,
@@ -3605,7 +3605,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Schaft",
    "cm": [
     511.483,
     -3067.983,
@@ -3622,7 +3622,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     511.483,
     -3067.983,
@@ -3639,7 +3639,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     428.057,
     -2756.637,
@@ -3656,7 +3656,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Schaft",
    "cm": [
     428.057,
     -2756.637,
@@ -3673,7 +3673,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     428.057,
     -2756.637,
@@ -3690,7 +3690,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     344.632,
     -2445.29,
@@ -3707,7 +3707,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Schaft",
    "cm": [
     344.632,
     -2445.29,
@@ -3724,7 +3724,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     344.632,
     -2445.29,
@@ -3741,7 +3741,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     2289.094,
     -3364.82,
@@ -3758,7 +3758,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     2289.094,
     -3364.82,
@@ -3775,7 +3775,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     2092.587,
     -3024.46,
@@ -3792,7 +3792,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     2092.587,
     -3024.46,
@@ -3809,7 +3809,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1896.08,
     -2684.1,
@@ -3826,7 +3826,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     1896.08,
     -2684.1,
@@ -3843,7 +3843,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1699.573,
     -2343.74,
@@ -3860,7 +3860,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     1699.573,
     -2343.74,
@@ -3877,7 +3877,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1503.066,
     -2003.38,
@@ -3894,7 +3894,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     1503.066,
     -2003.38,
@@ -3911,7 +3911,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1613.592,
     -3394.82,
@@ -3928,7 +3928,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     1613.592,
     -3394.82,
@@ -3945,7 +3945,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1451.726,
     -3114.46,
@@ -3962,7 +3962,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     1451.726,
     -3114.46,
@@ -3979,7 +3979,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1289.86,
     -2834.1,
@@ -3996,7 +3996,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     1289.86,
     -2834.1,
@@ -4013,7 +4013,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1127.994,
     -2553.74,
@@ -4030,7 +4030,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     1127.994,
     -2553.74,
@@ -4047,7 +4047,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     966.128,
     -2273.38,
@@ -4064,7 +4064,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     966.128,
     -2273.38,
@@ -4081,7 +4081,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1270.483,
     -1950.546,
@@ -4098,7 +4098,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1053.977,
     -2075.546,
@@ -4115,7 +4115,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1444.943,
     -2252.719,
@@ -4132,7 +4132,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1228.437,
     -2377.719,
@@ -4149,7 +4149,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1619.403,
     -2554.893,
@@ -4166,7 +4166,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1402.897,
     -2679.893,
@@ -4183,7 +4183,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1793.863,
     -2857.067,
@@ -4200,7 +4200,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1577.357,
     -2982.067,
@@ -4217,7 +4217,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1968.323,
     -3159.24,
@@ -4234,7 +4234,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1751.817,
     -3284.24,
@@ -4251,7 +4251,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     2142.783,
     -3461.414,
@@ -4268,7 +4268,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1926.277,
     -3586.414,
@@ -4455,7 +4455,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1069.371,
     -3507.988,
@@ -4472,7 +4472,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     827.889,
     -3572.692,
@@ -4489,7 +4489,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     775.672,
     -3377.803,
@@ -4506,7 +4506,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     1017.153,
     -3313.098,
@@ -4523,7 +4523,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     700.728,
     -3098.108,
@@ -4540,7 +4540,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     942.209,
     -3033.403,
@@ -4557,7 +4557,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     625.783,
     -2818.412,
@@ -4574,7 +4574,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     867.265,
     -2753.708,
@@ -4591,7 +4591,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     550.839,
     -2538.717,
@@ -4608,7 +4608,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     792.321,
     -2474.012,
@@ -4625,7 +4625,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     722.491,
     -2213.428,
@@ -4642,7 +4642,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     481.009,
     -2278.132,
@@ -5951,7 +5951,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     650.0,
     1950.0,
@@ -5968,7 +5968,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     650.0,
     1650.0,
@@ -5985,7 +5985,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     950.0,
     1950.0,
@@ -6002,7 +6002,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Feld",
+   "mesh": "SM_Passage_Laufstein",
    "cm": [
     950.0,
     1650.0,
@@ -6087,7 +6087,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1075.0,
     1950.0,
@@ -6104,7 +6104,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     1075.0,
     1950.0,
@@ -6121,7 +6121,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     1075.0,
     1650.0,
@@ -6138,7 +6138,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     1075.0,
     1650.0,
@@ -6155,7 +6155,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     950.0,
     2075.0,
@@ -6172,7 +6172,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     950.0,
     2075.0,
@@ -6189,7 +6189,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Wange",
    "cm": [
     650.0,
     2075.0,
@@ -6206,7 +6206,7 @@
    ]
   },
   {
-   "mesh": "SM_Passage_Dunkel",
+   "mesh": "SM_Passage_Krone",
    "cm": [
     650.0,
     2075.0,

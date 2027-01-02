@@ -1,4 +1,17 @@
 {
+ "Ref_Calcite": {
+  "base": "C_Kalk.png",
+  "control": "H_Kalk.png",
+  "repeatM": 4,
+  "tintLinear": [
+   1,
+   0.94,
+   0.82
+  ],
+  "bumpM": 0.012,
+  "bumpStrength": 0.54,
+  "metallic": 0
+ },
  "Ref_Case": {
   "base": "Locker_C.png",
   "colorLinear": [
@@ -19,6 +32,19 @@
   "roughness": 0.92,
   "metallic": 0,
   "emission": 0
+ },
+ "Ref_Flag": {
+  "base": "C_Schiefer.png",
+  "control": "H_Schiefer.png",
+  "repeatM": 4,
+  "tintLinear": [
+   0.76,
+   0.87,
+   0.9
+  ],
+  "bumpM": 0.016,
+  "bumpStrength": 0.54,
+  "metallic": 0
  },
  "Ref_Ice": {
   "colorLinear": [
@@ -49,6 +75,19 @@
   "roughness": 0.72,
   "metallic": 0,
   "emission": 0
+ },
+ "Ref_Jade": {
+  "base": "C_Kalk.png",
+  "control": "H_Kalk.png",
+  "repeatM": 4,
+  "tintLinear": [
+   0.067,
+   0.136,
+   0.155
+  ],
+  "bumpM": 0.006,
+  "bumpStrength": 0.54,
+  "metallic": 0
  },
  "Ref_Mill": {
   "base": "../service/Mill_C.png",
@@ -84,6 +123,19 @@
   ],
   "metalFactor": 0,
   "roughnessOffset": 0
+ },
+ "Ref_Seep": {
+  "base": "C_Sicker.png",
+  "control": "H_Kalk.png",
+  "repeatM": 4,
+  "tintLinear": [
+   1,
+   0.94,
+   0.82
+  ],
+  "bumpM": 0.012,
+  "bumpStrength": 0.54,
+  "metallic": 0
  },
  "Ref_Silt": {
   "colorLinear": [

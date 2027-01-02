@@ -5,6 +5,7 @@ from math import ceil, cos, radians, sin, tau
 import bpy
 import common
 import journey
+import vault
 from corekit import Layout, cm, read
 from forms import polar, steps
 from mathutils import Matrix, Vector
@@ -38,6 +39,7 @@ def skins(w):
             d = d.copy()
             c.y += 0.5 if c.y > 38 else -0.5
             d.y -= 1
+        ceramic = zone in (TUNNEL, APPROACH[2], APPROACH[3], LIFT)
         w.zone = zone
         m = Matrix.Rotation(radians(a), 3, "Z") @ Matrix.Rotation(-radians(t), 3, "Y")
 
@@ -47,6 +49,7 @@ def skins(w):
         if kind in ("floor", "ceiling", "ramp") or (zone == LIFT and d.z < 1):
             nx, ny = ceil(d.x / 4), ceil(d.y / 4)
             exposed = zone == ROOF and kind == "ramp" and d.x > 25
+            paving = ceramic and (kind in ("floor", "ramp") or (zone == LIFT and c.z < -25))
             if exposed:
                 for i in range(3):
                     w.put(
@@ -85,7 +88,7 @@ def skins(w):
                         "Riss"
                         if exposed
                         and (i, j) in {(0, 1), (2, 0), (3, 0), (6, 1), (7, 1)}
-                        else "Feld",
+                        else "Laufstein" if paving else "Feld",
                         p,
                         a,
                         (d.x / nx / 4, d.y / ny / 4, d.z / 0.3),
@@ -121,8 +124,17 @@ def skins(w):
                             length * ((i + 0.5) / n - 0.5),
                         )
                     )
+                    skin = "Dunkel"
+                    if ceramic and length / n > 1.3 and d.z / k > 1.8:
+                        skin = "Wange" if j == 0 else "Schaft"
+                        if j == k - 1 and k > 1:
+                            tangled = zone == TUNNEL and (
+                                (abs(p.y - 35) < 0.1 and (5 < p.x < 6 or 13 < p.x < 14))
+                                or (abs(p.y - 41) < 0.1 and -7 < p.x < -6)
+                            )
+                            skin = "Ranke" if tangled else "Krone"
                     w.put(
-                        "Dunkel",
+                        skin,
                         p,
                         a,
                         (thickness, length / n, d.z / k),
@@ -448,30 +460,11 @@ def rail(p):
                 )
 
 
-def gate(p):
-    block(p, "Ivory", (0, 0, 0), (0.91, 4.995, 4.596), radius=0.063)
-    for s in (-1, 1):
-        for j in (-1, 1):
-            block(
-                p, "Slate", (0.452 * s, 1.22 * j, 0), (0.056, 2.32, 4.28), radius=0.026
-            )
-            block(p, "Brass", (0.479 * s, 0.13 * j, 0), (0.026, 0.054, 4.27))
-            block(p, "Brass", (0.479 * s, 2.249 * j, 0), (0.026, 0.054, 4.27))
-            for z in (-1.76, 1.76):
-                p.box("Brass", (0.487 * s, 1.198 * j, z), (0.017, 2.09, 0.042))
-            for k in range(4):
-                block(
-                    p,
-                    "Ivory",
-                    (0.477 * s, (0.486 + 0.465 * k) * j, 0),
-                    (0.041, 0.413, 2.99 - 0.21 * k),
-                )
-        block(p, "Ice", (0.497 * s, 0, 0.74), (0.006, 0.085, 1.088))
-        for z in (-0.337, 1.825):
-            block(p, "Brass", (0.478 * s, 0, z), (0.042, 0.56, 0.117))
-
-
 def panel(p):
+    # The recessed ceramic sits 85 mm behind the switch pivot.
+    vault.mount(p)
+    block(p, "Casting", (-0.066, 0, 0), (0.092, 0.418, 0.722), radius=0.027)
+    block(p, "Brass", (-0.044, 0, 0), (0.028, 0.39, 0.672), radius=0.011)
     block(p, "Locker", (0, 0, 0), (0.103, 0.367, 0.634), radius=0.039)
     block(p, A, (0.038, 0, 0), (0.062, 0.319, 0.575))
     rod(p, "Brass", (0.046, 0, 0), (0.107, 0, 0), 0.118, 24)
@@ -495,6 +488,7 @@ def mural(p):
 
 
 def materials(bank, specs, root):
+    vault.materials(bank, specs, root / NAME)
     for key, color, rough, metal, glow in [
         ("Silt", (0.031, 0.025, 0.021), 0.96, 0, 0),
         ("Dust", (0.083, 0.082, 0.074), 0.92, 0, 0),
@@ -546,6 +540,19 @@ def materials(bank, specs, root):
 
 
 def project(key, mesh):
+    if key in ("Laufstein", "Wange", "Schaft", "Krone", "Ranke", "Blatt", "Taster"):
+        limits = {
+            "Laufstein": ((-2, -2, -0.3), (2, 2, 0.0005)),
+            "Blatt": ((-0.5, -2.4975, -2.298), (0.5, 2.4975, 2.298)),
+            "Taster": ((-0.112, -0.26, -0.88), (0.132, 0.26, 0.83)),
+        }
+        low, high = limits.get(key, ((-0.501, -0.5005, -0.501), (0.501, 0.5005, 0.501)))
+        for v in mesh.vertices:
+            assert all(
+                lo - 1e-5 <= x <= hi + 1e-5
+                for x, lo, hi in zip(v.co, low, high, strict=True)
+            ), (key, v.co)
+        vault.project(key, mesh)
     if key in ("Schrank", "Schranktuer"):
         for face in mesh.polygons:
             if mesh.materials[face.material_index].name != "Ref_Case":
@@ -593,7 +600,12 @@ KIT = {
     "Ausbruch": lambda p: breach(p, False),
     "Kleinod": reliquary,
     "Holm": rail,
-    "Blatt": gate,
+    "Blatt": vault.gate,
+    "Laufstein": vault.flags,
+    "Wange": lambda p: vault.wall(p, False),
+    "Schaft": lambda p: vault.wall(p, False, shaft=True),
+    "Krone": lambda p: vault.wall(p, True),
+    "Ranke": lambda p: vault.wall(p, True, True),
     "Taster": panel,
     "Wandbild": mural,
 }

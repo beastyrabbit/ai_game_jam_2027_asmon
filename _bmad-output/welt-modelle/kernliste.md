@@ -4,6 +4,8 @@
 
 ## Nachtrag zum Bestand
 
+- [Rundgang vom Absturz bis zum Dach](rundgang.md) mit fünf Bildbefunden und den überarbeiteten Fassungen von Gang und Aufzug. Welt gesamt 136.127.598 Bytes vor dem Packen.
+
 - [Nest in dritter Fassung](nest.md) mit geprüften Griffstellen, eigenen Borkenkarten und Licht an Eiern, Harz und Ring. Die Werkbank hat eine zweite Lampe und die Risse am Dachweg sind tiefer. Welt gesamt 133.513.632 Bytes vor dem Packen.
 
 - [Fahrzeug mit getrennten Rädern](kern-einbau.md) ersetzt die starren Trucks aus outlook und props. Welt gesamt 132.733.691 Bytes vor dem Packen.

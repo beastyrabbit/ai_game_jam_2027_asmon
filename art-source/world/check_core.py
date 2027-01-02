@@ -141,6 +141,23 @@ def check(kits):
             assert (
                 len([i for i in moving if rows[i]["mesh"] == "SM_Passage_Blatt"]) == 2
             )
+            # These panels replace existing skins. They must travel with the
+            # cabin, stay out of the mural and add no blocking geometry.
+            skins = {"Wange", "Schaft", "Krone", "Ranke", "Laufstein"}
+            surfaces = Counter()
+            for index, row in enumerate(rows):
+                key = row["mesh"].removeprefix("SM_Passage_")
+                if key not in skins or not row["mesh"].startswith("SM_Passage_"):
+                    continue
+                surfaces[key] += 1
+                assert not row.get("useUCX")
+                assert row["zone"] in {
+                    "raum3_gang", "raum4a_aufgang", "raum4b_durchgang", "nest_aufzug"
+                }
+                assert (index in moving) == (row["zone"] == "nest_aufzug")
+                if key == "Ranke":
+                    assert row["zone"] == "raum3_gang"
+            assert set(surfaces) == skins and surfaces["Ranke"] == 3
             assert {
                 i for i, l in enumerate(d["lights"]) if l.get("ownerIndex") in moving
             } == set(lift["lightIndices"])
