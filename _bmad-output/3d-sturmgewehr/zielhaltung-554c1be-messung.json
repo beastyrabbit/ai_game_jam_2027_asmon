@@ -1,0 +1,321 @@
+{
+  "commit": "554c1be",
+  "non_prone_bones_or_metrics_changed_vs_f6a4f5f": [],
+  "non_prone_added_metadata_keys": [
+    "body_metrics",
+    "solved_aim_params"
+  ],
+  "acceptance_limit_mm": 10.0,
+  "cases": {
+    "assault_rifle_prone_aim_p0_y0": {
+      "case": "assault_rifle_prone_aim_p0_y0",
+      "weapon": "SK_Rifle",
+      "head_roll_deg": 25.0,
+      "eye_lat_cm": -1.7,
+      "eye_vert_cm": 2.8,
+      "bone_z_cm": {
+        "pelvis": 17.5,
+        "spine_02": 18.32,
+        "calf_l": 14.0,
+        "foot_l": 10.7,
+        "lowerarm_l": 8.55,
+        "lowerarm_r": 8.5
+      },
+      "ground_armor_mm": {
+        "becken_hips_armor": {
+          "z_min_mm": 4.46,
+          "n_below_0": 0
+        },
+        "bauch_brust_chest": {
+          "z_min_mm": 2.09,
+          "n_below_0": 0
+        },
+        "oberschenkel_legs": {
+          "z_min_mm": -1.11,
+          "n_below_0": 1
+        },
+        "unterschenkel_knie": {
+          "z_min_mm": 2.08,
+          "n_below_0": 0
+        },
+        "stiefel_boots": {
+          "z_min_mm": 0.83,
+          "n_below_0": 0
+        },
+        "ellbogen_unterarm_l": {
+          "z_min_mm": 6.76,
+          "n_below_0": 0
+        },
+        "ellbogen_unterarm_r": {
+          "z_min_mm": 1.0,
+          "n_below_0": 0
+        },
+        "haende_gloves": {
+          "z_min_mm": 169.26,
+          "n_below_0": 0
+        },
+        "helm": {
+          "z_min_mm": 342.17,
+          "n_below_0": 0
+        },
+        "waffe_all_z_min_mm": 115.47,
+        "magazin_z_min_mm": 115.47
+      },
+      "exceeds_10mm": {},
+      "right_fingers": {
+        "cs_check_err_deg": 0.0,
+        "index_03_to_trigger_mm": 0.143,
+        "intersections": []
+      }
+    },
+    "schrotflinte_prone_aim_p0_y0": {
+      "case": "schrotflinte_prone_aim_p0_y0",
+      "weapon": "SK_Schleuse",
+      "head_roll_deg": 25.0,
+      "eye_lat_cm": -3.79,
+      "eye_vert_cm": 0.31,
+      "bone_z_cm": {
+        "pelvis": 17.5,
+        "spine_02": 18.32,
+        "calf_l": 14.0,
+        "foot_l": 10.7,
+        "lowerarm_l": 11.27,
+        "lowerarm_r": 9.46
+      },
+      "ground_armor_mm": {
+        "becken_hips_armor": {
+          "z_min_mm": 4.46,
+          "n_below_0": 0
+        },
+        "bauch_brust_chest": {
+          "z_min_mm": 1.84,
+          "n_below_0": 0
+        },
+        "oberschenkel_legs": {
+          "z_min_mm": -1.11,
+          "n_below_0": 1
+        },
+        "unterschenkel_knie": {
+          "z_min_mm": 2.08,
+          "n_below_0": 0
+        },
+        "stiefel_boots": {
+          "z_min_mm": 0.83,
+          "n_below_0": 0
+        },
+        "ellbogen_unterarm_l": {
+          "z_min_mm": 29.31,
+          "n_below_0": 0
+        },
+        "ellbogen_unterarm_r": {
+          "z_min_mm": 11.69,
+          "n_below_0": 0
+        },
+        "haende_gloves": {
+          "z_min_mm": 220.88,
+          "n_below_0": 0
+        },
+        "helm": {
+          "z_min_mm": 346.7,
+          "n_below_0": 0
+        },
+        "waffe_all_z_min_mm": 273.09,
+        "magazin_z_min_mm": 358.49
+      },
+      "exceeds_10mm": {
+        "ellbogen_unterarm_l": 29.31,
+        "ellbogen_unterarm_r": 11.69
+      },
+      "right_fingers": {
+        "cs_check_err_deg": 0.0,
+        "index_03_to_trigger_mm": 0.145,
+        "intersections": []
+      }
+    },
+    "patience_prone_aim_p0_y0": {
+      "case": "patience_prone_aim_p0_y0",
+      "weapon": "SK_Patience",
+      "head_roll_deg": 25.0,
+      "eye_lat_cm": -3.79,
+      "eye_vert_cm": 2.5,
+      "bone_z_cm": {
+        "pelvis": 17.5,
+        "spine_02": 18.32,
+        "calf_l": 14.0,
+        "foot_l": 10.7,
+        "lowerarm_l": 10.28,
+        "lowerarm_r": 8.5
+      },
+      "ground_armor_mm": {
+        "becken_hips_armor": {
+          "z_min_mm": 4.46,
+          "n_below_0": 0
+        },
+        "bauch_brust_chest": {
+          "z_min_mm": 1.98,
+          "n_below_0": 0
+        },
+        "oberschenkel_legs": {
+          "z_min_mm": -1.11,
+          "n_below_0": 1
+        },
+        "unterschenkel_knie": {
+          "z_min_mm": 2.08,
+          "n_below_0": 0
+        },
+        "stiefel_boots": {
+          "z_min_mm": 0.83,
+          "n_below_0": 0
+        },
+        "ellbogen_unterarm_l": {
+          "z_min_mm": 23.96,
+          "n_below_0": 0
+        },
+        "ellbogen_unterarm_r": {
+          "z_min_mm": 0.62,
+          "n_below_0": 0
+        },
+        "haende_gloves": {
+          "z_min_mm": 157.71,
+          "n_below_0": 0
+        },
+        "helm": {
+          "z_min_mm": 343.31,
+          "n_below_0": 0
+        },
+        "waffe_all_z_min_mm": 140.53,
+        "magazin_z_min_mm": 140.53
+      },
+      "exceeds_10mm": {
+        "ellbogen_unterarm_l": 23.96
+      },
+      "right_fingers": {
+        "cs_check_err_deg": 0.0,
+        "index_03_to_trigger_mm": 0.13,
+        "intersections": []
+      }
+    },
+    "service_pistol_prone_aim_p0_y0": {
+      "case": "service_pistol_prone_aim_p0_y0",
+      "weapon": "SK_Pistol",
+      "head_roll_deg": 0.0,
+      "eye_lat_cm": -0.0,
+      "eye_vert_cm": 3.8,
+      "bone_z_cm": {
+        "pelvis": 17.5,
+        "spine_02": 18.31,
+        "calf_l": 14.0,
+        "foot_l": 10.7,
+        "lowerarm_l": 9.48,
+        "lowerarm_r": 8.5
+      },
+      "ground_armor_mm": {
+        "becken_hips_armor": {
+          "z_min_mm": 4.46,
+          "n_below_0": 0
+        },
+        "bauch_brust_chest": {
+          "z_min_mm": 0.83,
+          "n_below_0": 0
+        },
+        "oberschenkel_legs": {
+          "z_min_mm": 0.97,
+          "n_below_0": 0
+        },
+        "unterschenkel_knie": {
+          "z_min_mm": 1.63,
+          "n_below_0": 0
+        },
+        "stiefel_boots": {
+          "z_min_mm": 0.83,
+          "n_below_0": 0
+        },
+        "ellbogen_unterarm_l": {
+          "z_min_mm": 4.73,
+          "n_below_0": 0
+        },
+        "ellbogen_unterarm_r": {
+          "z_min_mm": 8.95,
+          "n_below_0": 0
+        },
+        "haende_gloves": {
+          "z_min_mm": 222.81,
+          "n_below_0": 0
+        },
+        "helm": {
+          "z_min_mm": 336.21,
+          "n_below_0": 0
+        },
+        "waffe_all_z_min_mm": 267.81,
+        "magazin_z_min_mm": 267.81
+      },
+      "exceeds_10mm": {},
+      "right_fingers": {
+        "cs_check_err_deg": 0.0,
+        "index_03_to_trigger_mm": 0.144,
+        "intersections": []
+      }
+    },
+    "assault_rifle_prone_crawl_p0_y0": {
+      "case": "assault_rifle_prone_crawl_p0_y0",
+      "weapon": "SK_Rifle",
+      "head_roll_deg": 0.0,
+      "eye_lat_cm": -9.76,
+      "eye_vert_cm": 17.28,
+      "bone_z_cm": {
+        "pelvis": 17.5,
+        "spine_02": 18.31,
+        "calf_l": 14.0,
+        "foot_l": 10.7,
+        "lowerarm_l": 8.5,
+        "lowerarm_r": 8.5
+      },
+      "ground_armor_mm": {
+        "becken_hips_armor": {
+          "z_min_mm": 4.54,
+          "n_below_0": 0
+        },
+        "bauch_brust_chest": {
+          "z_min_mm": -0.95,
+          "n_below_0": 2
+        },
+        "oberschenkel_legs": {
+          "z_min_mm": -0.73,
+          "n_below_0": 1
+        },
+        "unterschenkel_knie": {
+          "z_min_mm": 2.22,
+          "n_below_0": 0
+        },
+        "stiefel_boots": {
+          "z_min_mm": 0.83,
+          "n_below_0": 0
+        },
+        "ellbogen_unterarm_l": {
+          "z_min_mm": 7.13,
+          "n_below_0": 0
+        },
+        "ellbogen_unterarm_r": {
+          "z_min_mm": 5.61,
+          "n_below_0": 0
+        },
+        "haende_gloves": {
+          "z_min_mm": 59.84,
+          "n_below_0": 0
+        },
+        "helm": {
+          "z_min_mm": 385.12,
+          "n_below_0": 0
+        },
+        "waffe_all_z_min_mm": 6.06,
+        "magazin_z_min_mm": 6.06
+      },
+      "exceeds_10mm": {},
+      "right_fingers": {
+        "cs_check_err_deg": 0.0,
+        "index_03_to_trigger_mm": 31.333,
+        "intersections": []
+      }
+    }
+  }
+}
