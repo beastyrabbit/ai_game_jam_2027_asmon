@@ -48,7 +48,7 @@ Das ZIP darf 512 MiB haben. Lieber weniger Modelle und Varianten als viele schle
 
 ### Hochrechnungen aus den Musterstücken
 
-Alles Rohdaten vor dem Packen. Was davon im ZIP landet, zeigt erst der gepackte Bau.
+Rohdaten vor dem Packen, wenn nichts anderes dabeisteht. Was davon im ZIP landet, zeigt erst der gepackte Bau.
 
 | Bereich | Annahme | Rohdaten |
 | --- | --- | --- |
@@ -56,6 +56,7 @@ Alles Rohdaten vor dem Packen. Was davon im ZIP landet, zeigt erst der gepackte 
 | Dasselbe | alle Karten getrennt, je Boss zweimal 4096 | rund 470 MB |
 | Figuren: Ovid, Spare mit drei Rüstungen, fünf vom Trupp | 2048, jede Figur mit eigenen Karten | rund 189 MiB, mit 4096 rund 364 MiB |
 | Kernwald mit 8 Pflanzenarten und 3 Baumfamilien | 4 Kartensätze 4096, 24 mit 2048, Detailstufen ohne Nanite | 936 bis 1.040 MiB, davon allein Texturen nach BC-Kompression rund 533 MiB. **Passt nicht ins ZIP** |
+| Derselbe Wald mit Mischauflösung, dazu Gelände und Straßen | Boden und Borke 2048, Blätter 1024, Kleinteile 512, gemeinsame Detailkarten | **116 MB, schon mit Deflate gepackt**, `pflanzen/bruchstelle-budget.md` auf `jam/pflanzen` c02cbd8. Fünf Pflanzen und die Kronen darin sind noch alte Modelle |
 
 ### Vorläufige Aufteilung des ZIP
 
