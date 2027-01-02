@@ -44,6 +44,10 @@ enum class EOutpostInventoryOpResult : uint8
 	LootOutOfRange,
 	PendingServerApproval,
 	SaveWriteFailed,
+	BlueprintLocked,
+	InvalidDroneConfiguration,
+	DroneModelMissing,
+	InsufficientMaterials,
 };
 
 /** One personal loot drop belonging strictly to one player (no other player can claim it). */
@@ -318,6 +322,15 @@ public:
 	EOutpostInventoryOpResult RequestClaimPersonalLoot(int64 LootId, const FString& RequestingPlayerId, uint32 ExpectedSeq);
 	EOutpostInventoryOpResult RequestMarkItemSeen(int64 InstanceId);
 
+	// --- Companion drone blueprints, server-authoritative crafting & Gleaner personal-loot pickup ---
+
+	const TArray<FName>& GetUnlockedDroneBlueprints() const { return UnlockedDroneBlueprints; }
+	bool HasUnlockedDroneBlueprint(FName PlanId) const { return UnlockedDroneBlueprints.Contains(PlanId); }
+	bool ServerUnlockDroneBlueprint(FName PlanId);
+	int32 CountBagSupplyByDefId(FName DefId) const;
+	EOutpostInventoryOpResult RequestCraftDrone(FName PlanId, const FString& BuildCode, bool bAutoEquipIfSlotEmpty, uint32 ExpectedSeq, int64* OutCraftedInstanceId = nullptr);
+	EOutpostInventoryOpResult ServerClaimPersonalLootByDrone(int64 LootId, const FString& RequestingPlayerId, float MaxDroneRangeCm);
+
 	/** Server-only helper for tests and quests to directly grant a specific item into bag/auto-collecting box. */
 	int64 ServerGrantItem(FName DefId, int32 Level = 0, int32 Soul = -1, int32 StackCount = 1, bool bMarkNewLoot = true);
 
@@ -363,6 +376,7 @@ private:
 		ChooseSoulBonus,
 		ShredItem,
 		ClaimPersonalLoot,
+		CraftDrone,
 	};
 
 	struct FPendingClientOp
@@ -380,6 +394,8 @@ private:
 		EOutpostEquipSlot EquipSlot = EOutpostEquipSlot::None;
 		EOutpostWeaponAttachSlot AttachSlot = EOutpostWeaponAttachSlot::None;
 		FString PlayerId;
+		FName PlanId = NAME_None;
+		FString BuildCode;
 	};
 
 	// --- Reliable Server RPCs (carry ClientRequestId + expected item/part IDs so queued ops never hit the wrong item) ---
@@ -396,6 +412,7 @@ private:
 	UFUNCTION(Server, Reliable) void ServerChooseSoulBonus(uint32 ClientRequestId, int64 ItemInstanceId, int32 ChoiceIndex, uint32 ExpectedSeq);
 	UFUNCTION(Server, Reliable) void ServerShredItem(uint32 ClientRequestId, int64 ItemInstanceId, uint32 ExpectedSeq);
 	UFUNCTION(Server, Reliable) void ServerClaimPersonalLoot(uint32 ClientRequestId, int64 LootId, uint32 ExpectedSeq);
+	UFUNCTION(Server, Reliable) void ServerCraftDrone(uint32 ClientRequestId, FName PlanId, const FString& BuildCode, bool bAutoEquipIfSlotEmpty, uint32 ExpectedSeq);
 	UFUNCTION(Server, Reliable) void ServerMarkItemSeen(int64 InstanceId);
 
 	/** Authoritative acknowledgment returned to the owning client for every request. */
@@ -479,6 +496,10 @@ private:
 	/** Replicated strictly to the owning client (COND_OwnerOnly) so clients resolve their own quest/ending/dialog identity. */
 	UPROPERTY(ReplicatedUsing=OnRep_OwnerPlayerId)
 	FString OwnerPlayerId;
+
+	/** Replicated strictly to the owning client (COND_OwnerOnly): unlocked drone blueprints (D01..D30). */
+	UPROPERTY(Replicated)
+	TArray<FName> UnlockedDroneBlueprints;
 	int64 NextInstanceId = 1;
 	int64 NextLootId = 1;
 	bool bTransactionLocked = false;

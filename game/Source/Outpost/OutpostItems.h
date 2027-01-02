@@ -260,6 +260,8 @@ struct FOutpostItemInstance
 	/** Persisted weapon ammo per item InstanceId (-2 = uninitialized; Reserve -1 = unlimited). */
 	UPROPERTY() int32 SavedMagazine = -2;
 	UPROPERTY() int32 SavedReserve = -2;
+	/** Serialized companion drone blueprint & swapped parts (e.g. "D01|back=A01;foot=B01;nose=F01"). Empty for non-drones. */
+	UPROPERTY() FString DroneBuildCode;
 
 	const FOutpostAttachedPart* FindAttachment(EOutpostWeaponAttachSlot Slot) const
 	{
@@ -293,7 +295,8 @@ struct FOutpostItemInstance
 			&& bAutoCollect == Other.bAutoCollect
 			&& bIsNewLoot == Other.bIsNewLoot
 			&& SavedMagazine == Other.SavedMagazine
-			&& SavedReserve == Other.SavedReserve;
+			&& SavedReserve == Other.SavedReserve
+			&& DroneBuildCode == Other.DroneBuildCode;
 	}
 
 	bool operator!=(const FOutpostItemInstance& Other) const { return !(*this == Other); }

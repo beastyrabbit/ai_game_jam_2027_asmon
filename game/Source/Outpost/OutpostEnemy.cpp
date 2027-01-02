@@ -1842,6 +1842,38 @@ void AOutpostEnemy::RecordDamageContributor(AOutpostCharacter* Contributor)
 	}
 }
 
+bool AOutpostEnemy::HasDamageContributionFrom(const AOutpostCharacter* Player) const
+{
+	if (!Player || State.bDead || State.bInvulnerable)
+	{
+		return false;
+	}
+	for (const TWeakObjectPtr<AOutpostCharacter>& WeakContrib : QuestDamageContributors)
+	{
+		if (WeakContrib.Get() == Player)
+		{
+			return true;
+		}
+	}
+	if (const AOutpostPlayerState* PS = AOutpostPlayerState::FromPawn(Player))
+	{
+		for (const TPair<TWeakObjectPtr<AOutpostPlayerState>, TMap<int64, float>>& Entry : DamageByPlayerAndWeapon)
+		{
+			if (Entry.Key.Get() == PS)
+			{
+				for (const TPair<int64, float>& WeaponDmg : Entry.Value)
+				{
+					if (WeaponDmg.Value > 0.f)
+					{
+						return true;
+					}
+				}
+			}
+		}
+	}
+	return false;
+}
+
 void AOutpostEnemy::AcknowledgeStuckRescue()
 {
 	StuckResetCount = 0;
