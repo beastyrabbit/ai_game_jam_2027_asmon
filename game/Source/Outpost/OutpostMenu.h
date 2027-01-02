@@ -35,6 +35,7 @@ enum class EOutpostUiLayer : uint8
 	WorldMap,
 	Inventory,
 	Questbook,
+	DroneBench,
 	Dialogue,
 	DeathScreen,
 	EndingScreen,
@@ -58,7 +59,8 @@ struct FOutpostUiFocusStack
 		case EOutpostUiLayer::Dialogue: return 2;
 		case EOutpostUiLayer::WorldMap:
 		case EOutpostUiLayer::Inventory:
-		case EOutpostUiLayer::Questbook: return 1;
+		case EOutpostUiLayer::Questbook:
+		case EOutpostUiLayer::DroneBench: return 1;
 		default: return 0;
 		}
 	}

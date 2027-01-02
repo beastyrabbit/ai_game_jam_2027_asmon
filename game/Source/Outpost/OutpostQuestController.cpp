@@ -6,6 +6,7 @@
 #include "OutpostBoss.h"
 #include "OutpostCharacter.h"
 #include "OutpostDialog.h"
+#include "OutpostDroneBench.h"
 #include "OutpostInputRouter.h"
 #include "OutpostQuest.h"
 
@@ -103,10 +104,39 @@ void UOutpostQuestControllerComponent::RequestInteract()
 	}
 	if (GetOwnerRole() == ROLE_Authority)
 	{
-		ExecuteInteractOnServer();
+		if (!ExecuteInteractOnServer())
+		{
+			if (const APlayerController* PC = Cast<APlayerController>(GetOwner()); PC && PC->IsLocalController())
+			{
+				if (const AOutpostCharacter* Pawn = Cast<AOutpostCharacter>(PC->GetPawn()); Pawn && Pawn->IsAlive())
+				{
+					if (OutpostDroneBenchRules::IsNearDroneWorkbench(GetWorld(), Pawn->GetActorLocation()))
+					{
+						if (UOutpostDroneBenchSubsystem* BenchUi = UOutpostDroneBenchSubsystem::Get(this))
+						{
+							BenchUi->OpenBench();
+						}
+					}
+				}
+			}
+		}
 	}
 	else
 	{
+		if (const APlayerController* PC = Cast<APlayerController>(GetOwner()); PC && PC->IsLocalController())
+		{
+			if (const AOutpostCharacter* Pawn = Cast<AOutpostCharacter>(PC->GetPawn()); Pawn && Pawn->IsAlive())
+			{
+				if (OutpostDroneBenchRules::IsNearDroneWorkbench(GetWorld(), Pawn->GetActorLocation()))
+				{
+					if (UOutpostDroneBenchSubsystem* BenchUi = UOutpostDroneBenchSubsystem::Get(this))
+					{
+						BenchUi->OpenBench();
+						return;
+					}
+				}
+			}
+		}
 		ServerRequestInteract();
 	}
 }

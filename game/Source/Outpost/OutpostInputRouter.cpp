@@ -4,6 +4,7 @@
 #include "Framework/Application/IInputProcessor.h"
 #include "Framework/Application/SlateApplication.h"
 #include "GameFramework/PlayerController.h"
+#include "OutpostDroneBench.h"
 #include "OutpostHud.h"
 #include "OutpostInventoryUi.h"
 #include "OutpostMenu.h"
@@ -613,6 +614,10 @@ void UOutpostInputRouter::Initialize(FSubsystemCollectionBase& Collection)
 		{
 			QuestUiResetHandle = QuestUi->OnResetGameplayInput.AddUObject(this, &UOutpostInputRouter::ResetAllGameplayInputs);
 		}
+		if (UOutpostDroneBenchSubsystem* BenchUi = GI->GetSubsystem<UOutpostDroneBenchSubsystem>())
+		{
+			DroneBenchResetHandle = BenchUi->OnResetGameplayInput.AddUObject(this, &UOutpostInputRouter::ResetAllGameplayInputs);
+		}
 	}
 
 	if (FSlateApplication::IsInitialized() && !IsRunningDedicatedServer())
@@ -664,6 +669,14 @@ void UOutpostInputRouter::Deinitialize()
 			}
 			QuestUiResetHandle.Reset();
 		}
+		if (DroneBenchResetHandle.IsValid())
+		{
+			if (UOutpostDroneBenchSubsystem* BenchUi = GI->GetSubsystem<UOutpostDroneBenchSubsystem>())
+			{
+				BenchUi->OnResetGameplayInput.Remove(DroneBenchResetHandle);
+			}
+			DroneBenchResetHandle.Reset();
+		}
 	}
 	if (WorldTearDownHandle.IsValid())
 	{
@@ -713,6 +726,10 @@ bool UOutpostInputRouter::IsGameplayInputBlocked() const
 		return true;
 	}
 	if (const UOutpostQuestUiSubsystem* QuestUi = GI->GetSubsystem<UOutpostQuestUiSubsystem>(); QuestUi && QuestUi->IsQuestbookOpen())
+	{
+		return true;
+	}
+	if (const UOutpostDroneBenchSubsystem* BenchUi = GI->GetSubsystem<UOutpostDroneBenchSubsystem>(); BenchUi && BenchUi->IsBenchOpen())
 	{
 		return true;
 	}
