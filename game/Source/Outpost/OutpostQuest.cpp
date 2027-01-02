@@ -7527,9 +7527,14 @@ void UOutpostQuestSubsystem::SyncCharacterQuestBuffs()
 
 	const bool bSpeakersRepaired = RepairSpeakersTag.IsValid() && WorldTags.HasTag(RepairSpeakersTag);
 	const EOutpostCourtyardState Courtyard = AOutpostScene::GetCourtyardState(World);
-	const bool bWorldWaveDone = (WaveDefeatedTag.IsValid() && WorldTags.HasTag(WaveDefeatedTag))
-		|| Courtyard >= EOutpostCourtyardState::Fertig;
-	const bool bWorldPorterDone = bWorldWaveDone || Courtyard >= EOutpostCourtyardState::Vorposten;
+	// Stand8 P9: On multiplayer servers only each player's own quest progress unlocks Gleaner/Watchbill,
+	// not the shared world state (solo keeps world-state catch-up as before).
+	const bool bUseWorldMilestones = !UsePerPlayerServerStorage();
+	const bool bWorldWaveDone = bUseWorldMilestones
+		&& ((WaveDefeatedTag.IsValid() && WorldTags.HasTag(WaveDefeatedTag))
+			|| Courtyard >= EOutpostCourtyardState::Fertig);
+	const bool bWorldPorterDone = bUseWorldMilestones
+		&& (bWorldWaveDone || Courtyard >= EOutpostCourtyardState::Vorposten);
 
 	// H2b repair bonuses (game-design.md:156):
 	// - Only while the military song plays during the Great Wave (Outpost.Repair.Speakers + Outpost.Buff.SpeakersMusic),

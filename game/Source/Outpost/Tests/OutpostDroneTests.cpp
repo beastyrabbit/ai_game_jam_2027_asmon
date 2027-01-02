@@ -1760,4 +1760,105 @@ bool FOutpostDroneStand8P3HudWorkbenchPromptTest::RunTest(const FString&)
 	return true;
 }
 
+// ---------------------------------------------------------------------------
+// 14. Stand 8 P9: On server, Gleaner (D14) & Watchbill (D12) unlock only from own progress,
+//     never from shared world state; solo keeps world-state catch-up unchanged.
+// ---------------------------------------------------------------------------
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostDroneStand8P9ServerBlueprintUnlocksTest,
+	"Outpost.Drones.Stand8P9_ServerBlueprintUnlocksUseOwnProgressNotWorldState",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::ServerContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostDroneStand8P9ServerBlueprintUnlocksTest::RunTest(const FString&)
+{
+	FOutpostDroneTestRig Rig;
+	if (!TestTrue(TEXT("Setup rig for Stand8 P9 blueprint unlock test"), Rig.Setup(TEXT("Stand8P9ServerUnlocks"), /*bAllowUnimportedModels=*/true)))
+	{
+		return false;
+	}
+
+	FActorSpawnParameters GsParams;
+	GsParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	if (AOutpostGameState* GS = Rig.World->SpawnActor<AOutpostGameState>(FVector::ZeroVector, FRotator::ZeroRotator, GsParams))
+	{
+		Rig.World->SetGameState(GS);
+	}
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(Rig.World);
+	if (!TestNotNull(TEXT("QuestSubsystem"), QuestSys))
+	{
+		Rig.Teardown();
+		return false;
+	}
+
+	// Simulate multiplayer server per-player storage.
+	QuestSys->SetForcePerPlayerServerStorageForTests(true);
+
+	AOutpostPlayerState* PSVet = nullptr;
+	UOutpostInventoryComponent* InvVet = nullptr;
+	AOutpostCharacter* CharVet = Rig.SpawnPlayerWithInventory(FVector(0.f, 0.f, 100.f), TEXT("stand8_p9_veteran"), PSVet, InvVet, false);
+
+	AOutpostPlayerState* PSNew = nullptr;
+	UOutpostInventoryComponent* InvNew = nullptr;
+	AOutpostCharacter* CharNew = Rig.SpawnPlayerWithInventory(FVector(150.f, 0.f, 100.f), TEXT("stand8_p9_newcomer"), PSNew, InvNew, false);
+
+	if (!TestNotNull(TEXT("CharVet"), CharVet) || !TestNotNull(TEXT("InvVet"), InvVet)
+		|| !TestNotNull(TEXT("CharNew"), CharNew) || !TestNotNull(TEXT("InvNew"), InvNew))
+	{
+		Rig.Teardown();
+		return false;
+	}
+
+	// 1. Veteran advances past H7 (h8_down_into_nest) -> shared world state reaches Fertig + World.H7.WaveDefeated.
+	TestTrue(TEXT("Veteran jumped to h8_down_into_nest"),
+		QuestSys->JumpToQuest(FName(TEXT("h8_down_into_nest")), TEXT("stand8_p9_veteran"), false));
+	TestTrue(TEXT("Shared world state is Fertig (post-H7)"),
+		AOutpostScene::SetCourtyardStateOnServer(Rig.World, EOutpostCourtyardState::Fertig));
+
+	// 2. Newcomer joins fresh in H1 on the same server.
+	QuestSys->RegisterOrRestorePlayer(TEXT("stand8_p9_newcomer"), 0);
+	QuestSys->SyncPlayerWeaponUnlocks();
+	QuestSys->Tick(0.1f);
+
+	// Veteran has all three blueprints from their own progress.
+	TestTrue(TEXT("Server veteran has D01 Mote"), InvVet->HasUnlockedDroneBlueprint(FName(TEXT("D01"))));
+	TestTrue(TEXT("Server veteran has D14 Gleaner from own progress"), InvVet->HasUnlockedDroneBlueprint(FName(TEXT("D14"))));
+	TestTrue(TEXT("Server veteran has D12 Watchbill from own progress"), InvVet->HasUnlockedDroneBlueprint(FName(TEXT("D12"))));
+
+	// Newcomer in H1 must NOT receive D14 or D12 from shared world state!
+	TestTrue(TEXT("Server newcomer has default D01 Mote"), InvNew->HasUnlockedDroneBlueprint(FName(TEXT("D01"))));
+	TestFalse(TEXT("Server newcomer in H1 does NOT get free D14 Gleaner from world state"), InvNew->HasUnlockedDroneBlueprint(FName(TEXT("D14"))));
+	TestFalse(TEXT("Server newcomer in H1 does NOT get free D12 Watchbill from world state"), InvNew->HasUnlockedDroneBlueprint(FName(TEXT("D12"))));
+
+	// 3. Newcomer defeats The Porter themselves -> unlocks D14 Gleaner, still no D12 Watchbill before own H7!
+	FActorSpawnParameters EnemyParams;
+	EnemyParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostEnemy* Porter = Rig.World->SpawnActor<AOutpostEnemy>(FVector(400.f, 0.f, 100.f), FRotator::ZeroRotator, EnemyParams);
+	if (TestNotNull(TEXT("Porter spawned for newcomer"), Porter))
+	{
+		Porter->Activate(0, FVector(400.f, 0.f, 100.f));
+		Porter->SetQuestEnemyTag(FName(TEXT("Enemy.Miniboss.Porter")));
+		Porter->ApplyStatOverrides(100.f, 1.9f, 0.f, 20.f, 200.f);
+		TestTrue(TEXT("Newcomer defeated The Porter"), Porter->ApplyHit(AOutpostEnemy::BodyPart, 150.f, FVector::ForwardVector, 0.f, CharNew, 0));
+		QuestSys->SyncPlayerWeaponUnlocks();
+		TestTrue(TEXT("Server newcomer unlocked D14 Gleaner after own Porter kill"), InvNew->HasUnlockedDroneBlueprint(FName(TEXT("D14"))));
+		TestFalse(TEXT("Server newcomer still does NOT have D12 Watchbill before own H7"), InvNew->HasUnlockedDroneBlueprint(FName(TEXT("D12"))));
+	}
+
+	// 4. Solo mode remains unchanged: world state Fertig unlocks both D14 and D12.
+	QuestSys->SetForcePerPlayerServerStorageForTests(false);
+	AOutpostPlayerState* PSSolo = nullptr;
+	UOutpostInventoryComponent* InvSolo = nullptr;
+	AOutpostCharacter* CharSolo = Rig.SpawnPlayerWithInventory(FVector(300.f, 0.f, 100.f), TEXT("stand8_p9_solo"), PSSolo, InvSolo, false);
+	if (TestNotNull(TEXT("CharSolo"), CharSolo) && TestNotNull(TEXT("InvSolo"), InvSolo))
+	{
+		QuestSys->SyncPlayerWeaponUnlocks();
+		TestTrue(TEXT("Solo mode still unlocks D14 from world state"), InvSolo->HasUnlockedDroneBlueprint(FName(TEXT("D14"))));
+		TestTrue(TEXT("Solo mode still unlocks D12 from world state"), InvSolo->HasUnlockedDroneBlueprint(FName(TEXT("D12"))));
+	}
+
+	Rig.Teardown();
+	return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS
