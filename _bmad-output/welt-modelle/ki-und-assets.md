@@ -238,3 +238,7 @@ Ab dem 2. Januar 2027 übernimmt Google Antigravity mit Gemini Neon (High) den A
 ### Bodenriss-Einzelprobe · 02.01.2027
 
 Google Antigravity mit Gemini Neon (High), Blender 5.3.1 (Cycles High-to-Low Baking mit adaptivem Cage, `delaunay_2d_cdt`), Python, NumPy, OpenCV und Pillow für die [1 × 1 m Bodenriss-Einzelprobe](bodenriss-01.md) ([bodenriss_probe.py](../../art-source/world/werkstatt/bodenriss_probe.py)), den Rückimport- und UV-Test sowie die sieben 1800 × 1012 Prüfbilder (WebP). Wiederverwendet wurden ausschließlich die bereits erfassten Poly-Haven-CC0-Quellen `concrete_floor_damaged_01` (Diffuse, Displacement, Rough) und `forest_grove_hdri.hdr` aus der Werkstatt-Probe. Über 20 Fotos auf Wikimedia Commons sowie die verlinkte Blender-Anleitung dienten ausschließlich zur Sichtung und zum Nachlesen; keine fremden Bilder, Modelle oder Texturen wurden gespeichert oder übernommen.
+
+### Bodenriss-Einzelprobe · Blau-Korrektur · 02.01.2027
+
+Google Antigravity mit Gemini Neon (High), Blender 5.3.1, Python, NumPy, OpenCV und Pillow für [Stand 08](bodenriss-02.md) (Ursachenmessung, entsättigtes warmes Prüftageslicht, unbeleuchtete Albedo-Nachweisbilder, größere Plattenbruchstücke, feinere Krümel, saubere Schnittkante am Prüfblock, neun neue 1800 × 1012 WebP-Prüfbilder). Dieselben bereits erfassten Poly-Haven-CC0-Quellen, keine neuen fremden Modelle, Texturen, Schriften oder Bilddienste.

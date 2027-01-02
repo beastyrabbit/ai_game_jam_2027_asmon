@@ -539,14 +539,9 @@ def evaluate_top_geometry(x, y, slab, scans, high, hairline_exts, crack_seg_a, c
     pts_xy = np.column_stack((x, y))
     d_crack = dist_to_segments(pts_xy, crack_seg_a, crack_seg_b)
 
-    # Sharp shallow flaked edge spall (2.5-3.2 mm crust peel, angular Voronoi contour)
-    _, _, cid_sp, *_ = worley_3d(x, y, np.zeros_like(x), scale=36.0, seed=911)
-    spall_zone = (
-        np.exp(-(((x + 0.02) / 0.09) ** 2 + ((y - 0.05) / 0.045) ** 2))
-        + np.exp(-(((x - 0.05) / 0.06) ** 2 + ((y + 0.03) / 0.06) ** 2))
-    )
-    spall_mask = np.clip((0.014 * np.clip(spall_zone, 0.0, 1.2) + 0.0035 * (cid_sp - 0.3) - d_crack) * 240.0, 0.0, 1.0)
-    spall_mask = spall_mask * np.clip((cid_sp - 0.48) * 16.0, 0.0, 1.0) * np.clip((spall_zone - 0.30) * 10.0, 0.0, 1.0)
+    # Crisp, tiny granular edge chipping ONLY within 3-6 mm of the fracture lip (no smooth pale spall patches!)
+    _, _, cid_sp, *_ = worley_3d(x, y, np.zeros_like(x), scale=120.0, seed=911)
+    spall_mask = np.clip((0.0055 + 0.0025 * (cid_sp - 0.5) - d_crack) * 400.0, 0.0, 1.0) * np.clip((cid_sp - 0.58) * 18.0, 0.0, 1.0)
 
     hair_groove = np.zeros_like(x, dtype=np.float32)
     if hairline_exts:
@@ -556,7 +551,7 @@ def evaluate_top_geometry(x, y, slab, scans, high, hairline_exts, crack_seg_a, c
         hair_groove = np.clip(1.0 - d_hair / 0.0015, 0.0, 1.0).astype(np.float32)
 
     lip_chip = (
-        np.clip(1.0 - d_crack / 0.0024, 0.0, 1.0)
+        np.clip(1.0 - d_crack / 0.0026, 0.0, 1.0)
         * np.clip(0.3 + n_micro * 0.6 + (0.32 - w_edge) * 1.6, 0.0, 1.0)
     )
 
@@ -567,15 +562,15 @@ def evaluate_top_geometry(x, y, slab, scans, high, hairline_exts, crack_seg_a, c
             + n_micro * 0.00022
             - joint_groove * 0.0042
             - hair_groove * 0.0028
-            - lip_chip * 0.0010
-            - spall_mask * (0.0025 + (0.45 - w_f1) * 0.0010 + n_micro * 0.0005)
+            - lip_chip * 0.0011
+            - spall_mask * (0.0018 + (0.45 - w_f1) * 0.0010 + n_micro * 0.0005)
         )
     else:
-        dz = -joint_groove * 0.0038 - spall_mask * 0.0012
+        dz = -joint_groove * 0.0038
 
     z = z0 + dz
     rim_dust = np.clip(1.0 - (d_crack + n_med * 0.0022) / 0.0075, 0.0, 1.0) * 0.32
-    mask = np.column_stack((spall_mask, joint_groove, hair_groove, rim_dust)).astype(np.float32)
+    mask = np.column_stack((spall_mask * 0.55, joint_groove, hair_groove, rim_dust)).astype(np.float32)
     return z, mask
 
 
@@ -863,7 +858,7 @@ def build_slab_mesh(slab, scans, high, hairline_exts, wall_uv_packer):
                     loop[uv_layer].uv = (float(uv_p[0]), float(uv_p[1]))
                     loop[mask_layer] = (float(mm[0]), float(mm[1]), float(mm[2]), float(mm[3]))
 
-    # Outer 1x1 m perimeter rim
+    # Outer 1x1 m perimeter cut face of the test block: clean neutral cut-concrete UV patch (no stretched stripes!)
     outer_edges = [i for i in range(n_b) if not crack_edge_flags[i]]
     if outer_edges:
         bot_map = {}
@@ -887,7 +882,8 @@ def build_slab_mesh(slab, scans, high, hairline_exts, wall_uv_packer):
                 v_uv1 = 0.264 + (v01.co.x + 0.5) * 0.68
             for loop, uvp in zip(face.loops, [(0.002, v_uv0), (0.012, v_uv0), (0.012, v_uv1), (0.002, v_uv1)]):
                 loop[uv_layer].uv = uvp
-                loop[mask_layer] = (0.0, 0.0, 0.0, 0.0)
+                # Mark outer cut face as wall concrete core so it reads as clean cut stone, never wood!
+                loop[mask_layer] = (1.0, 0.5, 0.3, 1.0)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new(slab["name"] + ("_High" if high else "_Low"))
@@ -1088,24 +1084,46 @@ def build_bed_and_rubble(slabs, high):
     rng_r = np.random.default_rng(202788)
     chosen = []
     if len(large_cands):
-        # Cluster rubble naturally near crack walls, around the dropped chip & knot corners!
+        # 1) Place 3 larger broken concrete slab fragments (11-18 mm) right in the widest pockets!
+        wide_cands = np.flatnonzero((~g_in) & (g_dw > 0.0095))
+        if len(wide_cands):
+            w_order = rng_r.permutation(wide_cands)
+            for ci in w_order:
+                px, py = g_pts[ci]
+                dw = g_dw[ci]
+                if any(math.hypot(px - ox, py - oy) < 0.036 for ox, oy, *_ in chosen):
+                    continue
+                rad = min(dw * 0.80, rng_r.uniform(0.0072, 0.0110))
+                rx = rad * rng_r.uniform(1.05, 1.45)
+                ry = rad * rng_r.uniform(0.68, 1.00)
+                rz = rad * rng_r.uniform(0.36, 0.58)
+                rot = rng_r.uniform(0, math.tau)
+                bz_loc = eval_bed_z(px, py, dw)
+                # Slightly warmer, dusty concrete slab tone (0.35-0.68)
+                chosen.append((px, py, bz_loc, rx, ry, rz, rot, rng_r.uniform(0.35, 0.68)))
+                if len(chosen) >= 3:
+                    break
+
+        # 2) Fill with 78 strongly size-graded & tone-graded matte concrete chunks (2.0-7.0 mm) clustered in corners!
         dist_knot = np.hypot(g_pts[large_cands, 0] - 0.01, g_pts[large_cands, 1] - 0.01)
         near_wall_bias = np.exp(-((g_dw[large_cands] - 0.0065) / 0.006) ** 2) + 0.35
         weights = (np.exp(-dist_knot / 0.22) + 0.14) * near_wall_bias
         weights /= weights.sum()
-        order = rng_r.choice(large_cands, size=min(len(large_cands), 600), replace=False, p=weights)
+        order = rng_r.choice(large_cands, size=min(len(large_cands), 700), replace=False, p=weights)
         for ci in order:
             px, py = g_pts[ci]
             dw = g_dw[ci]
-            if any(math.hypot(px - ox, py - oy) < 0.0085 for ox, oy, *_ in chosen):
+            if any(math.hypot(px - ox, py - oy) < 0.0080 for ox, oy, *_ in chosen):
                 continue
-            rad = min(dw * 0.72, rng_r.uniform(0.0024, 0.0068))
-            rx = rad * rng_r.uniform(0.85, 1.38)
-            ry = rad * rng_r.uniform(0.58, 1.05)
-            rz = rad * rng_r.uniform(0.38, 0.72)
+            # Power-law size distribution: many small dusty crumbs + fewer medium chunks
+            rad = min(dw * 0.70, 0.0018 + (rng_r.random() ** 1.8) * 0.0052)
+            rx = rad * rng_r.uniform(0.85, 1.40)
+            ry = rad * rng_r.uniform(0.55, 1.05)
+            rz = rad * rng_r.uniform(0.36, 0.68)
             rot = rng_r.uniform(0, math.tau)
             bz_loc = eval_bed_z(px, py, dw)
-            chosen.append((px, py, bz_loc, rx, ry, rz, rot, rng_r.uniform(0.25, 0.95)))
+            # Varied dust-coated earth-grey to pale-broken concrete tones
+            chosen.append((px, py, bz_loc, rx, ry, rz, rot, rng_r.uniform(0.08, 0.92)))
             if len(chosen) >= 81:
                 break
 
@@ -1122,25 +1140,25 @@ def build_bed_and_rubble(slabs, high):
             0.736 + (gx_i + 1) * cw - pad,
             0.736 + (gy_i + 1) * ch - pad,
         )
-        add_sharp_splitt(bm_rubble, r_uv, r_msk, px, py, bz_loc, rx, ry, rz, rot, tone, uv_box, subdiv=2 if high else 1, sink=0.22)
+        add_sharp_splitt(bm_rubble, r_uv, r_msk, px, py, bz_loc, rx, ry, rz, rot, tone, uv_box, subdiv=2 if high else 1, sink=0.28)
 
-    # In High-Poly, scatter 720 fine angular grit & sand grains (1.1-3.3 mm) densely in corners & on the dust bed!
+    # In High-Poly, scatter 950 fine angular dust-coated crumbs & sand grains (0.8-3.0 mm) densely around corners & rubble feet!
     if high and len(fine_cands):
         dist_k = np.hypot(g_pts[fine_cands, 0] - 0.01, g_pts[fine_cands, 1] - 0.01)
         near_w = np.exp(-((g_dw[fine_cands] - 0.004) / 0.005) ** 2) + 0.35
-        wf = (np.exp(-dist_k / 0.24) + 0.14) * near_w
+        wf = (np.exp(-dist_k / 0.25) + 0.16) * near_w
         wf /= wf.sum()
-        order_f = rng_r.choice(fine_cands, size=min(len(fine_cands), 720), replace=False, p=wf)
+        order_f = rng_r.choice(fine_cands, size=min(len(fine_cands), 950), replace=False, p=wf)
         for ci in order_f:
             px, py = g_pts[ci]
             dw = g_dw[ci]
-            rad = min(dw * 0.72, rng_r.uniform(0.0011, 0.0033))
-            rx = rad * rng_r.uniform(0.8, 1.35)
-            ry = rad * rng_r.uniform(0.65, 1.1)
-            rz = rad * rng_r.uniform(0.42, 0.75)
+            rad = min(dw * 0.72, 0.0008 + (rng_r.random() ** 1.5) * 0.0024)
+            rx = rad * rng_r.uniform(0.8, 1.38)
+            ry = rad * rng_r.uniform(0.62, 1.1)
+            rz = rad * rng_r.uniform(0.38, 0.72)
             rot = rng_r.uniform(0, math.tau)
             bz_loc = eval_bed_z(px, py, dw)
-            add_sharp_splitt(bm, uv_layer, mask_layer, px, py, bz_loc, rx, ry, rz, rot, rng_r.uniform(0.20, 0.95), (0.8, 0.3, 0.9, 0.4), subdiv=1, sink=0.25)
+            add_sharp_splitt(bm, uv_layer, mask_layer, px, py, bz_loc, rx, ry, rz, rot, rng_r.uniform(0.10, 0.88), (0.8, 0.3, 0.9, 0.4), subdiv=1, sink=0.32)
 
     bed_mesh = bpy.data.meshes.new("CrackBed" + ("_High" if high else "_Low"))
     bm.to_mesh(bed_mesh)
@@ -1317,18 +1335,20 @@ def make_high_pixel_material(scans_dir, role="slab"):
         return mat
 
     if role == "rubble":
-        # Warm dusty light-to-medium grey concrete & gravel chips (0.25-0.44 linear, matte Roughness 0.96!)
+        # Natural earth-dusty to broken-concrete range (0.15-0.36 linear -> blends naturally with dust & slab, NOT uniformly bright!)
         peb_ramp = nt.nodes.new("ShaderNodeValToRGB")
-        peb_ramp.color_ramp.elements[0].position = 0.15
-        peb_ramp.color_ramp.elements[0].color = (0.245, 0.230, 0.200, 1.0)
-        peb_ramp.color_ramp.elements[1].position = 0.88
-        peb_ramp.color_ramp.elements[1].color = (0.435, 0.412, 0.368, 1.0)
+        peb_ramp.color_ramp.elements[0].position = 0.10
+        peb_ramp.color_ramp.elements[0].color = (0.155, 0.140, 0.116, 1.0)
+        e_mid = peb_ramp.color_ramp.elements.new(0.55)
+        e_mid.color = (0.245, 0.226, 0.194, 1.0)
+        peb_ramp.color_ramp.elements[2].position = 0.92
+        peb_ramp.color_ramp.elements[2].color = (0.355, 0.332, 0.288, 1.0)
         link(sep_m.outputs["Green"], peb_ramp.inputs["Fac"])
 
         mix_g = nt.nodes.new("ShaderNodeMix")
         mix_g.data_type = "RGBA"
         mix_g.blend_type = "MULTIPLY"
-        mix_g.inputs["Factor"].default_value = 0.16
+        mix_g.inputs["Factor"].default_value = 0.24
         link(peb_ramp.outputs["Color"], mix_g.inputs["A"])
         link(noise_grit.outputs["Color"], mix_g.inputs["B"])
 
@@ -1370,22 +1390,22 @@ def make_high_pixel_material(scans_dir, role="slab"):
     link(dark_rim.outputs["Result"], dark_hair.inputs["A"])
     dark_hair.inputs["B"].default_value = (0.16, 0.15, 0.14, 1.0)
 
-    # Fracture Wall: dusty light-medium concrete mortar + discrete quartz/limestone & dark gravel pebbles!
+    # Fracture Wall / Spall Core: warm limestone-concrete interior matching Orisune top tone (zero cool blue cast!)
     wall_base = nt.nodes.new("ShaderNodeValToRGB")
     wall_base.color_ramp.elements[0].position = 0.22
-    wall_base.color_ramp.elements[0].color = (0.145, 0.136, 0.120, 1.0)
+    wall_base.color_ramp.elements[0].color = (0.145, 0.132, 0.110, 1.0)
     wall_base.color_ramp.elements[1].position = 0.78
-    wall_base.color_ramp.elements[1].color = (0.240, 0.228, 0.204, 1.0)
+    wall_base.color_ramp.elements[1].color = (0.245, 0.226, 0.192, 1.0)
     link(noise_grit.outputs["Fac"], wall_base.inputs["Fac"])
 
     # Color protruding gravel aggregates (SurfMask.G > 0.6) vs mortar (0.5) vs sockets (< 0.4)
     agg_ramp = nt.nodes.new("ShaderNodeValToRGB")
     agg_ramp.color_ramp.elements[0].position = 0.20
-    agg_ramp.color_ramp.elements[0].color = (0.115, 0.108, 0.095, 1.0)  # darker socket
+    agg_ramp.color_ramp.elements[0].color = (0.112, 0.102, 0.085, 1.0)  # darker warm socket
     e_m = agg_ramp.color_ramp.elements.new(0.50)
-    e_m.color = (0.195, 0.186, 0.168, 1.0)                              # neutral mortar
+    e_m.color = (0.198, 0.184, 0.158, 1.0)                              # warm neutral mortar
     agg_ramp.color_ramp.elements[2].position = 0.80
-    agg_ramp.color_ramp.elements[2].color = (0.320, 0.305, 0.276, 1.0)  # pale exposed limestone gravel
+    agg_ramp.color_ramp.elements[2].color = (0.325, 0.304, 0.264, 1.0)  # warm pale limestone gravel
     link(sep_m.outputs["Green"], agg_ramp.inputs["Fac"])
 
     wall_agg = nt.nodes.new("ShaderNodeMix")
@@ -1783,6 +1803,19 @@ def make_game_material(out_dir, mode="Farbe"):
         bsdf.inputs["Roughness"].default_value = 0.88
         return mat
 
+    if mode == "Albedo":
+        # Pure unlit albedo check (Emission shader = raw baked color map, zero scene lighting or sky tint!)
+        nt.nodes.clear()
+        out_n = nt.nodes.new("ShaderNodeOutputMaterial")
+        emit = nt.nodes.new("ShaderNodeEmission")
+        emit.inputs["Strength"].default_value = 1.0
+        tex_c = nt.nodes.new("ShaderNodeTexImage")
+        tex_c.image = bpy.data.images.load(str(out_dir / "FloorCrack_C.png"), check_existing=True)
+        tex_c.image.colorspace_settings.name = "sRGB"
+        nt.links.new(tex_c.outputs["Color"], emit.inputs["Color"])
+        nt.links.new(emit.outputs["Emission"], out_n.inputs["Surface"])
+        return mat
+
     tex_c = nt.nodes.new("ShaderNodeTexImage")
     tex_c.image = bpy.data.images.load(str(out_dir / "FloorCrack_C.png"), check_existing=True)
     tex_c.image.colorspace_settings.name = "sRGB"
@@ -1834,14 +1867,25 @@ def setup_lighting(scene, scans_dir):
     nt = world.node_tree
     hdr = nt.nodes.new("ShaderNodeTexEnvironment")
     hdr.image = bpy.data.images.load(str(scans_dir / "forest_grove_hdri.hdr"), check_existing=True)
+    # Desaturate zenith blue sky of forest_grove_hdri so shadowed crack beds stay warm-neutral dusty stone, never blue!
+    hsv_w = nt.nodes.new("ShaderNodeHueSaturation")
+    hsv_w.inputs["Saturation"].default_value = 0.18
+    hsv_w.inputs["Value"].default_value = 1.0
+    nt.links.new(hdr.outputs[0], hsv_w.inputs["Color"])
+    warm_w = nt.nodes.new("ShaderNodeMix")
+    warm_w.data_type = "RGBA"
+    warm_w.blend_type = "MULTIPLY"
+    warm_w.inputs["Factor"].default_value = 1.0
+    warm_w.inputs["B"].default_value = (1.0, 0.95, 0.87, 1.0)
+    nt.links.new(hsv_w.outputs["Color"], warm_w.inputs["A"])
     bg = nt.nodes.get("Background")
-    nt.links.new(hdr.outputs[0], bg.inputs[0])
+    nt.links.new(warm_w.outputs["Result"], bg.inputs[0])
     bg.inputs[1].default_value = 0.65
 
     sun = bpy.data.lights.new("Sun", "SUN")
-    sun.energy = 1.80
-    sun.angle = 0.055
-    sun.color = (1.0, 0.87, 0.70)
+    sun.energy = 1.75
+    sun.angle = 0.060
+    sun.color = (1.0, 0.91, 0.78)
     obj = bpy.data.objects.new("Sun", sun)
     scene.collection.objects.link(obj)
     obj.rotation_euler = Vector((0.52, 0.78, -1.18)).to_track_quat("-Z", "Y").to_euler()
@@ -1897,7 +1941,15 @@ def render_views(root, modes, quick=False):
             o.data.materials.clear()
             o.data.materials.append(mat)
 
-        scene.cycles.samples = 10 if quick else (16 if mode in ("Draht", "Grau", "Hoch") else 28)
+        scene.cycles.samples = 4 if mode == "Albedo" else (10 if quick else (16 if mode in ("Draht", "Grau", "Hoch") else 28))
+        if mode == "Albedo":
+            scene.view_settings.view_transform = "Standard"
+            scene.view_settings.look = "None"
+            scene.view_settings.exposure = 0.0
+        else:
+            scene.view_settings.view_transform = "AgX"
+            scene.view_settings.look = "AgX - Medium High Contrast"
+            scene.view_settings.exposure = 0.45
 
         view_list = ["50cm"] if is_high_view else ["50cm", "2m"]
         for vname in view_list:
@@ -2083,7 +2135,7 @@ if __name__ == "__main__":
         build_all(workdir)
     if mode == "render":
         quick = "test" in extra
-        modes = [m for m in extra if m != "test"] or ["Grau", "Farbe", "Draht", "Hoch"]
+        modes = [m for m in extra if m != "test"] or ["Grau", "Farbe", "Albedo", "Draht", "Hoch"]
         render_views(workdir, modes, quick=quick)
     elif mode == "all":
-        render_views(workdir, ["Grau", "Farbe", "Draht", "Hoch"], quick="test" in extra)
+        render_views(workdir, ["Grau", "Farbe", "Albedo", "Draht", "Hoch"], quick="test" in extra)
