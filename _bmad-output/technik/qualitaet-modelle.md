@@ -15,6 +15,17 @@ Gemessen am 2. Januar in den Exporten:
 - **UVs verloren.** Beim Zusammenbauen der Pflanzen gingen die UVs der Einzelteile verloren, alle trugen dasselbe Muster. Behoben in `jam/pflanzen` 7236744. Jeder Export wird deshalb zurückgelesen und darauf geprüft, dass jedes Teil eigene, unverzerrte UVs und jeder Materialplatz eigene Karten hat.
 - **Form zu grob.** Ovid hat rund 51.000 Dreiecke, die ganze Rüstung von Spare rund 29.000. Falten, Nähte, Kanten und Schrauben fehlen oder sind nur aufgemalt.
 
+## Urteil des Users zum Läufer 03, 2. Januar 2027
+
+Keine Freigabe. Wörtlich: "Insgesamt nicht schlecht." "wir sind so bei vielleicht 60% von dem, was ich nachher als reales Modell brauche." Man sehe "an vielen Stellen", "dass es mehr oder minder eine Ebene ist, mit gefakten Linien aufgezeichnet. Dieser 3D-Effekt des Models ist noch nicht wirklich gut." "diese tiefen Risse zum Beispiel müssen im Modell drin sein". Moos soll "dynamisch" sein, "jedes Mal irgendwie ein bisschen anders" oder "manchmal auch gar nicht". Gegen die Monster in Helldivers fallen unsere noch deutlich ab.
+
+Daraus folgt für **alle** Modelle:
+
+- **Tiefe ist Form.** Tiefe Risse, Kanten, Abplatzer und Fugen stehen im Spielmodell. Feine Risse kommen gebacken aus dem Hochmodell. Nichts davon wird als Linie oder Schatten in die Farbe gemalt.
+- **Zuerst das Graubild ohne Normalenkarte prüfen.** Wirkt das Modell dort flach, ist es nicht fertig.
+- **Kein Tier gleicht dem anderen.** Moos, Schmutz, Farbe und fehlende Plattenstücke wechseln je Tier über einen Startwert, auf allen Clients gleich.
+- Die Dreieckszahlen unten sind Richtwerte. Beim Läufer sind für das Muster bis 250.000 in der Nahstufe erlaubt. [Main]
+
 ## Der neue Weg für jedes wichtige Modell
 
 1. **Hochauflösendes Modell zuerst**, mit mehreren Millionen Dreiecken: echte Falten mit Gewicht, Nähte, Materialdicke, gefaste Kanten, Schrauben, Dellen, Poren, Sehnen.
