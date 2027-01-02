@@ -285,8 +285,12 @@ bool FOutpostSideQuestN2OneShortTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("Accept N2 for Branch B"), H.QuestSys->AcceptSideQuestForPlayer(H.PlayerKey, FName(TEXT("n2_one_short"))));
 		TestTrue(TEXT("Talk to Ennis for Branch B"),
 			H.QuestSys->NotifyPlayerInteractByKey(H.PlayerKey, FVector(1950.f, 3200.f, 0.f), NAME_None));
-		// Finish Ennis's N2-02 line so Tully's N2-04 radio line starts immediately on walk-away rather than queuing behind N2-02.
-		H.DialogSys->SkipCurrentLineForPlayer(H.PlayerKey);
+		// Finish both N2-01 (offer) and N2-02 (Ennis) so Tully's N2-04 radio line starts immediately on walk-away.
+		FOutpostDialogActiveSubtitle DrainSub;
+		for (int32 g = 0; g < 8 && H.DialogSys->GetCurrentSubtitleForPlayer(H.PlayerKey, DrainSub); ++g)
+		{
+			H.DialogSys->SkipCurrentLineForPlayer(H.PlayerKey);
+		}
 
 		// Walk out along the marked exit path.
 		H.Char->SetActorLocation(FVector(750.f, 2100.f, 100.f), false, nullptr, ETeleportType::TeleportPhysics);
@@ -1577,6 +1581,12 @@ bool FOutpostSideQuestStand8P4N39NoAutoRestartOnKillTest::RunTest(const FString&
 	const FName N39Id(TEXT("n39_known_offenders"));
 	TestTrue(TEXT("Accept N39 first time"), H.QuestSys->AcceptSideQuestForPlayer(H.PlayerKey, N39Id));
 
+	const FVector EliteLocs[4] = {
+		FVector(-3800.f, -10400.f, 120.f),
+		FVector(5200.f, -2800.f, 100.f),
+		FVector(-1600.f, 5200.f, 100.f),
+		FVector(-1800.f, -4000.f, 100.f),
+	};
 	static const TCHAR* EliteTags[4] = {
 		TEXT("Enemy.Side.N39.OldTin"),
 		TEXT("Enemy.Side.N39.Choirboy"),
@@ -1585,13 +1595,18 @@ bool FOutpostSideQuestStand8P4N39NoAutoRestartOnKillTest::RunTest(const FString&
 	};
 	for (int32 i = 0; i < 4; ++i)
 	{
+		H.Char->SetActorLocation(EliteLocs[i], false, nullptr, ETeleportType::TeleportPhysics);
 		AOutpostEnemy* Elite = nullptr;
-		for (TActorIterator<AOutpostEnemy> It(H.World); It; ++It)
+		for (int32 t = 0; t < 8 && !Elite; ++t)
 		{
-			if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(EliteTags[i]))
+			H.QuestSys->Tick(0.25f);
+			for (TActorIterator<AOutpostEnemy> It(H.World); It; ++It)
 			{
-				Elite = *It;
-				break;
+				if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(EliteTags[i]))
+				{
+					Elite = *It;
+					break;
+				}
 			}
 		}
 		if (TestNotNull(FString::Printf(TEXT("N39 elite %s spawned"), EliteTags[i]), Elite))
