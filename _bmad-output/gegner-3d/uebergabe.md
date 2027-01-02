@@ -63,7 +63,37 @@ Testbilder des Hochmodells in halber Netzauflösung, 840 × 560 Pixel, keine Spi
 3. Erst wenn die Testbilder neben den Fotos bestehen: Faktor 12, beide Prüfungen, unwrap06.py, export06.py, bake06.py, danach die Bilder und proofs06.py. Das Netz hat nach der letzten Zählung 79.916 Dreiecke, die Grenze liegt bei 80.000.
 4. [laeufer-06.md](laeufer-06.md) mit den neuen Messwerten und der Tabelle je Bereich erneuern, dann an die 3D-Leitung.
 
-**Lokale Sicherungen** unter `art-source/enemies/.local/Runner06`: `abbruch-c` ist der Stand beim Abbruch samt Berichtsentwurf, `zwischenstand-d` der Stand 06d mit Netzdaten, Testbildern und Hilfsskripten, `stand-06e` der aktuelle Vollauflösungsstand 06e (`Head06e.blend`, 351 MB, Logs, PNG-Renderings und `*06e.py`). Die Skripte der älteren Sicherungen erwarten den alten Arbeitsordner und müssen beim Umzug angepasst werden.
+**Lokale Sicherungen** unter `art-source/enemies/.local/Runner06`: `abbruch-c` ist der Stand beim Abbruch samt Berichtsentwurf, `zwischenstand-d` der Stand 06d mit Netzdaten, Testbildern und Hilfsskripten, `stand-06e` der Stand 06e (`Head06e.blend`, 351 MB), `stand-06f` der aktuelle Vollauflösungsstand 06f (`Head06f.blend`, 351 MB, Logs, PNG-Renderings und `*06f.py`). Die Skripte der älteren Sicherungen erwarten den alten Arbeitsordner und müssen beim Umzug angepasst werden.
+
+## Stand 06f · Gezielte Nachschliff-Runde vor dem 2K-Bake (2. Januar 2027)
+
+Urteil von Main zu 06e (über die 3D-Leitung) im Wortlaut:
+
+> „Das ist das beste Modell, das wir bisher haben.“
+
+Vor dem 2K-Bake wurden gezielt die vier von Main und 3D-Leitung genannten Punkte in den neuen Skripten [head06f.py](../../art-source/enemies/head06f.py), [grid06f.py](../../art-source/enemies/grid06f.py), [check06f.py](../../art-source/enemies/check06f.py), [bite06f.py](../../art-source/enemies/bite06f.py) und [look06f.py](../../art-source/enemies/look06f.py) umgesetzt (06/06d/06e und `RunnerHead06` unverändert):
+
+**Vollauflösungsbilder des Hochmodells (`S = 12`, 1.296 × 864 Pixel, Seitenlicht und Grau):**
+- 2 m: [Seitenlicht](laeufer-06f-200cm-seitenlicht.webp) · [Grau](laeufer-06f-200cm-grau.webp)
+- 50 cm Auge & Hauer-Scheide: [Seitenlicht](laeufer-06f-50cm-seitenlicht.webp) · [Grau](laeufer-06f-50cm-grau.webp)
+- 52 cm Stirnspitze: [Seitenlicht](laeufer-06f-stirn-52cm-seitenlicht.webp) · [Grau](laeufer-06f-stirn-52cm-grau.webp)
+- 60 cm Maul & Kinn: [Seitenlicht](laeufer-06f-maul-60cm-seitenlicht.webp) · [Grau](laeufer-06f-maul-60cm-grau.webp)
+- 90 cm schräg vorn: [Seitenlicht](laeufer-06f-schraeg-90cm-seitenlicht.webp) · [Grau](laeufer-06f-schraeg-90cm-grau.webp)
+
+**Geprüfte Maße und Geometrie (`S = 12`):**
+- **Hochmodell:** 70 Teile, 11.434.248 Dreiecke, Ausdehnung X/Y/Z `76,954 × 126,625 × 86,944 cm`, **0 Kontakte** (`check06f.py high`).
+- **Spielnetz-Gitter:** 70 Teile, 79.916 Dreiecke (unter 80.000), Ausdehnung `76,950 × 126,623 × 86,838 cm`, **0 Kontakte** (`check06f.py`).
+- **Schließweg (`bite06f.py`, 6,5°):** mindestens **2,70 mm** im Spielnetz und **5,16 mm** im Hochmodell (`ambiguous_cells = 0`).
+
+**Die vier behobenen Punkte (+ optionale Details):**
+1. **Stirnmitte (`Crown` vorn) & Schnabelspitze:** Längsrippe entfernt, vier breite blockige Plattenstufen statt sieben enger Riefen, abgeplatzte Kalkkruste und eingestanzte 3D-Poren auch auf der vorderen Stirnmitte; Schnabel- (`Beak`) und Kinnkappe (`ChinTip`) asymmetrisch ausgebrochen, gestuft und abgenutzt statt glatter Dreiecks-/Rautenfacette.
+2. **Hauer & Scheide:** Glatter kantiger Sockelabsatz entfernt; dicke, tief gefaltete Hautmanschette direkt aus der Wangenöffnung heraus mit wulstigem überhängendem Rand. An der Hauerspitze schräge Gebrauchs-Kratzer, kleine Ausbrüche und dunkler Schmutz in den Rillen.
+3. **Fühler (`Fan`):** Nach [Vorlage A1](../concept-art-figuren/3d/a1/vorlage.webp) auf rund 26 cm Spannbreite (Halbbreite bis 13 cm) verbreitert, mit neun strahlenförmigen 3D-Chitin-Rippen, dunkler zurückgesetzter Membran und wulstigem, leicht gekerbtem/abgenutztem Rand statt glattem orangem Laubblatt.
+4. **Auge (50 cm):** Zentrale Linsen-Eindellung entfernt (sauber konvexe, artefaktfreie Hornhaut), Rauheit gesenkt (`0.042`) und klare nasse Glanzschicht (`Coat Weight 1.0`, `Coat Roughness 0.022`, `IOR 1.43`) für lebendigen Glanzpunkt über Pupille und Iris. Frontzähne zusätzlich minimal asymmetrischer gehalten.
+
+**Noch offen:**
+- Die äußerste Randkante des Fühlers läuft am letzten Abschlussring leicht stumpf-gerade aus (`TipFan`), ist aber aus 2 m stimmig im Umriss.
+- UVs, 2K-Backen, FBX-Rückimport, Formverlust-Messung und Vergleichstafeln (Hochmodell neben Spielfassung, 50 cm & 2 m) starten unmittelbar nach Abnahme dieser vier Punkte durch die 3D-Leitung.
 
 ## Stand 06e · Vollauflösung zur Formprüfung (2. Januar 2027)
 
