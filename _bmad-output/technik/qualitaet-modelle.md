@@ -46,6 +46,19 @@ Nach dem Ja in dieser Reihenfolge: Spare mit Rüstung, Sturmgewehr und Patience,
 
 Das ZIP darf 512 MiB haben. Lieber weniger Modelle und Varianten als viele schlechte. Ein Satz aus drei Karten mit 2048 Pixeln kostet im Spiel grob 8 bis 12 MB, mit 4096 Pixeln grob das Vierfache. Das ist eine Schätzung, gemessen wird in Unreal. Gespart wird bei der Zahl der Varianten, bei weit entfernten Dingen und bei doppelten Karten, nicht bei dem, was man direkt vor sich hat.
 
+### Hochrechnungen aus den Musterstücken
+
+Alles Rohdaten vor dem Packen. Was davon im ZIP landet, zeigt erst der gepackte Bau.
+
+| Bereich | Annahme | Rohdaten |
+| --- | --- | --- |
+| Alle Gegner des Kerns mit Varianten, Brutling, Eiern und beiden Bossen | 2048, Bosse zusätzlich je einmal 4096, gleiche Werkstoffe geteilt | rund 345 MB |
+| Dasselbe | alle Karten getrennt, je Boss zweimal 4096 | rund 470 MB |
+| Figuren: Ovid, Spare mit drei Rüstungen, fünf vom Trupp | folgt von 3D-Modelle | offen |
+| Kernwald mit 8 Pflanzenarten und 3 Baumfamilien | folgt von 3D-Pflanzen | offen |
+
+Normale Gegner bekommen 2048. Beim Läufer war aus 2 m fast kein Unterschied zu 4096 zu sehen, 37 statt 79 MB. [Main]
+
 ## Licht
 
 Das indirekte Licht ist im Spiel bisher ausgeschaltet (`r.DynamicGlobalIlluminationMethod=0`). Ohne indirektes Licht und Spiegelungen wirken auch gute Materialien billig. Lumen und gute Spiegelungen werden mit dem ersten Bau verglichen und gemessen, Ziel bleiben 60 Bilder pro Sekunde.
