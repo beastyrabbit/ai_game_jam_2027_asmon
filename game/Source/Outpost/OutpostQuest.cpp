@@ -5513,7 +5513,7 @@ int32 UOutpostQuestSubsystem::CountLivingEnemiesForObjective(const FOutpostQuest
 
 	for (TActorIterator<AOutpostEnemy> It(GetWorld()); It; ++It)
 	{
-		if (!It->IsAlive())
+		if (It->IsStateDead())
 		{
 			continue;
 		}
@@ -5539,7 +5539,7 @@ int32 UOutpostQuestSubsystem::CountLivingEnemiesWithTag(FName EnemyTag) const
 	int32 Count = 0;
 	for (TActorIterator<AOutpostEnemy> It(GetWorld()); It; ++It)
 	{
-		if (It->IsAlive() && It->GetQuestEnemyTag() == EnemyTag)
+		if (!It->IsStateDead() && It->GetQuestEnemyTag() == EnemyTag)
 		{
 			Count++;
 		}
@@ -6530,6 +6530,26 @@ void UOutpostQuestSubsystem::ResetBossEncountersOnWipe()
 
 			if (ActiveParticipants > 0 && LivingParticipants == 0 && CountLivingEnemiesForObjective(ObjDef) > 0)
 			{
+				// Victory lock (Review 28441c8 / Auftrag F2 A.2): never abort or reset a boss encounter
+				// once the boss has released into its victory-locked ceiling fall (0.400 s..1.933 s).
+				const FName BossTag(*ObjDef.EnemyTag);
+				bool bAnyVictoryLocked = false;
+				for (TActorIterator<AOutpostEnemy> VIt(World); VIt; ++VIt)
+				{
+					if (!VIt->IsStateDead() && VIt->GetQuestEnemyTag() == BossTag)
+					{
+						if (const UOutpostBossComponent* BossComp = VIt->GetBossComponent(); BossComp && BossComp->IsCeilingFallVictoryLocked())
+						{
+							bAnyVictoryLocked = true;
+							break;
+						}
+					}
+				}
+				if (bAnyVictoryLocked)
+				{
+					continue;
+				}
+
 				// Collect tags of boss + encounter adds to clean up.
 				TSet<FName> TagsToClear;
 				TagsToClear.Add(FName(*ObjDef.EnemyTag));
@@ -6586,7 +6606,7 @@ void UOutpostQuestSubsystem::TickCleanupDeadQuestEnemies()
 			ManagedQuestEnemies.RemoveAtSwap(i);
 			continue;
 		}
-		if (!Enemy->IsAlive() && Enemy->IsReusable())
+		if (Enemy->IsStateDead() && Enemy->IsReusable())
 		{
 			Enemy->Destroy();
 			ManagedQuestEnemies.RemoveAtSwap(i);
@@ -8062,7 +8082,7 @@ FOutpostPlaythroughReport UOutpostQuestSubsystem::RunAutomatedPlaythrough(
 					TArray<AOutpostEnemy*> Found;
 					for (TActorIterator<AOutpostEnemy> It(GetWorld()); It; ++It)
 					{
-						if (!It->IsAlive()) continue;
+						if (It->IsStateDead()) continue;
 						const bool bTagMatch = !ObjDef.EnemyTag.IsEmpty()
 							&& (It->GetQuestEnemyTag() == FName(*ObjDef.EnemyTag)
 								|| (!ObjDef.EnemyTag.Contains(TEXT(".")) && It->Def().Id.Equals(ObjDef.EnemyTag, ESearchCase::IgnoreCase)));
@@ -8106,10 +8126,12 @@ FOutpostPlaythroughReport UOutpostQuestSubsystem::RunAutomatedPlaythrough(
 						Target->ApplyHit(0, Target->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, ActorChar);
 						Tick(0.05f);
 					}
-					// A4: When a boss finishes via deferred CeilingFall (Brood Mother), drive the gravity fall to floor impact.
-					if (Target->IsAlive() && Target->StepFallingBossIfNeeded(0.f))
+					// A4 / Auftrag F2 A.2: When a boss finishes via deferred CeilingFall (Brood Mother),
+					// drive the gravity fall all the way past 0.400 s release (where IsAlive() becomes false)
+					// to 1.933 s floor impact (where IsStateDead() becomes true).
+					if (!Target->IsStateDead() && Target->StepFallingBossIfNeeded(0.f))
 					{
-						for (int32 FallStep = 0; FallStep < 120 && Target->IsAlive() && Target->StepFallingBossIfNeeded(0.05f); ++FallStep)
+						for (int32 FallStep = 0; FallStep < 120 && !Target->IsStateDead() && Target->StepFallingBossIfNeeded(0.05f); ++FallStep)
 						{
 						}
 						Tick(0.05f);

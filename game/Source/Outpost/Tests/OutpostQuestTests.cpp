@@ -1000,7 +1000,7 @@ bool FOutpostQuestReviewRegressionsTest::RunTest(const FString& Parameters)
 
 		// Kill Brood Mother and verify Finding 6: AOutpostLift::TriggerBroodmotherDead unlocked the lift on ceiling-fall impact!
 		BroodMother->ApplyHit(0, BroodMother->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Player);
-		for (int32 FallStep = 0; FallStep < 120 && BroodMother->IsAlive() && BroodMother->StepFallingBossIfNeeded(0.05f); ++FallStep)
+		for (int32 FallStep = 0; FallStep < 120 && !BroodMother->IsStateDead() && BroodMother->StepFallingBossIfNeeded(0.05f); ++FallStep)
 		{
 		}
 		QuestSys->Tick(0.1f);

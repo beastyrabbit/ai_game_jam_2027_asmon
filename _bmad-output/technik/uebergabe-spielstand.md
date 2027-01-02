@@ -17,10 +17,20 @@
 - **Verworfen:** `bHasLoadedAnyProfile = true` in `DeleteProfile()` zu setzen wurde verworfen, damit ein explizites Löschen vor Spielauswahl keinen ungeladenen Zustand als geladen tarnt.
 - **Neuer Test (vorher rot):** `Outpost.Save.QuitInMainMenuPreservesSaveAndNewGameSaves` in `game/Source/Outpost/Tests/OutpostSaveSessionTests.cpp` — legt echten Spielstand + `.bak` an, startet zweimal kalt ins Hauptmenü und ruft `SaveActiveProfile(true)` + `Menu->QuitGameRequested()` auf (beide Dateien bytegenau unverändert, `OnBeforeSave` läuft nicht), prüft anschließendes Laden sowie Speichern & Neuladen eines komplett neuen Spiels nach `PlayOffline()`.
 
+### 2. Zweite Brutmutter während des Sturzes (`0,400..1,933 s`) verhindert & Siegessperre erhalten
+- **Ursache:** Ab `0,400 s` setzt die fallende Brutmutter `bVictoryLocked = true` und `AOutpostEnemy::IsAlive()` liefert `false`, während `IsStateDead()` bis zum Aufprall bei `1,933 s` `false` bleibt. Dadurch meldeten `CountLivingEnemiesForObjective()` und `CountLivingEnemiesWithTag()` während des Sturzes `0` und `TickEncounterRespawns()` spawnte eine zweite Brutmutter; außerdem brachen die `IsAlive()`-Fallschleifen in `RunAutomatedPlaythrough()` und `OutpostQuestTests.cpp:1003` bei `0,400 s` vor dem Aufprall ab.
+- **Änderung:**
+  - `game/Source/Outpost/OutpostQuest.cpp`:
+    - `CountLivingEnemiesForObjective()` und `CountLivingEnemiesWithTag()` prüfen `!It->IsStateDead()` statt `It->IsAlive()` („ist der Gegner da?“).
+    - `ResetBossEncountersOnWipe()` prüft explizit `BossComp->IsCeilingFallVictoryLocked()` für aktive Boss-Instanzen mit `BossTag` und überspringt den Reset, damit die Siegessperre auch mit dem korrigierten `CountLivingEnemiesForObjective()` unverändert hält.
+    - `TickCleanupDeadQuestEnemies()` prüft `Enemy->IsStateDead() && Enemy->IsReusable()`.
+    - `RunAutomatedPlaythrough()` (`FindMatchingEnemies` und die Fallschleife) nutzt `!IsStateDead()`, sodass der Sturz komplett bis `1,933 s` durchläuft.
+  - `game/Source/Outpost/Tests/OutpostQuestTests.cpp`: Fallschleife in `Outpost.Quest.ReviewRegressions` ebenfalls auf `!BroodMother->IsStateDead()` umgestellt.
+- **Neuer Test (vorher rot):** `Outpost.Boss.NoDuplicateDuringCeilingFallAndVictoryLock` in `game/Source/Outpost/Tests/OutpostBossTests.cpp` — treibt Brutmutter über `0,400 s` hinaus in die Sturzphase, tickt `TickEncounterRespawns` zweimal `> 1,0 s` bei lebendem Spieler (genau 1 Brutmutter, kein Duplikat), tötet danach den Spieler im Sturz (Siegessperre schützt sie vor `ResetBossEncountersOnWipe`) und führt den Sturz über `!IsStateDead()` sauber bis zum H8-Abschluss zu Ende.
+
 ---
 
 ## Offene Punkte (in Arbeit)
-- Punkt 2: Zweite Brutmutter während des Sturzes
 - Punkt 3: Gespeicherte Position beim ersten Start allein
 - Punkt 4: Bewegte Schalter vor Wiederherstellen zurücksetzen
 - Punkt 5: Ende ohne bestätigtes H9-14 erst nach zwei gescheiterten Dialog-Wiederaufnahmen
