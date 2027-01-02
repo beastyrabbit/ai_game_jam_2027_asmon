@@ -21,3 +21,19 @@ nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/
 ```sh
 nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/verify_swarm02.py -- /tmp/mire/Hatchling02
 ```
+
+## Eierhaufen
+
+[Höhle und Probe](eier-02-probe.webp) · [Vier Zustände](eier-02.webp) · [Quelle](../../art-source/enemies/BroodEgg02.blend) · [Import und Puls](../../art-source/export/enemies/BroodEgg02/BroodEgg02.json)
+
+Für `brood_egg` ein statisches Netz mit Ursprung am Boden und dem vorhandenen Faktor 1,5 verwenden. Die Höhe beträgt dann 124,5 cm in Ruhe. Vier kleinere Eier hängen mit Harzfäden am großen Ei. Die helle gelbgrüne Kappe markiert die Schwachstelle. Vorschlag für die Trefferzone vor Skalierung bei (0, 0, 73) mit Radius 13 cm. Das Spiel hat hier bisher keine gesonderte Trefferzone.
+
+- Whole ist ganz und hat 6.816 / 1.424 Dreiecke. Für die letzten 1,6 Sekunden vor Ablauf zwei Pulse auf demselben Netz abspielen. Die 25 Zeilen in `pulse` sind Bildnummer, Faktor XY, Faktor Z und Leuchtstärke von Germ. 30 Hz, Bild 24 entspricht Bild 0. Auch den Trefferpunkt mitskalieren. Der Puls ist in Blender animiert und als Wertefolge für das Spiel abgelegt.
+- Open hat 6.816 / 1.472 Dreiecke. Als kurzlebige, kollisionsfreie Schalen nach dem Schlüpfen anzeigen. Die aktuelle Bosslogik entfernt das Ei unmittelbar. Beim Einbau Überschneidungen mit den in 90 cm Abstand erscheinenden Brutlingen vermeiden, beispielsweise die leeren Schalen beim Erscheinen der Tiere ausblenden.
+- Broken hat 3.584 / 960 Dreiecke. Nur nach Zerstörung durch den Spieler zeigen. Die eingedrückten Reste tragen weder Leuchtkappe noch Fäden.
+
+Insgesamt 894.968 Byte FBX, zwei Stufen pro Zustand und kein weiteres Skelett. Alle sechs Dateien wurden erneut importiert. Dreiecke ohne gemeinsamen Eckpunkt zeigten keine Schnitte. Der tiefste Punkt liegt jeweils auf dem Boden. Der Puls skaliert das gesamte Netz mit positiven Werten um den Bodenpunkt. Geprüft sind die lokalen Modelle, nicht das Zusammenspiel mit den Figuren in Unreal.
+
+```sh
+nice -n 16 blender -b --factory-startup -t 5 --python-exit-code 1 -P art-source/enemies/egg02.py -- /tmp/mire/BroodEgg02
+```
