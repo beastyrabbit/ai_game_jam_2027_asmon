@@ -341,10 +341,10 @@
 		},
 		{
 			"id": "shepherd_02",
-			"label": "Hirte 02 (d4373b6: SK_Shepherd02 + 2 LODs + 9 Takes in AS_Shepherd02.fbx + 41 Knochen + capsule_light + 13 gemeinsame stock02-Karten)",
+			"label": "Hirte 02 (d30d56a: SK_Shepherd02 + 2 LODs + 9 Takes in AS_Shepherd02.fbx + 41 Knochen + capsule_light + 13 gemeinsame stock02-Karten)",
 			"type": "skeletal_character",
 			"sourceBranch": "origin/jam/gegner-3d",
-			"sourceCommit": "d4373b6",
+			"sourceCommit": "d30d56a",
 			"sourceDir": "art-source/export/enemies/Shepherd02",
 			"metadataJson": "art-source/export/enemies/Shepherd02/Shepherd02.json",
 			"destContentPath": "/Game/Enemies/Shepherd",
@@ -381,10 +381,10 @@
 		},
 		{
 			"id": "shooter_02",
-			"label": "Schuetze 02 (d4373b6: SK_Shooter02 + 2 LODs + 10 Takes in AS_Shooter02.fbx + 41 Knochen + 13 gemeinsame stock02-Karten)",
+			"label": "Schuetze 02 (d30d56a: SK_Shooter02 + 2 LODs + 10 Takes in AS_Shooter02.fbx + 41 Knochen + 13 gemeinsame stock02-Karten)",
 			"type": "skeletal_character",
 			"sourceBranch": "origin/jam/gegner-3d",
-			"sourceCommit": "d4373b6",
+			"sourceCommit": "d30d56a",
 			"sourceDir": "art-source/export/enemies/Shooter02",
 			"metadataJson": "art-source/export/enemies/Shooter02/Shooter02.json",
 			"destContentPath": "/Game/Enemies/Shooter",
@@ -454,10 +454,10 @@
 		},
 		{
 			"id": "runner_02",
-			"label": "Laeufer 02 in 3 Arten Chalk/Reed/Flint (d4373b6: SK_Runner02 + 3 LODs + 13 Takes + 8 Bruchstuecke + 10 gemeinsame husk02-Karten)",
+			"label": "Laeufer 02 in 3 Arten Chalk/Reed/Flint (d30d56a: SK_Runner02 + 3 LODs + 13 Takes + 8 Bruchstuecke + 10 gemeinsame husk02-Karten)",
 			"type": "skeletal_character",
 			"sourceBranch": "origin/jam/gegner-3d",
-			"sourceCommit": "d4373b6",
+			"sourceCommit": "d30d56a",
 			"sourceDir": "art-source/export/enemies/Runner02",
 			"metadataJson": "art-source/export/enemies/Runner02/Runner02.json",
 			"fragmentsJson": "art-source/export/enemies/Runner02/fragments.json",
@@ -494,10 +494,10 @@
 		},
 		{
 			"id": "spitter_02",
-			"label": "Spucker 02 (d4373b6: SK_Spitter02 + 3 LODs + 11 Takes + 8 Bruchstuecke + 51 Knochen + 10 gemeinsame husk02-Karten)",
+			"label": "Spucker 02 (d30d56a: SK_Spitter02 + 3 LODs + 11 Takes + 8 Bruchstuecke + 51 Knochen + 10 gemeinsame husk02-Karten)",
 			"type": "skeletal_character",
 			"sourceBranch": "origin/jam/gegner-3d",
-			"sourceCommit": "d4373b6",
+			"sourceCommit": "d30d56a",
 			"sourceDir": "art-source/export/enemies/Spitter02",
 			"metadataJson": "art-source/export/enemies/Spitter02/Spitter02.json",
 			"fragmentsJson": "art-source/export/enemies/Spitter02/fragments.json",
@@ -528,6 +528,48 @@
 			"importOptions": {
 				"uniformScale": 1.0,
 				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
+		},
+		{
+			"id": "hatchling_02",
+			"label": "Brutling H8 (d30d56a: SK_Hatchling02 + LOD1 auf Runner02-Skelett + AS_Hatchling02 Hatch + geteilte HuskShared-Karten)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/gegner-3d",
+			"sourceCommit": "d30d56a",
+			"sourceDir": "art-source/export/enemies/Hatchling02",
+			"metadataJson": "art-source/export/enemies/Hatchling02/Hatchling02.json",
+			"destContentPath": "/Game/Enemies/Hatchling02",
+			"sharedSkeletonAsset": "/Game/Enemies/Runner02/SK_Runner02_Skeleton",
+			"skeletalMesh": "SK_Hatchling02.fbx",
+			"lodFiles": [
+				"SK_Hatchling02_LOD1.fbx"
+			],
+			"animBundleFile": "AS_Hatchling02.fbx",
+			"animPrefix": "AS_Hatchling02_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"textures": [],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
+		},
+		{
+			"id": "brood_egg_02",
+			"label": "Eierhaufen H8 (d30d56a: SM_BroodEgg Whole/Open/Broken je 2 LODs, kein Skelett, keine Kollision)",
+			"type": "static_mesh_set",
+			"sourceBranch": "origin/jam/gegner-3d",
+			"sourceCommit": "d30d56a",
+			"sourceDir": "art-source/export/enemies/BroodEgg02",
+			"metadataJson": "art-source/export/enemies/BroodEgg02/BroodEgg02.json",
+			"destContentPath": "/Game/Enemies/BroodEgg",
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": false,
 				"autoGenerateCollision": false,
 				"vertexColorImport": "replace"
 			}
@@ -895,6 +937,55 @@
 				"SK_Patience_LOD2.fbx"
 			],
 			"animPrefix": "AS_Patience_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"checkGroundContact": false,
+			"minAxisSizeCm": 3.0,
+			"textures": [
+				{ "sourceFile": "art-source/export/field/T_Service_Wear.png", "destContentPath": "/Game/Weapons/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Brass_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Brass_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Brass_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Ceramic_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Ceramic_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Ceramic_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Paint_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Paint_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Paint_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Rubber_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Rubber_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Rubber_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Steel_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Steel_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Steel_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Visor_C.png", "destContentPath": "/Game/Drone/Shared", "role": "diffuse" },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Visor_N.png", "destContentPath": "/Game/Drone/Shared", "role": "normal", "greenChannelAlreadyFlipped": true },
+				{ "sourceFile": "art-source/export/spare/helmet01-stock/T_Stock_Visor_ORM.png", "destContentPath": "/Game/Drone/Shared", "role": "mask_linear" }
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
+		},
+		{
+			"id": "weapon_schleuse",
+			"label": "Schrotflinte Schleuse (99467b5: SK_Schleuse + 2 LODs + Fire/Reload + Ammo_Schleuse + geteilte T_Service_Wear & Stock-Karten)",
+			"type": "skeletal_character",
+			"materialProfile": "multi_orm",
+			"gaugeSlot": "M_Ammo_Schleuse",
+			"sourceBranch": "origin/jam/modelle",
+			"sourceCommit": "99467b5",
+			"sourceDir": "art-source/export/schleuse",
+			"metadataJson": "art-source/export/schleuse/Schleuse.json",
+			"destContentPath": "/Game/Weapons/Schleuse",
+			"skeletalMesh": "SK_Schleuse.fbx",
+			"lodFiles": [
+				"SK_Schleuse_LOD1.fbx",
+				"SK_Schleuse_LOD2.fbx"
+			],
+			"animPrefix": "AS_Schleuse_",
 			"expectedRootBone": "root",
 			"expectedAnimFps": 30,
 			"checkGroundContact": false,

@@ -913,6 +913,141 @@ def ue_import_world_material_instance(
     return inst, True
 
 
+def ue_ensure_boden_ground_material(
+    dest_path: str,
+    mat_name: str,
+    boden_hlsl_path: pathlib.Path,
+    textures_by_rel: dict[str, Any],
+    low_variant: bool,
+    state: dict[str, str],
+    force: bool,
+) -> tuple[Any, bool, list[str]]:
+    """Builds terrain ground material from Boden.hlsl (jam/pflanzen 342a108, bodenmaterial.md).
+    Reads FloorTex directly inside the custom node (no external FloorRGB input); RGB->BaseColor, A->Roughness, Specular=0.09, Coat=Bank*0.18."""
+    if not boden_hlsl_path.is_file():
+        return None, False, [f"{mat_name}: Boden.hlsl fehlt unter {boden_hlsl_path}"]
+    boden_code = boden_hlsl_path.read_text(encoding="utf-8")
+    obj_path = f"{dest_path}/{mat_name}"
+    sig = hashlib.sha256(
+        json.dumps({"v": MASTER_GRAPH_VERSION, "kind": "boden_hlsl_v1", "low": low_variant, "hlsl": boden_code}, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    mel = unreal.MaterialEditingLibrary
+    errors: list[str] = []
+
+    existed = unreal.EditorAssetLibrary.does_asset_exist(obj_path)
+    if existed and not force and state.get(obj_path) == sig:
+        mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+        if mat is not None:
+            mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
+            compile_errs = list(mel.recompile_material(mat) or [])
+            if compile_errs:
+                errors.extend([f"{mat_name}: {e}" for e in compile_errs])
+        return mat, False, errors
+
+    if existed:
+        mat = unreal.EditorAssetLibrary.load_asset(obj_path)
+        mel.delete_all_material_expressions(mat)
+    else:
+        asset_tools = unreal.AssetToolsHelpers.get_asset_tools()
+        mat = asset_tools.create_asset(mat_name, dest_path, unreal.Material, unreal.MaterialFactoryNew())
+
+    if mat is None:
+        return None, False, [f"{mat_name}: Bodenmaterial konnte nicht erstellt werden"]
+
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_CLEAR_COAT)
+    mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES, True)
+
+    def _mask_tex(name: str, x: int, y: int) -> Any:
+        node = mel.create_material_expression(mat, unreal.MaterialExpressionTextureSampleParameter2D, x, y)
+        node.set_editor_property("parameter_name", name)
+        node.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+        tex = textures_by_rel.get(f"terrain/{name}.png")
+        if tex is not None:
+            node.set_editor_property("texture", tex)
+        return node
+
+    def _tex_obj(param_name: str, candidates: tuple[str, ...], x: int, y: int) -> Any:
+        node = mel.create_material_expression(mat, unreal.MaterialExpressionTextureObjectParameter, x, y)
+        node.set_editor_property("parameter_name", param_name)
+        node.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+        for c in candidates:
+            tex = textures_by_rel.get(c)
+            if tex is not None:
+                node.set_editor_property("texture", tex)
+                break
+        return node
+
+    wpos = mel.create_material_expression(mat, unreal.MaterialExpressionWorldPosition, -1100, -420)
+    mud_n = _mask_tex("H_Terrain_mud", -1100, -240)
+    cov_n = _mask_tex("H_Terrain_cover", -1100, -60)
+    lit_n = _mask_tex("H_Terrain_litter", -1100, 120)
+    pth_n = _mask_tex("H_Terrain_path", -1100, 300)
+    bnk_n = _mask_tex("H_Terrain_bank", -1100, 480)
+    flr_o = _tex_obj("FloorTex", ("terrain/forest_floor_diff.jpg", "plants/forest_floor_diff.jpg", "fotos/C_Waldboden.png"), -1100, 680)
+    mos_o = _tex_obj("MossTex", ("terrain/moss_diff.jpg", "plants/moss_diff.jpg"), -1100, 860)
+    stn_o = _tex_obj("StoneTex", ("plants/T_Wegstein.png", "beschlaege/Stone_C.png"), -1100, 1040)
+    low_c = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -1100, 1220)
+    low_c.set_editor_property("r", 1.0 if low_variant else 0.0)
+
+    custom = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -520, 120)
+    custom.set_editor_property("description", "BodenHLSL")
+    custom.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT4)
+    custom.set_editor_property("code", boden_code)
+    in_names = ("WorldCm", "Mud", "Cover", "Litter", "Path", "Bank", "FloorTex", "MossTex", "StoneTex", "Low")
+    c_inputs = []
+    for nm in in_names:
+        ci = unreal.CustomInput()
+        ci.set_editor_property("input_name", nm)
+        c_inputs.append(ci)
+    custom.set_editor_property("inputs", c_inputs)
+
+    _ue_connect(mel, wpos, "", custom, "WorldCm", errors, f"{mat_name}.WorldCm")
+    _ue_connect(mel, mud_n, "R", custom, "Mud", errors, f"{mat_name}.Mud")
+    _ue_connect(mel, cov_n, "R", custom, "Cover", errors, f"{mat_name}.Cover")
+    _ue_connect(mel, lit_n, "R", custom, "Litter", errors, f"{mat_name}.Litter")
+    _ue_connect(mel, pth_n, "R", custom, "Path", errors, f"{mat_name}.Path")
+    _ue_connect(mel, bnk_n, "R", custom, "Bank", errors, f"{mat_name}.Bank")
+    _ue_connect(mel, flr_o, "", custom, "FloorTex", errors, f"{mat_name}.FloorTex")
+    _ue_connect(mel, mos_o, "", custom, "MossTex", errors, f"{mat_name}.MossTex")
+    _ue_connect(mel, stn_o, "", custom, "StoneTex", errors, f"{mat_name}.StoneTex")
+    _ue_connect(mel, low_c, "", custom, "Low", errors, f"{mat_name}.Low")
+
+    rgb_m = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -220, 40)
+    rgb_m.set_editor_property("r", True)
+    rgb_m.set_editor_property("g", True)
+    rgb_m.set_editor_property("b", True)
+    rgb_m.set_editor_property("a", False)
+    _ue_connect(mel, custom, "", rgb_m, "", errors, f"{mat_name}.RGB")
+    _ue_connect_prop(mel, rgb_m, "", unreal.MaterialProperty.MP_BASE_COLOR, errors, f"{mat_name}.BaseColor")
+
+    a_m = mel.create_material_expression(mat, unreal.MaterialExpressionComponentMask, -220, 180)
+    a_m.set_editor_property("r", False)
+    a_m.set_editor_property("g", False)
+    a_m.set_editor_property("b", False)
+    a_m.set_editor_property("a", True)
+    _ue_connect(mel, custom, "", a_m, "", errors, f"{mat_name}.A")
+    _ue_connect_prop(mel, a_m, "", unreal.MaterialProperty.MP_ROUGHNESS, errors, f"{mat_name}.Roughness")
+
+    spec_c = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -220, 300)
+    spec_c.set_editor_property("r", 0.09)
+    _ue_connect_prop(mel, spec_c, "", unreal.MaterialProperty.MP_SPECULAR, errors, f"{mat_name}.Specular")
+
+    coat_mul = mel.create_material_expression(mat, unreal.MaterialExpressionMultiply, -220, 440)
+    coat_mul.set_editor_property("const_b", 0.18)
+    _ue_connect(mel, bnk_n, "R", coat_mul, "A", errors, f"{mat_name}.CoatBank")
+    _ue_connect_prop(mel, coat_mul, "", unreal.MaterialProperty.MP_CUSTOM_DATA0, errors, f"{mat_name}.CoatWeight")
+
+    mel.layout_material_expressions(mat)
+    compile_errs = list(mel.recompile_material(mat) or [])
+    if compile_errs:
+        errors.extend([f"{mat_name}: {e}" for e in compile_errs])
+    unreal.EditorAssetLibrary.save_loaded_asset(mat, only_if_is_dirty=False)
+    if not errors:
+        state[obj_path] = sig
+    return mat, True, errors
+
+
 def ue_ensure_terrain_ground_material(
     dest_path: str,
     mat_name: str,
@@ -1574,6 +1709,90 @@ def process_drone_sky_catalog_entry(
                         mismatches.append(f"{asset_name}: {info['reason']}")
             else:
                 mrow["status"] = "DRY_RUN_OK"
+        mesh_rows.append(mrow)
+
+    return {
+        "id": entry_id,
+        "label": entry["label"],
+        "type": entry["type"],
+        "source": f"{entry['sourceBranch']}@{entry['sourceCommit']}",
+        "changed_assets": changed_count,
+        "meshes": mesh_rows,
+        "textures": [],
+        "mismatches": mismatches,
+        "status": "DRY_RUN_OK" if (not IN_UNREAL and not mismatches) else ("OK" if not mismatches else "MISMATCH"),
+    }
+
+
+def process_static_mesh_set_entry(
+    entry: dict[str, Any],
+    staging_root: pathlib.Path,
+    project_content_dir: pathlib.Path,
+    state: dict[str, str],
+    force: bool,
+) -> dict[str, Any]:
+    """Imports a set of static meshes with optional _LOD1..N siblings from metadata JSON (e.g. BroodEgg02.json)."""
+    entry_id = entry["id"]
+    src_dir = staging_root / entry_id / entry["sourceDir"]
+    meta_path = resolve_staged_file(staging_root, entry_id, entry["metadataJson"])
+    meta = load_json(meta_path)
+    dest = entry["destContentPath"]
+    options = {**entry.get("importOptions", {}), "autoGenerateCollision": False}
+    changed_count = 0
+    mismatches: list[str] = []
+
+    raw_meshes = meta.get("meshes", {})
+    for fname, fmeta in sorted(raw_meshes.items()):
+        fpath = src_dir / fname
+        if not fpath.is_file():
+            mismatches.append(f"StaticMesh-Datei fehlt: {fname}")
+        else:
+            actual_b, is_ptr = effective_file_size(fpath)
+            expected_b = int(fmeta.get("bytes", 0))
+            if IN_UNREAL and is_ptr:
+                mismatches.append(f"{fname} ist ein unaufgeloester Git-LFS-Pointer")
+            elif expected_b > 0 and actual_b != expected_b:
+                mismatches.append(f"Dateigroesse {fname}: Soll={expected_b} Ist={actual_b}")
+
+    mesh_rows: list[dict[str, Any]] = []
+    for fname, fmeta in sorted(raw_meshes.items()):
+        if "_LOD" in pathlib.Path(fname).stem:
+            continue
+        base_stem = pathlib.Path(fname).stem
+        mfile = src_dir / fname
+        lod_sibs = sorted(
+            [src_dir / k for k in raw_meshes.keys() if pathlib.Path(k).stem.startswith(f"{base_stem}_LOD")]
+        )
+        expected_tris = int(fmeta.get("triangles", 0))
+        expected_lods = 1 + len(lod_sibs)
+        mrow: dict[str, Any] = {
+            "asset": base_stem,
+            "lods_soll": expected_lods,
+            "triangles_soll": expected_tris,
+            "collision_soll": 0,
+            "height_cm_soll": 0.0,
+        }
+        if not mfile.is_file():
+            mrow["status"] = "MISSING_FILE"
+        elif IN_UNREAL:
+            mesh, changed = ue_import_static_mesh(mfile, dest, options, state, force)
+            changed_count += int(changed)
+            if mesh is None:
+                mrow["status"] = "FAIL_IMPORT"
+                mismatches.append(f"Import fehlgeschlagen: {fname}")
+            else:
+                if lod_sibs:
+                    sm_subsys = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+                    for lod_idx, lpath in enumerate(lod_sibs, start=1):
+                        sm_subsys.import_lod(mesh, lod_idx, str(lpath))
+                    unreal.EditorAssetLibrary.save_loaded_asset(mesh, only_if_is_dirty=False)
+                info = inspect_static_mesh(mesh, expected_tris, expected_lods, 0, 0.0, 0)
+                mrow.update(info)
+                mrow["uasset_bytes"] = uasset_disk_bytes(project_content_dir, dest, base_stem)
+                if info["status"] != "OK":
+                    mismatches.append(f"{base_stem}: {info['reason']}")
+        else:
+            mrow["status"] = "DRY_RUN_OK"
         mesh_rows.append(mrow)
 
     return {
@@ -2453,7 +2672,11 @@ def process_skeletal_character(
         "material_slots_soll": expected_material_slots,
     }
     if IN_UNREAL:
-        sk_mesh, changed = ue_import_skeletal_mesh(sk_file, lod_files, dest, options, state, force)
+        ext_skel = None
+        ext_skel_path = str(entry.get("sharedSkeletonAsset", "")).strip()
+        if ext_skel_path and unreal.EditorAssetLibrary.does_asset_exist(ext_skel_path):
+            ext_skel = unreal.EditorAssetLibrary.load_asset(ext_skel_path)
+        sk_mesh, changed = ue_import_skeletal_mesh(sk_file, lod_files, dest, options, state, force, shared_skeleton=ext_skel)
         changed_count += int(changed)
         if sk_mesh is None:
             mismatches.append(f"SkeletalMesh Import fehlgeschlagen: {sk_file.name}")
@@ -3829,6 +4052,17 @@ def stage_entry_from_git(entry: dict[str, Any], repo_root: pathlib.Path, staging
                 line = line.strip()
                 if line.endswith(".png"):
                     paths.add(line)
+    elif etype == "static_mesh_set":
+        ls = subprocess.run(
+            ["git", "-C", str(repo_root), "ls-tree", "-r", "--name-only", commit, entry["sourceDir"]],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        for line in ls.stdout.splitlines():
+            line = line.strip()
+            if line:
+                paths.add(line)
     elif etype == "drone_sky_catalog":
         cat_dest = entry_dir / entry["catalogJson"]
         _export_git_file(repo_root, commit, entry["catalogJson"], cat_dest, resolve_lfs=False)
@@ -3936,6 +4170,8 @@ def main() -> int:
                 results.append(process_modular_kit_entry(entry, staging_root, project_content_dir, state, args.force))
             elif etype == "world_bundle":
                 results.append(process_world_bundle_entry(entry, staging_root, project_content_dir, state, seen_assets, args.force))
+            elif etype == "static_mesh_set":
+                results.append(process_static_mesh_set_entry(entry, staging_root, project_content_dir, state, args.force))
             elif etype == "drone_sky_catalog":
                 results.append(process_drone_sky_catalog_entry(entry, staging_root, project_content_dir, state, args.force))
             elif etype == "plant_library":
