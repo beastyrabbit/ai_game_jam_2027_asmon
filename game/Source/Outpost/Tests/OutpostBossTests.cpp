@@ -10,6 +10,7 @@
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "JsonObjectConverter.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
@@ -1930,9 +1931,9 @@ bool FOutpostBossBroodReleaseEventResetReloadLateJoinTest::RunTest(const FString
 				if (TestNotNull(TEXT("QSys"), QSys) && TestNotNull(TEXT("Rel"), Rel) && TestNotNull(TEXT("BrdBoss"), BrdBoss) && TestNotNull(TEXT("P"), P))
 				{
 					const FString PKey = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(P);
-					QSys->StartQuestForPlayer(PKey, TEXT("h8_down_into_nest"));
+					QSys->JumpToQuest(FName(TEXT("h8_down_into_nest")), PKey, false);
 					BrdBoss->ServerTickBoss(0.05f);
-					Brd->ApplyHit(OutpostBossRules::BroodEggAbdomenPart, Brd->GetMaxHealth() * 2.f, FVector::ForwardVector, 0.f, P);
+					Brd->ApplyHit(OutpostBossRules::BroodAbdomenPart, Brd->GetMaxHealth() * 2.f, FVector::ForwardVector, 0.f, P);
 					// Step past 0.400 s release (0.50 s)
 					for (int32 s = 0; s < 10; ++s) { BrdBoss->StepCeilingFallForTest(0.05f); }
 					TestTrue(TEXT("Ring released at 0.400 s and victory locked"), Rel->IsReleased() && BrdBoss->IsCeilingFallVictoryLocked());
@@ -1953,7 +1954,7 @@ bool FOutpostBossBroodReleaseEventResetReloadLateJoinTest::RunTest(const FString
 					UOutpostBossComponent* BrdBoss2 = Brd2 ? Brd2->GetBossComponent() : nullptr;
 					if (TestNotNull(TEXT("Second BroodMother spawned"), BrdBoss2))
 					{
-						Brd2->ApplyHit(OutpostBossRules::BroodEggAbdomenPart, Brd2->GetMaxHealth() * 2.f, FVector::ForwardVector, 0.f, P);
+						Brd2->ApplyHit(OutpostBossRules::BroodAbdomenPart, Brd2->GetMaxHealth() * 2.f, FVector::ForwardVector, 0.f, P);
 						for (int32 s = 0; s < 10; ++s) { BrdBoss2->StepCeilingFallForTest(0.05f); }
 						TestTrue(TEXT("Second release active before forced destroy"), Rel->IsReleased());
 						Brd2->Destroy();
