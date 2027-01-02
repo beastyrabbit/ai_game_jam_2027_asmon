@@ -30,6 +30,15 @@ struct FOutpostWeaponModelDef
 	UPROPERTY() FString ForegripBone;
 	/** Maximum rearward pump travel along -X in cm (e.g. 3.35 cm on Door Opener / Schleuse). */
 	UPROPERTY() float PumpTravelCm = 0.f;
+	/** Maximum rearward left-hand shift along weapon -X during aiming (cm; < 0 uses fallback). */
+	UPROPERTY() float MaxForegripSlideRearCm = -1.f;
+	/** Measured right-hand finger angles in rest-aligned hand_r UE space (rx_deg/ry_deg from fingerwinkel-*.json). */
+	UPROPERTY() TArray<float> IndexReadyRxDeg;
+	UPROPERTY() float IndexReadyRyDeg = 0.f;
+	UPROPERTY() TArray<float> IndexFireRxDeg;
+	UPROPERTY() float IndexFireRyDeg = 0.f;
+	/** Optional pinky flexion override [pinky_01_r, pinky_02_r, pinky_03_r] rx_deg (e.g. Pistol flared magazine base). */
+	UPROPERTY() TArray<float> PinkyGripRxDeg;
 	UPROPERTY() TArray<float> StockPosCm;
 	UPROPERTY() TArray<float> StockRotXyzw;
 	/** Fixed receiver-side magazine insertion target on root bone (MagTarget). */

@@ -532,6 +532,68 @@ namespace
 		}
 	};
 
+	FQuat CharAnim_AxisAngleDeg(const FVector& Axis, double AngleDeg)
+	{
+		return FQuat(Axis, FMath::DegreesToRadians(AngleDeg)).GetNormalized();
+	}
+
+	/** Builds all 15 measured right-hand finger delta_rest_hand_ue quaternions (order: thumb, index, middle, ring, pinky). */
+	void CharAnim_BuildRightHandFingerQuats(
+		const FOutpostTriggerFingerPoseConfig& Cfg,
+		float TriggerBlend,
+		float FirePull01,
+		FQuat OutQuats[15])
+	{
+		// Measured static grip joints from origin/jam/3d-sturmgewehr@7a702c7 (identical across Rifle, Schleuse, Patience;
+		// Pistol opens pinky_02_r / pinky_03_r via Cfg.PinkyGripFlexionDeg).
+		// Thumb (thumb_01_r intrinsic ZYX: rx=-19.349, ry=5.466, rz=-9.150; thumb_02_r rz=-12.152; thumb_03_r rz=17.028)
+		const FQuat Thumb1 = (CharAnim_AxisAngleDeg(FVector::UpVector, -9.150)
+			* CharAnim_AxisAngleDeg(FVector::RightVector, 5.466)
+			* CharAnim_AxisAngleDeg(FVector::ForwardVector, -19.349)).GetNormalized();
+		OutQuats[0] = Thumb1;
+		OutQuats[1] = CharAnim_AxisAngleDeg(FVector::UpVector, -12.152);
+		OutQuats[2] = CharAnim_AxisAngleDeg(FVector::UpVector, 17.028);
+
+		// Index (SLERP between ready_finger_off and fire_finger_on, verified 0 intersections across 21 steps)
+		const FQuat Idx1Ready = (CharAnim_AxisAngleDeg(FVector::ForwardVector, Cfg.StraightFlexionDeg.X)
+			* CharAnim_AxisAngleDeg(FVector::RightVector, static_cast<double>(Cfg.StraightSpreadDeg))).GetNormalized();
+		const FQuat Idx1Fire = (CharAnim_AxisAngleDeg(FVector::ForwardVector, Cfg.TriggerFlexionDeg.X)
+			* CharAnim_AxisAngleDeg(FVector::RightVector, static_cast<double>(Cfg.TriggerSpreadDeg))).GetNormalized();
+		const FQuat Idx2Ready = CharAnim_AxisAngleDeg(FVector::ForwardVector, Cfg.StraightFlexionDeg.Y);
+		const FQuat Idx2Fire = CharAnim_AxisAngleDeg(FVector::ForwardVector, Cfg.TriggerFlexionDeg.Y);
+		const FQuat Idx3Ready = CharAnim_AxisAngleDeg(FVector::ForwardVector, Cfg.StraightFlexionDeg.Z);
+		const FQuat Idx3Fire = CharAnim_AxisAngleDeg(FVector::ForwardVector, Cfg.TriggerFlexionDeg.Z);
+
+		const float T = FMath::Clamp(TriggerBlend, 0.f, 1.f);
+		FQuat Idx1 = FQuat::Slerp(Idx1Ready, Idx1Fire, T).GetNormalized();
+		FQuat Idx2 = FQuat::Slerp(Idx2Ready, Idx2Fire, T).GetNormalized();
+		FQuat Idx3 = FQuat::Slerp(Idx3Ready, Idx3Fire, T).GetNormalized();
+		if (FirePull01 > KINDA_SMALL_NUMBER)
+		{
+			Idx1 = (CharAnim_AxisAngleDeg(FVector::ForwardVector, Cfg.FirePullDeltaDeg.X * static_cast<double>(FirePull01)) * Idx1).GetNormalized();
+			Idx2 = (CharAnim_AxisAngleDeg(FVector::ForwardVector, Cfg.FirePullDeltaDeg.Y * static_cast<double>(FirePull01)) * Idx2).GetNormalized();
+			Idx3 = (CharAnim_AxisAngleDeg(FVector::ForwardVector, Cfg.FirePullDeltaDeg.Z * static_cast<double>(FirePull01)) * Idx3).GetNormalized();
+		}
+		OutQuats[3] = Idx1;
+		OutQuats[4] = Idx2;
+		OutQuats[5] = Idx3;
+
+		// Middle (middle_01_r rx=6.509, middle_02_r rx=-50.965, middle_03_r rx=-34.188)
+		OutQuats[6] = CharAnim_AxisAngleDeg(FVector::ForwardVector, 6.509);
+		OutQuats[7] = CharAnim_AxisAngleDeg(FVector::ForwardVector, -50.965);
+		OutQuats[8] = CharAnim_AxisAngleDeg(FVector::ForwardVector, -34.188);
+
+		// Ring (ring_01_r rx=-12.416, ring_02_r rx=-31.026, ring_03_r rx=-44.364)
+		OutQuats[9] = CharAnim_AxisAngleDeg(FVector::ForwardVector, -12.416);
+		OutQuats[10] = CharAnim_AxisAngleDeg(FVector::ForwardVector, -31.026);
+		OutQuats[11] = CharAnim_AxisAngleDeg(FVector::ForwardVector, -44.364);
+
+		// Pinky (from Cfg.PinkyGripFlexionDeg: long guns [-8.955, -39.414, -42.021], pistol [-8.955, -35.414, -36.021])
+		OutQuats[12] = CharAnim_AxisAngleDeg(FVector::ForwardVector, Cfg.PinkyGripFlexionDeg.X);
+		OutQuats[13] = CharAnim_AxisAngleDeg(FVector::ForwardVector, Cfg.PinkyGripFlexionDeg.Y);
+		OutQuats[14] = CharAnim_AxisAngleDeg(FVector::ForwardVector, Cfg.PinkyGripFlexionDeg.Z);
+	}
+
 	FString CharAnim_ArmorPath(const FString& SetId, EOutpostCharacterArmorSlot Slot)
 	{
 		static const TCHAR* Suffixes[5] = { TEXT("Helmet"), TEXT("Chest"), TEXT("Gloves"), TEXT("Legs"), TEXT("Boots") };
@@ -584,10 +646,11 @@ namespace OutpostCharacterAnimRules
 
 	FOutpostCharacterBodyMetrics GetDefaultAimBodyMetrics()
 	{
-		// A01 Mittel 190 cm reference from _bmad-output/3d-leitung/schulterpunkte.md (M190, Bezug)
+		// Approved A01 Mittel 190 cm pectoral-pocket Shoulder_R = (12, 6, 162) cm (Round 5 / 7a702c7)
+		// and Eye_R = (8.239, 3.135, 176.89) cm from _bmad-output/3d-leitung/schulterpunkte.md.
 		FOutpostCharacterBodyMetrics M;
 		M.HeightCm = 190.0f;
-		M.ShoulderRRefCS = FVector(15.84978, 26.21454, 166.0);
+		M.ShoulderRRefCS = FVector(12.0, 6.0, 162.0);
 		M.EyeRefCS = FVector(8.239, 3.135, 176.89);
 		return M;
 	}
@@ -647,16 +710,44 @@ namespace OutpostCharacterAnimRules
 
 	FOutpostTriggerFingerPoseConfig GetDefaultTriggerFingerConfig(bool bSidearm)
 	{
+		// Measured values from origin/jam/3d-sturmgewehr@7a702c7 (fingerwinkel-sturmgewehr.json / fingerwinkel-pistole.json).
 		FOutpostTriggerFingerPoseConfig Cfg;
-		if (bSidearm)
+		Cfg.StraightFlexionDeg = FVector(18.0, 12.0, 15.0);
+		Cfg.StraightSpreadDeg = -8.5f;
+		Cfg.TriggerFlexionDeg = FVector(12.0, -12.0, -8.5);
+		Cfg.TriggerSpreadDeg = -12.5f;
+		Cfg.FirePullDeltaDeg = FVector(-1.5, -2.5, -1.5);
+		Cfg.PinkyGripFlexionDeg = bSidearm
+			? FVector(-8.955, -35.414, -36.021)
+			: FVector(-8.955, -39.414, -42.021);
+		Cfg.bFromWeaponExport = true;
+		return Cfg;
+	}
+
+	FOutpostTriggerFingerPoseConfig GetMeasuredFingerConfigForWeapon(const FString& WeaponId, bool bSidearm)
+	{
+		FOutpostTriggerFingerPoseConfig Cfg = GetDefaultTriggerFingerConfig(bSidearm);
+		if (WeaponId.Contains(TEXT("schrotflinte")) || WeaponId.Contains(TEXT("schleuse")) || WeaponId.Contains(TEXT("shotgun")))
 		{
-			Cfg.StraightFlexionDeg = FVector(-4.0, 4.0, 4.0);
-			Cfg.StraightSpreadDeg = 6.0f;
-			Cfg.TriggerFlexionDeg = FVector(10.0, 44.0, 34.0);
-			Cfg.TriggerSpreadDeg = 12.0f;
-			Cfg.FirePullDeltaDeg = FVector(6.0, 12.0, 8.0);
+			// fingerwinkel-schrotflinte.json (7a702c7)
+			Cfg.StraightFlexionDeg = FVector(18.0, 12.0, 15.0);
+			Cfg.StraightSpreadDeg = 0.0f;
+			Cfg.TriggerFlexionDeg = FVector(16.0, -14.0, -16.0);
+			Cfg.TriggerSpreadDeg = -12.5f;
 		}
-		Cfg.bFromWeaponExport = false;
+		else if (WeaponId.Contains(TEXT("patience")))
+		{
+			// fingerwinkel-patience.json (7a702c7)
+			Cfg.StraightFlexionDeg = FVector(18.0, 12.0, 15.0);
+			Cfg.StraightSpreadDeg = 0.0f;
+			Cfg.TriggerFlexionDeg = FVector(16.0, -16.0, -8.5);
+			Cfg.TriggerSpreadDeg = -10.0f;
+		}
+		else if (bSidearm || WeaponId.Contains(TEXT("pistol")))
+		{
+			// fingerwinkel-pistole.json (7a702c7)
+			Cfg.PinkyGripFlexionDeg = FVector(-8.955, -35.414, -36.021);
+		}
 		return Cfg;
 	}
 
@@ -671,13 +762,26 @@ namespace OutpostCharacterAnimRules
 
 	float GetDefaultMaxForegripSlideRearCm(const FString& WeaponId, float PumpTravelCm)
 	{
+		// Fallback defaults matching Round 5 real-mesh clearance measurements (7a702c7);
+		// authoritative per-weapon limits live in weapons.json -> model.maxForegripSlideRearCm.
+		if (WeaponId.Contains(TEXT("pistol")))
+		{
+			return 0.f;
+		}
+		if (WeaponId.Contains(TEXT("patience")))
+		{
+			return PatienceMaxAimForegripSlideRearCm;
+		}
 		if (PumpTravelCm > KINDA_SMALL_NUMBER
 			|| WeaponId.Contains(TEXT("schrotflinte"))
 			|| WeaponId.Contains(TEXT("schleuse"))
 			|| WeaponId.Contains(TEXT("shotgun")))
 		{
-			// 3D-Leitung measurement on c436700: shotgun left hand may slide at most 6 cm rearward to clear magazine during pump.
 			return ShotgunMaxAimForegripSlideRearCm;
+		}
+		if (WeaponId.Contains(TEXT("assault_rifle")) || WeaponId.Contains(TEXT("rifle")))
+		{
+			return RifleMaxAimForegripSlideRearCm;
 		}
 		return MaxAimForegripSlideRearCm;
 	}
@@ -699,7 +803,7 @@ namespace OutpostCharacterAnimRules
 		Out.StockLocal = GetWeaponStockLocal(bSidearm);
 		Out.SightLocal = GetWeaponSightLocal(Def.Id, bSidearm);
 		Out.bHasExplicitSight = false;
-		Out.TriggerFinger = GetDefaultTriggerFingerConfig(bSidearm);
+		Out.TriggerFinger = GetMeasuredFingerConfigForWeapon(Def.Id, bSidearm);
 		Out.MagTargetLocal = GetWeaponMagTargetLocal(bSidearm);
 		Out.MagazineLocal = Out.MagTargetLocal;
 		Out.MagazineBone = FName(TEXT("magazine"));
@@ -735,7 +839,23 @@ namespace OutpostCharacterAnimRules
 		{
 			Out.PumpTravelCm = M.PumpTravelCm;
 		}
-		Out.MaxForegripSlideRearCm = GetDefaultMaxForegripSlideRearCm(Def.Id, Out.PumpTravelCm);
+		// Data-driven rearward foregrip limit from weapons.json (falls back only when omitted by older/future entries).
+		Out.MaxForegripSlideRearCm = (M.MaxForegripSlideRearCm >= 0.f)
+			? FMath::Clamp(M.MaxForegripSlideRearCm, 0.f, MaxAimForegripSlideRearCm)
+			: GetDefaultMaxForegripSlideRearCm(Def.Id, Out.PumpTravelCm);
+		// Data-driven measured finger angles from weapons.json (compact subset of fingerwinkel-*.json).
+		if (M.IndexReadyRxDeg.Num() >= 3 && M.IndexFireRxDeg.Num() >= 3)
+		{
+			Out.TriggerFinger.StraightFlexionDeg = Vec3From(M.IndexReadyRxDeg, Out.TriggerFinger.StraightFlexionDeg);
+			Out.TriggerFinger.StraightSpreadDeg = M.IndexReadyRyDeg;
+			Out.TriggerFinger.TriggerFlexionDeg = Vec3From(M.IndexFireRxDeg, Out.TriggerFinger.TriggerFlexionDeg);
+			Out.TriggerFinger.TriggerSpreadDeg = M.IndexFireRyDeg;
+			Out.TriggerFinger.bFromWeaponExport = true;
+		}
+		if (M.PinkyGripRxDeg.Num() >= 3)
+		{
+			Out.TriggerFinger.PinkyGripFlexionDeg = Vec3From(M.PinkyGripRxDeg, Out.TriggerFinger.PinkyGripFlexionDeg);
+		}
 		if (M.StockPosCm.Num() >= 3 || M.StockRotXyzw.Num() >= 4)
 		{
 			Out.bHasStock = true;
@@ -916,7 +1036,7 @@ namespace OutpostCharacterAnimRules
 		{
 			OutParams.SightLocal = GetWeaponSightLocal(ItemId, !OutParams.bHasStock);
 		}
-		OutParams.TriggerFinger = GetDefaultTriggerFingerConfig(!OutParams.bHasStock);
+		OutParams.TriggerFinger = GetMeasuredFingerConfigForWeapon(ItemId, !OutParams.bHasStock);
 
 		const TSharedPtr<FJsonObject>* TriggerFingerObj = nullptr;
 		if (Root->TryGetObjectField(TEXT("trigger_finger"), TriggerFingerObj) && TriggerFingerObj && TriggerFingerObj->IsValid())
@@ -2058,6 +2178,7 @@ namespace OutpostCharacterAnimRules
 		Out.RightIndexFingerFlexionDeg = FMath::Lerp(FingerCfg.StraightFlexionDeg, FingerCfg.TriggerFlexionDeg, static_cast<double>(TriggerBlend))
 			+ FingerCfg.FirePullDeltaDeg * static_cast<double>(FirePull01);
 		Out.RightIndexFingerSpreadDeg = FMath::Lerp(FingerCfg.StraightSpreadDeg, FingerCfg.TriggerSpreadDeg, TriggerBlend);
+		CharAnim_BuildRightHandFingerQuats(FingerCfg, TriggerBlend, FirePull01, Out.RightHandFingerDeltaQuats);
 		return Out;
 	}
 
@@ -2444,20 +2565,38 @@ void FOutpostCharacterAnimInstanceProxy::ApplySolvedPoseToCompactPose(const FOut
 			CSPose.SetComponentSpaceTransform(HandIdx, NewHandCS);
 		}
 
-		// 5. Apply right index finger pose (straight beside trigger guard vs on trigger while aiming/firing).
+		// 5. Apply measured right-hand finger poses (all 15 joints: thumb, index, middle, ring, pinky)
+		//    using the bone-roll-independent rest-aligned hand_r UE space formula from fingerwinkel-*.json:
+		//      Q_cum(B) = Q_cum(Parent) * delta_rest_hand_ue(B)
+		//      R_CS(B)  = HandDeltaCS * Q_cum(B) * R_ref_CS(B)
 		if (Snapshot.bHasWeapon
 			&& Snapshot.State != EOutpostCharacterLocomotionState::Downed
 			&& Snapshot.State != EOutpostCharacterLocomotionState::DodgeRoll
 			&& Snapshot.State != EOutpostCharacterLocomotionState::Climb)
 		{
-			const FQuat HandRQuat = Solved.HandTransformCS[1].GetRotation().GetNormalized();
-			const FQuat Idx1Quat = (HandRQuat * FRotator(Solved.RightIndexFingerSpreadDeg, 0.f, static_cast<float>(Solved.RightIndexFingerFlexionDeg.X)).Quaternion()).GetNormalized();
-			const FQuat Idx2Quat = (Idx1Quat * FRotator(0.f, 0.f, static_cast<float>(Solved.RightIndexFingerFlexionDeg.Y)).Quaternion()).GetNormalized();
-			const FQuat Idx3Quat = (Idx2Quat * FRotator(0.f, 0.f, static_cast<float>(Solved.RightIndexFingerFlexionDeg.Z)).Quaternion()).GetNormalized();
-
-			CharAnim_ApplyIncrementalQuatCS(CSPose, Pose, FName(TEXT("index_01_r")), (Idx1Quat * HandRQuat.Inverse()).GetNormalized());
-			CharAnim_ApplyIncrementalQuatCS(CSPose, Pose, FName(TEXT("index_02_r")), (Idx2Quat * Idx1Quat.Inverse()).GetNormalized());
-			CharAnim_ApplyIncrementalQuatCS(CSPose, Pose, FName(TEXT("index_03_r")), (Idx3Quat * Idx2Quat.Inverse()).GetNormalized());
+			static const FName RightFingerBones[15] = {
+				FName(TEXT("thumb_01_r")), FName(TEXT("thumb_02_r")), FName(TEXT("thumb_03_r")),
+				FName(TEXT("index_01_r")), FName(TEXT("index_02_r")), FName(TEXT("index_03_r")),
+				FName(TEXT("middle_01_r")), FName(TEXT("middle_02_r")), FName(TEXT("middle_03_r")),
+				FName(TEXT("ring_01_r")), FName(TEXT("ring_02_r")), FName(TEXT("ring_03_r")),
+				FName(TEXT("pinky_01_r")), FName(TEXT("pinky_02_r")), FName(TEXT("pinky_03_r")),
+			};
+			const FQuat HandDeltaCS = Solved.HandTransformCS[1].GetRotation().GetNormalized();
+			const FQuat HandDeltaInv = HandDeltaCS.Inverse();
+			for (int32 FingerIdx = 0; FingerIdx < 5; ++FingerIdx)
+			{
+				FQuat QCum = FQuat::Identity;
+				FQuat PrevTotalCS = FQuat::Identity;
+				for (int32 Seg = 0; Seg < 3; ++Seg)
+				{
+					const int32 FlatIdx = FingerIdx * 3 + Seg;
+					QCum = (QCum * Solved.RightHandFingerDeltaQuats[FlatIdx]).GetNormalized();
+					const FQuat NewTotalCS = (HandDeltaCS * QCum * HandDeltaInv).GetNormalized();
+					const FQuat StepCS = (NewTotalCS * PrevTotalCS.Inverse()).GetNormalized();
+					CharAnim_ApplyIncrementalQuatCS(CSPose, Pose, RightFingerBones[FlatIdx], StepCS);
+					PrevTotalCS = NewTotalCS;
+				}
+			}
 		}
 	}
 
