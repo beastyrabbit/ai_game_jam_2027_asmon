@@ -11,6 +11,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/WorldSettings.h"
 #include "Misc/AutomationTest.h"
 #include "OutpostBoss.h"
 #include "OutpostCharacter.h"
@@ -49,6 +50,10 @@ namespace
 			GameInstance->Init();
 			World->InitializeActorsForPlay(FURL());
 			World->BeginPlay();
+			if (AWorldSettings* WS = World->GetWorldSettings())
+			{
+				WS->NotifyBeginPlay();
+			}
 			return true;
 		}
 

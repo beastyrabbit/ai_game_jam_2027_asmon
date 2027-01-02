@@ -11,6 +11,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/WorldSettings.h"
 #include "JsonObjectConverter.h"
 #include "Misc/AutomationTest.h"
 #include "Misc/FileHelper.h"
@@ -55,6 +56,10 @@ namespace
 			GameInstance->Init();
 			World->InitializeActorsForPlay(FURL());
 			World->BeginPlay();
+			if (AWorldSettings* WS = World->GetWorldSettings())
+			{
+				WS->NotifyBeginPlay();
+			}
 			return true;
 		}
 
