@@ -489,6 +489,8 @@ private:
 	bool bLastSaveFailed = false;
 	bool bCorruptProfileFallback = false;
 	bool bFastArraySyncScheduled = false;
+	uint32 LastBroadcastTransactionSeq = TNumericLimits<uint32>::Max();
+	FString LastBroadcastOwnerPlayerId;
 	bool bForcePerPlayerServerStorageForTests = false;
 	bool bSimulateRemoteClientForTests = false;
 	TWeakObjectPtr<UOutpostInventoryComponent> TestServerTarget;

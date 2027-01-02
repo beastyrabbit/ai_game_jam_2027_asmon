@@ -475,6 +475,8 @@ void UOutpostInventoryComponent::OnRep_TransactionSeq()
 	}
 	else if (!HasServerAuthority())
 	{
+		LastBroadcastTransactionSeq = TransactionSeq;
+		LastBroadcastOwnerPlayerId = OwnerPlayerId;
 		InventoryChangedEvent.Broadcast(TransactionSeq);
 	}
 }
@@ -483,7 +485,12 @@ void UOutpostInventoryComponent::OnRep_OwnerPlayerId()
 {
 	if (!HasServerAuthority())
 	{
-		InventoryChangedEvent.Broadcast(TransactionSeq);
+		if (!bFastArraySyncScheduled && (LastBroadcastTransactionSeq != TransactionSeq || LastBroadcastOwnerPlayerId != OwnerPlayerId))
+		{
+			LastBroadcastTransactionSeq = TransactionSeq;
+			LastBroadcastOwnerPlayerId = OwnerPlayerId;
+			InventoryChangedEvent.Broadcast(TransactionSeq);
+		}
 		if (AOutpostQuestState* QuestState = AOutpostQuestState::Find(GetWorld()))
 		{
 			QuestState->RefreshLocalClientState();
@@ -517,6 +524,8 @@ void UOutpostInventoryComponent::FlushFastArrayReplicationSync()
 	}
 	bFastArraySyncScheduled = false;
 	RebuildLocalCacheFromFastArrays();
+	LastBroadcastTransactionSeq = TransactionSeq;
+	LastBroadcastOwnerPlayerId = OwnerPlayerId;
 	InventoryChangedEvent.Broadcast(TransactionSeq);
 }
 
