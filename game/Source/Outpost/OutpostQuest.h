@@ -170,6 +170,7 @@ struct FOutpostQuestObjectiveDef
 	/** Optional proximity trigger IDs that must all have fired before a DefeatEnemies objective can complete. */
 	TArray<FName> RequiredProximityTriggers;
 	FString FirstKillDialogTrigger;
+	FString FirstKillFollowUpDialogTrigger;
 	FString FirstKillRequiredWeaponId;
 	int32 RequiredCount = 1;
 

@@ -4577,4 +4577,140 @@ bool FOutpostQuestHW1P7H1StartTest::RunTest(const FString& Parameters)
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostQuestHW1P8H7OrderAndAftermathTest,
+	"Outpost.Quest.HW1P8_H7CalderDeathAfterPatienceSalvoAndSafeAftermath",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FOutpostQuestHW1P8H7OrderAndAftermathTest::RunTest(const FString& Parameters)
+{
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create test world for HW1 P8"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		return false;
+	}
+	UWorld* World = WorldWrapper.GetTestWorld();
+	WorldWrapper.BeginPlayInTestWorld();
+	WorldWrapper.TickTestWorld(0.05f);
+
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World);
+	UOutpostDialogSubsystem* DialogSys = UOutpostDialogSubsystem::Find(World);
+	const UOutpostQuestData* QuestData = UOutpostQuestData::Find(World);
+	const UOutpostDialogData* DialogData = UOutpostDialogData::Find(World);
+	if (!TestNotNull(TEXT("QuestSys"), QuestSys)
+		|| !TestNotNull(TEXT("DialogSys"), DialogSys)
+		|| !TestNotNull(TEXT("QuestData"), QuestData)
+		|| !TestNotNull(TEXT("DialogData"), DialogData))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	QuestSys->SetAutoSaveEnabled(false);
+
+	// 1. Data check: H7-15..H7-27 (Dialog.H7.Aftermath) are SafeConversation, and h7_bring_calder_rifle is at the South Wall ("Calder").
+	TArray<const FOutpostDialogLineDef*> AftermathLines;
+	DialogData->FindLinesByTrigger(TEXT("Dialog.H7.Aftermath"), AftermathLines);
+	TestEqual(TEXT("Dialog.H7.Aftermath has all 13 lines (H7-15..H7-27)"), AftermathLines.Num(), 13);
+	for (const FOutpostDialogLineDef* L : AftermathLines)
+	{
+		TestEqual(FString::Printf(TEXT("%s uses SafeConversation mode"), *L->Id.ToString()),
+			L->SceneMode, EOutpostDialogSceneMode::SafeConversation);
+	}
+	const FOutpostQuestDef* H7 = QuestData->FindQuest(FName(TEXT("h7_great_wave")));
+	if (TestNotNull(TEXT("H7 quest exists"), H7))
+	{
+		const FOutpostQuestObjectiveDef* BringObj = H7->Objectives.FindByPredicate(
+			[](const FOutpostQuestObjectiveDef& O) { return O.Id == FName(TEXT("h7_bring_calder_rifle")); });
+		if (TestNotNull(TEXT("h7_bring_calder_rifle exists"), BringObj))
+		{
+			TestEqual(TEXT("h7_bring_calder_rifle takes place at South Wall marker 'Calder'"), BringObj->MarkerName, FString(TEXT("Calder")));
+			TestTrue(TEXT("h7_bring_calder_rifle Y coordinate is at South Wall (> 5000)"), BringObj->Location.Y > 5000.f);
+		}
+	}
+
+	// 2. Runtime order check: Stage 2 resume does NOT fire H7-10..H7-13 yet; first kill with Patience fires H7-09 THEN H7-10..H7-13!
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Hero = World->SpawnActor<AOutpostCharacter>(
+		AOutpostCharacter::StaticClass(), FVector(1400.f, 1400.f, 292.f), FRotator::ZeroRotator, SpawnParams);
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(
+		AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+	if (!TestNotNull(TEXT("Hero"), Hero) || !TestNotNull(TEXT("PS"), PS))
+	{
+		WorldWrapper.DestroyTestWorld(false);
+		return false;
+	}
+	Hero->SetPlayerState(PS);
+	if (UOutpostInventoryComponent* Inv = PS->GetInventory())
+	{
+		Inv->InitializeLoadout(TEXT("HW1P8Hero"), false);
+	}
+	const FString Key = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Hero);
+
+	auto CollectLineIds = [&]() -> TArray<FName>
+	{
+		TArray<FName> Ids;
+		FOutpostDialogActiveSubtitle Sub;
+		for (int32 Guard = 0; Guard < 32 && DialogSys->GetCurrentSubtitleForPlayer(Key, Sub); ++Guard)
+		{
+			Ids.Add(Sub.LineId);
+			DialogSys->SkipCurrentLineForPlayer(Key);
+		}
+		return Ids;
+	};
+
+	TestTrue(TEXT("Jump to h7_great_wave"), QuestSys->JumpToQuest(FName(TEXT("h7_great_wave")), Key, false));
+	TestTrue(TEXT("Complete h7_hold_gate -> h7_take_patience"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	CollectLineIds();
+
+	// Take Patience -> resumes Stage 2; H7-10..H7-13 MUST NOT have fired during warning!
+	TestTrue(TEXT("Complete h7_take_patience -> resumes Stage 2"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	QuestSys->Tick(0.25f);
+	const TArray<FName> OnTakeLines = CollectLineIds();
+	TestFalse(TEXT("H7-10 Calder death did NOT fire before first Patience salvo"), OnTakeLines.Contains(FName(TEXT("H7-10"))));
+	TestFalse(TEXT("H7-13 did NOT fire before first Patience salvo"), OnTakeLines.Contains(FName(TEXT("H7-13"))));
+
+	// Advance past Stage 2 warning until a Stage 3 wave enemy spawns.
+	AOutpostEnemy* Stage3Enemy = nullptr;
+	for (int32 t = 0; t < 40 && !Stage3Enemy; ++t)
+	{
+		QuestSys->Tick(0.25f);
+		for (TActorIterator<AOutpostEnemy> It(World); It; ++It)
+		{
+			if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Wave.Stage3")))
+			{
+				Stage3Enemy = *It;
+				break;
+			}
+		}
+	}
+	TestFalse(TEXT("H7-10 STILL has not fired before first Patience salvo"), CollectLineIds().Contains(FName(TEXT("H7-10"))));
+
+	if (TestNotNull(TEXT("Stage 3 enemy spawned"), Stage3Enemy))
+	{
+		// Kill with Patience -> fires H7-09 FIRST, followed strictly by H7-10, H7-11, H7-12, H7-13!
+		Hero->SelectWeaponForTest(0); // Patience is equipped in slot 0 after h7_take_patience
+		Stage3Enemy->RecordDamageContributor(Hero);
+		Stage3Enemy->ApplyHit(0, Stage3Enemy->GetMaxHealth() + 100.f, FVector::ForwardVector, 10.f, Hero);
+		QuestSys->Tick(0.05f);
+
+		const TArray<FName> SalvoLines = CollectLineIds();
+		const int32 Idx09 = SalvoLines.IndexOfByKey(FName(TEXT("H7-09")));
+		const int32 Idx10 = SalvoLines.IndexOfByKey(FName(TEXT("H7-10")));
+		const int32 Idx13 = SalvoLines.IndexOfByKey(FName(TEXT("H7-13")));
+		TestTrue(TEXT("H7-09 fired on first Patience salvo"), Idx09 != INDEX_NONE);
+		TestTrue(TEXT("H7-10 fired after H7-09"), Idx10 != INDEX_NONE && Idx10 > Idx09);
+		TestTrue(TEXT("H7-13 fired after H7-10"), Idx13 != INDEX_NONE && Idx13 > Idx10);
+	}
+
+	// 3. Complete h7_hold_south_wall and h7_bring_calder_rifle -> Dialog.H7.Aftermath opens in SafeConversation mode!
+	TestTrue(TEXT("Complete h7_hold_south_wall"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	CollectLineIds();
+	TestTrue(TEXT("Complete h7_bring_calder_rifle -> triggers Dialog.H7.Aftermath"), QuestSys->CompleteCurrentObjectiveForPlayer(Key));
+	TestTrue(TEXT("H7-15..H7-27 runs in calm SafeConversation mode"), DialogSys->IsPlayerInSafeConversation(Key));
+
+	WorldWrapper.DestroyTestWorld(false);
+	return !HasAnyErrors();
+}
+
 #endif

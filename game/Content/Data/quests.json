@@ -272,10 +272,6 @@
               "type": "trigger_event",
               "target": "glocke_schlagen",
               "intValue": 3
-            },
-            {
-              "type": "trigger_dialog",
-              "target": "Dialog.H7.Stage3"
             }
           ],
           "onStartEffects": [
@@ -1925,6 +1921,7 @@
           "waveStageIndex": 2,
           "enemyTag": "Enemy.Wave.Stage3",
           "firstKillDialogTrigger": "Dialog.H7.PatienceFirstSalvo",
+          "firstKillFollowUpDialogTrigger": "Dialog.H7.Stage3",
           "requiredCount": 1,
           "targetKind": "point",
           "mapLayer": "outside",
@@ -1942,11 +1939,11 @@
           "labelEn": "Bring the rifle to the Tender",
           "labelDe": "Das Gewehr zum Tender bringen",
           "hideInHud": false,
-          "markerName": "Schrein",
+          "markerName": "Calder",
           "location": [
-            1400.0,
-            1400.0,
-            200.0
+            -1300.0,
+            5700.0,
+            0.0
           ],
           "radiusCm": 500.0,
           "interactTag": "Interact.H7.DeliverCalderRifle",
@@ -1979,7 +1976,7 @@
             }
           ],
           "targetKind": "point",
-          "mapLayer": "hall"
+          "mapLayer": "outside"
         }
       ],
       "giverEn": "Foreman Garrity",

@@ -858,6 +858,7 @@ bool OutpostQuestRules::ParseQuestFile(const FString& FilePath, FOutpostQuestFil
 			(*OObj)->TryGetStringField(TEXT("requiredClearEnemyTag"), ObjDef.RequiredClearEnemyTag);
 			ReadJsonNameArray(**OObj, TEXT("requiredProximityTriggers"), ObjDef.RequiredProximityTriggers);
 			(*OObj)->TryGetStringField(TEXT("firstKillDialogTrigger"), ObjDef.FirstKillDialogTrigger);
+			(*OObj)->TryGetStringField(TEXT("firstKillFollowUpDialogTrigger"), ObjDef.FirstKillFollowUpDialogTrigger);
 			(*OObj)->TryGetStringField(TEXT("firstKillRequiredWeaponId"), ObjDef.FirstKillRequiredWeaponId);
 			if ((*OObj)->TryGetNumberField(TEXT("requiredCount"), Num)) ObjDef.RequiredCount = FMath::Max(1, FMath::RoundToInt(Num));
 			if ((*OObj)->TryGetNumberField(TEXT("durationSeconds"), Num)) ObjDef.DurationSeconds = FMath::Max(0.1f, static_cast<float>(Num));
@@ -4619,6 +4620,10 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 						if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
 						{
 							Dialog->TriggerDialogForPlayer(Progress->PlayerKey, ObjDef.FirstKillDialogTrigger);
+							if (!ObjDef.FirstKillFollowUpDialogTrigger.IsEmpty())
+							{
+								Dialog->TriggerDialogForPlayer(Progress->PlayerKey, ObjDef.FirstKillFollowUpDialogTrigger);
+							}
 						}
 					}
 					continue;
@@ -4657,6 +4662,10 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 					if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(this))
 					{
 						Dialog->TriggerDialogForPlayer(Progress->PlayerKey, ObjDef.FirstKillDialogTrigger);
+						if (!ObjDef.FirstKillFollowUpDialogTrigger.IsEmpty())
+						{
+							Dialog->TriggerDialogForPlayer(Progress->PlayerKey, ObjDef.FirstKillFollowUpDialogTrigger);
+						}
 					}
 				}
 				ObjProg.Count++;

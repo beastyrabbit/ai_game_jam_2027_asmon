@@ -1414,7 +1414,10 @@
       "cooldownSeconds": 0.0,
       "radio": false,
       "callout": false,
-      "sound": "Dialog/H7-15"
+      "sound": "Dialog/H7-15",
+      "sceneMode": "conversation",
+      "skipSummaryEn": "Ovid cleans Calder's rifle and Garrity hands it to Lowe; the squad counts six again.",
+      "skipSummaryDe": "Ovid reinigt Calders Gewehr und Garrity gibt es Lowe; der Trupp zählt wieder sechs."
     },
     {
       "id": "H7-16",
@@ -1429,7 +1432,10 @@
       "cooldownSeconds": 0.0,
       "radio": false,
       "callout": false,
-      "sound": "Dialog/H7-16"
+      "sound": "Dialog/H7-16",
+      "sceneMode": "conversation",
+      "skipSummaryEn": "Ovid cleans Calder's rifle and Garrity hands it to Lowe; the squad counts six again.",
+      "skipSummaryDe": "Ovid reinigt Calders Gewehr und Garrity gibt es Lowe; der Trupp zählt wieder sechs."
     },
     {
       "id": "H7-17",
@@ -1444,7 +1450,10 @@
       "cooldownSeconds": 0.0,
       "radio": false,
       "callout": false,
-      "sound": "Dialog/H7-17"
+      "sound": "Dialog/H7-17",
+      "sceneMode": "conversation",
+      "skipSummaryEn": "Ovid cleans Calder's rifle and Garrity hands it to Lowe; the squad counts six again.",
+      "skipSummaryDe": "Ovid reinigt Calders Gewehr und Garrity gibt es Lowe; der Trupp zählt wieder sechs."
     },
     {
       "id": "H7-18",
@@ -1459,7 +1468,10 @@
       "cooldownSeconds": 0.0,
       "radio": false,
       "callout": false,
-      "sound": "Dialog/H7-18"
+      "sound": "Dialog/H7-18",
+      "sceneMode": "conversation",
+      "skipSummaryEn": "Ovid cleans Calder's rifle and Garrity hands it to Lowe; the squad counts six again.",
+      "skipSummaryDe": "Ovid reinigt Calders Gewehr und Garrity gibt es Lowe; der Trupp zählt wieder sechs."
     },
     {
       "id": "H7-19",
@@ -1474,7 +1486,10 @@
       "cooldownSeconds": 0.0,
       "radio": false,
       "callout": false,
-      "sound": "Dialog/H7-19"
+      "sound": "Dialog/H7-19",
+      "sceneMode": "conversation",
+      "skipSummaryEn": "Ovid cleans Calder's rifle and Garrity hands it to Lowe; the squad counts six again.",
+      "skipSummaryDe": "Ovid reinigt Calders Gewehr und Garrity gibt es Lowe; der Trupp zählt wieder sechs."
     },
     {
       "id": "H7-20",
@@ -1489,7 +1504,10 @@
       "cooldownSeconds": 0.0,
       "radio": false,
       "callout": false,
-      "sound": "Dialog/H7-20"
+      "sound": "Dialog/H7-20",
+      "sceneMode": "conversation",
+      "skipSummaryEn": "Ovid cleans Calder's rifle and Garrity hands it to Lowe; the squad counts six again.",
+      "skipSummaryDe": "Ovid reinigt Calders Gewehr und Garrity gibt es Lowe; der Trupp zählt wieder sechs."
     },
     {
       "id": "H7-21",
@@ -1504,7 +1522,10 @@
       "cooldownSeconds": 0.0,
       "radio": false,
       "callout": false,
-      "sound": "Dialog/H7-21"
+      "sound": "Dialog/H7-21",
+      "sceneMode": "conversation",
+      "skipSummaryEn": "Ovid cleans Calder's rifle and Garrity hands it to Lowe; the squad counts six again.",
+      "skipSummaryDe": "Ovid reinigt Calders Gewehr und Garrity gibt es Lowe; der Trupp zählt wieder sechs."
     },
     {
       "id": "H7-22",
@@ -1519,7 +1540,10 @@
       "cooldownSeconds": 0.0,
       "radio": false,
       "callout": false,
-      "sound": "Dialog/H7-22"
+      "sound": "Dialog/H7-22",
+      "sceneMode": "conversation",
+      "skipSummaryEn": "Ovid cleans Calder's rifle and Garrity hands it to Lowe; the squad counts six again.",
+      "skipSummaryDe": "Ovid reinigt Calders Gewehr und Garrity gibt es Lowe; der Trupp zählt wieder sechs."
     },
     {
       "id": "H7-23",
@@ -1534,7 +1558,10 @@
       "cooldownSeconds": 0.0,
       "radio": false,
       "callout": false,
-      "sound": "Dialog/H7-23"
+      "sound": "Dialog/H7-23",
+      "sceneMode": "conversation",
+      "skipSummaryEn": "Ovid cleans Calder's rifle and Garrity hands it to Lowe; the squad counts six again.",
+      "skipSummaryDe": "Ovid reinigt Calders Gewehr und Garrity gibt es Lowe; der Trupp zählt wieder sechs."
     },
     {
       "id": "H7-24",
@@ -1549,7 +1576,10 @@
       "cooldownSeconds": 0.0,
       "radio": false,
       "callout": false,
-      "sound": "Dialog/H7-24"
+      "sound": "Dialog/H7-24",
+      "sceneMode": "conversation",
+      "skipSummaryEn": "Ovid cleans Calder's rifle and Garrity hands it to Lowe; the squad counts six again.",
+      "skipSummaryDe": "Ovid reinigt Calders Gewehr und Garrity gibt es Lowe; der Trupp zählt wieder sechs."
     },
     {
       "id": "H7-25",
@@ -1564,7 +1594,10 @@
       "cooldownSeconds": 0.0,
       "radio": false,
       "callout": false,
-      "sound": "Dialog/H7-25"
+      "sound": "Dialog/H7-25",
+      "sceneMode": "conversation",
+      "skipSummaryEn": "Ovid cleans Calder's rifle and Garrity hands it to Lowe; the squad counts six again.",
+      "skipSummaryDe": "Ovid reinigt Calders Gewehr und Garrity gibt es Lowe; der Trupp zählt wieder sechs."
     },
     {
       "id": "H7-26",
@@ -1579,7 +1612,10 @@
       "cooldownSeconds": 0.0,
       "radio": false,
       "callout": false,
-      "sound": "Dialog/H7-26"
+      "sound": "Dialog/H7-26",
+      "sceneMode": "conversation",
+      "skipSummaryEn": "Ovid cleans Calder's rifle and Garrity hands it to Lowe; the squad counts six again.",
+      "skipSummaryDe": "Ovid reinigt Calders Gewehr und Garrity gibt es Lowe; der Trupp zählt wieder sechs."
     },
     {
       "id": "H7-27",
@@ -1594,7 +1630,10 @@
       "cooldownSeconds": 0.0,
       "radio": true,
       "callout": false,
-      "sound": "Dialog/H7-27"
+      "sound": "Dialog/H7-27",
+      "sceneMode": "conversation",
+      "skipSummaryEn": "Ovid cleans Calder's rifle and Garrity hands it to Lowe; the squad counts six again.",
+      "skipSummaryDe": "Ovid reinigt Calders Gewehr und Garrity gibt es Lowe; der Trupp zählt wieder sechs."
     },
     {
       "id": "H8-01",
