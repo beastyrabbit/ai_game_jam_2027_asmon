@@ -1028,6 +1028,7 @@ bool UOutpostBossComponent::ConfigureForBoss(int32 InBossDefIndex)
 	}
 
 	ConfigureBossVisuals();
+	RefreshAmmoSupplyCrates();
 	if (BossState.BossKind == EOutpostBossKind::BroodMother && Enemy->HasAuthority())
 	{
 		if (AOutpostBroodReleaseState* ReleaseActor = AOutpostBroodReleaseState::FindOrSpawn(GetWorld()))
