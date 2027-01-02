@@ -1344,10 +1344,12 @@ def ue_ensure_pbr_orm_material(
     force: bool,
     tint_linear: tuple[float, float, float] | None = None,
     spare_finish_mask: bool = False,
+    opacity_mask_threshold: tuple[str, float, float] | None = None,
 ) -> tuple[Any, bool, list[str]]:
     """Builds a true PBR ORM skeletal material (R=AO, G=Roughness, B=Metallic; NO emissive from B!).
     When spare_finish_mask=True, applies FinishMask vertex color tints (Ochre/Bronze/Skin/mixed/111 glow)
-    and worn UV offset UV0 + Alpha * (0, -0.5) per art-source/soldiers/finish.py."""
+    and worn UV offset UV0 + Alpha * (0, -0.5) per art-source/soldiers/finish.py.
+    When opacity_mask_threshold=(paramName, defaultVal, threshold) is set, sets BLEND_MASKED with (param > threshold)."""
     obj_path = f"{dest_path}/{mat_name}"
     sig = hashlib.sha256(
         json.dumps(
@@ -1356,6 +1358,7 @@ def ue_ensure_pbr_orm_material(
                 "name": mat_name,
                 "tint": list(tint_linear) if tint_linear else None,
                 "spare_finish_mask": spare_finish_mask,
+                "opacity_mask_threshold": list(opacity_mask_threshold) if opacity_mask_threshold else None,
                 "has_d": diffuse_tex is not None,
                 "has_n": normal_tex is not None,
                 "has_orm": orm_tex is not None,
@@ -1386,9 +1389,27 @@ def ue_ensure_pbr_orm_material(
     if mat is None:
         return None, False, [f"{mat_name}: Material konnte nicht erstellt werden"]
 
-    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_OPAQUE)
+    mat.set_editor_property(
+        "blend_mode",
+        unreal.BlendMode.BLEND_MASKED if opacity_mask_threshold is not None else unreal.BlendMode.BLEND_OPAQUE,
+    )
     mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
     mel.set_base_material_usage(mat, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH, True)
+
+    if opacity_mask_threshold is not None:
+        param_nm, param_def, param_thr = opacity_mask_threshold
+        sp = mel.create_material_expression(mat, unreal.MaterialExpressionScalarParameter, -640, 560)
+        sp.set_editor_property("parameter_name", param_nm)
+        sp.set_editor_property("default_value", float(param_def))
+        mc = mel.create_material_expression(mat, unreal.MaterialExpressionCustom, -360, 560)
+        mc.set_editor_property("description", f"{param_nm}Mask")
+        mc.set_editor_property("output_type", unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+        mc.set_editor_property("code", f"return ({param_nm} > {float(param_thr):.4f}) ? 1.0 : 0.0;")
+        ci_m = unreal.CustomInput()
+        ci_m.set_editor_property("input_name", param_nm)
+        mc.set_editor_property("inputs", [ci_m])
+        _ue_connect(mel, sp, "", mc, param_nm, errors, f"{mat_name}.MaskParam")
+        _ue_connect_prop(mel, mc, "", unreal.MaterialProperty.MP_OPACITY_MASK, errors, f"{mat_name}.OpacityMask")
 
     uv_expr = None
     vcol_expr = None
@@ -2583,6 +2604,36 @@ def process_skeletal_character(
                     gauge_short = gauge_slot[2:] if gauge_slot.startswith("M_") else gauge_slot
                     slot_materials[gauge_slot] = m_ammo
                     slot_materials[gauge_short] = m_ammo
+            # Optional story-mark masked material (e.g. Patience M_Patience_Eighth visible at StoryMarks > 7.5)
+            story_sw = meta.get("story_switch")
+            if isinstance(story_sw, dict) and story_sw.get("material"):
+                sw_mat_name = str(story_sw["material"])
+                sw_param = str(story_sw.get("parameter", "StoryMarks"))
+                sw_def = float(story_sw.get("default", 7.0))
+                sw_surf = (meta.get("surface") or {}).get("materials", {}).get(sw_mat_name, {})
+                sw_tile = str(sw_surf.get("tile", "Steel"))
+                sw_tint_raw = sw_surf.get("tint")
+                sw_tint = (
+                    (float(sw_tint_raw[0]), float(sw_tint_raw[1]), float(sw_tint_raw[2]))
+                    if isinstance(sw_tint_raw, list) and len(sw_tint_raw) >= 3
+                    else None
+                )
+                sw_maps = grouped.get(sw_tile, {})
+                m_story, ch_st, er_st = ue_ensure_pbr_orm_material(
+                    tex_dest_dir,
+                    sw_mat_name,
+                    sw_maps.get("C"),
+                    sw_maps.get("N"),
+                    sw_maps.get("ORM"),
+                    state,
+                    force,
+                    tint_linear=sw_tint,
+                    opacity_mask_threshold=(sw_param, sw_def, 7.5),
+                )
+                changed_count += int(ch_st)
+                mismatches.extend(er_st)
+                if m_story is not None:
+                    slot_materials[sw_mat_name] = m_story
     elif mat_profile == "beetle" or (not mat_profile and mat_name == "M_Beetle"):
         if IN_UNREAL and "diffuse" in tex_by_role:
             char_material, m_changed, m_errs = ue_ensure_beetle_material(
