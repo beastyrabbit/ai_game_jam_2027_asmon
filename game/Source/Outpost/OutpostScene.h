@@ -409,17 +409,27 @@ struct FOutpostKernVergeTuft
 	FName Zone = FName(TEXT("wegsaum"));
 };
 
-/** Optional roadside verge tufts + per-tier horizontal LOD/cull thresholds (m) from Plants/Wege.json. */
+/** Optional roadside verge tufts / path-and-slope shrubs + per-tier horizontal LOD/cull thresholds (m) from Plants/Wege.json. */
 struct FOutpostKernVergeData
 {
 	TArray<FOutpostKernVergeTuft> Tufts;
-	/** Per quality tier (0=Low, 1=Medium, 2=High): (LOD0->1 m, LOD1->2 m, cull m). Default: [6,14,32], [9,23,48], [12,32,72]. */
+	/** Per quality tier (0=Low, 1=Medium, 2=High): (LOD0->1 m, LOD1->2 m, cull m). Default verge: [6,14,32], [9,23,48], [12,32,72]. */
 	FVector LodThresholdsM[3] = {
 		FVector(6.0, 14.0, 32.0),
 		FVector(9.0, 23.0, 48.0),
 		FVector(12.0, 32.0, 72.0)
 	};
 	bool bHasVergeArray = false;
+
+	static FOutpostKernVergeData MakeShrubDefaults()
+	{
+		FOutpostKernVergeData D;
+		// Default brush_lod from origin/jam/pflanzen@4f88ccb (trackside.py): [[7, 21, 75], [10, 32, 118], [14, 45, 165]]
+		D.LodThresholdsM[0] = FVector(7.0, 21.0, 75.0);
+		D.LodThresholdsM[1] = FVector(10.0, 32.0, 118.0);
+		D.LodThresholdsM[2] = FVector(14.0, 45.0, 165.0);
+		return D;
+	}
 
 	const FVector& GetThresholdsM(int32 QualityTier) const
 	{
@@ -451,10 +461,11 @@ struct FOutpostKernEvalStats
 	int32 VisibleNearPlants = 0;
 	int32 VisibleFarGroups = 0;
 	int32 VisibleVergeTufts = 0;
+	int32 VisibleShrubs = 0;
 	int32 SpatialCellsVisited = 0;
 	int32 SpatialCandidateGroups = 0;
 
-	int32 TotalVisiblePlants() const { return VisibleTrees + VisibleNearPlants + VisibleFarGroups + VisibleVergeTufts; }
+	int32 TotalVisiblePlants() const { return VisibleTrees + VisibleNearPlants + VisibleFarGroups + VisibleVergeTufts + VisibleShrubs; }
 };
 
 /** Pure, unit-testable scene parsing, transform, LOD and door-mapping helpers. */
@@ -591,16 +602,20 @@ namespace OutpostSceneRules
 
 	/**
 	 * Parses optional Kernwald path/walkway parts (Plants/Wege.json or World/wege.json); collision ONLY where useUCX/collision is true.
-	 * Also reads optional "verge" grass tufts and "vergeLodM" distance thresholds (m) when present; works identically without them.
+	 * Also reads optional "verge"/"vergeLodM" and "shrubs"/"shrubLodM" distance thresholds (m) when present; works identically without them.
 	 */
 	bool ParseKernPathsFile(
 		const FString& FilePath,
 		FOutpostSceneFile& OutFile,
 		FString* OutError = nullptr,
-		FOutpostKernVergeData* OutVergeData = nullptr);
+		FOutpostKernVergeData* OutVergeData = nullptr,
+		FOutpostKernVergeData* OutShrubData = nullptr);
 
 	/** Evaluates roadside verge LOD (0, 1, 2) or -1 (culled beyond ThresholdsM.Z = 32/48/72 m) from horizontal distance in meters. */
 	int32 ComputeVergeLod(double HorizontalDistM, const FVector& ThresholdsM);
+
+	/** Evaluates path/slope shrub LOD (0, 1, 2 clamped to [0, MaxAvailableLod], or -1 beyond ThresholdsM.Z) from horizontal distance in meters. */
+	int32 ComputeShrubLod(double HorizontalDistM, const FVector& ThresholdsM, int32 MaxAvailableLod = 2);
 
 	/** Spatial-grid evaluation of Wege.json "verge" grass tufts with horizontal LOD & culling beyond 32/48/72 m per tier. */
 	void EvaluateKernVergeSpatial(
@@ -611,6 +626,20 @@ namespace OutpostSceneRules
 		EOutpostKernDegradeStage DegradeStage,
 		TArray<FOutpostKernEvaluatedInstance>& OutInstances,
 		FOutpostKernEvalStats* OutStats = nullptr);
+
+	/**
+	 * Spatial-grid evaluation of Wege.json "shrubs" (pfadsaum & hang, jam/pflanzen@4f88ccb) with horizontal LOD & culling.
+	 * Models with only one LOD (MaxAvailableLod == 0) always stay at LOD0 until culled beyond ThresholdsM.Z.
+	 */
+	void EvaluateKernShrubsSpatial(
+		const FOutpostKernVergeData& Data,
+		const FOutpostKernVergeSpatialGrid& Grid,
+		const FVector& CameraPosCm,
+		int32 QualityTier,
+		EOutpostKernDegradeStage DegradeStage,
+		TArray<FOutpostKernEvaluatedInstance>& OutInstances,
+		FOutpostKernEvalStats* OutStats = nullptr,
+		const TMap<FName, int32>* MeshMaxLodMap = nullptr);
 
 	/** Fast deterministic hash over an HISM bucket's transforms so unchanged buckets skip ClearInstances/AddInstances. */
 	uint64 ComputeKernBucketHash(const TArray<FTransform>& Transforms);
@@ -769,6 +798,7 @@ public:
 	int32 GetKernPathCollisionPartCount() const { return KernPathCollisionPartCount; }
 	int32 GetKernPathVisualOnlyPartCount() const { return KernPathVisualOnlyPartCount; }
 	int32 GetKernVergeTuftCount() const { return KernVergeData.Tufts.Num(); }
+	int32 GetKernShrubCount() const { return KernShrubData.Tufts.Num(); }
 
 	/** Test helpers (used by Outpost.Scene.PointLightsW3, CoreEventsK1 & KernForestDynamic without requiring imported .uassets). */
 	void SpawnSectionLightsForTests(
@@ -1096,6 +1126,9 @@ private:
 	FOutpostKernPatchSpatialGrid KernPatchesGrid;
 	FOutpostKernVergeData KernVergeData;
 	FOutpostKernVergeSpatialGrid KernVergeGrid;
+	FOutpostKernVergeData KernShrubData;
+	FOutpostKernVergeSpatialGrid KernShrubGrid;
+	TMap<FName, int32> KernShrubMeshMaxLodMap;
 	FOutpostKernEvalStats LastKernEvalStats;
 	bool bKernForestDynamicActive = false;
 	bool bKernForestDirty = false;
