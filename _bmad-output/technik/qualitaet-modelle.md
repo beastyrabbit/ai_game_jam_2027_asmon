@@ -23,6 +23,7 @@ Daraus folgt für **alle** Modelle:
 
 - **Tiefe ist Form.** Tiefe Risse, Kanten, Abplatzer und Fugen stehen im Spielmodell. Feine Risse kommen gebacken aus dem Hochmodell. Nichts davon wird als Linie oder Schatten in die Farbe gemalt.
 - **Zuerst das Graubild ohne Normalenkarte prüfen.** Wirkt das Modell dort flach, ist es nicht fertig.
+- **Gewachsene Oberflächen kommen aus echten Scans**, nicht aus Zufallsrauschen. Höhenkarten und gescannte Modelle unter CC0 werden in das Hochmodell verschoben, in großer, mittlerer und feiner Größe. Beim Straßenrand kam der Sprung dadurch. Läufer 04 ohne Scans hat mehr Form, wirkt nah aber wie zerknülltes Papier. [Main]
 - **Kein Tier gleicht dem anderen.** Moos, Schmutz, Farbe und fehlende Plattenstücke wechseln je Tier über einen Startwert, auf allen Clients gleich.
 - Die Dreieckszahlen unten sind Richtwerte. Beim Läufer sind für das Muster bis 250.000 in der Nahstufe erlaubt. [Main]
 
