@@ -1133,4 +1133,347 @@ bool FOutpostWeaponSwapCreditResetAndBufferedOrderTest::RunTest(const FString&)
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostRapidSwapSeqLagInventoryAndWrapTest,
+	"Outpost.Weapons.RapidSwapSeqLagInventoryAndWrapAround",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostRapidSwapSeqLagInventoryAndWrapTest::RunTest(const FString&)
+{
+	// 1. Pure cyclic sequence & wrap-around rules (1..65535, wrapping 65535 -> 1)
+	TestEqual(TEXT("AdvanceWeaponSwapSeq wraps 65535 -> 1"), AOutpostCharacter::AdvanceWeaponSwapSeq(65535), static_cast<uint16>(1));
+	TestEqual(TEXT("AdvanceWeaponSwapSeq advances 0 -> 1"), AOutpostCharacter::AdvanceWeaponSwapSeq(0), static_cast<uint16>(1));
+	TestEqual(TEXT("AdvanceWeaponSwapSeq advances 41 -> 42"), AOutpostCharacter::AdvanceWeaponSwapSeq(41), static_cast<uint16>(42));
+
+	TestTrue(TEXT("1 is strictly newer than 65535 across wrap"), AOutpostCharacter::IsWeaponSwapSeqNewer(1, 65535));
+	TestFalse(TEXT("65535 is NOT newer than 1 across wrap"), AOutpostCharacter::IsWeaponSwapSeqNewer(65535, 1));
+	TestTrue(TEXT("2 is strictly newer than 65534 across wrap"), AOutpostCharacter::IsWeaponSwapSeqNewer(2, 65534));
+	TestFalse(TEXT("65534 is NOT newer than 2 across wrap"), AOutpostCharacter::IsWeaponSwapSeqNewer(65534, 2));
+	TestFalse(TEXT("Equal sequence is not strictly newer"), AOutpostCharacter::IsWeaponSwapSeqNewer(7, 7));
+
+	// Server never regresses even if an older client SwapSeq arrives after concurrent server inventory swaps
+	TestEqual(TEXT("Server adopts newer client seq (1 -> 2)"),
+		AOutpostCharacter::ResolveNextServerWeaponSwapSeq(1, 2), static_cast<uint16>(2));
+	TestEqual(TEXT("Server advances +1 instead of regressing when client seq < server seq (S=3, Req=2 -> 4)"),
+		AOutpostCharacter::ResolveNextServerWeaponSwapSeq(3, 2), static_cast<uint16>(4));
+	TestEqual(TEXT("Server advances +1 when client seq == server seq after inventory swap (S=2, Req=2 -> 3)"),
+		AOutpostCharacter::ResolveNextServerWeaponSwapSeq(2, 2), static_cast<uint16>(3));
+	TestEqual(TEXT("Server wrap-around advances 65535 -> 1 on inventory swap (Req=0)"),
+		AOutpostCharacter::ResolveNextServerWeaponSwapSeq(65535, 0), static_cast<uint16>(1));
+	TestEqual(TEXT("Server wrap-around never regresses on stale seq (S=2, Req=65535 -> 3)"),
+		AOutpostCharacter::ResolveNextServerWeaponSwapSeq(2, 65535), static_cast<uint16>(3));
+
+	// Client OnRep never regresses to stale acks (including across wrap-around)
+	TestEqual(TEXT("Client OnRep ignores stale ack 2 when client already at 3"),
+		AOutpostCharacter::ResolveClientWeaponSwapSeqOnRep(3, 2), static_cast<uint16>(3));
+	TestEqual(TEXT("Client OnRep ignores stale ack 65535 when client wrapped to 1"),
+		AOutpostCharacter::ResolveClientWeaponSwapSeqOnRep(1, 65535), static_cast<uint16>(1));
+	TestEqual(TEXT("Client OnRep advances client across wrap (65535 -> 1)"),
+		AOutpostCharacter::ResolveClientWeaponSwapSeqOnRep(65535, 1), static_cast<uint16>(1));
+
+	// Client rejection sync reconciles when no newer swap was issued, preserves newer in-flight swap
+	TestEqual(TEXT("Client rejection sync snaps back when no newer local swap exists (C=3, Auth=2, Rej=3 -> 2)"),
+		AOutpostCharacter::ResolveClientWeaponSwapSeqOnRejection(3, 2, 3), static_cast<uint16>(2));
+	TestEqual(TEXT("Client rejection sync preserves newer in-flight swap (C=4, Auth=2, Rej=3 -> 4)"),
+		AOutpostCharacter::ResolveClientWeaponSwapSeqOnRejection(4, 2, 3), static_cast<uint16>(4));
+
+	// 2. Real AOutpostCharacter world tests: 2 rapid swaps, 3 rapid swaps, concurrent inventory swaps, and 65535->1 wrap!
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("graybox"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(TEXT("-1"));
+
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create Game world for N2 swap sequence test"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	UWorld* World = WorldWrapper.GetTestWorld();
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostPlayerState* PS = World->SpawnActor<AOutpostPlayerState>(AOutpostPlayerState::StaticClass(), FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(AOutpostCharacter::StaticClass(), FVector(0.f, 0.f, 150.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("PS spawned"), PS) || !TestNotNull(TEXT("Char spawned"), Char))
+	{
+		WorldWrapper.DestroyTestWorld(true);
+		return false;
+	}
+	Char->SetPlayerState(PS);
+	UOutpostInventoryComponent* Inv = PS->GetInventory();
+	if (!TestNotNull(TEXT("Inventory attached"), Inv))
+	{
+		WorldWrapper.DestroyTestWorld(true);
+		return false;
+	}
+	Inv->InitializeLoadout(TEXT("n2_swap_seq_tester"), false);
+	const int64 RifleAId = Inv->ServerGrantQuestItem(FName(TEXT("karabiner")), 3, 0, true);
+	const int64 RifleBId = Inv->ServerGrantItem(FName(TEXT("schrotflinte")), 3, 0, 1, false);
+	const int64 RifleCId = Inv->ServerGrantItem(FName(TEXT("maschinenpistole")), 3, 0, 1, false);
+	TestTrue(TEXT("Granted main weapons for N2 test"), RifleAId > 0 && RifleBId > 0 && RifleCId > 0);
+	Char->SyncAmmoWithInventory();
+	const FVector AimEnd = Char->GetActorLocation() + FVector(1500.f, 0.f, 40.f);
+
+	// 2a. TWO rapid swaps (0 -> 1 -> 0) under 150 ms RTT: delayed OnRep of swap #1 MUST NOT regress client seq!
+	Char->SetWeaponSwapSeqForTest(1, 1);
+	WorldWrapper.TickTestWorld(0.20f);
+	// Client issues swap 1 (slot 1, seq 2) then swap 2 (slot 0, seq 3) before first ack returns:
+	Char->ServerSelectWeaponForTest(1, 2);
+	const uint16 AckSwap1 = Char->GetServerWeaponSwapSeqForTest(); // 2
+	Char->ServerSelectWeaponForTest(0, 3);
+	const uint16 AckSwap2 = Char->GetServerWeaponSwapSeqForTest(); // 3
+	// Client currently sits at seq 3; delayed replication of AckSwap1 (2) arrives first!
+	Char->SetWeaponSwapSeqForTest(3, AckSwap2);
+	Char->SimulateClientOnRepWeaponSwapSeqForTest(AckSwap1);
+	// Restore authoritative server seq (3) after simulating OnRep on the single test actor:
+	const uint16 ClientSeqAfterStaleAck = Char->GetClientWeaponSwapSeqForTest();
+	Char->SetWeaponSwapSeqForTest(ClientSeqAfterStaleAck, AckSwap2);
+	TestEqual(TEXT("2 rapid swaps: delayed OnRep(2) does NOT regress ClientWeaponSwapSeq from 3"), ClientSeqAfterStaleAck, static_cast<uint16>(3));
+	WorldWrapper.TickTestWorld(0.13f);
+	const int32 MagBefore2SwapShot = Char->GetMagazine();
+	Char->ServerShootForTest(0, AimEnd, ClientSeqAfterStaleAck);
+	TestEqual(TEXT("2 rapid swaps: honest shot after delayed ack accepted on server"), Char->GetMagazine(), MagBefore2SwapShot - 1);
+
+	// 2b. THREE rapid swaps (0 -> 1 -> 0 -> 1) under 150 ms RTT: delayed OnReps of #1 and #2 never regress client seq!
+	Char->SetWeaponSwapSeqForTest(3, 3);
+	Char->ServerSelectWeaponForTest(1, 4);
+	const uint16 ThreeAck1 = Char->GetServerWeaponSwapSeqForTest(); // 4
+	Char->ServerSelectWeaponForTest(0, 5);
+	const uint16 ThreeAck2 = Char->GetServerWeaponSwapSeqForTest(); // 5
+	Char->ServerSelectWeaponForTest(1, 6);
+	const uint16 ThreeAck3 = Char->GetServerWeaponSwapSeqForTest(); // 6
+	Char->SetWeaponSwapSeqForTest(6, ThreeAck3);
+	Char->SimulateClientOnRepWeaponSwapSeqForTest(ThreeAck1);
+	Char->SimulateClientOnRepWeaponSwapSeqForTest(ThreeAck2);
+	const uint16 ClientSeqAfter3Swaps = Char->GetClientWeaponSwapSeqForTest();
+	Char->SetWeaponSwapSeqForTest(ClientSeqAfter3Swaps, ThreeAck3);
+	TestEqual(TEXT("3 rapid swaps: delayed OnRep(4) and OnRep(5) keep ClientWeaponSwapSeq == 6"), ClientSeqAfter3Swaps, static_cast<uint16>(6));
+	WorldWrapper.TickTestWorld(0.13f);
+	const int32 MagBefore3SwapShot = Char->GetMagazine();
+	Char->ServerShootForTest(1, AimEnd, ClientSeqAfter3Swaps);
+	TestEqual(TEXT("3 rapid swaps: honest shot on slot 1 accepted"), Char->GetMagazine(), MagBefore3SwapShot - 1);
+
+	// 2c. Simultaneous client swap + 2 server inventory swaps: Server NEVER regresses, Client & Server converge with 0 lockout!
+	Char->ServerSelectWeaponForTest(0, 7);
+	WorldWrapper.TickTestWorld(0.15f);
+	Char->SetWeaponSwapSeqForTest(10, 10);
+	// Client starts swap 0 -> 1 with seq 11 while in flight:
+	uint16 ClientSeqRace = 11;
+	// Server performs TWO inventory swaps on slot 0 BEFORE client's Select(1, 11) arrives!
+	TestEqual(TEXT("Equip RifleB on server"),
+		static_cast<uint8>(Inv->RequestEquipItem(RifleBId, EOutpostEquipSlot::WeaponSet1Main, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	Char->SyncAmmoWithInventory(); // ServerSeq -> 11
+	TestEqual(TEXT("Equip RifleC on server"),
+		static_cast<uint8>(Inv->RequestEquipItem(RifleCId, EOutpostEquipSlot::WeaponSet1Main, Inv->GetTransactionSeq())),
+		static_cast<uint8>(EOutpostInventoryOpResult::Success));
+	Char->SyncAmmoWithInventory(); // ServerSeq -> 12
+	const uint16 ServerSeqAfter2InvSwaps = Char->GetServerWeaponSwapSeqForTest();
+	TestEqual(TEXT("Server advanced to 12 after 2 inventory swaps"), ServerSeqAfter2InvSwaps, static_cast<uint16>(12));
+
+	// Now client's delayed Select(1, 11) arrives on server (11 < 12!):
+	// Server MUST advance strictly forward (12 -> 13), NEVER regress to 11!
+	Char->ServerSelectWeaponForTest(1, ClientSeqRace);
+	const uint16 ServerSeqAfterRacedClientSwap = Char->GetServerWeaponSwapSeqForTest();
+	TestEqual(TEXT("Server advanced to 13 instead of regressing to 11"), ServerSeqAfterRacedClientSwap, static_cast<uint16>(13));
+	// Client receives OnRep(12) then OnRep(13): converges cleanly to 13!
+	Char->SetWeaponSwapSeqForTest(ClientSeqRace, ServerSeqAfterRacedClientSwap);
+	Char->SimulateClientOnRepWeaponSwapSeqForTest(ServerSeqAfter2InvSwaps);
+	Char->SimulateClientOnRepWeaponSwapSeqForTest(ServerSeqAfterRacedClientSwap);
+	TestEqual(TEXT("Client converged to ServerSeq 13 after concurrent inventory + client swap"),
+		Char->GetClientWeaponSwapSeqForTest(), ServerSeqAfterRacedClientSwap);
+	WorldWrapper.TickTestWorld(0.13f);
+	const int32 MagAfterInvRace = Char->GetMagazine();
+	Char->ServerShootForTest(1, AimEnd, Char->GetClientWeaponSwapSeqForTest());
+	TestEqual(TEXT("Honest shot succeeds immediately after concurrent inventory + client swap (zero lockout)"),
+		Char->GetMagazine(), MagAfterInvRace - 1);
+
+	// 2d. Rejected client swap race (e.g. server unequipped slot 0 while client sent Select(0, 20) from seq 19):
+	//     ClientSyncWeaponSwapSeq reconciles Client back to ServerSeq 19 -> zero permanent lockout!
+	Char->SetWeaponSwapSeqForTest(20, 19);
+	Char->SimulateClientRejectionSyncForTest(19, 20);
+	TestEqual(TEXT("Rejected swap race reconciles ClientWeaponSwapSeq back to 19"),
+		Char->GetClientWeaponSwapSeqForTest(), static_cast<uint16>(19));
+	WorldWrapper.TickTestWorld(0.25f);
+	const int32 MagAfterRejSync = Char->GetMagazine();
+	Char->ServerShootForTest(1, AimEnd, Char->GetClientWeaponSwapSeqForTest());
+	TestEqual(TEXT("Honest shot succeeds after rejected-swap reconciliation"), Char->GetMagazine(), MagAfterRejSync - 1);
+
+	// 2e. Wrap-around 65535 -> 1 -> 2 on real AOutpostCharacter with delayed OnRep(65535) and OnRep(1)!
+	Char->ServerSelectWeaponForTest(0, 20);
+	WorldWrapper.TickTestWorld(0.15f);
+	Char->SetWeaponSwapSeqForTest(65535, 65535);
+	Char->ServerSelectWeaponForTest(1, 1);
+	const uint16 WrapAck1 = Char->GetServerWeaponSwapSeqForTest(); // 1
+	Char->ServerSelectWeaponForTest(0, 2);
+	const uint16 WrapAck2 = Char->GetServerWeaponSwapSeqForTest(); // 2
+	TestEqual(TEXT("Wrap-around swap #1 set ServerSeq == 1"), WrapAck1, static_cast<uint16>(1));
+	TestEqual(TEXT("Wrap-around swap #2 set ServerSeq == 2"), WrapAck2, static_cast<uint16>(2));
+	Char->SetWeaponSwapSeqForTest(2, WrapAck2);
+	Char->SimulateClientOnRepWeaponSwapSeqForTest(65535);
+	Char->SimulateClientOnRepWeaponSwapSeqForTest(WrapAck1);
+	const uint16 ClientAfterWrapAcks = Char->GetClientWeaponSwapSeqForTest();
+	Char->SetWeaponSwapSeqForTest(ClientAfterWrapAcks, WrapAck2);
+	TestEqual(TEXT("Wrap-around: stale OnRep(65535) and OnRep(1) never regress Client from 2"), ClientAfterWrapAcks, static_cast<uint16>(2));
+	WorldWrapper.TickTestWorld(0.13f);
+	const int32 MagAfterWrap = Char->GetMagazine();
+	Char->ServerShootForTest(0, AimEnd, ClientAfterWrapAcks);
+	TestEqual(TEXT("Wrap-around: honest shot at seq 2 accepted"), Char->GetMagazine(), MagAfterWrap - 1);
+
+	Char->SetPlayerState(nullptr);
+	PS->Destroy();
+	WorldWrapper.DestroyTestWorld(true);
+	WorldWrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostBufferedSwapBackdateRateBoundWithHitchesTest,
+	"Outpost.Weapons.BufferedSwapBackdateRateBoundWithHitches",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostBufferedSwapBackdateRateBoundWithHitchesTest::RunTest(const FString&)
+{
+	FOutpostWeaponFile WeaponFile;
+	FOutpostEnemyFile EnemyFile;
+	if (!TestTrue(TEXT("weapons.json and enemies.json load"), LoadWeaponAndEnemyFiles(WeaponFile, EnemyFile)))
+	{
+		return false;
+	}
+	const FOutpostWeaponDef* Rifle = FindWeaponById(WeaponFile, TEXT("assault_rifle"));
+	const FOutpostWeaponDef* Pistol = FindWeaponById(WeaponFile, TEXT("service_pistol"));
+	if (!TestNotNull(TEXT("assault_rifle exists"), Rifle) || !TestNotNull(TEXT("service_pistol exists"), Pistol))
+	{
+		return false;
+	}
+
+	// 1. Long sequence with repeated server hitches (150 ms, 250 ms, 380 ms) using the exact 0.15 s clamp:
+	//    NEVER more accepted shots than floor((TimeSinceReady + 0.050) / Interval) + 1!
+	for (const FOutpostWeaponDef* Def : { Pistol, Rifle })
+	{
+		const double Interval = static_cast<double>(Def->ShotInterval());
+		const double ReadyTime = 10.120;
+		double Credit = 0.0, CreditTime = 10.000, LastShot = 9.900, LastInterval = 0.100;
+		int32 Burst = 0;
+		bool bInit = true;
+		bool bAfterSwap = true;
+
+		// Initial server hitch of 250 ms right across ReadyTime: buffered shot executes at clamped EffectiveShotTime!
+		const TArray<double> HitchSteps = { 0.250, 0.020, 0.050, 0.150, 0.030, 0.380, 0.016, 0.016, 0.260, 0.040, 0.150, 0.080, 0.310, 0.050, 0.200, 0.250, 0.100, 0.380, 0.120, 0.150 };
+		double Now = ReadyTime;
+		int32 TotalAccepted = 0;
+		bool bBufferedFlushed = false;
+
+		for (double Step : HitchSteps)
+		{
+			Now += Step;
+			if (!bBufferedFlushed)
+			{
+				bBufferedFlushed = true;
+				const double EffectiveShotTime = FMath::Min(Now, FMath::Max(ReadyTime, Now - 0.15));
+				TestTrue(FString::Printf(TEXT("%s: clamped EffectiveShotTime never precedes ReadyTime"), *Def->Id),
+					EffectiveShotTime >= ReadyTime - 1e-6);
+				if (AOutpostCharacter::ConsumeServerShotCredit(*Def, EffectiveShotTime, Credit, CreditTime, LastShot, Burst, LastInterval, bInit, &bAfterSwap))
+				{
+					TotalAccepted++;
+				}
+			}
+			// Attempt aggressive multi-shot burst on EVERY hitch arrival tick:
+			for (int32 Attempt = 0; Attempt < 4; ++Attempt)
+			{
+				if (AOutpostCharacter::ConsumeServerShotCredit(*Def, Now, Credit, CreditTime, LastShot, Burst, LastInterval, bInit, &bAfterSwap))
+				{
+					TotalAccepted++;
+				}
+			}
+			const double TimeSinceReady = Now - ReadyTime;
+			const int32 MaxAllowed = FMath::FloorToInt((TimeSinceReady + 0.050 + 1e-4) / Interval) + 1;
+			TestTrue(
+				FString::Printf(TEXT("%s @ +%.3fs with hitches: accepted %d <= max allowed %d (floor((t+50ms)/interval)+1)"),
+					*Def->Id, TimeSinceReady, TotalAccepted, MaxAllowed),
+				TotalAccepted <= MaxAllowed);
+		}
+		TestTrue(FString::Printf(TEXT("%s: sequence accepted sustained shots across hitches (%d >= 10)"), *Def->Id, TotalAccepted),
+			TotalAccepted >= 10);
+	}
+
+	// 2. Real AOutpostCharacter world test with 0.15 s clamp across repeated hitches for BOTH Pistol and Rifle:
+	//    verifies exact rate bound AND confirms honest shots survive a 150 ms / 250 ms hitch cleanly!
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("range"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(TEXT("-1"));
+
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create Game world for hitch rate-bound test"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	UWorld* World = WorldWrapper.GetTestWorld();
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(AOutpostCharacter::StaticClass(), FVector(0.f, 0.f, 150.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("Spawned AOutpostCharacter"), Char))
+	{
+		WorldWrapper.DestroyTestWorld(true);
+		return false;
+	}
+	const FVector AimEnd = Char->GetActorLocation() + FVector(1500.f, 0.f, 40.f);
+
+	struct FHitchWeaponSpec
+	{
+		uint8 Slot;
+		double Interval;
+		const TCHAR* Name;
+	};
+	static const FHitchWeaponSpec Specs[] = {
+		{ 1, 0.200, TEXT("service_pistol") },
+		{ 0, 0.100, TEXT("assault_rifle") },
+	};
+	uint16 Seq = 1;
+	for (const FHitchWeaponSpec& Spec : Specs)
+	{
+		WorldWrapper.TickTestWorld(0.30f);
+		Seq = AOutpostCharacter::AdvanceWeaponSwapSeq(Seq);
+		Char->ServerSelectWeaponForTest(Spec.Slot, Seq);
+		const double ReadyTime = Char->GetServerWeaponSwapReadyTimeForTest();
+		const int32 StartMag = Char->GetMagazine();
+
+		// Buffer honest Shot #1 at +80 ms (40 ms before ReadyTime)
+		WorldWrapper.TickTestWorld(0.08f);
+		Char->ServerShootForTest(Spec.Slot, AimEnd, Seq);
+		TestTrue(FString::Printf(TEXT("World %s: early shot buffered"), Spec.Name), Char->HasPendingSwapShotForTest());
+
+		// Repeated server hitches (250 ms, 150 ms, 380 ms, 200 ms, 250 ms) with aggressive spam attempts each tick:
+		const TArray<float> WorldHitches = { 0.29f, 0.15f, 0.38f, 0.20f, 0.25f, 0.18f };
+		for (float Dt : WorldHitches)
+		{
+			Char->SetActorTickEnabled(false);
+			WorldWrapper.TickTestWorld(Dt);
+			for (int32 k = 0; k < 3; ++k)
+			{
+				Char->ServerShootForTest(Spec.Slot, AimEnd, Seq);
+			}
+			Char->SetActorTickEnabled(true);
+			const double ElapsedSinceReady = FMath::Max(0.0, World->GetTimeSeconds() - ReadyTime);
+			const int32 Fired = StartMag - Char->GetMagazine();
+			const int32 MaxAllowed = FMath::FloorToInt((ElapsedSinceReady + 0.050 + 1e-4) / Spec.Interval) + 1;
+			TestTrue(
+				FString::Printf(TEXT("World %s @ +%.3fs: fired %d <= max allowed %d"), Spec.Name, ElapsedSinceReady, Fired, MaxAllowed),
+				Fired <= MaxAllowed);
+		}
+		TestTrue(FString::Printf(TEXT("World %s: fired honest shots across hitches (%d >= 4)"), Spec.Name, StartMag - Char->GetMagazine()),
+			(StartMag - Char->GetMagazine()) >= 4);
+	}
+
+	WorldWrapper.DestroyTestWorld(true);
+	WorldWrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
 #endif

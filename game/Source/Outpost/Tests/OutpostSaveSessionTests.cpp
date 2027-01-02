@@ -802,4 +802,143 @@ bool FOutpostSessionSoloFirstStartRestoresSavedPositionTest::RunTest(const FStri
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostDirectStartWithoutMenuRestoresSavedPositionTest,
+	"Outpost.Session.DirectStartWithoutMenuRestoresSavedPosition",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostDirectStartWithoutMenuRestoresSavedPositionTest::RunTest(const FString&)
+{
+	const FVector SavedPos(1100.f, -1700.f, 110.f);
+	constexpr float SavedYaw = 135.f;
+	const FName SavedZone(TEXT("raum4_innenhof"));
+
+	auto RunDirectStartCase = [&](const TCHAR* CaseLabel, bool bUseRangeRoom, bool bSelectExplicitSpawn)
+	{
+		const FString TempDir = MakeTempSaveTestDir();
+		IFileManager::Get().MakeDirectory(*TempDir, true);
+
+		// Seed Offline save on disk with SavedPos / SavedYaw.
+		{
+			UGameInstance* SeedGI = NewObject<UGameInstance>(GEngine);
+			SeedGI->AddToRoot();
+			SeedGI->Init();
+			if (UOutpostSaveSubsystem* SeedSave = SeedGI->GetSubsystem<UOutpostSaveSubsystem>())
+			{
+				SeedSave->SetStorageDirectoryOverrideForTests(TempDir);
+				SeedSave->SetActiveProfile(EOutpostProfileMode::Offline);
+				TestTrue(FString::Printf(TEXT("%s: seed saved world place"), CaseLabel),
+					SeedSave->SaveWorldPlace(SavedPos, SavedYaw, SavedZone));
+			}
+			SeedGI->Shutdown();
+			SeedGI->RemoveFromRoot();
+		}
+
+		FTestConsoleVariable StartInMenuCVar(TEXT("outpost.StartInMenu"));
+		StartInMenuCVar.Set(TEXT("0"));
+		FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+		RoomCVar.Set(bUseRangeRoom ? TEXT("range") : TEXT("graybox"));
+		FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+		EnemiesCVar.Set(TEXT("-1"));
+
+		FTestWorldWrapper WorldWrapper;
+		if (!TestTrue(FString::Printf(TEXT("%s: create direct-start solo world"), CaseLabel), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+		{
+			IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+			return;
+		}
+		UWorld* World = WorldWrapper.GetTestWorld();
+		UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(World);
+		UOutpostMenuSubsystem* Menu = UOutpostMenuSubsystem::Get(World);
+		if (!TestNotNull(TEXT("Save subsystem"), Save) || !TestNotNull(TEXT("Menu subsystem"), Menu))
+		{
+			WorldWrapper.DestroyTestWorld(false);
+			IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+			return;
+		}
+
+		Save->SetStorageDirectoryOverrideForTests(TempDir);
+		Menu->SetForceAutoOpenMainMenuForTests(false);
+
+		TestTrue(FString::Printf(TEXT("%s: BeginPlay in direct-start world"), CaseLabel), WorldWrapper.BeginPlayInTestWorld());
+		WorldWrapper.TickTestWorld(0.05f);
+
+		AOutpostGameMode* GM = World->GetAuthGameMode<AOutpostGameMode>();
+		if (!TestNotNull(FString::Printf(TEXT("%s: AOutpostGameMode present"), CaseLabel), GM))
+		{
+			WorldWrapper.DestroyTestWorld(false);
+			IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+			return;
+		}
+
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+		APlayerController* PC = World->GetFirstPlayerController();
+		if (!PC)
+		{
+			PC = World->SpawnActor<APlayerController>(FVector::ZeroVector, FRotator::ZeroRotator, SpawnParams);
+		}
+		APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+		if (PC && !Pawn)
+		{
+			Pawn = World->SpawnActor<AOutpostCharacter>(FVector(-3800.f, -21200.f, 900.f), FRotator::ZeroRotator, SpawnParams);
+			if (Pawn)
+			{
+				PC->Possess(Pawn);
+			}
+		}
+		if (!TestNotNull(FString::Printf(TEXT("%s: PC exists"), CaseLabel), PC)
+			|| !TestNotNull(FString::Printf(TEXT("%s: Pawn exists"), CaseLabel), Pawn))
+		{
+			WorldWrapper.DestroyTestWorld(false);
+			IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+			return;
+		}
+
+		// Simulate RestartPlayer having already placed the pawn BEFORE the profile is loaded on direct start.
+		TestFalse(FString::Printf(TEXT("%s: profile not yet loaded before InitializeStandalonePlayerLoadoutIfReady"), CaseLabel),
+			Save->HasLoadedAnyProfile());
+		if (bUseRangeRoom)
+		{
+			GM->SetRoomMode(false);
+		}
+		else if (bSelectExplicitSpawn)
+		{
+			TestTrue(FString::Printf(TEXT("%s: explicit spawn marker selected"), CaseLabel), GM->SetActiveSpawnPoint(TEXT("0")));
+		}
+		const FVector PreLoadoutLoc = Pawn->GetActorLocation();
+		TestTrue(FString::Printf(TEXT("%s: pawn starts away from SavedPos before profile load"), CaseLabel),
+			FVector::Dist2D(PreLoadoutLoc, SavedPos) > 500.f);
+
+		GM->InitializeStandalonePlayerLoadoutIfReady(PC);
+
+		TestTrue(FString::Printf(TEXT("%s: profile loaded by InitializeStandalonePlayerLoadoutIfReady"), CaseLabel),
+			Save->HasLoadedAnyProfile());
+		const FVector FinalLoc = Pawn->GetActorLocation();
+		if (!bUseRangeRoom && !bSelectExplicitSpawn)
+		{
+			TestTrue(FString::Printf(TEXT("%s: direct start restored saved position (got %.0f,%.0f,%.0f)"),
+				CaseLabel, FinalLoc.X, FinalLoc.Y, FinalLoc.Z),
+				FVector::Dist2D(FinalLoc, SavedPos) < 250.f && FMath::Abs(FinalLoc.Z - SavedPos.Z) < 200.f);
+			const float YawDiff = FMath::Abs(FRotator::NormalizeAxis(PC->GetControlRotation().Yaw - SavedYaw));
+			TestTrue(FString::Printf(TEXT("%s: direct start restored saved yaw (diff=%.1f)"), CaseLabel, YawDiff),
+				YawDiff < 5.f);
+		}
+		else
+		{
+			TestTrue(FString::Printf(TEXT("%s: explicit Spawn or shooting range takes precedence over saved position"), CaseLabel),
+				FVector::Dist(FinalLoc, PreLoadoutLoc) < 10.f);
+		}
+
+		WorldWrapper.DestroyTestWorld(false);
+		IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+	};
+
+	RunDirectStartCase(TEXT("DirectGrayboxRestoresSavedPlace"), false, false);
+	RunDirectStartCase(TEXT("ExplicitSpawnOverridesSavedPlace"), false, true);
+	RunDirectStartCase(TEXT("ShootingRangeOverridesSavedPlace"), true, false);
+
+	return !HasAnyErrors();
+}
+
 #endif

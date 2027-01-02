@@ -5429,7 +5429,7 @@ AOutpostScene* AOutpostScene::FindScene(UWorld* World)
 	{
 		return nullptr;
 	}
-	for (TActorIterator<AOutpostScene> It(World); It; ++It)
+	if (TActorIterator<AOutpostScene> It(World); It)
 	{
 		return *It;
 	}

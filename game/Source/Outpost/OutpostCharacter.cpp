@@ -183,13 +183,69 @@ void AOutpostCharacter::ResetBurstAndReloadForWeaponSwap()
 	ServerShotCredit = FMath::Min(ServerShotCredit, 0.05);
 }
 
+uint16 AOutpostCharacter::AdvanceWeaponSwapSeq(uint16 Seq)
+{
+	return (Seq == 0 || Seq == 65535) ? 1 : static_cast<uint16>(Seq + 1);
+}
+
+bool AOutpostCharacter::IsWeaponSwapSeqNewer(uint16 CandidateSeq, uint16 ReferenceSeq)
+{
+	if (CandidateSeq == 0)
+	{
+		return false;
+	}
+	if (ReferenceSeq == 0)
+	{
+		return true;
+	}
+	int32 Diff = static_cast<int32>(CandidateSeq) - static_cast<int32>(ReferenceSeq);
+	if (Diff < 0)
+	{
+		Diff += 65535;
+	}
+	return Diff > 0 && Diff <= 32767;
+}
+
+uint16 AOutpostCharacter::ResolveNextServerWeaponSwapSeq(uint16 CurrentServerSeq, uint16 RequestedSwapSeq)
+{
+	if (RequestedSwapSeq != 0 && IsWeaponSwapSeqNewer(RequestedSwapSeq, CurrentServerSeq))
+	{
+		return RequestedSwapSeq;
+	}
+	return AdvanceWeaponSwapSeq(CurrentServerSeq);
+}
+
+uint16 AOutpostCharacter::ResolveClientWeaponSwapSeqOnRep(uint16 CurrentClientSeq, uint16 ReplicatedServerSeq)
+{
+	if (ReplicatedServerSeq == 0)
+	{
+		return CurrentClientSeq;
+	}
+	return IsWeaponSwapSeqNewer(ReplicatedServerSeq, CurrentClientSeq) ? ReplicatedServerSeq : CurrentClientSeq;
+}
+
+uint16 AOutpostCharacter::ResolveClientWeaponSwapSeqOnRejection(uint16 CurrentClientSeq, uint16 AuthoritativeSeq, uint16 RejectedClientSeq)
+{
+	if (AuthoritativeSeq == 0)
+	{
+		return CurrentClientSeq;
+	}
+	if (CurrentClientSeq == RejectedClientSeq)
+	{
+		return AuthoritativeSeq;
+	}
+	return ResolveClientWeaponSwapSeqOnRep(CurrentClientSeq, AuthoritativeSeq);
+}
+
 void AOutpostCharacter::OnRep_ServerWeaponSwapSeq()
 {
-	// Keep client swap sequence synced when an inventory swap advances ServerWeaponSwapSeq on the server.
-	if (ServerWeaponSwapSeq != 0)
-	{
-		ClientWeaponSwapSeq = ServerWeaponSwapSeq;
-	}
+	// Keep client swap sequence monotonic (wrap-safe): delayed acks from earlier swaps never overwrite newer local swaps.
+	ClientWeaponSwapSeq = ResolveClientWeaponSwapSeqOnRep(ClientWeaponSwapSeq, ServerWeaponSwapSeq);
+}
+
+void AOutpostCharacter::ClientSyncWeaponSwapSeq_Implementation(uint16 AuthoritativeSeq, uint16 RejectedClientSeq)
+{
+	ClientWeaponSwapSeq = ResolveClientWeaponSwapSeqOnRejection(ClientWeaponSwapSeq, AuthoritativeSeq, RejectedClientSeq);
 }
 
 void AOutpostCharacter::AdvanceWeaponSwapStateForInventory(uint8 TargetSlot)
@@ -2609,6 +2665,21 @@ void AOutpostCharacter::FireOnceForTest()
 	}
 }
 
+void AOutpostCharacter::ServerSelectWeaponForTest(uint8 Index, uint16 SwapSeq)
+{
+	ServerSelectWeapon_Implementation(Index, SwapSeq);
+}
+
+void AOutpostCharacter::ServerShootForTest(uint8 Index, const FVector& End, uint16 SwapSeq)
+{
+	ServerShoot_Implementation(Index, SwapSeq, FVector_NetQuantize(End), nullptr, 0, 0);
+}
+
+void AOutpostCharacter::SimulateClientRejectionSyncForTest(uint16 AuthoritativeSeq, uint16 RejectedClientSeq)
+{
+	ClientSyncWeaponSwapSeq_Implementation(AuthoritativeSeq, RejectedClientSeq);
+}
+
 void AOutpostCharacter::UpdateWeapon(float DeltaSeconds)
 {
 	const FOutpostWeaponDef& Def = Weapon();
@@ -3228,14 +3299,7 @@ void AOutpostCharacter::ApplyAuthoritativeWeaponSwap(uint8 Index, uint16 SwapSeq
 	bReloadShown = false;
 	bHasPendingSwapShot = false;
 	WeaponIndex = Index;
-	if (SwapSeq != 0)
-	{
-		ServerWeaponSwapSeq = SwapSeq;
-	}
-	else
-	{
-		ServerWeaponSwapSeq = (ServerWeaponSwapSeq == 65535) ? 1 : static_cast<uint16>(ServerWeaponSwapSeq + 1);
-	}
+	ServerWeaponSwapSeq = ResolveNextServerWeaponSwapSeq(ServerWeaponSwapSeq, SwapSeq);
 	const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
 	ServerLastWeaponSwapTime = Now;
 	ServerWeaponSwapReadyTime = Now + WeaponSwapCooldownSeconds;
@@ -3257,12 +3321,13 @@ void AOutpostCharacter::SelectWeapon(int32 Index)
 		const double Now = GetWorld() ? GetWorld()->GetTimeSeconds() : 0.0;
 		NextShot = Now + WeaponSwapCooldownSeconds;
 		Kick = 0.6f;
-		ClientWeaponSwapSeq = (ClientWeaponSwapSeq == 65535) ? 1 : static_cast<uint16>(ClientWeaponSwapSeq + 1);
+		ClientWeaponSwapSeq = AdvanceWeaponSwapSeq(ClientWeaponSwapSeq);
 		UOutpostAudio::Play(this, TEXT("mag_out"), nullptr, 0.4f);
 		if (HasAuthority())
 		{
 			// Finding 2: Host/Standalone must enforce the exact same server swap cooldown & sequence (never bypassed!).
 			ApplyAuthoritativeWeaponSwap(static_cast<uint8>(Index), ClientWeaponSwapSeq);
+			ClientWeaponSwapSeq = ServerWeaponSwapSeq;
 		}
 		else
 		{
@@ -3274,12 +3339,14 @@ void AOutpostCharacter::SelectWeapon(int32 Index)
 
 void AOutpostCharacter::ServerSelectWeapon_Implementation(uint8 Index, uint16 SwapSeq)
 {
-	if ((Index == 0 && !HasEquippedMainWeapon()) || !Ammo.IsValidIndex(Index))
+	if ((Index == 0 && !HasEquippedMainWeapon()) || !Ammo.IsValidIndex(Index) || Index == WeaponIndex)
 	{
-		return;
-	}
-	if (Index == WeaponIndex)
-	{
+		// Re-sync remote client if a raced swap RPC was rejected (e.g. concurrent inventory unequip/forced slot)
+		// without changing ServerWeaponSwapSeq or resetting shot credit.
+		if (!IsLocallyControlled() && SwapSeq != 0 && SwapSeq != ServerWeaponSwapSeq)
+		{
+			ClientSyncWeaponSwapSeq(ServerWeaponSwapSeq, SwapSeq);
+		}
 		return;
 	}
 	ApplyAuthoritativeWeaponSwap(Index, SwapSeq);
