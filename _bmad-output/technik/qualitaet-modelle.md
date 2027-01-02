@@ -117,17 +117,19 @@ Vorschlag von Main, gepackte Größe. Der erste gepackte Bau entscheidet, ob sie
 | --- | ---: |
 | Wald, Boden, Straßen | 116 MB |
 | Welt: Räume und Nest 88,85, Landedeck und Ankunft 24,85, übrige Außenanlagen 2,88 | 116,58 MB |
-| Gegner und Bosse, als Grenze, noch keine Packschätzung | 100 MB |
+| Gegner und Bosse mit Varianten, davon 155,70 nur Karten | 199,68 MB |
 | Figuren und Waffen | 72 MB |
 | Drohnen | 10 MB |
 | Ton, Musik, Stimmen | 40 MB |
 | Interface und Effekte | 10 MB |
-| **Summe ohne Programm** | **rund 465 MB** |
+| **Summe ohne Programm** | **rund 564 MB** |
 
-- Der Bau bricht über 480 MiB ab, das sind 503 MB. Die Jam-Grenze sind 512 MiB, also 537 MB. Für Engine und Programm bleiben damit rund 39 MB, bis zur Jam-Grenze 72 MB.
+- Der Bau bricht über 480 MiB ab, das sind 503 MB. Die Jam-Grenze sind 512 MiB, also 537 MB. **Schon ohne Engine und Programm liegen wir rund 61 MB über unserer und 27 MB über der Jam-Grenze.**
+- Die Gegnerschätzung ist eine Probe an den Quelldaten: Karten in BC1, BC5 und BC3 mit allen Mips, echte FBX, alles mit Deflate. Die Netze werden im Spiel voraussichtlich kleiner. Eine Vergleichsrechnung mit kompakten Netzen folgt.
+- **Ab sofort:** keine neuen Gegnervarianten mit eigenen Kartensätzen. Varianten entstehen über Masken, Farbe, Abnutzung, Zusatzteile und Größe. Feine Struktur kommt aus Detailkarten, die sich alle Gegner teilen. Kopf, Maul und Augen behalten die volle Größe.
 - Die ältere Planung auf `jam/technik` (`technik/empfehlung.md`) rechnet mit 150 MB für Engine und Programm. Die 60 MB in der Tabelle oben samt Interface und Reserve waren von Main zu knapp angesetzt. **Gemessen ist die Größe des Programms noch nie.**
 - Die Schätzungen der 3D-Threads rechnen mit Deflate. Im Spiel packt Unreal die Inhalte selbst, das Ergebnis kann kleiner oder größer sein.
-- Bis zur Messung wird nichts gekürzt und nichts neu verteilt. Zuerst misst Bau und Test das Spiel ohne unsere Modelle, danach dieselben Modelle mit verschiedenen Packeinstellungen. Dann gilt die Reihenfolge aus [platz-sparen.md](platz-sparen.md).
+- Bis zur Messung wird an fertigen Modellen nichts gekürzt und nichts neu verteilt. Zuerst misst Bau und Test das Spiel ohne unsere Modelle, danach dieselben Modelle mit verschiedenen Packeinstellungen. Dann gilt die Reihenfolge aus [platz-sparen.md](platz-sparen.md).
 - Die 3D-Leitung bereitet eine Sparliste vor, sortiert nach sichtbarer Wirkung. Was man direkt vor sich hat, kommt zuletzt.
 
 ### Speicher im Repo
