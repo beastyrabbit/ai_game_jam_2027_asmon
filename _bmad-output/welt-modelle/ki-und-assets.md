@@ -216,3 +216,9 @@ OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1 und Python für sechs neue Modelle, 
 ### Prüfbilder zum zweiten Rundgang
 
 OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1, Python und Pillow für drei [Vergleichsaufnahmen](rundgang.md#zweiter-durchgang) der vorhandenen Szenen aus den bisherigen Kamerapositionen. Die WebP-Dateien dienen nur der Sichtprüfung. Keine neuen Oberflächenkarten oder Fremddaten.
+
+### Werkstatt im Innenhof · Einzelprobe
+
+OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1 und Cycles, Python mit Pillow, NumPy und OpenCV für Recherche, eigene Modelle, Werkstoffe, Prüfungen und Aufnahmen. Wikimedia Commons diente nur zum Betrachten von Werkbänken, Werkzeugen, Kerzen, Wandbrüchen, Pflaster, Schweißnähten und Kabeln. Keine Referenzfotos in den Modellen, Texturen oder im Repository.
+
+Verwendete Originaldaten von Poly Haven gemäß [Lizenz](https://polyhaven.com/license) unter [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Die Scans liefern Materialdaten für selbst konstruierte Formen. [Concrete Floor Damaged 01](https://polyhaven.com/a/concrete_floor_damaged_01) für die Bodenplatten, [Chipped Concrete](https://polyhaven.com/a/chipped_concrete) für die Mauer, [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02) für Stahl und Lack, [Wood Table Worn](https://polyhaven.com/a/wood_table_worn) für das Holz, [Denim Fabric 04](https://polyhaven.com/a/denim_fabric_04) für Gewebe und [Forest Grove](https://polyhaven.com/a/forest_grove) als Umgebungslicht. Der Ansatz mit Scanrelief und verschiedenen Auflösungen und vier der Quellen kommen aus der Bruchstelle auf jam/pflanzen c02cbd81. Keine fremden Modelle.
