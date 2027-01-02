@@ -702,6 +702,10 @@ bool UOutpostSaveSubsystem::WriteActiveProfileBytes(bool bRotateBackup)
 
 bool UOutpostSaveSubsystem::SaveActiveProfile(bool bCollectLiveState)
 {
+	if (!bHasLoadedAnyProfile)
+	{
+		return false;
+	}
 	EnsureActiveSaveObject();
 	if (bCollectLiveState && !bCollectingLiveState)
 	{

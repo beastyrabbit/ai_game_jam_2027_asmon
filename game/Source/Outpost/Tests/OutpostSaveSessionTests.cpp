@@ -10,6 +10,7 @@
 #include "Misc/Guid.h"
 #include "Misc/Paths.h"
 #include "OutpostGameMode.h"
+#include "OutpostMenu.h"
 #include "OutpostSave.h"
 #include "OutpostSession.h"
 
@@ -501,6 +502,180 @@ bool FOutpostSessionServerAuthGateAndDuplicateRejectTest::RunTest(const FString&
 	TestWorld->DestroyWorld(false);
 	GI->Shutdown();
 	GI->RemoveFromRoot();
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostSaveQuitInMainMenuPreservesSaveAndNewGameSavesTest,
+	"Outpost.Save.QuitInMainMenuPreservesSaveAndNewGameSaves",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostSaveQuitInMainMenuPreservesSaveAndNewGameSavesTest::RunTest(const FString&)
+{
+	const FString TempDir = MakeTempSaveTestDir();
+	const FString NewGameDir = MakeTempSaveTestDir();
+	IFileManager::Get().MakeDirectory(*TempDir, true);
+	IFileManager::Get().MakeDirectory(*NewGameDir, true);
+
+	FString SaveFilePath;
+	FString BackupFilePath;
+	TArray<uint8> ExpectedSaveBytes;
+	TArray<uint8> ExpectedBakBytes;
+
+	// Phase 1: Write a real Offline profile twice so both .sav and .bak exist on disk.
+	{
+		UGameInstance* SeedGI = NewObject<UGameInstance>(GEngine);
+		SeedGI->AddToRoot();
+		SeedGI->Init();
+
+		UOutpostSaveSubsystem* Save = SeedGI->GetSubsystem<UOutpostSaveSubsystem>();
+		if (TestNotNull(TEXT("Seed Save subsystem exists"), Save))
+		{
+			Save->SetStorageDirectoryOverrideForTests(TempDir);
+			Save->SetActiveProfile(EOutpostProfileMode::Offline);
+
+			FOutpostQuestProgressSave Progress;
+			Progress.ActiveQuestId = TEXT("h7_great_wave");
+			Progress.ActiveStageIndex = 2;
+			Progress.CourtyardState = 1;
+			Progress.Flags.Add(TEXT("h2_complete"));
+			TestTrue(TEXT("Seed write 1 creates primary save"), Save->SaveQuestProgress(Progress));
+			TestTrue(TEXT("Seed write 2 rotates backup save"), Save->AddWeaponSoul(TEXT("carbine"), 123, true));
+			TestTrue(TEXT("Seed write 3 stores world place"),
+				Save->SaveWorldPlace(FVector(1500.f, -2500.f, 100.f), 45.f, TEXT("raum4_innenhof")));
+
+			SaveFilePath = Save->GetProfileFilePath(EOutpostProfileMode::Offline);
+			BackupFilePath = SaveFilePath + TEXT(".bak");
+			TestTrue(TEXT("Primary save exists on disk"), FFileHelper::LoadFileToArray(ExpectedSaveBytes, *SaveFilePath));
+			TestTrue(TEXT("Backup save exists on disk"), FFileHelper::LoadFileToArray(ExpectedBakBytes, *BackupFilePath));
+		}
+
+		SeedGI->Shutdown();
+		SeedGI->RemoveFromRoot();
+	}
+
+	// Phase 2: Launch cold to Main Menu and quit TWICE without pressing Play.
+	// Neither primary .sav nor .bak may be overwritten, and OnBeforeSave MUST NOT broadcast!
+	for (int32 QuitCycle = 1; QuitCycle <= 2; ++QuitCycle)
+	{
+		UGameInstance* MenuGI = NewObject<UGameInstance>(GEngine);
+		MenuGI->AddToRoot();
+		MenuGI->Init();
+
+		UOutpostSaveSubsystem* Save = MenuGI->GetSubsystem<UOutpostSaveSubsystem>();
+		UOutpostSessionSubsystem* Session = MenuGI->GetSubsystem<UOutpostSessionSubsystem>();
+		UOutpostMenuSubsystem* Menu = MenuGI->GetSubsystem<UOutpostMenuSubsystem>();
+
+		if (TestNotNull(TEXT("Menu Save subsystem exists"), Save)
+			&& TestNotNull(TEXT("Menu Session subsystem exists"), Session)
+			&& TestNotNull(TEXT("Menu subsystem exists"), Menu))
+		{
+			Save->SetStorageDirectoryOverrideForTests(TempDir);
+			Session->ConfigureForTests(FString(), true);
+			TestFalse(FString::Printf(TEXT("Cycle %d: no profile loaded in Main Menu"), QuitCycle), Save->HasLoadedAnyProfile());
+
+			bool bBeforeSaveBroadcast = false;
+			FDelegateHandle Hook = Save->OnBeforeSave().AddLambda([&bBeforeSaveBroadcast](UOutpostSaveSubsystem* Target)
+			{
+				bBeforeSaveBroadcast = true;
+				Target->SetQuestProgressInMemory(FOutpostQuestProgressSave());
+			});
+
+			TestFalse(FString::Printf(TEXT("Cycle %d: direct SaveActiveProfile refuses write before load"), QuitCycle),
+				Save->SaveActiveProfile(true));
+			TestFalse(FString::Printf(TEXT("Cycle %d: OnBeforeSave not broadcast on blocked SaveActiveProfile"), QuitCycle),
+				bBeforeSaveBroadcast);
+
+			Menu->QuitGameRequested();
+			Save->OnBeforeSave().Remove(Hook);
+
+			TestFalse(FString::Printf(TEXT("Cycle %d: QuitGameRequested in Main Menu did not broadcast OnBeforeSave"), QuitCycle),
+				bBeforeSaveBroadcast);
+		}
+
+		MenuGI->Shutdown();
+		MenuGI->RemoveFromRoot();
+
+		TArray<uint8> CurrentSaveBytes;
+		TArray<uint8> CurrentBakBytes;
+		TestTrue(FString::Printf(TEXT("Cycle %d: primary save still readable"), QuitCycle),
+			FFileHelper::LoadFileToArray(CurrentSaveBytes, *SaveFilePath));
+		TestTrue(FString::Printf(TEXT("Cycle %d: backup save still readable"), QuitCycle),
+			FFileHelper::LoadFileToArray(CurrentBakBytes, *BackupFilePath));
+		TestTrue(FString::Printf(TEXT("Cycle %d: primary save bytes untouched"), QuitCycle),
+			CurrentSaveBytes == ExpectedSaveBytes);
+		TestTrue(FString::Printf(TEXT("Cycle %d: backup save bytes untouched"), QuitCycle),
+			CurrentBakBytes == ExpectedBakBytes);
+	}
+
+	// Phase 3: Verify existing save still loads intact after repeated Main Menu quits.
+	{
+		UGameInstance* VerifyGI = NewObject<UGameInstance>(GEngine);
+		VerifyGI->AddToRoot();
+		VerifyGI->Init();
+
+		if (UOutpostSaveSubsystem* Save = VerifyGI->GetSubsystem<UOutpostSaveSubsystem>())
+		{
+			Save->SetStorageDirectoryOverrideForTests(TempDir);
+			TestTrue(TEXT("Existing offline save loads intact after two Main Menu quits"), Save->LoadProfile(EOutpostProfileMode::Offline));
+			TestEqual(TEXT("Quest progress preserved"), Save->GetQuestProgress().ActiveQuestId, FName(TEXT("h7_great_wave")));
+			TestEqual(TEXT("Weapon soul preserved"), Save->GetWeaponSoul(TEXT("carbine")), 123);
+			TestEqual(TEXT("World place zone preserved"), Save->GetWorldPlace().Zone, FName(TEXT("raum4_innenhof")));
+		}
+
+		VerifyGI->Shutdown();
+		VerifyGI->RemoveFromRoot();
+	}
+
+	// Phase 4: Brand-new game (no save file on disk) MUST still save after choosing Play / PlayOffline!
+	{
+		UGameInstance* NewGI = NewObject<UGameInstance>(GEngine);
+		NewGI->AddToRoot();
+		NewGI->Init();
+
+		UOutpostSaveSubsystem* Save = NewGI->GetSubsystem<UOutpostSaveSubsystem>();
+		UOutpostSessionSubsystem* Session = NewGI->GetSubsystem<UOutpostSessionSubsystem>();
+		if (TestNotNull(TEXT("NewGame Save subsystem exists"), Save)
+			&& TestNotNull(TEXT("NewGame Session subsystem exists"), Session))
+		{
+			Save->SetStorageDirectoryOverrideForTests(NewGameDir);
+			Session->ConfigureForTests(FString(), true);
+			TestFalse(TEXT("New game starts with no profile on disk"), Save->HasSavedProfile(EOutpostProfileMode::Offline));
+			TestFalse(TEXT("New game starts with HasLoadedAnyProfile == false"), Save->HasLoadedAnyProfile());
+
+			Session->PlayOffline();
+			TestTrue(TEXT("PlayOffline on brand-new profile marks HasLoadedAnyProfile == true"), Save->HasLoadedAnyProfile());
+
+			FOutpostQuestProgressSave FreshQuest;
+			FreshQuest.ActiveQuestId = TEXT("h1_impact");
+			FreshQuest.ActiveStageIndex = 1;
+			TestTrue(TEXT("Brand-new game saves quest progress cleanly"), Save->SaveQuestProgress(FreshQuest));
+			TestTrue(TEXT("Brand-new game created save file on disk"), Save->HasSavedProfile(EOutpostProfileMode::Offline));
+		}
+
+		NewGI->Shutdown();
+		NewGI->RemoveFromRoot();
+	}
+
+	// Verify brand-new game save reloads cleanly in a fresh GameInstance.
+	{
+		UGameInstance* ReloadNewGI = NewObject<UGameInstance>(GEngine);
+		ReloadNewGI->AddToRoot();
+		ReloadNewGI->Init();
+
+		if (UOutpostSaveSubsystem* Save = ReloadNewGI->GetSubsystem<UOutpostSaveSubsystem>())
+		{
+			Save->SetStorageDirectoryOverrideForTests(NewGameDir);
+			TestTrue(TEXT("Brand-new game save reloads from disk"), Save->LoadProfile(EOutpostProfileMode::Offline));
+			TestEqual(TEXT("Brand-new game quest persisted"), Save->GetQuestProgress().ActiveQuestId, FName(TEXT("h1_impact")));
+		}
+
+		ReloadNewGI->Shutdown();
+		ReloadNewGI->RemoveFromRoot();
+	}
+
+	IFileManager::Get().DeleteDirectory(*TempDir, false, true);
+	IFileManager::Get().DeleteDirectory(*NewGameDir, false, true);
 	return true;
 }
 

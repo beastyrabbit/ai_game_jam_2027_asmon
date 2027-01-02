@@ -305,6 +305,7 @@ bool FOutpostQuestCoreEndToEndTest::RunTest(const FString& Parameters)
 	if (SaveSys)
 	{
 		SaveSys->SetStorageDirectoryOverrideForTests(IsolatedSaveDir);
+		SaveSys->SetActiveProfile(EOutpostProfileMode::Offline);
 		SaveSys->DeleteProfile(EOutpostProfileMode::Offline);
 	}
 
@@ -1492,6 +1493,7 @@ bool FOutpostQuestReviewRound3Test::RunTest(const FString&)
 	if (SaveSys)
 	{
 		SaveSys->SetStorageDirectoryOverrideForTests(TestSaveDir);
+		SaveSys->SetActiveProfile(EOutpostProfileMode::Offline);
 		SaveSys->DeleteProfile(EOutpostProfileMode::Offline);
 	}
 
@@ -2052,6 +2054,7 @@ bool FOutpostQuestK1CoreEventsTest::RunTest(const FString& Parameters)
 	if (SaveSys)
 	{
 		SaveSys->SetStorageDirectoryOverrideForTests(TestSaveDir);
+		SaveSys->SetActiveProfile(EOutpostProfileMode::Offline);
 		SaveSys->DeleteProfile(EOutpostProfileMode::Offline);
 	}
 
@@ -2435,6 +2438,7 @@ bool FOutpostQuestSoloDeathAndReloadWalkthroughTest::RunTest(const FString& Para
 	if (SaveSys)
 	{
 		SaveSys->SetStorageDirectoryOverrideForTests(TestSaveDir);
+		SaveSys->SetActiveProfile(EOutpostProfileMode::Offline);
 		SaveSys->DeleteProfile(EOutpostProfileMode::Offline);
 	}
 
