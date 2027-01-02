@@ -11,7 +11,8 @@ Branch `jam/stand8`, Basis `origin/jam/spiel` b293a54. Jeder Zweig kommt als eig
 3. `jam/nebenquests` f99eef9. Konflikte in `OutpostQuest.cpp` und `OutpostPlaytestBot.cpp`.
 4. `jam/drohnen-code` 976be58. Konflikte in Menü, HUD, Eingabe und `OutpostQuestController.*`. Danach wieder pushen und melden.
 
-`jam/zielhaltung` kommt später dazu, sobald die Runde dort fertig ist.
+5. `jam/zielhaltung` bbc0b49, lässt sich ohne Konflikt übernehmen. Die Nachmessung in Blender läuft nebenher.
+6. Aus `jam/probebau` die zwei Testkorrekturen e68ec4c und 3cd9c14.
 
 Worauf es ankommt:
 
@@ -29,3 +30,18 @@ Worauf es ankommt:
 ## Danach
 
 Bauen und alle Tests auf dem Mac, frische Gegenprüfung durch einen eigenen Thread, dann geht der Stand nach `jam/spiel` und an Bau und Test.
+
+## Erster Bau von f69145d auf dem Mac
+
+Zwischenstand 1 (Hauptweg und Koop) ist auf `jam/stand8` f69145d. Der Editor kompiliert noch nicht, es fehlen nur Kleinigkeiten. Zuerst beheben, dann mit den Nebenquests weitermachen:
+
+| Datei | Zeile | Meldung |
+| --- | --- | --- |
+| `OutpostConversationUi.cpp` | 1193, 1426, 1699 | `FOutpostConversationChoice` hat kein `Tag`, das Feld heißt `ChoiceTag` |
+| `OutpostGameMode.cpp` | 62 | `AOutpostGate::FindGate` will `UWorld*`, übergeben wird `const UWorld*` |
+| `Tests/OutpostCoopTests.cpp` | 930, 937 | eine Funktion ohne Rückgabewert wird als Bedingung benutzt |
+| `Tests/OutpostMenuTests.cpp` | 943, 1035 | `SetSuppressTravelAndExitForTests` gibt es in `UOutpostSessionSubsystem` nicht |
+| `Tests/OutpostQuestTests.cpp` | 4510, 4550 | `UOutpostRescueSubsystem` hat kein `Tick` |
+| `Tests/OutpostQuestTests.cpp` | 4797 | `FindSafeSpawnTransform` ist privat |
+
+Der Compiler hört je Datei irgendwann auf, es können also weitere Meldungen folgen. Die Felder und Funktionen in der echten Deklaration nachsehen, nicht raten.
