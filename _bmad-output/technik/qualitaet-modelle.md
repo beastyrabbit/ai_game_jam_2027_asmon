@@ -1,0 +1,47 @@
+# Qualität der Modelle: Realismus
+
+Vorgabe des Users vom 2. Januar 2027, wörtlich: "viele der modelle 1. haben keine custo maerialien für alles und sehen deshlab absolut billig aus. und numemr zwei sind nicht high poly also nciht von hoher qualität das muss viel besser werden. wir brauchen ja schon realismus. wir orientierun uns an helldivers"
+
+Helldivers ist der Maßstab für Realismus, Material und Abnutzung. Keine Form, kein Zeichen und keine Rüstung daraus nachbauen.
+
+**Diese Vorgabe geht vor allen früheren Größengrenzen einzelner Modelle und vor "keine neuen Bilder".** Diese Grenzen kamen von Main und haben die Qualität gedrückt.
+
+## Was bisher falsch lief
+
+Gemessen am 2. Januar in den Exporten:
+
+- **Karten viel zu klein.** Von 143 Karten auf `jam/modelle` haben nur 4 die Größe 2048, die meisten 64 bis 256 Pixel. Bei Gegnern und Drohnen ist es genauso.
+- **Oberflächen geteilt.** Viele Modelle benutzen dieselben kleinen Kacheln, nur anders eingefärbt. Stoff, Haut, Leder und Metall wirken dadurch alle wie Plastik.
+- **Form zu grob.** Ovid hat rund 51.000 Dreiecke, die ganze Rüstung von Spare rund 29.000. Falten, Nähte, Kanten und Schrauben fehlen oder sind nur aufgemalt.
+
+## Der neue Weg für jedes wichtige Modell
+
+1. **Hochauflösendes Modell zuerst**, mit mehreren Millionen Dreiecken: echte Falten mit Gewicht, Nähte, Materialdicke, gefaste Kanten, Schrauben, Dellen, Poren, Sehnen.
+2. **Spielmodell daraus ableiten**, Nahstufe ungefähr: Hauptfiguren und Bosse 120.000 bis 250.000, normale Gegner 60.000 bis 100.000, Waffen 50.000 bis 80.000 Dreiecke. Der Umriss darf nirgends sichtbar eckig sein. Nanite wird in Unreal getestet, auch für Figuren.
+3. **Eigene gebackene Karten je Modell** aus dem hochauflösenden Modell: Normalen, Umgebungsabschattung, Krümmung, Dicke. 2048 Pixel als Standard, 4096 für Hauptfiguren, Waffen in der Hand und Bosse.
+4. **Eigenes Material je Werkstoff**: Jeder Werkstoff an einem Modell hat eigene Werte für Farbe, Rauheit, Metall und feine Struktur. Haut und dünne Schalen lassen Licht durch. Stoff hat sichtbares Gewebe, Leder Poren und Knicke, Lack platzt an Kanten ab, blankes Metall liegt darunter.
+5. **Abnutzung mit Grund**: Kratzer an Kanten, Schmutz in Vertiefungen, Öl an Gelenken, Staub von oben, Schlamm unten. Nie gleichmäßig verteilt.
+6. **Gescannte Oberflächen als Grundlage** sind erlaubt und erwünscht, nur CC0, zum Beispiel von Poly Haven oder ambientCG. Jede mit Quelle und Lizenz in `ki-und-assets.md`.
+
+## Prüfung
+
+- Bilder in realistischem Licht mit HDRI, nicht vor flachem Grau: ganz, aus 2 m, aus 50 cm, dazu ein Graubild ohne Material und eines mit Gitternetz.
+- Ehrlich gegen heutige Spiele vergleichen, nicht gegen unsere letzte Fassung. Sieht etwas nach Plastik, Ton, Holz oder Spielzeug aus, ist es nicht fertig.
+- **Erst ein Musterstück fertig machen und dem User zeigen. Keine Serie vor seinem Ja.**
+
+## Musterstücke
+
+| Muster | Wer | Warum |
+| --- | --- | --- |
+| Tender Ovid, zuerst Gewand und Hände | 3D-Modelle | Stoff, Leder, Metall, der User spricht dort schon darüber |
+| Läufer | 3D-Gegner | häufigster Gegner, Haut, Panzer, Bernstein |
+
+Nach dem Ja in dieser Reihenfolge: Spare mit Rüstung, Sturmgewehr und Patience, übrige Gegner, Bosse, Trupp, Drohnen, danach die Welt an den Stellen, die man aus der Nähe sieht.
+
+## Platz
+
+Das ZIP darf 512 MiB haben. Lieber weniger Modelle und Varianten als viele schlechte. Ein Satz aus drei Karten mit 2048 Pixeln kostet im Spiel grob 8 bis 12 MB, mit 4096 Pixeln grob das Vierfache. Das ist eine Schätzung, gemessen wird in Unreal. Gespart wird bei der Zahl der Varianten, bei weit entfernten Dingen und bei doppelten Karten, nicht bei dem, was man direkt vor sich hat.
+
+## Licht
+
+Das indirekte Licht ist im Spiel bisher ausgeschaltet (`r.DynamicGlobalIlluminationMethod=0`). Ohne indirektes Licht und Spiegelungen wirken auch gute Materialien billig. Lumen und gute Spiegelungen werden mit dem ersten Bau verglichen und gemessen, Ziel bleiben 60 Bilder pro Sekunde.
