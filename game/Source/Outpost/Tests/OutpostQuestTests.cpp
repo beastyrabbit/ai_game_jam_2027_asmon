@@ -4512,7 +4512,7 @@ bool FOutpostQuestHW1P4BossWipeOrderTest::RunTest(const FString& Parameters)
 	// leaving FiredHealthTriggers, egg_group_0 and stray eggs stuck.
 	Hero->TakeDamage(10000.f, FDamageEvent(), nullptr, Brood);
 	TestFalse(TEXT("Hero downed by lethal hit in Brood Mother arena"), Hero->IsAlive());
-	RescueSys->Tick(0.05f);
+	RescueSys->ServerTickRescues(0.05f);
 
 	TestTrue(TEXT("Hero stood back up after boss wipe"), Hero->IsAlive());
 	TestFalse(TEXT("egg_group_0 reset BEFORE player stood up"), QuestSys->HasCoreWorldEvent(FName(TEXT("egg_group_0"))));
@@ -4552,7 +4552,7 @@ bool FOutpostQuestHW1P4BossWipeOrderTest::RunTest(const FString& Parameters)
 			!Brood->IsAlive() || BroodComp->IsFallingToDeath() || BroodComp->IsVictoryLocked());
 	}
 	// Flush PendingBossResets -> MUST NOT resurrect/reset Brood Mother, MUST still stand Hero back up!
-	RescueSys->Tick(0.05f);
+	RescueSys->ServerTickRescues(0.05f);
 	TestTrue(TEXT("Hero still stood back up after simultaneous boss death"), Hero->IsAlive());
 	if (UOutpostBossComponent* BroodComp = Brood->GetBossComponent())
 	{
