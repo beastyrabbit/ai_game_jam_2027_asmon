@@ -387,9 +387,9 @@ bool UOutpostMovement::EnterLadder(const FOutpostLadderDef& Def, EOutpostLadderE
 	const FVector EntryLocation = OutpostLadderRules::ComputeClimbLocationForFeetZ(Def, EntryFeetZ, StandingHalfHeight);
 
 	ActiveLadderId = Def.LadderId;
-	// If mounting from the top walkway while holding Forward (W), treat forward input as neutral until released
-	// so the player does not immediately climb right back out at the top!
-	bWaitForNeutralClimbInput = (Side == EOutpostLadderEntrySide::Top && ClimbInput > 0.05f);
+	// If mounting from the top walkway, treat forward input (W) as neutral until released so
+	// holding W on the mount frame (even before ClimbInput syncs) never immediately exits back out.
+	bWaitForNeutralClimbInput = (Side == EOutpostLadderEntrySide::Top);
 	if (AOutpostCharacter* OutpostChar = Cast<AOutpostCharacter>(CharacterOwner))
 	{
 		OutpostChar->SetReplicatedLadderCooldownSeconds(OutpostLadderRules::DefaultRemountCooldownSeconds);
