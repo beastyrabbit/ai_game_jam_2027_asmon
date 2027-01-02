@@ -33,12 +33,14 @@ MIN_LEFT_ARM_RESERVE_FRACTION = 0.04
 AIM_EYE_TOLERANCE_CM = 1.5
 AIM_EYE_SURFACE_LATERAL_TOLERANCE_CM = 4.0
 MAX_AIM_FOREGRIP_SLIDE_REAR_CM = 10.0
+RIFLE_MAX_AIM_FOREGRIP_SLIDE_REAR_CM = 6.0
 SHOTGUN_MAX_AIM_FOREGRIP_SLIDE_REAR_CM = 6.0
+PATIENCE_MAX_AIM_FOREGRIP_SLIDE_REAR_CM = 2.5
 
 DEFAULT_BODY_METRICS = {
-    "name": "A01_M190_Bezug",
+    "name": "A01_M190_12_6_162",
     "height_cm": 190.0,
-    "shoulder_r_ref_cm": (15.84978, 26.21454, 166.0),
+    "shoulder_r_ref_cm": (12.0, 6.0, 162.0),
     "eye_ref_cm": (8.239, 3.135, 176.89),
 }
 
@@ -171,6 +173,60 @@ def normalize_axis(deg):
     return deg
 
 
+def q_axis_deg(axis, deg):
+    r = math.radians(deg) * 0.5
+    s, c = math.sin(r), math.cos(r)
+    return q_norm((axis[0] * s, axis[1] * s, axis[2] * s, c))
+
+
+def build_right_hand_finger_quats(fcfg, trig_blend, fire_pull):
+    """Exact mirror of CharAnim_BuildRightHandFingerQuats (delta_rest_hand_ue quaternions, 15 bones)."""
+    t1 = q_norm(q_mul(q_mul(q_axis_deg((0.0, 0.0, 1.0), -9.150), q_axis_deg((0.0, 1.0, 0.0), 5.466)), q_axis_deg((1.0, 0.0, 0.0), -19.349)))
+    t2 = q_axis_deg((0.0, 0.0, 1.0), -12.152)
+    t3 = q_axis_deg((0.0, 0.0, 1.0), 17.028)
+
+    s_rx = fcfg["straight_flexion_deg"]
+    s_ry = fcfg["straight_spread_deg"]
+    f_rx = fcfg["trigger_flexion_deg"]
+    f_ry = fcfg["trigger_spread_deg"]
+    p_dx = fcfg["fire_pull_delta_deg"]
+
+    i1_r = q_norm(q_mul(q_axis_deg((1.0, 0.0, 0.0), s_rx[0]), q_axis_deg((0.0, 1.0, 0.0), s_ry)))
+    i1_f = q_norm(q_mul(q_axis_deg((1.0, 0.0, 0.0), f_rx[0]), q_axis_deg((0.0, 1.0, 0.0), f_ry)))
+    i2_r = q_axis_deg((1.0, 0.0, 0.0), s_rx[1])
+    i2_f = q_axis_deg((1.0, 0.0, 0.0), f_rx[1])
+    i3_r = q_axis_deg((1.0, 0.0, 0.0), s_rx[2])
+    i3_f = q_axis_deg((1.0, 0.0, 0.0), f_rx[2])
+
+    t = clamp(trig_blend, 0.0, 1.0)
+    i1 = q_slerp(i1_r, i1_f, t)
+    i2 = q_slerp(i2_r, i2_f, t)
+    i3 = q_slerp(i3_r, i3_f, t)
+    if fire_pull > 1e-4:
+        i1 = q_norm(q_mul(q_axis_deg((1.0, 0.0, 0.0), p_dx[0] * fire_pull), i1))
+        i2 = q_norm(q_mul(q_axis_deg((1.0, 0.0, 0.0), p_dx[1] * fire_pull), i2))
+        i3 = q_norm(q_mul(q_axis_deg((1.0, 0.0, 0.0), p_dx[2] * fire_pull), i3))
+
+    pinky = fcfg["pinky_grip_flexion_deg"]
+    return {
+        "thumb_01_r": t1,
+        "thumb_02_r": t2,
+        "thumb_03_r": t3,
+        "index_01_r": i1,
+        "index_02_r": i2,
+        "index_03_r": i3,
+        "middle_01_r": q_axis_deg((1.0, 0.0, 0.0), 6.509),
+        "middle_02_r": q_axis_deg((1.0, 0.0, 0.0), -50.965),
+        "middle_03_r": q_axis_deg((1.0, 0.0, 0.0), -34.188),
+        "ring_01_r": q_axis_deg((1.0, 0.0, 0.0), -12.416),
+        "ring_02_r": q_axis_deg((1.0, 0.0, 0.0), -31.026),
+        "ring_03_r": q_axis_deg((1.0, 0.0, 0.0), -44.364),
+        "pinky_01_r": q_axis_deg((1.0, 0.0, 0.0), pinky[0]),
+        "pinky_02_r": q_axis_deg((1.0, 0.0, 0.0), pinky[1]),
+        "pinky_03_r": q_axis_deg((1.0, 0.0, 0.0), pinky[2]),
+    }
+
+
 def q_between(u, v):
     u = v_norm(u)
     v = v_norm(v)
@@ -243,32 +299,28 @@ SPARE_REST_HAND_L = Transform((0.0, 0.0, 0.0, 1.0), (2.0, -51.0, 112.0))
 WEAPON_R_LOCAL = SPARE_WEAPON_R_REF.get_relative(SPARE_REST_HAND_R)
 PALM_L_LOCAL = SPARE_PALM_L_REF.get_relative(SPARE_REST_HAND_L)
 
-DEFAULT_FINGER_LONG = {
-    "straight_flexion_deg": (-6.0, 4.0, 4.0),
-    "straight_spread_deg": 8.0,
-    "trigger_flexion_deg": (12.0, 48.0, 36.0),
-    "trigger_spread_deg": 14.0,
-    "fire_pull_delta_deg": (6.0, 12.0, 8.0),
-}
-DEFAULT_FINGER_SIDEARM = {
-    "straight_flexion_deg": (-4.0, 4.0, 4.0),
-    "straight_spread_deg": 6.0,
-    "trigger_flexion_deg": (10.0, 44.0, 34.0),
-    "trigger_spread_deg": 12.0,
-    "fire_pull_delta_deg": (6.0, 12.0, 8.0),
-}
+LONG_PINKY_RX_DEG = (-8.955, -39.414, -42.021)
+PISTOL_PINKY_RX_DEG = (-8.955, -35.414, -36.021)
+DEFAULT_FIRE_PULL_RX_DEG = (-1.5, -2.5, -1.5)
 
 WEAPONS = {
     "assault_rifle": {
         "label": "Sturmgewehr",
         "sidearm": False,
         "has_stock": True,
-        "max_foregrip_slide_rear_cm": MAX_AIM_FOREGRIP_SLIDE_REAR_CM,
+        "max_foregrip_slide_rear_cm": RIFLE_MAX_AIM_FOREGRIP_SLIDE_REAR_CM,
         "foregrip": Transform((0.0, 0.0, 0.0, 1.0), (29.54, 0.0, -1.37)),
         "stock": Transform((0.0, 0.0, 0.0, 1.0), (-30.7814, -2.1, 2.775)),
         "sight": (7.61, 0.0, 12.43),
         "mag_target": Transform((0.0, 0.0, 0.0, 1.0), (16.5, 0.0, -10.5)),
-        "finger": DEFAULT_FINGER_LONG,
+        "finger": {
+            "straight_flexion_deg": (18.0, 12.0, 15.0),
+            "straight_spread_deg": -8.5,
+            "trigger_flexion_deg": (12.0, -12.0, -8.5),
+            "trigger_spread_deg": -12.5,
+            "fire_pull_delta_deg": DEFAULT_FIRE_PULL_RX_DEG,
+            "pinky_grip_flexion_deg": LONG_PINKY_RX_DEG,
+        },
     },
     "schrotflinte": {
         "label": "Schrotflinte (Door Opener / Schleuse)",
@@ -279,18 +331,32 @@ WEAPONS = {
         "stock": Transform((0.0, 0.0, 0.06104855, 0.99813479), (-33.54, -2.38, -4.25)),
         "sight": (2.65, 0.0, 9.92),
         "mag_target": Transform((0.0, 0.0, 0.0, 1.0), (10.04, 0.0, -2.66)),
-        "finger": DEFAULT_FINGER_LONG,
+        "finger": {
+            "straight_flexion_deg": (18.0, 12.0, 15.0),
+            "straight_spread_deg": 0.0,
+            "trigger_flexion_deg": (16.0, -14.0, -16.0),
+            "trigger_spread_deg": -12.5,
+            "fire_pull_delta_deg": DEFAULT_FIRE_PULL_RX_DEG,
+            "pinky_grip_flexion_deg": LONG_PINKY_RX_DEG,
+        },
     },
     "patience": {
         "label": "Patience",
         "sidearm": False,
         "has_stock": True,
-        "max_foregrip_slide_rear_cm": MAX_AIM_FOREGRIP_SLIDE_REAR_CM,
+        "max_foregrip_slide_rear_cm": PATIENCE_MAX_AIM_FOREGRIP_SLIDE_REAR_CM,
         "foregrip": Transform((-0.27563733, 0.0, 0.0, 0.96126175), (39.47, -1.3, -2.276)),
         "stock": Transform((0.0, 0.0, 0.05233602, 0.99862957), (-22.44, -3.38, 3.5)),
         "sight": (0.5, 0.0, 13.89),
         "mag_target": Transform((0.0, 0.0, 0.0, 1.0), (19.42, 0.0, -18.14)),
-        "finger": DEFAULT_FINGER_LONG,
+        "finger": {
+            "straight_flexion_deg": (18.0, 12.0, 15.0),
+            "straight_spread_deg": 0.0,
+            "trigger_flexion_deg": (16.0, -16.0, -8.5),
+            "trigger_spread_deg": -10.0,
+            "fire_pull_delta_deg": DEFAULT_FIRE_PULL_RX_DEG,
+            "pinky_grip_flexion_deg": LONG_PINKY_RX_DEG,
+        },
     },
     "service_pistol": {
         "label": "Pistole",
@@ -301,9 +367,41 @@ WEAPONS = {
         "stock": Transform(),
         "sight": (-4.63, 0.0, 7.73),
         "mag_target": Transform((0.0, 0.0, 0.0, 1.0), (-1.5, 0.0, -11.5)),
-        "finger": DEFAULT_FINGER_SIDEARM,
+        "finger": {
+            "straight_flexion_deg": (18.0, 12.0, 15.0),
+            "straight_spread_deg": -8.5,
+            "trigger_flexion_deg": (12.0, -12.0, -8.5),
+            "trigger_spread_deg": -12.5,
+            "fire_pull_delta_deg": DEFAULT_FIRE_PULL_RX_DEG,
+            "pinky_grip_flexion_deg": PISTOL_PINKY_RX_DEG,
+        },
     },
 }
+
+
+def _sync_weapons_from_data_json():
+    """Loads per-weapon maxForegripSlideRearCm and measured finger angles from game/Content/Data/weapons.json."""
+    wpath = Path(__file__).resolve().parents[1] / "Content" / "Data" / "weapons.json"
+    if not wpath.exists():
+        return
+    data = json.loads(wpath.read_text(encoding="utf-8"))
+    for entry in data.get("weapons", []):
+        wid = entry.get("id")
+        if wid not in WEAPONS:
+            continue
+        model = entry.get("model") or {}
+        if "maxForegripSlideRearCm" in model:
+            WEAPONS[wid]["max_foregrip_slide_rear_cm"] = float(model["maxForegripSlideRearCm"])
+        if len(model.get("indexReadyRxDeg", [])) >= 3 and len(model.get("indexFireRxDeg", [])) >= 3:
+            WEAPONS[wid]["finger"]["straight_flexion_deg"] = tuple(float(v) for v in model["indexReadyRxDeg"][:3])
+            WEAPONS[wid]["finger"]["straight_spread_deg"] = float(model.get("indexReadyRyDeg", 0.0))
+            WEAPONS[wid]["finger"]["trigger_flexion_deg"] = tuple(float(v) for v in model["indexFireRxDeg"][:3])
+            WEAPONS[wid]["finger"]["trigger_spread_deg"] = float(model.get("indexFireRyDeg", 0.0))
+        if len(model.get("pinkyGripRxDeg", [])) >= 3:
+            WEAPONS[wid]["finger"]["pinky_grip_flexion_deg"] = tuple(float(v) for v in model["pinkyGripRxDeg"][:3])
+
+
+_sync_weapons_from_data_json()
 
 
 def soft_band_sq(value, comfort_lo, comfort_hi):
@@ -776,16 +874,14 @@ def solve_procedural_pose(
     q_la_l = q_between(rest_fore_vec_l, v_sub(hand_l_pos, elbow_l))
     q_la_r = q_between(rest_fore_vec_r, v_sub(hand_r_pos, elbow_r))
 
-    # Trigger finger
+    # Measured right-hand fingers (all 15 joints from fingerwinkel-*.json, rest-aligned hand_r UE space)
     fcfg = w["finger"]
     b_firing = (fire_elapsed >= 0.0 and fire_elapsed <= 0.25) or recoil_kick > 0.05
     trig_blend = 1.0 if b_firing else (effective_aim if effective_aim > 0.05 else 0.0)
     fire_pull = clamp(math.sin((fire_elapsed / 0.12) * math.pi) if (0.0 <= fire_elapsed < 0.12) else recoil_kick, 0.0, 1.0) if b_firing else 0.0
     idx_flex = v_add(v_lerp(fcfg["straight_flexion_deg"], fcfg["trigger_flexion_deg"], trig_blend), v_mul(fcfg["fire_pull_delta_deg"], fire_pull))
     idx_spread = lerp(fcfg["straight_spread_deg"], fcfg["trigger_spread_deg"], trig_blend)
-    q_idx1 = q_norm(q_mul(hand_r_cs.rot, rot_to_q(idx_spread, 0.0, idx_flex[0])))
-    q_idx2 = q_norm(q_mul(q_idx1, rot_to_q(0.0, 0.0, idx_flex[1])))
-    q_idx3 = q_norm(q_mul(q_idx2, rot_to_q(0.0, 0.0, idx_flex[2])))
+    finger_delta_rest_hand = build_right_hand_finger_quats(fcfg, trig_blend, fire_pull)
 
     # Measurements
     stock_cs = wep_cs.transform_pos(w["stock"].loc) if b_has_stock else wep_cs.loc
@@ -840,10 +936,21 @@ def solve_procedural_pose(
         "upperarm_r": {"position_cm": r3(sh_r), "delta_rotation_xyzw": r4(q_ua_r)},
         "lowerarm_r": {"position_cm": r3(elbow_r), "delta_rotation_xyzw": r4(q_la_r)},
         "hand_r": {"position_cm": r3(hand_r_pos), "delta_rotation_xyzw": r4(hand_r_cs.rot)},
-        "index_01_r": {"delta_rotation_xyzw": r4(q_idx1)},
-        "index_02_r": {"delta_rotation_xyzw": r4(q_idx2)},
-        "index_03_r": {"delta_rotation_xyzw": r4(q_idx3)},
     }
+    # Export all 15 right-hand finger bones with exact rest-aligned hand_r delta_rest_hand_ue_xyzw
+    # AND component-space cumulative delta_rotation_xyzw (HandDeltaCS * Q_cum(B) * HandDeltaCS^-1).
+    hand_r_inv = q_conj(hand_r_cs.rot)
+    for finger_prefix in ("thumb", "index", "middle", "ring", "pinky"):
+        q_cum = (0.0, 0.0, 0.0, 1.0)
+        for seg in ("01", "02", "03"):
+            bname = f"{finger_prefix}_{seg}_r"
+            q_delta = finger_delta_rest_hand[bname]
+            q_cum = q_norm(q_mul(q_cum, q_delta))
+            q_cs = q_norm(q_mul(q_mul(hand_r_cs.rot, q_cum), hand_r_inv))
+            bones_out[bname] = {
+                "delta_rest_hand_ue_xyzw": r4(q_delta),
+                "delta_rotation_xyzw": r4(q_cs),
+            }
 
     return {
         "weapon_id": weapon_id,
@@ -903,7 +1010,7 @@ def solve_procedural_pose(
 
 def build_reference_document():
     cases = {}
-    # 1. Core 4 weapons x 3 stances at (0, 0) aiming
+    # 1. Core 4 weapons x 3 stances at approved Shoulder_R = (12, 6, 162) cm with real slide caps & measured fingers
     for wid in ("assault_rifle", "schrotflinte", "patience", "service_pistol"):
         for st in ("Idle", "CrouchIdle", "Prone"):
             key = f"{wid}_{st.lower()}_aim_p0_y0"
@@ -914,43 +1021,17 @@ def build_reference_document():
         key = f"assault_rifle_idle_aim_p{int(p)}_y{int(y)}"
         cases[key] = solve_procedural_pose(weapon_id="assault_rifle", state="Idle", aim_pitch_deg=p, aim_yaw_deg=y, aim_blend=1.0)
 
-    # 3. Hip & mid-blend transition reference for assault_rifle
-    cases["assault_rifle_idle_hip_p0_y0"] = solve_procedural_pose(weapon_id="assault_rifle", state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=0.0)
+    # 3. Hip (ready_finger_off) for all 4 weapons + mid-blend transition for assault_rifle
+    for wid in ("assault_rifle", "schrotflinte", "patience", "service_pistol"):
+        cases[f"{wid}_idle_hip_p0_y0"] = solve_procedural_pose(weapon_id=wid, state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=0.0)
     cases["assault_rifle_idle_blend50_p0_y0"] = solve_procedural_pose(weapon_id="assault_rifle", state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=0.5)
 
-    # 4. Synthetic pectoral-pocket body metrics proving <= 1.5 cm in both axes when Shoulder_R sits closer to neck
-    pocket_bm = {
-        "name": "Pectoral_Pocket_190_Probe",
-        "height_cm": 190.0,
-        "shoulder_r_ref_cm": (6.0, 10.0, 164.0),
-        "eye_ref_cm": (8.239, 3.135, 176.89),
-    }
-    cases["assault_rifle_idle_aim_pocket_probe"] = solve_procedural_pose(
-        weapon_id="assault_rifle", state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=1.0, body_metrics=pocket_bm
-    )
-
-    # 5. Round 4 shared chest-plate surface probes (with 6 cm shotgun limit + soft joint-limit posture AND raw A/B comparison)
-    for tag, pt in (
-        ("surface_12_6_161", (12.0, 6.0, 161.0)),
-        ("surface_12_6_162", (12.0, 6.0, 162.0)),
-        ("surface_14_6_161", (14.0, 6.0, 161.0)),
-    ):
-        surf_bm = {
-            "name": f"Surface_Probe_{tag}",
-            "height_cm": 190.0,
-            "shoulder_r_ref_cm": pt,
-            "eye_ref_cm": (8.239, 3.135, 176.89),
-        }
-        for wid in ("assault_rifle", "schrotflinte", "patience"):
-            cases[f"{wid}_idle_aim_{tag}"] = solve_procedural_pose(
-                weapon_id=wid, state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=1.0,
-                body_metrics=surf_bm, use_soft_joint_limit_penalty=True,
-            )
-            if tag in ("surface_12_6_161", "surface_12_6_162"):
-                cases[f"{wid}_idle_aim_{tag}_raw"] = solve_procedural_pose(
-                    weapon_id=wid, state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=1.0,
-                    body_metrics=surf_bm, use_soft_joint_limit_penalty=False,
-                )
+    # 4. Raw A/B comparison (without soft joint-limit barrier) at approved (12, 6, 162) cm for Blender comparison
+    for wid in ("assault_rifle", "schrotflinte", "patience"):
+        cases[f"{wid}_idle_aim_p0_y0_raw"] = solve_procedural_pose(
+            weapon_id=wid, state="Idle", aim_pitch_deg=0.0, aim_yaw_deg=0.0, aim_blend=1.0,
+            use_soft_joint_limit_penalty=False,
+        )
 
     return {
         "schema": "outpost.aim_pose.v1",
@@ -958,7 +1039,7 @@ def build_reference_document():
         "blender_conversion": {
             "position_cm": "[x, -y, z]",
             "delta_rotation_wxyz": "[w, -x, y, -z]",
-            "note": "Apply bone delta from rest pose: bone.matrix = Translation(pos_b) @ delta_rot_b @ Translation(-rest_pos_b) @ bone.bone.matrix_local",
+            "note": "Apply bone delta from rest pose: bone.matrix = Translation(pos_b) @ delta_rot_b @ Translation(-rest_pos_b) @ bone.bone.matrix_local. Right-hand fingers also include delta_rest_hand_ue_xyzw matching fingerwinkel-*.json.",
         },
         "source_mirror": "game/Source/Outpost/OutpostCharacterAnim.cpp::OutpostCharacterAnimRules::SolveProceduralPose",
         "default_body_metrics": {
@@ -970,8 +1051,9 @@ def build_reference_document():
         "limits": {
             "eye_tolerance_cm": AIM_EYE_TOLERANCE_CM,
             "eye_surface_lateral_tolerance_cm": AIM_EYE_SURFACE_LATERAL_TOLERANCE_CM,
-            "max_foregrip_slide_rear_cm": MAX_AIM_FOREGRIP_SLIDE_REAR_CM,
-            "shotgun_max_foregrip_slide_rear_cm": SHOTGUN_MAX_AIM_FOREGRIP_SLIDE_REAR_CM,
+            "max_foregrip_slide_rear_cm_by_weapon": {
+                wid: WEAPONS[wid]["max_foregrip_slide_rear_cm"] for wid in WEAPONS
+            },
             "max_head_roll_deg": MAX_AIM_HEAD_ROLL_DEG,
             "max_neck_head_yaw_vs_torso_deg": MAX_AIM_NECK_HEAD_YAW_DEG,
             "min_left_arm_reserve_pct": MIN_LEFT_ARM_RESERVE_FRACTION * 100.0,
@@ -981,7 +1063,13 @@ def build_reference_document():
 
 
 def run_self_check():
-    # 1. Verify full 420-case aiming sweep (4 weapons x 3 stances x 7 pitches x 5 yaws)
+    # 0. Verify weapons.json sync (real Round 5 slide caps: Rifle 6.0, Shotgun 6.0, Patience 2.5, Pistol 0.0)
+    assert abs(WEAPONS["assault_rifle"]["max_foregrip_slide_rear_cm"] - 6.0) < 1e-4
+    assert abs(WEAPONS["schrotflinte"]["max_foregrip_slide_rear_cm"] - 6.0) < 1e-4
+    assert abs(WEAPONS["patience"]["max_foregrip_slide_rear_cm"] - 2.5) < 1e-4
+    assert abs(WEAPONS["service_pistol"]["max_foregrip_slide_rear_cm"] - 0.0) < 1e-4
+
+    # 1. Verify full 420-case aiming sweep at approved (12, 6, 162) cm (4 weapons x 3 stances x 7 pitches x 5 yaws)
     for wid in ("assault_rifle", "schrotflinte", "patience", "service_pistol"):
         max_slide = WEAPONS[wid]["max_foregrip_slide_rear_cm"]
         for st in ("Idle", "CrouchIdle", "Prone"):
@@ -1002,6 +1090,9 @@ def run_self_check():
                     if wid == "service_pistol":
                         assert abs(m["eye_to_sight_lateral_cm"]) <= 1.5, (wid, st, p, y, m)
                         assert m["eye_target_reached_1_5cm"], (wid, st, p, y, m)
+                    else:
+                        assert abs(m["eye_to_sight_lateral_cm"]) <= AIM_EYE_SURFACE_LATERAL_TOLERANCE_CM, (wid, st, p, y, m)
+                        assert m["eye_target_reached_surface_4cm_1_5cm"], (wid, st, p, y, m)
 
     # 2. Verify all legacy armed stances (hip, walk, run, slide, jump) keep hands < 2 cm
     for wid in ("assault_rifle", "patience", "service_pistol"):
@@ -1031,31 +1122,17 @@ def run_self_check():
             assert de < 2.5, f"Eye jump {de} cm at blend={b}"
         prev = cur
 
-    # 4. Verify Round 4 shared surface points (12,6,161), (12,6,162), (14,6,161) with 6 cm shotgun limit + soft joint-limit barrier
-    #    AND pitch continuity across -60..+60 deg (zero posture jumps between multi-start basins)
-    for pt in ((12.0, 6.0, 161.0), (12.0, 6.0, 162.0), (14.0, 6.0, 161.0)):
-        bm = {
-            "name": "surface_check",
-            "height_cm": 190.0,
-            "shoulder_r_ref_cm": pt,
-            "eye_ref_cm": DEFAULT_BODY_METRICS["eye_ref_cm"],
-        }
-        for wid in ("assault_rifle", "schrotflinte", "patience"):
-            max_slide = WEAPONS[wid]["max_foregrip_slide_rear_cm"]
-            prev_params = None
-            for p in range(-60, 65, 5):
-                r = solve_procedural_pose(weapon_id=wid, state="Idle", aim_pitch_deg=float(p), aim_yaw_deg=0.0, aim_blend=1.0, body_metrics=bm)
-                m = r["metrics"]
-                assert m["eye_target_reached_surface_4cm_1_5cm"], (wid, pt, p, m)
-                assert m["left_arm_reserve_pct"] >= 4.0, (wid, pt, p, m)
-                assert m["right_arm_reserve_pct"] >= 4.0, (wid, pt, p, m)
-                assert -max_slide - 0.001 <= m["active_foregrip_slide_x_cm"] <= 0.001, (wid, pt, p, m)
-                if prev_params is not None:
-                    for k, val in r["solved_aim_params"].items():
-                        assert abs(val - prev_params[k]) < 0.05, f"Pitch jump in {k} for {wid} at pitch={p}"
-                prev_params = r["solved_aim_params"]
+    # 4. Verify pitch continuity across -60..+60 deg at approved (12, 6, 162) cm for all 3 long guns
+    for wid in ("assault_rifle", "schrotflinte", "patience"):
+        prev_params = None
+        for p in range(-60, 65, 5):
+            r = solve_procedural_pose(weapon_id=wid, state="Idle", aim_pitch_deg=float(p), aim_yaw_deg=0.0, aim_blend=1.0)
+            if prev_params is not None:
+                for k, val in r["solved_aim_params"].items():
+                    assert abs(val - prev_params[k]) < 0.05, f"Pitch jump in {k} for {wid} at pitch={p}"
+            prev_params = r["solved_aim_params"]
 
-    print("SELF-CHECK OK: 420 aim sweep + 18 legacy + 21 blend + Round 4 surface/6cm-shotgun/pitch-continuity checks passed.")
+    print("SELF-CHECK OK: 420 aim sweep at (12/6/162) + 18 legacy + 21 blend + Round 5 slide-cap & pitch-continuity checks passed.")
 
 
 def run_sensitivity_table(x_step=1, use_soft_joint_limit_penalty=True):
