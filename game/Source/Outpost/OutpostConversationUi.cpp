@@ -1596,6 +1596,10 @@ void UOutpostConversationSubsystem::FinishConversationInternal(bool bCompletedNo
 
 	if (bBoundToDialogChannel)
 	{
+		if (Machine.bLogOpen)
+		{
+			NotifyServerDialogLogOpen(false);
+		}
 		bBoundToDialogChannel = false;
 		BoundPlayerKey.Empty();
 		BoundActiveLineId = NAME_None;
@@ -1811,32 +1815,38 @@ void UOutpostConversationSubsystem::HandleSkip()
 	}
 }
 
+void UOutpostConversationSubsystem::NotifyServerDialogLogOpen(bool bOpen)
+{
+	if (!bBoundToDialogChannel)
+	{
+		return;
+	}
+	UWorld* World = BoundWorld.IsValid() ? BoundWorld.Get() : GetTickableGameObjectWorld();
+	if (World && World->GetNetMode() != NM_Client)
+	{
+		if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World))
+		{
+			Dialog->SetConversationLogOpenForPlayer(BoundPlayerKey, bOpen);
+		}
+	}
+	else if (World)
+	{
+		if (APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr)
+		{
+			if (UOutpostQuestControllerComponent* QuestCtrl = PC->FindComponentByClass<UOutpostQuestControllerComponent>())
+			{
+				QuestCtrl->RequestSetDialogLogOpen(bOpen);
+			}
+		}
+	}
+}
+
 void UOutpostConversationSubsystem::HandleToggleLog()
 {
 	if (!Machine.bActive) { return; }
 	Machine.bLogOpen = !Machine.bLogOpen;
 	UOutpostAudio::PlayUi(this, FName(TEXT("ui_click")));
-	if (bBoundToDialogChannel)
-	{
-		UWorld* World = BoundWorld.IsValid() ? BoundWorld.Get() : GetTickableGameObjectWorld();
-		if (World && World->GetNetMode() != NM_Client)
-		{
-			if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World))
-			{
-				Dialog->SetConversationLogOpenForPlayer(BoundPlayerKey, Machine.bLogOpen);
-			}
-		}
-		else if (World)
-		{
-			if (APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr)
-			{
-				if (UOutpostQuestControllerComponent* QuestCtrl = PC->FindComponentByClass<UOutpostQuestControllerComponent>())
-				{
-					QuestCtrl->RequestSetDialogLogOpen(Machine.bLogOpen);
-				}
-			}
-		}
-	}
+	NotifyServerDialogLogOpen(Machine.bLogOpen);
 }
 
 void UOutpostConversationSubsystem::HandleBackOrLeave()
@@ -1845,12 +1855,34 @@ void UOutpostConversationSubsystem::HandleBackOrLeave()
 	if (Machine.bLogOpen)
 	{
 		Machine.bLogOpen = false;
+		NotifyServerDialogLogOpen(false);
 		UOutpostAudio::PlayUi(this, FName(TEXT("ui_back")));
 		return;
 	}
 	if (Machine.Scene.bAllowEarlyExit)
 	{
 		UOutpostAudio::PlayUi(this, FName(TEXT("ui_back")));
+		if (bBoundToDialogChannel)
+		{
+			UWorld* World = BoundWorld.IsValid() ? BoundWorld.Get() : GetTickableGameObjectWorld();
+			if (World && World->GetNetMode() != NM_Client)
+			{
+				if (UOutpostDialogSubsystem* Dialog = UOutpostDialogSubsystem::Find(World))
+				{
+					Dialog->EndConversationCleanlyForPlayer(BoundPlayerKey, FName(TEXT("player_exit")));
+				}
+			}
+			else if (World)
+			{
+				if (APlayerController* PC = GetGameInstance() ? GetGameInstance()->GetFirstLocalPlayerController(World) : nullptr)
+				{
+					if (UOutpostQuestControllerComponent* QuestCtrl = PC->FindComponentByClass<UOutpostQuestControllerComponent>())
+					{
+						QuestCtrl->RequestEndConversation();
+					}
+				}
+			}
+		}
 		FinishConversationInternal(false, false);
 	}
 }

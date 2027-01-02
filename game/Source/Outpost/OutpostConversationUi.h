@@ -298,6 +298,7 @@ private:
 	void FinishConversationInternal(bool bCompletedNormally, bool bWasSkipped);
 	void DispatchCompletedLines(const TArray<FName>& LineIds, bool bSkipped);
 	void SyncBoundConversationFromServer(float DeltaTime);
+	void NotifyServerDialogLogOpen(bool bOpen);
 	void ApplyDamageProtectionToLocalPlayer(bool bProtected);
 	void OnWorldBeginTearDown(UWorld* World);
 
