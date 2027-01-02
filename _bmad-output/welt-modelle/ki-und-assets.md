@@ -234,3 +234,7 @@ OpenAI Codex (GPT-6.3 Astra), Blender 5.3.1 mit Cycles und Cloth, Python, NumPy,
 ### Modellwechsel und Abschluss der dritten Probe · 02.01.2027
 
 Ab dem 2. Januar 2027 übernimmt Google Antigravity mit Gemini Neon (High) den Arbeitsthread nach dem Abbruch des vorherigen Laufs. Für die bereits vollständig gerenderte dritte Probe führte Gemini Neon die abschließende Sichtprüfung aller 21 Originalaufnahmen, den Lauf von `verify.py` und `pictures.py` (Lichtmessung und Erzeugung der 21 WebP-Prüfbilder), die Ergänzung der offenen 50-cm-Befunde in [werkstatt-03.md](werkstatt-03.md) und [uebergabe.md](uebergabe.md) sowie die Übergabe an die 3D-Leitung durch. Keine neuen fremden Modelle, Oberflächen, Schriften oder Bilddienste.
+
+### Bodenriss-Einzelprobe · 02.01.2027
+
+Google Antigravity mit Gemini Neon (High), Blender 5.3.1 (Cycles High-to-Low Baking mit adaptivem Cage, `delaunay_2d_cdt`), Python, NumPy, OpenCV und Pillow für die [1 × 1 m Bodenriss-Einzelprobe](bodenriss-01.md) ([bodenriss_probe.py](../../art-source/world/werkstatt/bodenriss_probe.py)), den Rückimport- und UV-Test sowie die sieben 1800 × 1012 Prüfbilder (WebP). Wiederverwendet wurden ausschließlich die bereits erfassten Poly-Haven-CC0-Quellen `concrete_floor_damaged_01` (Diffuse, Displacement, Rough) und `forest_grove_hdri.hdr` aus der Werkstatt-Probe. Über 20 Fotos auf Wikimedia Commons sowie die verlinkte Blender-Anleitung dienten ausschließlich zur Sichtung und zum Nachlesen; keine fremden Bilder, Modelle oder Texturen wurden gespeichert oder übernommen.
