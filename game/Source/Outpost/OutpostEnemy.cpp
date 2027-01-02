@@ -188,6 +188,14 @@ AOutpostEnemy::AOutpostEnemy()
 	EggWeakspotZone->SetCollisionResponseToChannel(OUTPOST_WEAPON_TRACE, ECR_Block);
 	EggWeakspotZone->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
 
+	RangeTargetStaticMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RangeTargetStaticMesh"));
+	RangeTargetStaticMesh->SetupAttachment(GetCapsuleComponent());
+	RangeTargetStaticMesh->SetVisibility(false);
+	RangeTargetStaticMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	RangeTargetStaticMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
+	RangeTargetStaticMesh->SetCollisionResponseToChannel(OUTPOST_WEAPON_TRACE, ECR_Block);
+	RangeTargetStaticMesh->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+
 	Boss = CreateDefaultSubobject<UOutpostBossComponent>(TEXT("Boss"));
 
 	CapsulePointLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("CapsulePointLight"));
@@ -1227,6 +1235,15 @@ bool AOutpostEnemy::ValidateReportedShotHit(
 		ZoneCenter = EggStaticMesh->Bounds.Origin;
 		ZoneRadius = FMath::Max(50.f, static_cast<float>(EggStaticMesh->Bounds.SphereRadius));
 	}
+	else if (IsRangeTarget() && ReportedPart == BodyPart && bRangeTargetUsingRealStaticMesh && RangeTargetStaticMesh)
+	{
+		if (RangeTargetStaticMesh->GetCollisionEnabled() == ECollisionEnabled::NoCollision)
+		{
+			bZoneIntact = false;
+		}
+		ZoneCenter = RangeTargetStaticMesh->Bounds.Origin;
+		ZoneRadius = FMath::Max(45.f, static_cast<float>(RangeTargetStaticMesh->Bounds.SphereRadius));
+	}
 	else if ((bUsingRealModel || bSyntheticBoneZonesActive) && BoneHitZones.IsValidIndex(ReportedPart) && BoneHitZones[ReportedPart])
 	{
 		const UCapsuleComponent* Capsule = BoneHitZones[ReportedPart];
@@ -1552,6 +1569,10 @@ int32 AOutpostEnemy::FindPart(const UPrimitiveComponent* Component) const
 			return BodyPart;
 		}
 	}
+	if (IsRangeTarget() && Component == RangeTargetStaticMesh.Get())
+	{
+		return BodyPart;
+	}
 	const int32 BoneZoneIdx = BoneHitZones.IndexOfByPredicate([Component](const TObjectPtr<UCapsuleComponent>& Z) { return Z.Get() == Component; });
 	if (BoneZoneIdx != INDEX_NONE)
 	{
@@ -1633,10 +1654,17 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	{
 		EggWeakspotZone->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	}
+	bRangeTargetUsingRealStaticMesh = false;
+	if (RangeTargetStaticMesh)
+	{
+		RangeTargetStaticMesh->SetVisibility(false);
+		RangeTargetStaticMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
 	State.BrokenParts = 0;
 	State.MaxHealthOverride = 0.f;
 	State.ScaleOverride = 0.f;
 	State.ReviveTarget = nullptr;
+	State.EliteFlags = 0;
 	const FOutpostEnemyDef& SpawnDef = UOutpostData::Get(this).Enemies()[DefIndex];
 	State.Health = SpawnDef.Health;
 	if (const FOutpostEnemyNamedClipDef* HatchClip = SpawnDef.Model.FindNamedClip(FName(TEXT("Hatch"))))
@@ -1684,6 +1712,8 @@ void AOutpostEnemy::Activate(int32 DefIndex, const FVector& Location)
 	FleeCount = 0;
 	FleeUntilTime = -100.0;
 	FleeInvulnUntilTime = -100.0;
+	FleeGoalLocation = FVector::ZeroVector;
+	bHasFleeGoal = false;
 	bLastHitByNpc = false;
 	bHasWaveGoal = false;
 	WaveGoal = FVector::ZeroVector;
@@ -1795,17 +1825,150 @@ void AOutpostEnemy::SetHomeLocation(const FVector& InHomeLocation)
 
 void AOutpostEnemy::ApplyEliteTraits(const FOutpostEnemyEliteTraits& InTraits)
 {
+	const FOutpostEnemyState Old = State;
 	EliteTraits = InTraits;
 	bLastShotBlockedByBackShield = false;
 	HighPitchTelegraphCount = 0;
 	FleeCount = 0;
 	FleeUntilTime = -100.0;
 	FleeInvulnUntilTime = -100.0;
+	FleeGoalLocation = FVector::ZeroVector;
+	bHasFleeGoal = false;
+
+	uint8 Flags = 0;
+	if (EliteTraits.bHasBackShield) { Flags |= 0x01u; }
+	if (EliteTraits.bHighPitchAttackTelegraph) { Flags |= 0x02u; }
+	if (EliteTraits.OverrideReviveSeconds > 0.f || EliteTraits.OverrideReviveCooldown > 0.f) { Flags |= 0x04u; }
+	if (EliteTraits.MaxFleeCount > 0) { Flags |= 0x08u; }
+	State.EliteFlags = Flags;
+
+	ApplyEliteBackShieldVisual();
+	OnRep_State(Old);
+	ForceNetUpdate();
+}
+
+void AOutpostEnemy::ApplyEliteBackShieldVisual()
+{
 	// Placeholder visual cue for Old Tin's church shield on its back until dedicated 3D asset exists.
-	if (EliteTraits.bHasBackShield && Parts.IsValidIndex(FirstPlate + 2) && Parts[FirstPlate + 2].Mesh)
+	if (HasBackShield() && Parts.IsValidIndex(FirstPlate + 2) && Parts[FirstPlate + 2].Mesh)
 	{
 		OutpostShapes::SetColor(Parts[FirstPlate + 2].Mesh, FLinearColor(0.82f, 0.66f, 0.22f));
 	}
+}
+
+void AOutpostEnemy::UpdateRangeTargetVisuals()
+{
+	if (!IsRangeTarget() || !RangeTargetStaticMesh)
+	{
+		return;
+	}
+	if (State.bDead)
+	{
+		RangeTargetStaticMesh->SetVisibility(false);
+		RangeTargetStaticMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		return;
+	}
+	const FString& MeshPath = !Def().Model.StaticMeshPath.IsEmpty()
+		? Def().Model.StaticMeshPath
+		: FString(TEXT("/Game/World/SideQuests/SM_Side_RangeTarget.SM_Side_RangeTarget"));
+	UStaticMesh* LoadedMesh = OutpostEnemyAnimRules::TryLoadOptionalAsset<UStaticMesh>(MeshPath);
+	bRangeTargetUsingRealStaticMesh = (LoadedMesh != nullptr);
+	const float Scale = GetEffectiveScale();
+	const float FloorOffsetZ = GetCapsuleComponent() ? -GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight() : -60.f;
+	if (bRangeTargetUsingRealStaticMesh)
+	{
+		RangeTargetStaticMesh->SetStaticMesh(LoadedMesh);
+		RangeTargetStaticMesh->SetRelativeLocationAndRotation(FVector(0.f, 0.f, FloorOffsetZ), FRotator::ZeroRotator);
+		RangeTargetStaticMesh->SetRelativeScale3D(FVector(Scale));
+		RangeTargetStaticMesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		RangeTargetStaticMesh->SetVisibility(GetNetMode() != NM_DedicatedServer);
+		SetPlaceholderVisualVisible(false);
+		for (FPart& P : Parts)
+		{
+			if (P.Mesh)
+			{
+				P.Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			}
+		}
+	}
+	else
+	{
+		RangeTargetStaticMesh->SetVisibility(false);
+		RangeTargetStaticMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+}
+
+FVector AOutpostEnemy::PickReachableFleeGoal(const FVector& ThreatLocation) const
+{
+	const FVector CurrentLocation = GetActorLocation();
+	FVector BaseAway = (CurrentLocation - ThreatLocation).GetSafeNormal2D();
+	if (BaseAway.IsNearlyZero())
+	{
+		BaseAway = (HomeLocation - CurrentLocation).GetSafeNormal2D();
+	}
+	if (BaseAway.IsNearlyZero())
+	{
+		BaseAway = GetActorForwardVector().GetSafeNormal2D();
+	}
+	if (BaseAway.IsNearlyZero())
+	{
+		BaseAway = FVector::ForwardVector;
+	}
+
+	UWorld* World = GetWorld();
+	UNavigationSystemV1* NavSys = World ? FNavigationSystem::GetCurrent<UNavigationSystemV1>(World) : nullptr;
+	if (NavSys)
+	{
+		const FNavAgentProperties& AgentProps = GetNavAgentPropertiesRef();
+		static constexpr float CandidateAngles[] = { 0.f, 35.f, -35.f, 70.f, -70.f, 110.f, -110.f, 150.f, -150.f };
+		static constexpr float CandidateDistances[] = { 1100.f, 750.f };
+
+		bool bFoundBest = false;
+		FVector BestPoint = CurrentLocation;
+		float BestScoreSq = -1.f;
+		for (float DistCm : CandidateDistances)
+		{
+			for (float AngleDeg : CandidateAngles)
+			{
+				const FVector Dir = BaseAway.RotateAngleAxis(AngleDeg, FVector::UpVector);
+				const FVector Probe = CurrentLocation + Dir * DistCm;
+				FNavLocation Projected;
+				if (!NavSys->ProjectPointToNavigation(Probe, Projected, FVector(220.f, 220.f, 260.f), &AgentProps))
+				{
+					continue;
+				}
+				if (FVector::DistSquared2D(Projected.Location, CurrentLocation) < FMath::Square(250.f))
+				{
+					continue;
+				}
+				UNavigationPath* Path = UNavigationSystemV1::FindPathToLocationSynchronously(World, CurrentLocation, Projected.Location, const_cast<AOutpostEnemy*>(this));
+				if (!Path || !Path->IsValid() || Path->IsPartial() || Path->PathPoints.Num() < 2)
+				{
+					continue;
+				}
+				const float ScoreSq = static_cast<float>(FVector::DistSquared2D(Projected.Location, ThreatLocation));
+				if (ScoreSq > BestScoreSq)
+				{
+					BestScoreSq = ScoreSq;
+					BestPoint = Projected.Location;
+					bFoundBest = true;
+				}
+			}
+			if (bFoundBest)
+			{
+				return BestPoint;
+			}
+		}
+
+		FNavLocation RandomPt;
+		if (NavSys->GetRandomReachablePointInRadius(CurrentLocation, 1000.f, RandomPt))
+		{
+			return RandomPt.Location;
+		}
+	}
+
+	// Minimal world without NavMesh: pick a fixed world point away from threat so we never spin in place.
+	return CurrentLocation + BaseAway * 900.f;
 }
 
 bool AOutpostEnemy::IsFleeing() const
@@ -2154,6 +2317,13 @@ bool AOutpostEnemy::ApplyHit(int32 Part, float Damage, const FVector& Direction,
 			FleeInvulnUntilTime = HitNow + 0.65;
 			State.bInvulnerable = true;
 			bTriggeredFlee = true;
+			const FVector ThreatLoc = Attacker ? Attacker->GetActorLocation() : (GetActorLocation() - Direction * 600.f);
+			FleeGoalLocation = PickReachableFleeGoal(ThreatLoc);
+			bHasFleeGoal = true;
+			PathPoints.Reset();
+			PathIndex = 0;
+			LastPathAttemptTime = -1.0;
+			ResetProgressTracker();
 			CancelReviveChannel();
 			SetClaimedTarget(nullptr);
 			UE_LOG(LogTemp, Display, TEXT("outpost.Enemy: '%s' triggered flee %d/%d at %.0f HP"),
@@ -2436,9 +2606,19 @@ void AOutpostEnemy::OnRep_State(const FOutpostEnemyState& Old)
 		UpdateEggVisuals();
 		return;
 	}
+	if (State.EliteFlags != 0)
+	{
+		EliteTraits.bHasBackShield = (State.EliteFlags & 0x01u) != 0;
+		EliteTraits.bHighPitchAttackTelegraph = (State.EliteFlags & 0x02u) != 0;
+		ApplyEliteBackShieldVisual();
+	}
+	if (IsRangeTarget())
+	{
+		UpdateRangeTargetVisuals();
+	}
 	if (State.bDead && (!Old.bDead || bRespawned))
 	{
-		if (!bRespawned)
+		if (!bRespawned && !IsRangeTarget())
 		{
 			const FVector DeathOrigin = GetActorLocation();
 			UOutpostAudio::PlayCue(this, FName(TEXT("enemy_death")), &DeathOrigin);
@@ -2552,12 +2732,16 @@ void AOutpostEnemy::ThrowPart(int32 Part, const FVector& Direction, float Speed)
 
 bool AOutpostEnemy::ShowHit(int32 Part, const FVector& Point, const FVector& Direction, float Damage)
 {
+	const bool bRangeTgt = IsRangeTarget();
 	const bool bActiveBoss = Boss && Boss->IsActiveBoss();
 	const bool bArmoredFront = bActiveBoss && Boss->IsFrontArmorHit(Part, Direction);
-	const FLinearColor SplashColor = bArmoredFront ? FLinearColor(0.75f, 0.78f, 0.84f) : Color(Def().FleshColor);
+	const bool bBackShieldHit = HasBackShield() && !bRangeTgt && !Direction.IsNearlyZero()
+		&& FVector::DotProduct(GetActorForwardVector().GetSafeNormal2D(), Direction.GetSafeNormal2D()) > 0.35f;
+	const bool bDeflected = bArmoredFront || bBackShieldHit;
+	const FLinearColor SplashColor = bDeflected ? FLinearColor(0.75f, 0.78f, 0.84f) : Color(Def().FleshColor);
 	OutpostShapes::Splash(GetWorld(), Point, -Direction, SplashColor, IsWeakspot(Part) ? 6 : 3, IsWeakspot(Part) ? 9.f : 6.f);
-	UStaticMeshComponent* PartMesh = Parts[Part].Mesh;
-	if (PartMesh->IsSimulatingPhysics())
+	UStaticMeshComponent* PartMesh = Parts.IsValidIndex(Part) ? Parts[Part].Mesh.Get() : nullptr;
+	if (PartMesh && PartMesh->IsSimulatingPhysics())
 	{
 		// Bodies on the ground keep reacting to shots.
 		PartMesh->AddImpulseAtLocation(Direction * 260.f * PartMesh->GetMass(), Point);
@@ -2567,7 +2751,11 @@ bool AOutpostEnemy::ShowHit(int32 Part, const FVector& Point, const FVector& Dir
 	{
 		return false;
 	}
-	const float PredictedDamage = bActiveBoss ? Boss->ModifyIncomingDamage(Part, Damage, Direction) : Damage;
+	float PredictedDamage = bActiveBoss ? Boss->ModifyIncomingDamage(Part, Damage, Direction) : Damage;
+	if (bBackShieldHit)
+	{
+		PredictedDamage *= 0.25f;
+	}
 	if (bUsingRealModel)
 	{
 		if (UOutpostEnemyAnimInstance* AnimInst = GetEnemyAnimInstance())
@@ -2577,9 +2765,14 @@ bool AOutpostEnemy::ShowHit(int32 Part, const FVector& Point, const FVector& Dir
 			AnimInst->TriggerActionClip(HitClip, true);
 		}
 	}
-	Flinch = GetActorRotation().UnrotateVector(Direction) * (bArmoredFront ? 4.f : IsWeakspot(Part) ? 26.f : 15.f);
+	Flinch = GetActorRotation().UnrotateVector(Direction) * (bDeflected ? 4.f : IsWeakspot(Part) ? 26.f : 15.f);
 	const bool bWasAlive = PredictedHealth > 0.f;
 	PredictedHealth -= PredictedDamage;
+	// Shooting-range targets show hit feedback only and NEVER count as kills.
+	if (bRangeTgt)
+	{
+		return false;
+	}
 	return bWasAlive && PredictedHealth <= 0.f;
 }
 
@@ -2608,6 +2801,20 @@ void AOutpostEnemy::MulticastAttack_Implementation(AOutpostCharacter* Target)
 		{
 			AnimInst->TriggerActionClip(EOutpostEnemyActionClip::AttackLunge, true);
 		}
+	}
+}
+
+void AOutpostEnemy::MulticastPlayTelegraphCue_Implementation(FName CueId, FVector_NetQuantize Location)
+{
+	if (State.bDead || CueId.IsNone())
+	{
+		return;
+	}
+	HighPitchTelegraphCount++;
+	if (GetNetMode() != NM_DedicatedServer)
+	{
+		const FVector Loc(Location);
+		UOutpostAudio::PlayCue(this, CueId, &Loc, 1.0f, false);
 	}
 }
 
@@ -3042,22 +3249,32 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 	UpdateFleeState(Now);
 	if (Now < FleeUntilTime)
 	{
-		// N39 Nine Lives: sprint away from the nearest player during each flee burst.
+		// N39 Nine Lives: flee along the NavMesh to a fixed reachable goal with stuck recovery (never spin in place).
 		SetClaimedTarget(nullptr);
 		SetAwakeReplicated(true);
-		FVector AwayDir = -GetActorForwardVector().GetSafeNormal2D();
-		if (const AOutpostCharacter* Nearest = CachedNearestPlayer.Get(); Nearest && Nearest->IsAlive())
+		const FVector CurrentLoc = GetActorLocation();
+		if (!bHasFleeGoal)
 		{
-			const FVector Delta = (GetActorLocation() - Nearest->GetActorLocation()).GetSafeNormal2D();
-			if (!Delta.IsNearlyZero())
-			{
-				AwayDir = Delta;
-			}
+			const FVector ThreatLoc = CachedNearestPlayer.Get() ? CachedNearestPlayer->GetActorLocation() : HomeLocation;
+			FleeGoalLocation = PickReachableFleeGoal(ThreatLoc);
+			bHasFleeGoal = true;
+			ResetProgressTracker();
 		}
-		if (!AwayDir.IsNearlyZero())
+		if (FVector::DistSquared2D(CurrentLoc, FleeGoalLocation) <= FMath::Square(140.f))
 		{
-			SetActorRotation(FMath::RInterpTo(GetActorRotation(), AwayDir.Rotation(), DeltaSeconds, 12.f));
-			AddMovementInput(AwayDir, 1.f);
+			FleeUntilTime = Now;
+			bHasFleeGoal = false;
+			ResetProgressTracker();
+			return;
+		}
+		FollowNavPathTo(FleeGoalLocation, Now);
+		const float RemainingFlee = OutpostEnemyRules::ComputeRemainingPathDistance(CurrentLoc, PathPoints, PathIndex, FleeGoalLocation);
+		if (OutpostEnemyRules::UpdateProgressTracker(FleeGoalLocation, RemainingFlee, Now, ProgressTrackedGoal, ProgressBestRemainingCm, LastProgressTime))
+		{
+			RecoverFromStuck(FleeGoalLocation, Now);
+			const FVector ThreatLoc = CachedNearestPlayer.Get() ? CachedNearestPlayer->GetActorLocation() : CurrentLoc;
+			FleeGoalLocation = PickReachableFleeGoal(ThreatLoc);
+			ResetProgressTracker();
 		}
 		return;
 	}
@@ -3317,11 +3534,9 @@ void AOutpostEnemy::Think(float DeltaSeconds)
 		{
 			NextAttack = Now + Def().AttackInterval;
 			LastBiteTime = Now + Def().AttackWindup;
-			if (EliteTraits.bHighPitchAttackTelegraph)
+			if (HasHighPitchAttackTelegraph())
 			{
-				HighPitchTelegraphCount++;
-				const FVector Loc = GetActorLocation();
-				UOutpostAudio::PlayCue(this, FName(TEXT("enemy_choirboy_telegraph")), &Loc, 1.0f, false);
+				MulticastPlayTelegraphCue(FName(TEXT("enemy_choirboy_telegraph")), GetActorLocation());
 			}
 			if (AOutpostPlayerState* TargetPS = AOutpostPlayerState::FromPawn(Target))
 			{
@@ -3909,11 +4124,9 @@ uint32 AOutpostEnemy::TriggerDataAttack(const FOutpostAttackDef& AttackDef, AOut
 	const uint32 AttackId = AttackSys->StartAttackFromDef(this, AttackDef, Origin, Dir.IsNearlyZero() ? GetActorForwardVector() : Dir);
 	if (AttackId != 0)
 	{
-		if (EliteTraits.bHighPitchAttackTelegraph)
+		if (HasHighPitchAttackTelegraph())
 		{
-			HighPitchTelegraphCount++;
-			const FVector TelegraphLoc = GetActorLocation();
-			UOutpostAudio::PlayCue(this, FName(TEXT("enemy_choirboy_telegraph")), &TelegraphLoc, 1.0f, false);
+			MulticastPlayTelegraphCue(FName(TEXT("enemy_choirboy_telegraph")), GetActorLocation());
 		}
 		LastTriggeredAttackId = AttackId;
 		if (AOutpostPlayerState* TargetPS = AOutpostPlayerState::FromPawn(Target))

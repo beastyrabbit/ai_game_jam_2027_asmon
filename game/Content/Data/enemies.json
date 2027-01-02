@@ -5335,7 +5335,10 @@
       "hasWeakspotAccessory": false,
       "accessoryHealth": 0,
       "flankWeight": 0.0,
-      "dismemberDamage": 9999
+      "dismemberDamage": 9999,
+      "model": {
+        "staticMeshPath": "/Game/World/SideQuests/SM_Side_RangeTarget.SM_Side_RangeTarget"
+      }
     }
   ],
   "wave": {

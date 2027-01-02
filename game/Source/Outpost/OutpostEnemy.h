@@ -62,6 +62,8 @@ struct FOutpostEnemyState
 	UPROPERTY() FVector_NetQuantizeNormal LastHitDirection = FVector::ForwardVector;
 	/** Non-null on a Shepherd while channeling a golden revival beam onto a fallen ally. */
 	UPROPERTY() TObjectPtr<AOutpostEnemy> ReviveTarget = nullptr;
+	/** Replicated elite trait bitmask (bit 0=BackShield, bit 1=HighPitchTelegraph, bit 2=FastRevive, bit 3=MultiFlee). */
+	UPROPERTY() uint8 EliteFlags = 0;
 };
 
 /** Data-driven elite combat traits configured from quests.json (e.g. N39 Known Offenders). */
@@ -144,18 +146,26 @@ public:
 	void TickHatchStateForTest(double SimulatedNow);
 	bool IsBroodEgg() const { return Def().Role.Equals(TEXT("boss_egg"), ESearchCase::IgnoreCase); }
 	bool IsRangeTarget() const { return Def().Role.Equals(TEXT("range_target"), ESearchCase::IgnoreCase); }
+	bool IsRangeTargetUsingRealStaticMesh() const { return bRangeTargetUsingRealStaticMesh; }
+	UStaticMeshComponent* GetRangeTargetStaticMesh() const { return RangeTargetStaticMesh.Get(); }
 	bool IsLootAndSoulSuppressed() const { return bSuppressLootAndSoul || IsRangeTarget(); }
-	bool HasBackShield() const { return EliteTraits.bHasBackShield; }
+	bool HasBackShield() const { return EliteTraits.bHasBackShield || (State.EliteFlags & 0x01u) != 0; }
 	bool WasLastShotBlockedByBackShield() const { return bLastShotBlockedByBackShield; }
-	bool HasHighPitchAttackTelegraph() const { return EliteTraits.bHighPitchAttackTelegraph; }
+	bool HasHighPitchAttackTelegraph() const { return EliteTraits.bHighPitchAttackTelegraph || (State.EliteFlags & 0x02u) != 0; }
 	int32 GetHighPitchTelegraphCount() const { return HighPitchTelegraphCount; }
 	float GetEffectiveReviveSeconds() const { return EliteTraits.OverrideReviveSeconds > 0.f ? EliteTraits.OverrideReviveSeconds : Def().ReviveSeconds; }
 	float GetEffectiveReviveCooldown() const { return EliteTraits.OverrideReviveCooldown > 0.f ? EliteTraits.OverrideReviveCooldown : Def().ReviveCooldown; }
 	int32 GetMaxFleeCount() const { return EliteTraits.MaxFleeCount; }
 	int32 GetFleeCount() const { return FleeCount; }
 	bool IsFleeing() const;
+	bool HasFleeGoal() const { return bHasFleeGoal; }
+	FVector GetFleeGoalLocation() const { return FleeGoalLocation; }
+	uint8 GetReplicatedEliteFlags() const { return State.EliteFlags; }
 	/** Clears expired Nine-Lives flee invulnerability window immediately (also called each Tick). */
 	void UpdateFleeState(double Now);
+	FVector PickReachableFleeGoal(const FVector& ThreatLocation) const;
+	void UpdateRangeTargetVisuals();
+	void ApplyEliteBackShieldVisual();
 	EOutpostEggState GetEggState() const { return State.EggState; }
 	double GetEggHatchServerTime() const { return State.EggHatchServerTime; }
 	double GetEggTerminalServerTime() const { return State.EggTerminalServerTime; }
@@ -255,6 +265,10 @@ public:
 	/** The attacked player decides on their own screen whether the bite lands. */
 	UFUNCTION(NetMulticast, Reliable)
 	void MulticastAttack(AOutpostCharacter* Target);
+
+	/** Broadcasts an elite attack telegraph cue (e.g. The Choirboy's high note) so every connected player hears it. */
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastPlayTelegraphCue(FName CueId, FVector_NetQuantize Location);
 
 	static constexpr int32 BodyPart = 0;
 	static constexpr int32 HeadPart = 1;
@@ -364,6 +378,10 @@ private:
 	TObjectPtr<UCapsuleComponent> EggWeakspotZone;
 
 	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> RangeTargetStaticMesh;
+	bool bRangeTargetUsingRealStaticMesh = false;
+
+	UPROPERTY()
 	TArray<TObjectPtr<UCapsuleComponent>> BoneHitZones;
 
 	EOutpostEggState LastAppliedEggVisualState = EOutpostEggState::Whole;
@@ -449,6 +467,8 @@ private:
 	int32 FleeCount = 0;
 	double FleeUntilTime = -100.0;
 	double FleeInvulnUntilTime = -100.0;
+	FVector FleeGoalLocation = FVector::ZeroVector;
+	bool bHasFleeGoal = false;
 	bool bLastHitByNpc = false;
 	bool bHasWaveGoal = false;
 	FVector WaveGoal = FVector::ZeroVector;
