@@ -63,7 +63,37 @@ Testbilder des Hochmodells in halber Netzauflösung, 840 × 560 Pixel, keine Spi
 3. Erst wenn die Testbilder neben den Fotos bestehen: Faktor 12, beide Prüfungen, unwrap06.py, export06.py, bake06.py, danach die Bilder und proofs06.py. Das Netz hat nach der letzten Zählung 79.916 Dreiecke, die Grenze liegt bei 80.000.
 4. [laeufer-06.md](laeufer-06.md) mit den neuen Messwerten und der Tabelle je Bereich erneuern, dann an die 3D-Leitung.
 
-**Lokale Sicherungen** unter `art-source/enemies/.local/Runner06`: `abbruch-c` ist der Stand beim Abbruch samt Berichtsentwurf, `zwischenstand-d` der heutige Stand mit Netzdaten, Testbildern und Hilfsskripten. Die Skripte darin erwarten den alten Arbeitsordner und müssen beim Umzug angepasst werden.
+**Lokale Sicherungen** unter `art-source/enemies/.local/Runner06`: `abbruch-c` ist der Stand beim Abbruch samt Berichtsentwurf, `zwischenstand-d` der Stand 06d mit Netzdaten, Testbildern und Hilfsskripten, `stand-06e` der aktuelle Vollauflösungsstand 06e (`Head06e.blend`, 351 MB, Logs, PNG-Renderings und `*06e.py`). Die Skripte der älteren Sicherungen erwarten den alten Arbeitsordner und müssen beim Umzug angepasst werden.
+
+## Stand 06e · Vollauflösung zur Formprüfung (2. Januar 2027)
+
+Überarbeitet nach dem Haltepunkt 06d in den neuen Skripten [head06e.py](../../art-source/enemies/head06e.py), [grid06e.py](../../art-source/enemies/grid06e.py), [check06e.py](../../art-source/enemies/check06e.py), [bite06e.py](../../art-source/enemies/bite06e.py) und [look06e.py](../../art-source/enemies/look06e.py). Fassung 06, 06d und der Exportordner `RunnerHead06` wurden nicht überschrieben. Spielfassung, UVs und gebackene Texturen folgen erst nach Formfreigabe der 3D-Leitung.
+
+**Vollauflösungsbilder des Hochmodells (`S = 12`, 1.296 × 864 Pixel, Seitenlicht und Graubild ohne Karten):**
+[2 m Seitenlicht](laeufer-06e-200cm-seitenlicht.webp) · [2 m Grau](laeufer-06e-200cm-grau.webp) · [50 cm Auge & Braue](laeufer-06e-50cm-seitenlicht.webp) · [50 cm Grau](laeufer-06e-50cm-grau.webp) · [52 cm Stirnspitze](laeufer-06e-stirn-52cm-seitenlicht.webp) · [52 cm Stirn Grau](laeufer-06e-stirn-52cm-grau.webp) · [60 cm Maul](laeufer-06e-maul-60cm-seitenlicht.webp) · [90 cm schräg vorn](laeufer-06e-schraeg-90cm-seitenlicht.webp)
+
+**Geprüfte Maße und Geometrie (`S = 12`):**
+- **Hochmodell:** 70 Teile, 11.434.248 Dreiecke, Ausdehnung X/Y/Z `76,952 × 122,962 × 82,543 cm`, **0 Kontakte** (`check06e.py high`).
+- **Spielnetz-Gitter:** 70 Teile, 79.916 Dreiecke (unter Grenze 80.000), Ausdehnung `76,949 × 122,962 × 82,306 cm`, **0 Kontakte** (`check06e.py`).
+- **Schließweg (`bite06e.py`, 6,5°):** mindestens **2,74 mm** senkrechter Abstand im Spielnetz und **5,28 mm** im Hochmodell (`ambiguous_cells = 0`).
+
+**Vergleich mit echten Naturfotos je Bereich** (nach über 50 angesehenen Makro-Nahaufnahmen von Nashorn-, Hirsch- und Laufkäfern sowie Taschenkrebs, Großer Seespinne, Kokosnusskrabbe und Hummern, siehe [Quellen](ki-und-assets.md)):
+
+| Bereich | Was die Naturfotos zeigen | Was Läuferkopf 06e zeigt | Was noch fehlt / offen ist |
+| --- | --- | --- | --- |
+| **Panzer** | Nashorn- und Laufkäfer (`Oryctes`, `Carabus`) zeigen hartes, stumpf-seidiges Chitin mit eingestanzten runden Punktgrübchen (Punctation) in Clustern, nie lange parallele Holzfasern. Taschenkrebs (`Cancer pagurus`) und Kokosnusskrabbe (`Birgus latro`) zeigen gestaffelte Plattenschuppen und bröckelige Kalkkruste. | `bark_platanus` und alle parallelen Streifen (`sin(13*y)`, `sin(74*t)`, UV-gestreckte Texturen) entfernt. 3D-Triplanar-Abtastung in echten cm, zweiskalige eingestanzte 3D-Chitin-Poren im Hochmodell und dicke, inselartig abplatzende Kalkkruste auf dunklem Chitin. | Auf dem schmalen vorderen Mittelstreifen der Stirn (`Crown`) bleiben wegen des Gitterverhältnisses (`du/dv`) im Graubild noch leichte längs laufende Rillenreste. |
+| **Stirnspitze** | Nashornkäfer-Horn und Taschenkrebs-Stirnrand sind massiv, gestuft, mit Poren, Macken und abgestumpfter Stoßkante statt glattem Kegel. | Gestaffelte Querstufen, muschelige Ausbrüche, eingestanzte Poren bis nach vorn und abgestumpfte, leicht gekerbte Kappen (`Beak`, `ChinTip` in `grid06e.py`) statt glattem Tropfen. | Feine Mikro-Risse an der äußersten Stoßkante noch schlicht; erst im Spielmodell zeigt sich, wie viel der Poren bei 2048 px erhalten bleibt. |
+| **Bruchkante** | Kalkschalen und Austern brechen in harten, versetzten Stufen mit scharfen Schattenkanten. | Starke, gestaffelte Brauenplatten mit scharf abgesetzter Kalkkruste und tiefem Ausbruch über dem Auge, klar im Graubild ohne Textur sichtbar. | Formverlust beim Backen auf das 79.916-Dreiecke-Spielnetz noch nicht neu gemessen. |
+| **Haut** | Grobe, versetzte Leder- und Schuppenfelder mit feinen Falten ums Lid (Krokodil, Chamäleon). | Tiefe Falten und Schuppenfelder an Schläfe und Gelenk, feinerer Übergang zum Lid. | Unverändert zu 06d; Schläfenfelder bleiben etwas kleinteiliger als beim Krokodil. |
+| **Auge** | Schweres Oberlid, gesprenkelte Iris mit Tiefe, schmaler feuchter Lidrand ohne Knick in der Linse. | Glatte, ungestörte Linse ohne Artefakte, tief gesprenkelte goldene Iris, schmaler feuchter Saum, klare Nebenaugen. | Keine eigene brechende Hornhaut; Prüfung im dunklen Waldlicht der Engine steht noch aus. |
+| **Hauer** | Flusspferd und Warzenschwein: dicke faltige Scheide, ungleiche Rinnen in Gruppen, polierte Arbeitsflächen. | Faltige Hautscheide, ablaufende Rinnen, polierte Arbeitsflächen, 0 Kontakte. | Scheidenrand wirkt an der Außenkante noch etwas schlank; Elfenbein zur Spitze hin relativ glatt. |
+| **Maul** | Krokodilmaul: runde, schmale Zahnhälse in fleischigem Saum, matte körnige Zunge, Glanz nur an feuchten Kanten. | Schlanke Zähne im niedrigen runden Zahnfleischsaum, breite körnige Zunge; zu breiter Glanzstreifen oben am Zahnfleisch auf mattere Rauheit korrigiert. | Bewegung des Kiefers bisher nur über statischen Schließweg (6,5°) geprüft. |
+| **Bernstein** | Trübe Krusten neben klarem goldenem Kern. | Nur in Iris und geäderten Fächern aufgegriffen; kein eigenes Bernsteinorgan am Kopf. | Beurteilung am Körper/Hinterleib folgt erst nach Kopffreigabe. |
+
+**Ehrlicher Vergleich mit Helldivers 2:**
+Gegen den Brood Commander und Charger Behemoth halten die gestaffelten Brauenplatten, die eingestanzten Poren im dunklen Chitin, die abgeplatzte Kalkkruste und der Lidschatten in 50 cm und 2 m jetzt deutlich besser stand. Im Seitenlicht und im Graubild wirken Panzer und Stirnspitze erstmals wie harte, gelebte Schale statt Holz oder glattem Ton. Schwächer als Helldivers 2 bleiben die noch leicht länglich wirkende Mitte der vorderen Stirn (`Crown` vorn) sowie der noch ungetestete Sprung ins Spielmodell (UVs, 2048er-Bake, Detailkarten in Unreal-Licht).
+
+**Nächster Schritt:** Rückmeldung der 3D-Leitung zu 06e abwarten. Bei Formfreigabe sofort Spielmodell-Kette (`unwrap`, `export`, `bake`, Rückimport, Formverlust-Messung und Vergleichstafeln 50 cm / 2 m).
 
 ## Prüfstand und Weiterarbeit
 

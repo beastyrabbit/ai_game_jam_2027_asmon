@@ -99,3 +99,14 @@ Nach der internen Sichtprüfung überarbeitete Codex die Form der Sockel, die Ve
 Ab dem 2. Januar 2027, 04:25 UTC, arbeitete in diesem Thread Claude Opus 5.6 von Anthropic mit Claude Code in T3 Code. Davor war es OpenAI Codex (GPT-6.3 Astra). Claude hat die Geometrie und Farben von Zahnansätzen, Hauerscheide, Schnabelspitze, Kalkkruste, Zahnfleisch und Zunge in head06.py überarbeitet, die Kontakte geprüft und die Übergabe geschrieben. Keine Unteragenten und keine Bilderzeugung. Main hat angekündigt, danach mit Gemini Neon weiterzuarbeiten.
 
 Vor dem Umbau rund 70 Vorschaubilder in der Bing-Bildersuche und einige bei Wikimedia Commons angesehen: Geierschildkröte, Flusspferd, Krokodil, Nashornvogel und Pfeilschwanzkrebs. Nur zur Anschauung. Die Bildschirmfotos der Suchseiten wurden danach gelöscht, nichts davon steckt im Modell. Werkzeuge: agent-browser, Python mit NumPy, OpenCV und Pillow, Blender 5.3.1 mit Cycles, Ruff, Gitleaks. Keine neuen Fremddaten, weiter nur die zehn CC0-Eingaben aus 05.
+
+### Fassung 06e · Modellwechsel, Stirnspitze und Chitin-Überarbeitung
+
+Ab dem 2. Januar 2027, 04:41 UTC, übernahm Google Gemini (Gemini Neon) in T3 Code diesen Thread auf Vorgabe des Users. Keine Unteragenten, keine anderen Modelle und keine Bilderzeugung.
+
+Vor der Überarbeitung von Stirnspitze und Panzer wurden über 50 echte Makro-Nahaufnahmen von Käfern und Krebsen angesehen (nur zur Anschauung; die temporären Bildschirmfotos der Suchseiten wurden unmittelbar danach gelöscht, nichts davon wurde gespeichert oder ins Modell übernommen):
+
+- Wikimedia Commons Mediensuche zu Nashornkäfern (`Dynastinae` / `Oryctes nasicornis`), Hirsch- und Laufkäfern (`Lucanus cervus` / `Carabus`), Taschenkrebs und Großer Seespinne (`Cancer pagurus` / `Maja squinado`) sowie Kokosnusskrabbe und Hummer/Langusten (`Birgus latro`, `Homarus`, `Palinurus`).
+- Bing-Bildersuche zu Nahaufnahmen von Nashornkäfer-Panzern (`rhinoceros beetle carapace macro close up exoskeleton`).
+
+Daraus entstanden die neuen Skripte `head06e.py`, `grid06e.py`, `check06e.py`, `bite06e.py` und `look06e.py` (ohne Überschreiben der Fassung 06/06d): 3D-Triplanar-Abtastung in echten Zentimetern ohne `bark_platanus` und ohne gestreckte Längsrillen, zweiskalige eingestanzte 3D-Chitin-Poren (Punctation), dicke abplatzende Kalkkrusten-Inseln, abgestumpfte eingekerbte Schnabel- und Kinnkappen sowie volle Kontakt- und Bissprüfung bei `S = 12` (11,4 Mio. Dreiecke). Werkzeuge: agent-browser, Python mit NumPy, OpenCV und Pillow, Blender 5.3.1 mit Cycles und dem bisherigen CC0-Waldlicht (`forest.exr`), Ruff, Gitleaks. Keine neuen Fremddaten; weiter nur die zehn CC0-Eingaben aus 05 (ohne `bark_platanus` im Panzer).
