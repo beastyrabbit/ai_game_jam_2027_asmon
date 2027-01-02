@@ -49,3 +49,14 @@ Gemessen mit A01 Mittel, stehend, Blick geradeaus: Im bisherigen Spiel lag das A
 - **3D-Leitung und Sturmgewehr:** Neuen Anlagepunkt auf der echten Fläche von A01 suchen, zwischen Brustplatte und Schulter, an echten Fotos vom Anschlag mit Schutzweste geprüft. Er muss auf einer Fläche liegen, auf der die Schaftkappe satt aufsitzt. Passt die Form der Brustplatte dort nicht, einen Vorschlag für die neue Fassung von Spare 01 machen, nicht das alte Modell ändern. Danach die Werte für alle Körpergrößen neu.
 - **Code:** Die Suche läuft heute für jede zielende Figur in jedem Bild, mit 14 Durchgängen über acht Werte. Das Ergebnis hängt nur von Waffe, Körpermaßen und Höhenwinkel ab. Deshalb einmal je Waffe und Körper eine Tabelle über den Höhenwinkel berechnen und im Spiel nur noch dazwischen mitteln. Die Bewegung des Vorderschafts bleibt außerhalb der Tabelle.
 - Abnahme bleibt: höchstens 1,5 cm seitlich und in der Höhe, für alle drei Langwaffen.
+
+## Dritte Runde, nach b53bd5d
+
+Die Rechnung je Bild ist jetzt fast kostenlos, sehr gut. Die Tabelle der erlaubten Schulterpunkte zeigt aber X von 2 bis 4 cm. **Dort ist das Innere des Brustkorbs.** Die Brustplatte liegt bei etwa 14 bis 20 cm. Mit 1,5 cm Genauigkeit und einem Schaft auf der echten Oberfläche gibt es also keine Lösung. [Main]
+
+Ein Grund ist die linke Hand: Der Vordergriff liegt beim Sturmgewehr rund 60 cm vor der Schaftkappe, deshalb muss sich der Oberkörper weit drehen, und das schiebt den Schaft nach außen. Neue Vorgabe:
+
+- Der Schaft liegt auf der echten Oberfläche von A01, höchstens 1 cm Abstand, kein sichtbares Eindringen.
+- Die linke Hand darf am Vorderschaft bis zu 10 cm nach hinten rücken, soweit das Modell dort eine Greiffläche hat.
+- Die Suche startet von mehreren Haltungen aus, auch mit fast geradem Oberkörper (Drehung ab 0 statt ab 20 Grad).
+- Abnahme: seitlich höchstens 4 cm, Höhe höchstens 1,5 cm. Von außen fällt das nicht auf. Geht auch das nicht, die beste Lösung mit Bildern aus Blender melden, dann entscheidet Main.
