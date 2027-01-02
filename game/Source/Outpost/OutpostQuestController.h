@@ -66,6 +66,11 @@ public:
 	/** Local/Client entry point for I6a conversation UI to toggle server-side damage protection in safe zones. */
 	void RequestSetConversationProtected(bool bProtected);
 
+	// --- KO1-1: Simple 2-5 player party RPC entry points ---
+	void RequestInvitePlayerToParty(APlayerState* TargetPlayerState);
+	void RequestRespondToPartyInvite(bool bAccept);
+	void RequestLeaveParty();
+
 	/** Authoritative server RPC: checks living pawn & server-side distance before advancing quest interaction. */
 	UFUNCTION(Server, Reliable)
 	void ServerRequestInteract();
@@ -103,6 +108,18 @@ public:
 	/** Authoritative server RPC toggling I6a safe-zone conversation damage protection for the calling player's pawn. */
 	UFUNCTION(Server, Reliable)
 	void ServerSetConversationProtected(bool bProtected);
+
+	/** Authoritative server RPC inviting a nearby player (identified by replicated APlayerState, never raw key). */
+	UFUNCTION(Server, Reliable)
+	void ServerInvitePlayerToParty(APlayerState* TargetPlayerState);
+
+	/** Authoritative server RPC accepting or declining a pending party invite for the calling player. */
+	UFUNCTION(Server, Reliable)
+	void ServerRespondToPartyInvite(bool bAccept);
+
+	/** Authoritative server RPC removing the calling player from their current party. */
+	UFUNCTION(Server, Reliable)
+	void ServerLeaveParty();
 
 	/** Direct server-side helper callable by tests without needing a live net connection. */
 	bool ExecuteInteractOnServer();

@@ -36,6 +36,7 @@
 #include "OutpostInventoryUi.h"
 #include "OutpostQuality.h"
 #include "OutpostQuest.h"
+#include "OutpostQuestController.h"
 #include "OutpostQuestUi.h"
 #include "Rendering/DrawElements.h"
 #include "Rendering/SlateRenderer.h"
@@ -1891,6 +1892,10 @@ private:
 
 		// Escape menu: game keeps running; "Edit interface" is omitted until the feature exists.
 		Add(TEXT("Resume"),   TEXT("Resume"),   TEXT("Resume"));
+		if (Sub->IsLocalPlayerInParty())
+		{
+			Add(TEXT("LeaveParty"), TEXT("LeaveParty"), TEXT("Leave party"));
+		}
 		Add(TEXT("Settings"), TEXT("Settings"), TEXT("Settings"));
 		Add(TEXT("Unstuck"),  TEXT("Unstuck"),  TEXT("Unstuck"));
 		Add(TEXT("MainMenu"), TEXT("MainMenu"), TEXT("Main menu"));
@@ -2396,6 +2401,10 @@ private:
 		else if (Act == TEXT("Resume"))
 		{
 			Sub->CloseMenu();
+		}
+		else if (Act == TEXT("LeaveParty"))
+		{
+			Sub->LeavePartyRequested();
 		}
 		else if (Act == TEXT("Settings"))
 		{
@@ -4973,6 +4982,54 @@ void UOutpostMenuSubsystem::QuitGameRequested()
 	{
 		UKismetSystemLibrary::QuitGame(World, PC, EQuitPreference::Quit, false);
 	}
+}
+
+bool UOutpostMenuSubsystem::IsLocalPlayerInParty() const
+{
+	UGameInstance* GI = GetGameInstance();
+	UWorld* World = GI ? GI->GetWorld() : nullptr;
+	APlayerController* PC = GI ? GI->GetFirstLocalPlayerController(World) : nullptr;
+	if (!World || !PC)
+	{
+		return false;
+	}
+	const FString LocalKey = UOutpostQuestSubsystem::ResolvePlayerKey(PC);
+	if (LocalKey.IsEmpty())
+	{
+		return false;
+	}
+	if (const AOutpostQuestState* State = AOutpostQuestState::Find(World))
+	{
+		if (const FOutpostReplicatedQuestSummary* Summary = State->FindPlayerSummary(LocalKey))
+		{
+			return Summary->PartyId > 0;
+		}
+	}
+	if (const UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
+	{
+		return QuestSys->GetPlayerParty(LocalKey) > 0;
+	}
+	return false;
+}
+
+void UOutpostMenuSubsystem::LeavePartyRequested()
+{
+	UGameInstance* GI = GetGameInstance();
+	UWorld* World = GI ? GI->GetWorld() : nullptr;
+	APlayerController* PC = GI ? GI->GetFirstLocalPlayerController(World) : nullptr;
+	if (!World || !PC)
+	{
+		return;
+	}
+	if (UOutpostQuestControllerComponent* QuestCtrl = PC->FindComponentByClass<UOutpostQuestControllerComponent>())
+	{
+		QuestCtrl->RequestLeaveParty();
+	}
+	else if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(World))
+	{
+		QuestSys->LeaveParty(UOutpostQuestSubsystem::ResolvePlayerKey(PC));
+	}
+	CloseMenu();
 }
 
 UOutpostSettings* UOutpostMenuSubsystem::GetSettings() const

@@ -2325,7 +2325,12 @@ void UOutpostQuestSubsystem::NotifyPlayerDisconnected(const FString& PlayerKey)
 		{
 			SavePlayerProgressToSaveSubsystem(PlayerKey);
 		}
-		// Keep full progress stored for seamless reconnect.
+		// Cancel pending party invites involving the disconnecting player, but KEEP their party membership for seamless reconnect!
+		PendingPartyInvites.RemoveAll([&PlayerKey](const FPendingPartyInvite& Inv)
+		{
+			return Inv.InviterKey.Equals(PlayerKey, ESearchCase::IgnoreCase)
+				|| Inv.TargetKey.Equals(PlayerKey, ESearchCase::IgnoreCase);
+		});
 		Existing->bConnected = false;
 		bStateDirty = true;
 	}
@@ -2340,9 +2345,56 @@ void UOutpostQuestSubsystem::SetPlayerParty(const FString& PlayerKey, int32 NewP
 	if (!PlayersByKey.Contains(PlayerKey))
 	{
 		RegisterOrRestorePlayer(PlayerKey, NewPartyId);
+		if (NewPartyId > 0)
+		{
+			FPartyRecord& Rec = PartiesById.FindOrAdd(NewPartyId);
+			Rec.PartyId = NewPartyId;
+			if (Rec.LeaderPlayerKey.IsEmpty()) { Rec.LeaderPlayerKey = PlayerKey; }
+			Rec.MemberKeys.AddUnique(PlayerKey);
+			SyncPlayerStatePartyIds();
+		}
 		return;
 	}
+	const int32 OldPartyId = PlayersByKey[PlayerKey].PartyId;
+	if (OldPartyId == NewPartyId)
+	{
+		if (NewPartyId > 0)
+		{
+			FPartyRecord& Rec = PartiesById.FindOrAdd(NewPartyId);
+			Rec.PartyId = NewPartyId;
+			if (Rec.LeaderPlayerKey.IsEmpty()) { Rec.LeaderPlayerKey = PlayerKey; }
+			Rec.MemberKeys.AddUnique(PlayerKey);
+		}
+		return;
+	}
+	if (OldPartyId > 0)
+	{
+		if (FPartyRecord* OldRec = PartiesById.Find(OldPartyId))
+		{
+			OldRec->MemberKeys.RemoveAll([&PlayerKey](const FString& K) { return K.Equals(PlayerKey, ESearchCase::IgnoreCase); });
+			if (OldRec->MemberKeys.IsEmpty())
+			{
+				PartiesById.Remove(OldPartyId);
+			}
+			else if (OldRec->LeaderPlayerKey.Equals(PlayerKey, ESearchCase::IgnoreCase))
+			{
+				OldRec->LeaderPlayerKey = OldRec->MemberKeys[0];
+			}
+		}
+	}
 	PlayersByKey[PlayerKey].PartyId = NewPartyId;
+	if (NewPartyId > 0)
+	{
+		FPartyRecord& NewRec = PartiesById.FindOrAdd(NewPartyId);
+		NewRec.PartyId = NewPartyId;
+		if (NewRec.LeaderPlayerKey.IsEmpty())
+		{
+			NewRec.LeaderPlayerKey = PlayerKey;
+		}
+		NewRec.MemberKeys.AddUnique(PlayerKey);
+		NextPartyId = FMath::Max(NextPartyId, NewPartyId + 1);
+	}
+	SyncPlayerStatePartyIds();
 	bStateDirty = true;
 }
 
@@ -2350,6 +2402,298 @@ int32 UOutpostQuestSubsystem::GetPlayerParty(const FString& PlayerKey) const
 {
 	const FPlayerProgress* Found = PlayersByKey.Find(PlayerKey);
 	return Found ? Found->PartyId : 0;
+}
+
+FString UOutpostQuestSubsystem::ResolveSafePlayerDisplayName(const UWorld* World, const FString& PlayerKey, int32 FallbackIndex)
+{
+	auto IsLikelySecretOrHash = [](const FString& Candidate) -> bool
+	{
+		const FString Trimmed = Candidate.TrimStartAndEnd();
+		if (Trimmed.Len() == 40 || Trimmed.Len() == 64)
+		{
+			bool bAllHex = true;
+			for (TCHAR Ch : Trimmed)
+			{
+				if (!((Ch >= TEXT('0') && Ch <= TEXT('9'))
+					|| (Ch >= TEXT('a') && Ch <= TEXT('f'))
+					|| (Ch >= TEXT('A') && Ch <= TEXT('F'))))
+				{
+					bAllHex = false;
+					break;
+				}
+			}
+			if (bAllHex) { return true; }
+		}
+		return Trimmed.Contains(TEXT("://")) || Trimmed.Contains(TEXT(":"));
+	};
+
+	if (World && !PlayerKey.IsEmpty())
+	{
+		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+		{
+			if (const APlayerController* PC = It->Get())
+			{
+				if (ResolvePlayerKey(PC).Equals(PlayerKey, ESearchCase::IgnoreCase))
+				{
+					if (const APlayerState* PS = PC->PlayerState)
+					{
+						const FString Name = PS->GetPlayerName().TrimStartAndEnd();
+						if (!Name.IsEmpty() && !IsLikelySecretOrHash(Name))
+						{
+							return Name.Left(20);
+						}
+						if (PS->GetPlayerId() > 0)
+						{
+							return FString::Printf(TEXT("Spare %d"), PS->GetPlayerId());
+						}
+					}
+					break;
+				}
+			}
+		}
+	}
+	return FString::Printf(TEXT("Spare %d"), FMath::Max(1, FallbackIndex));
+}
+
+void UOutpostQuestSubsystem::SyncPlayerStatePartyIds() const
+{
+	const UWorld* World = GetWorld();
+	if (!World || !IsServerWorld())
+	{
+		return;
+	}
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		if (const APlayerController* PC = It->Get())
+		{
+			if (AOutpostPlayerState* PS = AOutpostPlayerState::FromController(PC))
+			{
+				const FString Key = ResolvePlayerKey(PC);
+				PS->SetPartyId(GetPlayerParty(Key));
+			}
+		}
+	}
+}
+
+bool UOutpostQuestSubsystem::InvitePlayerToParty(const FString& InviterKey, const FString& TargetKey, FString* OutReason)
+{
+	if (!IsServerWorld() || InviterKey.IsEmpty() || TargetKey.IsEmpty() || InviterKey.Equals(TargetKey, ESearchCase::IgnoreCase))
+	{
+		if (OutReason) { *OutReason = TEXT("invalid_players"); }
+		return false;
+	}
+	const FPlayerProgress* Inviter = PlayersByKey.Find(InviterKey);
+	const FPlayerProgress* Target = PlayersByKey.Find(TargetKey);
+	if (!Inviter || !Target || !Inviter->bConnected || !Target->bConnected)
+	{
+		if (OutReason) { *OutReason = TEXT("player_offline"); }
+		return false;
+	}
+	if (Target->PartyId > 0)
+	{
+		if (OutReason) { *OutReason = TEXT("target_in_party"); }
+		return false;
+	}
+	if (Inviter->PartyId > 0)
+	{
+		const FPartyRecord* Rec = PartiesById.Find(Inviter->PartyId);
+		if (!Rec || !Rec->LeaderPlayerKey.Equals(InviterKey, ESearchCase::IgnoreCase))
+		{
+			if (OutReason) { *OutReason = TEXT("not_leader"); }
+			return false;
+		}
+		if (Rec->MemberKeys.Num() >= OutpostQuestRules::MaxPartySize)
+		{
+			if (OutReason) { *OutReason = TEXT("party_full"); }
+			return false;
+		}
+	}
+	// If both players have pawns in the world, enforce invite proximity (8 m).
+	if (const AOutpostCharacter* InviterChar = FindCharacterForPlayerKey(GetWorld(), InviterKey))
+	{
+		if (const AOutpostCharacter* TargetChar = FindCharacterForPlayerKey(GetWorld(), TargetKey))
+		{
+			if (FVector::DistSquared(InviterChar->GetActorLocation(), TargetChar->GetActorLocation())
+				> FMath::Square(OutpostQuestRules::PartyInviteRangeCm))
+			{
+				if (OutReason) { *OutReason = TEXT("too_far"); }
+				return false;
+			}
+		}
+	}
+
+	PendingPartyInvites.RemoveAll([&TargetKey](const FPendingPartyInvite& Existing)
+	{
+		return Existing.TargetKey.Equals(TargetKey, ESearchCase::IgnoreCase);
+	});
+	FPendingPartyInvite Inv;
+	Inv.InviterKey = InviterKey;
+	Inv.InviterDisplayName = ResolveSafePlayerDisplayName(GetWorld(), InviterKey, 1);
+	Inv.TargetKey = TargetKey;
+	Inv.PartyId = Inviter->PartyId;
+	Inv.RemainingSeconds = OutpostQuestRules::PartyInviteTimeoutSeconds;
+	PendingPartyInvites.Add(MoveTemp(Inv));
+	bStateDirty = true;
+	SyncReplicatedState();
+	return true;
+}
+
+bool UOutpostQuestSubsystem::RespondToPartyInvite(const FString& TargetKey, bool bAccept)
+{
+	if (!IsServerWorld() || TargetKey.IsEmpty())
+	{
+		return false;
+	}
+	const int32 Idx = PendingPartyInvites.IndexOfByPredicate([&TargetKey](const FPendingPartyInvite& Inv)
+	{
+		return Inv.TargetKey.Equals(TargetKey, ESearchCase::IgnoreCase);
+	});
+	if (Idx == INDEX_NONE)
+	{
+		return false;
+	}
+	const FPendingPartyInvite Invite = PendingPartyInvites[Idx];
+	PendingPartyInvites.RemoveAt(Idx);
+
+	if (!bAccept)
+	{
+		bStateDirty = true;
+		SyncReplicatedState();
+		return true;
+	}
+
+	FPlayerProgress* Inviter = PlayersByKey.Find(Invite.InviterKey);
+	FPlayerProgress* Target = PlayersByKey.Find(TargetKey);
+	if (!Inviter || !Target || !Inviter->bConnected || !Target->bConnected || Target->PartyId > 0)
+	{
+		bStateDirty = true;
+		SyncReplicatedState();
+		return false;
+	}
+
+	int32 TargetPartyId = Inviter->PartyId;
+	if (TargetPartyId <= 0)
+	{
+		TargetPartyId = NextPartyId++;
+		FPartyRecord& NewRec = PartiesById.Add(TargetPartyId);
+		NewRec.PartyId = TargetPartyId;
+		NewRec.LeaderPlayerKey = Invite.InviterKey;
+		NewRec.MemberKeys.Add(Invite.InviterKey);
+		NewRec.MemberKeys.Add(TargetKey);
+		Inviter->PartyId = TargetPartyId;
+		Target->PartyId = TargetPartyId;
+	}
+	else
+	{
+		FPartyRecord* Rec = PartiesById.Find(TargetPartyId);
+		if (!Rec || !Rec->LeaderPlayerKey.Equals(Invite.InviterKey, ESearchCase::IgnoreCase)
+			|| Rec->MemberKeys.Num() >= OutpostQuestRules::MaxPartySize)
+		{
+			bStateDirty = true;
+			SyncReplicatedState();
+			return false;
+		}
+		Rec->MemberKeys.AddUnique(TargetKey);
+		Target->PartyId = TargetPartyId;
+	}
+
+	// Clear any stale invites targeting or sent by the newly joined member.
+	PendingPartyInvites.RemoveAll([&TargetKey](const FPendingPartyInvite& Other)
+	{
+		return Other.TargetKey.Equals(TargetKey, ESearchCase::IgnoreCase)
+			|| Other.InviterKey.Equals(TargetKey, ESearchCase::IgnoreCase);
+	});
+	SyncPlayerStatePartyIds();
+	bStateDirty = true;
+	SyncReplicatedState();
+	return true;
+}
+
+bool UOutpostQuestSubsystem::LeaveParty(const FString& PlayerKey)
+{
+	if (!IsServerWorld() || PlayerKey.IsEmpty())
+	{
+		return false;
+	}
+	FPlayerProgress* Progress = PlayersByKey.Find(PlayerKey);
+	if (!Progress || Progress->PartyId <= 0)
+	{
+		return false;
+	}
+	const int32 OldPartyId = Progress->PartyId;
+	Progress->PartyId = 0;
+
+	if (FPartyRecord* Rec = PartiesById.Find(OldPartyId))
+	{
+		Rec->MemberKeys.RemoveAll([&PlayerKey](const FString& K) { return K.Equals(PlayerKey, ESearchCase::IgnoreCase); });
+		if (Rec->MemberKeys.Num() <= 1)
+		{
+			// A party has 2..5 players; dissolve cleanly when only 0 or 1 member remains.
+			for (const FString& RemainingKey : Rec->MemberKeys)
+			{
+				if (FPlayerProgress* RemProg = PlayersByKey.Find(RemainingKey))
+				{
+					RemProg->PartyId = 0;
+				}
+			}
+			PartiesById.Remove(OldPartyId);
+		}
+		else if (Rec->LeaderPlayerKey.Equals(PlayerKey, ESearchCase::IgnoreCase))
+		{
+			// Promote the first connected remaining member (or first member if all currently reconnecting).
+			FString NewLeader = Rec->MemberKeys[0];
+			for (const FString& Candidate : Rec->MemberKeys)
+			{
+				if (const FPlayerProgress* CandProg = PlayersByKey.Find(Candidate); CandProg && CandProg->bConnected)
+				{
+					NewLeader = Candidate;
+					break;
+				}
+			}
+			Rec->LeaderPlayerKey = NewLeader;
+		}
+	}
+
+	PendingPartyInvites.RemoveAll([&PlayerKey, OldPartyId](const FPendingPartyInvite& Inv)
+	{
+		return Inv.InviterKey.Equals(PlayerKey, ESearchCase::IgnoreCase)
+			|| (Inv.PartyId == OldPartyId && OldPartyId > 0);
+	});
+	SyncPlayerStatePartyIds();
+	bStateDirty = true;
+	SyncReplicatedState();
+	return true;
+}
+
+FString UOutpostQuestSubsystem::GetPartyLeader(int32 PartyId) const
+{
+	if (const FPartyRecord* Rec = PartiesById.Find(PartyId))
+	{
+		return Rec->LeaderPlayerKey;
+	}
+	return FString();
+}
+
+int32 UOutpostQuestSubsystem::GetPartyMemberCount(int32 PartyId) const
+{
+	if (const FPartyRecord* Rec = PartiesById.Find(PartyId))
+	{
+		return Rec->MemberKeys.Num();
+	}
+	return 0;
+}
+
+bool UOutpostQuestSubsystem::HasPendingPartyInvite(const FString& TargetKey, FString* OutInviterKey) const
+{
+	for (const FPendingPartyInvite& Inv : PendingPartyInvites)
+	{
+		if (Inv.TargetKey.Equals(TargetKey, ESearchCase::IgnoreCase))
+		{
+			if (OutInviterKey) { *OutInviterKey = Inv.InviterKey; }
+			return true;
+		}
+	}
+	return false;
 }
 
 bool UOutpostQuestSubsystem::ExportPlayerQuestSave(const FString& PlayerKey, FOutpostPlayerQuestSaveData& OutSave) const
@@ -3700,7 +4044,11 @@ bool UOutpostQuestSubsystem::ApplySavedQuestProgressStruct(
 	return true;
 }
 
-void UOutpostQuestSubsystem::CollectPartyMembers(const FString& SourcePlayerKey, TArray<FPlayerProgress*>& OutMembers)
+void UOutpostQuestSubsystem::CollectPartyMembers(
+	const FString& SourcePlayerKey,
+	TArray<FPlayerProgress*>& OutMembers,
+	const FVector* OptionalProximityOrigin,
+	float MaxProximityCm)
 {
 	OutMembers.Reset();
 	FPlayerProgress* Source = PlayersByKey.Find(SourcePlayerKey);
@@ -3714,10 +4062,25 @@ void UOutpostQuestSubsystem::CollectPartyMembers(const FString& SourcePlayerKey,
 	{
 		return;
 	}
+	const UWorld* World = GetWorld();
+	const float MaxDistSq = FMath::Square(FMath::Max(100.f, MaxProximityCm));
 	for (TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
 	{
 		if (&Pair.Value != Source && Pair.Value.bConnected && Pair.Value.PartyId == Source->PartyId)
 		{
+			if (OptionalProximityOrigin && World)
+			{
+				// KO1-1: Shared quest progress & kills count only for party members nearby (headless tests without pawns remain compatible).
+				if (const AOutpostCharacter* MemberChar = FindCharacterForPlayerKey(World, Pair.Value.PlayerKey))
+				{
+					const FVector MemberLoc = MemberChar->GetActorLocation();
+					if (FVector::DistSquared(MemberLoc, *OptionalProximityOrigin) > MaxDistSq
+						|| FMath::Abs(MemberLoc.Z - OptionalProximityOrigin->Z) > OutpostQuestRules::PartyShareMaxDeltaZCm)
+					{
+						continue;
+					}
+				}
+			}
 			OutMembers.Add(&Pair.Value);
 		}
 	}
@@ -3728,7 +4091,9 @@ void UOutpostQuestSubsystem::CollectEligiblePartyMembers(const FString& SourcePl
 	OutMembers.Reset();
 	const UOutpostQuestData* Data = UOutpostQuestData::Find(this);
 	TArray<FPlayerProgress*> Party;
-	CollectPartyMembers(SourcePlayerKey, Party);
+	const AOutpostCharacter* SourceChar = FindCharacterForPlayerKey(GetWorld(), SourcePlayerKey);
+	const FVector SourceLoc = SourceChar ? SourceChar->GetActorLocation() : FVector::ZeroVector;
+	CollectPartyMembers(SourcePlayerKey, Party, SourceChar ? &SourceLoc : nullptr);
 	for (FPlayerProgress* Member : Party)
 	{
 		if (!Member) continue;
@@ -4699,7 +5064,7 @@ void UOutpostQuestSubsystem::NotifyEnemyKilled(AOutpostEnemy* Enemy, const TArra
 		{
 			const FString Key = ResolvePlayerKeyForCharacter(Char);
 			TArray<FPlayerProgress*> Party;
-			CollectPartyMembers(Key, Party);
+			CollectPartyMembers(Key, Party, &EnemyLoc, OutpostQuestRules::PartyShareProximityRadiusCm);
 			for (FPlayerProgress* M : Party)
 			{
 				DirectRecipients.Add(M);
@@ -5106,7 +5471,7 @@ bool UOutpostQuestSubsystem::NotifyPlayerInteractByKey(const FString& PlayerKey,
 	}
 
 	TArray<FPlayerProgress*> Party;
-	CollectPartyMembers(PlayerKey, Party);
+	CollectPartyMembers(PlayerKey, Party, &Location, OutpostQuestRules::PartyShareProximityRadiusCm);
 
 	bool bAnyProgressed = false;
 	for (FPlayerProgress* Member : Party)
@@ -6409,7 +6774,7 @@ void UOutpostQuestSubsystem::TickPlayersProximityAndTimers(float DeltaSeconds)
 		const FVector PlayerLoc = Char->GetActorLocation();
 
 		TArray<FPlayerProgress*> Party;
-		CollectPartyMembers(PlayerKey, Party);
+		CollectPartyMembers(PlayerKey, Party, &PlayerLoc, OutpostQuestRules::PartyShareProximityRadiusCm);
 
 		for (FPlayerProgress* Member : Party)
 		{
@@ -7148,6 +7513,33 @@ void UOutpostQuestSubsystem::Tick(float DeltaTime)
 
 	ResetBossEncountersOnWipe();
 	ProcessPendingItemGrants();
+
+	// KO1-1: Expire pending party invites and periodically refresh party member health snapshots (~4 Hz) when any party is active.
+	if (!PendingPartyInvites.IsEmpty())
+	{
+		const int32 BeforeCount = PendingPartyInvites.Num();
+		for (int32 i = PendingPartyInvites.Num() - 1; i >= 0; --i)
+		{
+			PendingPartyInvites[i].RemainingSeconds -= Dt;
+			if (PendingPartyInvites[i].RemainingSeconds <= 0.f)
+			{
+				PendingPartyInvites.RemoveAt(i);
+			}
+		}
+		if (PendingPartyInvites.Num() != BeforeCount)
+		{
+			bStateDirty = true;
+		}
+	}
+	if (!PartiesById.IsEmpty() || !PendingPartyInvites.IsEmpty())
+	{
+		PartyHudRefreshTimer += Dt;
+		if (PartyHudRefreshTimer >= 0.25f)
+		{
+			PartyHudRefreshTimer = 0.f;
+			bStateDirty = true;
+		}
+	}
 	TickPlayersProximityAndTimers(Dt);
 	TickEncounterRespawns(Dt);
 	TickBossHealthTriggers();
@@ -7655,6 +8047,65 @@ FOutpostReplicatedQuestSummary UOutpostQuestSubsystem::BuildPlayerSummary(const 
 	FOutpostReplicatedQuestSummary Out;
 	Out.PlayerKey = Progress.PlayerKey;
 	Out.PartyId = Progress.PartyId;
+	if (Progress.PartyId > 0)
+	{
+		const FPartyRecord* Rec = PartiesById.Find(Progress.PartyId);
+		const FString LeaderKey = Rec ? Rec->LeaderPlayerKey : FString();
+		Out.bIsPartyLeader = !LeaderKey.IsEmpty() && LeaderKey.Equals(Progress.PlayerKey, ESearchCase::IgnoreCase);
+		const TArray<FString>* OrderedKeys = Rec ? &Rec->MemberKeys : nullptr;
+		int32 FallbackIdx = 1;
+		auto AppendMember = [&](const FString& MemberKey)
+		{
+			const FPlayerProgress* MProg = PlayersByKey.Find(MemberKey);
+			FOutpostReplicatedPartyMember M;
+			M.DisplayName = ResolveSafePlayerDisplayName(GetWorld(), MemberKey, FallbackIdx++);
+			M.bIsLeader = !LeaderKey.IsEmpty() && LeaderKey.Equals(MemberKey, ESearchCase::IgnoreCase);
+			M.bConnected = MProg ? MProg->bConnected : false;
+			M.bIsSelf = MemberKey.Equals(Progress.PlayerKey, ESearchCase::IgnoreCase);
+			if (const AOutpostCharacter* MChar = FindCharacterForPlayerKey(GetWorld(), MemberKey))
+			{
+				M.Health = MChar->GetHealth();
+				M.MaxHealth = FMath::Max(1.f, MChar->GetMaxHealth());
+				M.bAlive = MChar->IsAlive();
+				M.bDowned = MChar->IsDowned();
+			}
+			else
+			{
+				M.Health = M.bConnected ? 100.f : 0.f;
+				M.MaxHealth = 100.f;
+				M.bAlive = M.bConnected;
+				M.bDowned = false;
+			}
+			Out.PartyMembers.Add(MoveTemp(M));
+		};
+		if (OrderedKeys)
+		{
+			for (const FString& MemberKey : *OrderedKeys)
+			{
+				AppendMember(MemberKey);
+			}
+		}
+		else
+		{
+			for (const TPair<FString, FPlayerProgress>& Pair : PlayersByKey)
+			{
+				if (Pair.Value.PartyId == Progress.PartyId)
+				{
+					AppendMember(Pair.Key);
+				}
+			}
+		}
+	}
+	for (const FPendingPartyInvite& Inv : PendingPartyInvites)
+	{
+		if (Inv.TargetKey.Equals(Progress.PlayerKey, ESearchCase::IgnoreCase))
+		{
+			Out.bHasPendingPartyInvite = true;
+			Out.PendingInviteFromName = Inv.InviterDisplayName;
+			Out.PendingInviteRemainingSeconds = FMath::Max(0.f, Inv.RemainingSeconds);
+			break;
+		}
+	}
 	Out.CompletedQuestCount = Progress.CompletedQuests.Num();
 	Out.PlaytimeSeconds = Progress.PlaytimeSeconds;
 	Out.ActiveDialog = Progress.ActiveDialog;
@@ -7836,6 +8287,7 @@ void UOutpostQuestSubsystem::SyncReplicatedState()
 		}
 		State->SetPlayerSummaries(Summaries);
 		State->SetAppliedCoreEvents(AppliedCoreWorldEvents, false);
+		SyncPlayerStatePartyIds();
 	}
 }
 

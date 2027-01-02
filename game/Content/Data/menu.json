@@ -155,6 +155,7 @@
 		{ "key": "Credits", "en": "Credits", "de": "Mitwirkende" },
 		{ "key": "Quit", "en": "Quit", "de": "Beenden" },
 		{ "key": "Resume", "en": "Resume", "de": "Weiter" },
+		{ "key": "LeaveParty", "en": "Leave party", "de": "Gruppe verlassen" },
 		{ "key": "Unstuck", "en": "Unstuck", "de": "Feststecken lösen" },
 		{ "key": "MainMenu", "en": "Main menu", "de": "Hauptmenü" },
 		{ "key": "QuitGame", "en": "Quit game", "de": "Spiel beenden" },

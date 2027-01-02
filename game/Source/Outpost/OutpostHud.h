@@ -252,6 +252,18 @@ struct FOutpostHudGadgetSnapshot
 	FString KeyLabel;
 };
 
+/** One party teammate row rendered in "Linie" style at top-left (name + live health, never exposes keys). */
+struct FOutpostHudPartyMemberSnapshot
+{
+	FString DisplayName;
+	float Health = 100.f;
+	float MaxHealth = 100.f;
+	bool bIsLeader = false;
+	bool bAlive = true;
+	bool bDowned = false;
+	bool bConnected = true;
+};
+
 /** Complete, variant-independent per-frame HUD and map data snapshot. */
 struct FOutpostHudSnapshot
 {
@@ -324,6 +336,14 @@ struct FOutpostHudSnapshot
 	bool bHasInteractPrompt = false;
 	FString InteractKeyLabel;
 	FString InteractActionText;
+
+	// KO1-1: Simple 2-5 player party readout ("Linie" style, top-left, zero images) & pending invite banner
+	int32 PartyId = 0;
+	bool bIsPartyLeader = false;
+	TArray<FOutpostHudPartyMemberSnapshot> PartyMembers;
+	bool bHasPendingPartyInvite = false;
+	FString PendingInviteFromName;
+	float PendingInviteRemainingSeconds = 0.f;
 
 	// Top-center Boss bar (H2 The Porter, H8 Brood Mother) + bright paper attack announcement card
 	bool bHasBoss = false;

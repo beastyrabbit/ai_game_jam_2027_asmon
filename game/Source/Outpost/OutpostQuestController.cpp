@@ -2,11 +2,14 @@
 
 #include "Components/InputComponent.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerState.h"
 #include "InputCoreTypes.h"
 #include "OutpostBoss.h"
 #include "OutpostCharacter.h"
 #include "OutpostDialog.h"
 #include "OutpostInputRouter.h"
+#include "OutpostInventory.h"
 #include "OutpostQuest.h"
 
 UOutpostQuestControllerComponent::UOutpostQuestControllerComponent()
@@ -211,6 +214,46 @@ void UOutpostQuestControllerComponent::RequestSetConversationProtected(bool bPro
 	}
 }
 
+void UOutpostQuestControllerComponent::RequestInvitePlayerToParty(APlayerState* TargetPlayerState)
+{
+	if (!TargetPlayerState)
+	{
+		return;
+	}
+	if (GetOwnerRole() == ROLE_Authority)
+	{
+		ServerInvitePlayerToParty_Implementation(TargetPlayerState);
+	}
+	else
+	{
+		ServerInvitePlayerToParty(TargetPlayerState);
+	}
+}
+
+void UOutpostQuestControllerComponent::RequestRespondToPartyInvite(bool bAccept)
+{
+	if (GetOwnerRole() == ROLE_Authority)
+	{
+		ServerRespondToPartyInvite_Implementation(bAccept);
+	}
+	else
+	{
+		ServerRespondToPartyInvite(bAccept);
+	}
+}
+
+void UOutpostQuestControllerComponent::RequestLeaveParty()
+{
+	if (GetOwnerRole() == ROLE_Authority)
+	{
+		ServerLeaveParty_Implementation();
+	}
+	else
+	{
+		ServerLeaveParty();
+	}
+}
+
 void UOutpostQuestControllerComponent::ServerRequestInteract_Implementation()
 {
 	ExecuteInteractOnServer();
@@ -326,6 +369,58 @@ void UOutpostQuestControllerComponent::ServerSetConversationProtected_Implementa
 	Pawn->SetConversationProtected(bAllowed);
 }
 
+void UOutpostQuestControllerComponent::ServerInvitePlayerToParty_Implementation(APlayerState* TargetPlayerState)
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this);
+	if (!PC || !QuestSys || !TargetPlayerState)
+	{
+		return;
+	}
+	FString TargetKey;
+	if (const AOutpostPlayerState* OutpostPS = Cast<AOutpostPlayerState>(TargetPlayerState))
+	{
+		if (const UOutpostInventoryComponent* Inv = OutpostPS->GetInventory(); Inv && !Inv->GetOwnerPlayerId().IsEmpty())
+		{
+			TargetKey = Inv->GetOwnerPlayerId();
+		}
+	}
+	if (TargetKey.IsEmpty())
+	{
+		if (const AController* TargetCtrl = TargetPlayerState->GetOwningController())
+		{
+			TargetKey = UOutpostQuestSubsystem::ResolvePlayerKey(TargetCtrl);
+		}
+	}
+	if (TargetKey.IsEmpty())
+	{
+		return;
+	}
+	QuestSys->InvitePlayerToParty(UOutpostQuestSubsystem::ResolvePlayerKey(PC), TargetKey);
+}
+
+void UOutpostQuestControllerComponent::ServerRespondToPartyInvite_Implementation(bool bAccept)
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this);
+	if (!PC || !QuestSys)
+	{
+		return;
+	}
+	QuestSys->RespondToPartyInvite(UOutpostQuestSubsystem::ResolvePlayerKey(PC), bAccept);
+}
+
+void UOutpostQuestControllerComponent::ServerLeaveParty_Implementation()
+{
+	const APlayerController* PC = Cast<APlayerController>(GetOwner());
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this);
+	if (!PC || !QuestSys)
+	{
+		return;
+	}
+	QuestSys->LeaveParty(UOutpostQuestSubsystem::ResolvePlayerKey(PC));
+}
+
 bool UOutpostQuestControllerComponent::ExecuteInteractOnServer()
 {
 	if (GetOwnerRole() != ROLE_Authority)
@@ -354,7 +449,42 @@ bool UOutpostQuestControllerComponent::ExecuteInteractOnServer()
 		return true;
 	}
 	// Fallback on shared Use (E) key: interact with a nearby boss arena ammo supply crate on the server.
-	return UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(GetWorld(), Pawn);
+	if (UOutpostBossComponent::TryUseNearbyAmmoCrateOnServer(GetWorld(), Pawn))
+	{
+		return true;
+	}
+	// KO1-1 fallback on shared Use (E) key: invite a nearby looked-at player into the party (2-5 players).
+	const FVector EyeLoc = Pawn->GetActorLocation() + FVector(0.f, 0.f, 60.f);
+	const FVector ViewDir = PC->GetControlRotation().Vector().GetSafeNormal();
+	const AOutpostCharacter* BestTarget = nullptr;
+	float BestScore = -1.f;
+	for (TActorIterator<AOutpostCharacter> It(GetWorld()); It; ++It)
+	{
+		const AOutpostCharacter* Other = *It;
+		if (!Other || Other == Pawn || !Other->IsAlive())
+		{
+			continue;
+		}
+		const FVector Delta = (Other->GetActorLocation() + FVector(0.f, 0.f, 40.f)) - EyeLoc;
+		const float Dist = Delta.Size();
+		if (Dist < 10.f || Dist > OutpostQuestRules::PartyInviteRangeCm)
+		{
+			continue;
+		}
+		const float Dot = FVector::DotProduct(ViewDir, Delta / Dist);
+		if (Dot >= 0.90f && Dot > BestScore)
+		{
+			BestScore = Dot;
+			BestTarget = Other;
+		}
+	}
+	if (BestTarget)
+	{
+		return QuestSys->InvitePlayerToParty(
+			UOutpostQuestSubsystem::ResolvePlayerKey(PC),
+			UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(BestTarget));
+	}
+	return false;
 }
 
 AOutpostPlayerController::AOutpostPlayerController()

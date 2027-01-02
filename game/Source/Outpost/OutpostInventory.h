@@ -522,9 +522,12 @@ public:
 
 	AOutpostPlayerState();
 
+	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	UOutpostInventoryComponent* GetInventory() const { return Inventory; }
+	int32 GetPartyId() const { return PartyId; }
+	void SetPartyId(int32 InPartyId);
 
 	/** Lookup helpers usable from GameMode, Enemy, HUD, Menu, and Character. */
 	static AOutpostPlayerState* FromPawn(const APawn* Pawn);
@@ -551,6 +554,9 @@ private:
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UOutpostInventoryComponent> Inventory;
+
+	UPROPERTY(Replicated)
+	int32 PartyId = 0;
 
 	FTimerHandle CombatCooldownTimer;
 };
