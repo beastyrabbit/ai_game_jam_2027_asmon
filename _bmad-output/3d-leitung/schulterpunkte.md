@@ -25,3 +25,5 @@ Keine Überschneidung. Kleinster Abstand rechts am Griff 0,176 mm, links am Vord
 Vorschlag am Knochen `head`, Grundhaltung, in cm: `(8,239 / 3,135 / h − 13,11)`. A01 selbst hat keine Augen. Der Wert kommt aus der Kopfstudie und liegt im Sichtfenster des Helms.
 
 **Die Zielhaltung besteht die Prüfung nicht.** In der Höhe passt das Auge auf 2,8 cm genau. Seitlich liegt es je nach Größe 22,8 bis 25,9 cm neben der Visierlinie. In der Prüfhaltung dreht nur der Kopf, Oberkörper und Hals bleiben gerade. Von außen zielt die Figur am Visier vorbei. Der Schulterpunkt behebt das nicht, dafür braucht es eine Zielhaltung mit gedrehtem Oberkörper und geneigtem Hals. Danach Schaft, Hände und Helm erneut prüfen.
+
+**Entscheidung von Main:** Die Zielhaltung entsteht im C++-Code. Dort sind Becken und Oberkörper schon um 18 und 22 Grad gedreht, der Versatz im Spiel ist deshalb voraussichtlich kleiner, aber noch nicht gemessen. Bis zur Nachmessung bleiben die Werte hier nur ein Vorschlag.

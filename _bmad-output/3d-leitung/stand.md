@@ -16,7 +16,7 @@ Die Ordner liegen jeweils unter `_bmad-output/` auf dem angegebenen Branch. Die 
 | Jam: 3D-Welt · `jam/welt` · `welt-modelle/uebergabe.md` · Gemini Neon | Werkstatt und Schrein 03, `97ea5243`. Schraubstock und Tuch besser, Bodenriss schlechter als 02. Nicht bestanden. | Zum früheren Weltstand „sieht besser aus erinnerdich aber daran wir sind millität und wann und wo und wie unser unsiversum ist“ | Probe einer Bruchwand von 1 × 1 m prüfen, danach Putz, Werkzeug, Wachs, Kleinteile und Gebrauchsspuren. |
 | Jam: Drohnen · `jam/drohnen` · `drohnen/uebergabe.md` · Gemini Neon | Ruht und bleibt für die zweite Auswahl `b68663a` offen. Übergabe `ec64daf0` gelesen, alle 26 Verweise geprüft. Sechs technische Vorlagen und 13 Fernformen, 15.778.260 Byte FBX ohne Waffe und gemeinsame Texturen. | „ja“ zur Richtung ohne Propeller | Vor nächstem Modell Auswahl und Fotostudie. Watchbill mit Patience nur schwebend nachladen, der Kasten ragt beim Wechsel am Boden 14,14 cm nach unten ins Gelände. |
 | Jam: 3D · Spare · 01 Mittel · `jam/3d-spare-01` · `3d-spare-01/uebergabe.md` · Gemini Neon | Vorbereitung fertig, ruht. 88 Fotolinks, Maße und Prüffälle, noch nicht eingecheckt. | Kein neues Urteil zur Passprobe. 01 Mittel ist die festgelegte Startausrüstung. | Wartet auf Gesicht, Hände und Haut von Ovid. Seiten, Rücken und Innenanschlüsse klären. |
-| Jam: 3D · Sturmgewehr · `jam/3d-sturmgewehr` · `3d-sturmgewehr/uebergabe.md` · Gemini Neon | Messung fertig, keine Modelländerung. Schulterpunkte stimmig. Auge in der Prüfhaltung 22,8 bis 25,9 cm seitlich neben dem Visier. Ruht nach dem Sichern. | Keins | Zielhaltung klären, danach neu messen. [Werte](schulterpunkte.md). Hochmodell erst nach Ovid und Läufer. |
+| Jam: 3D · Sturmgewehr · `jam/3d-sturmgewehr` · `3d-sturmgewehr/uebergabe.md` · Gemini Neon | Messung `bd88bc1b` angenommen. Jetzt Fingerwinkel der rechten Hand, neben und am Abzug, zuerst Sturmgewehr, dann Schrotflinte, Patience und Pistole. | Keins | Fingerhaltung am Bild prüfen. Danach mit dem JSON des Code-Threads Schaft, Hände, Helm und Auge nachmessen, zuerst A01 mit 190 cm. Hochmodell erst nach Ovid und Läufer. |
 
 ## Modellwechsel · 2. Januar
 
@@ -30,6 +30,7 @@ Rechnungen: [Sparliste Welt](sparliste-welt.md) · [Gegner in drei Fällen](gegn
 - **Boden und Wand:** eigene Bruchwand mit gebackenen Details statt mehr Dreiecken.
 - **Gegner:** Fall 3 mit vollen Köpfen vorbereiten. Nach bestandener Kopfform an 3D-Gegner weitergeben. Die Karten der Bosse bleiben bis zur Entscheidung von Main bei 4096.
 - **Neon:** Besteht eine der beiden Proben, Pflanze mit Baumansatz oder Bruchwand, auch nach einer Korrekturrunde nicht, Main melden. Main stellt den Thread dann auf Opus um.
+- **Zielhaltung:** entsteht im C++-Code in einem eigenen Thread, Auftrag `technik/auftrag-zielhaltung.md` auf `main`. Das Spiel dreht Becken und Oberkörper schon, die Prüfhaltung nicht. Der Versatz im Spiel ist ungemessen. `Shoulder_R` erst nach der Nachmessung in die Exportdaten.
 - **Läuferkopf und Ovid:** Sobald einer besteht, sofort an Main melden.
 
 ## Prüfprotokoll · 2. Januar
