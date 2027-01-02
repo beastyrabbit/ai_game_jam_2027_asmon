@@ -92,6 +92,21 @@ namespace
 		float ForegripSlideXCm = 0.f;
 	};
 
+	float CharAnim_SoftBandSq(float Value, float ComfortLo, float ComfortHi)
+	{
+		if (Value < ComfortLo)
+		{
+			const float D = ComfortLo - Value;
+			return D * D;
+		}
+		if (Value > ComfortHi)
+		{
+			const float D = Value - ComfortHi;
+			return D * D;
+		}
+		return 0.f;
+	}
+
 	FCharAnimLongGunAimSolution CharAnim_SolveLongGunAimParams(
 		float BaseChestPitchDeg,
 		float HeightScale,
@@ -102,6 +117,8 @@ namespace
 		const FVector& SightLocal,
 		const FTransform& WeaponRLocalToHandR,
 		const FTransform& PalmLLocalToHandL,
+		float MaxForegripSlideRearCm,
+		bool bUseSoftJointLimitPenalty,
 		int32* OutEvalCount = nullptr)
 	{
 		int32 LocalEvalCount = 0;
@@ -116,6 +133,7 @@ namespace
 		const float SoftArmLimit = ArmTotal * 0.955f;
 		const FTransform WeaponRInv = WeaponRLocalToHandR.Inverse();
 		const FTransform PalmLInv = PalmLLocalToHandL.Inverse();
+		const float ClampedMaxSlide = FMath::Clamp(MaxForegripSlideRearCm, 0.f, OutpostCharacterAnimRules::MaxAimForegripSlideRearCm);
 
 		// 9 bounded anatomical variables:
 		// [0] ChestYaw [0..48] (squared-up to bladed; keeps Neck+Head yaw vs Spine05 <= 50 deg),
@@ -123,17 +141,17 @@ namespace
 		// [2] ClavRYaw [-20..20] (protraction to retraction), [3] ClavRPitch [0..10], [4] ClavRRoll [-10..8],
 		// [5] NeckPitch [-20..12], [6] HeadRoll [0..25] (strictly <= 25 deg),
 		// [7] ClavLYaw [0..22] (protraction keeping left arm >= 4% reserve),
-		// [8] ForegripSlideX [-10..0] (left hand may slide up to 10 cm rearward along the forend).
+		// [8] ForegripSlideX [-ClampedMaxSlide..0] (per-weapon rearward forend limit: 10 cm Rifle/Patience, 6 cm Shotgun).
 		static constexpr int32 NumVars = 9;
-		static constexpr float Lo[NumVars] = { 0.f, -6.f, -20.f, 0.f, -10.f, -20.f, 0.f, 0.f, -OutpostCharacterAnimRules::MaxAimForegripSlideRearCm };
+		const float Lo[NumVars] = { 0.f, -6.f, -20.f, 0.f, -10.f, -20.f, 0.f, 0.f, -ClampedMaxSlide };
 		static constexpr float Hi[NumVars] = { 48.f, 12.f, 20.f, 10.f, 8.f, 12.f, 25.f, 22.f, 0.f };
 		static constexpr int32 NumSeeds = 5;
-		static constexpr float Seeds[NumSeeds][NumVars] = {
-			{  4.f, 6.f, -18.f, 4.f, -4.f, -8.f, 24.f, 22.f, -10.f }, // Squared-up tactical armor stance
-			{ 22.f, 6.f, -18.f, 4.f, -4.f, -6.f, 24.f, 22.f, -10.f }, // Half-bladed + protracted shoulder
-			{ 36.f, 8.f, -20.f, 4.f, -4.f, -6.f, 25.f, 22.f, -10.f }, // Three-quarter bladed + slide
-			{ 24.f, 6.f,   0.f, 4.f, -4.f, -6.f, 22.f, 18.f,  -5.f }, // Moderate neutral shoulder
-			{ 46.f, 6.f,  16.f, 6.f, -6.f, -6.f, 22.f, 18.f,   0.f }, // Classic bladed + retracted shoulder
+		const float Seeds[NumSeeds][NumVars] = {
+			{  4.f, 4.f, -16.f, 4.f, -4.f, -8.f, 16.f, 12.f, -ClampedMaxSlide },        // Squared-up tactical armor stance
+			{ 22.f, 4.f, -16.f, 4.f, -4.f, -6.f, 16.f, 12.f, -ClampedMaxSlide },        // Half-bladed + protracted shoulder
+			{ 36.f, 6.f, -18.f, 4.f, -4.f, -6.f, 20.f, 16.f, -ClampedMaxSlide },        // Three-quarter bladed + slide
+			{ 24.f, 4.f,   0.f, 4.f, -4.f, -6.f, 14.f, 10.f, -ClampedMaxSlide * 0.5f }, // Moderate neutral shoulder
+			{ 46.f, 6.f,  16.f, 6.f, -6.f, -6.f, 18.f, 14.f,  0.f },                    // Classic bladed + retracted shoulder
 		};
 
 		auto EvalObjective = [&](const float V[NumVars]) -> float
@@ -189,7 +207,24 @@ namespace
 				Penalty += 30.f * Ex * Ex;
 			}
 			const float Reg = 0.004f * (V[1] * V[1] + V[3] * V[3] + V[4] * V[4] + 0.2f * V[5] * V[5] + 0.05f * V[7] * V[7] + 0.04f * V[8] * V[8]);
-			return DY * DY + 10.f * DZ * DZ + Penalty + Reg;
+			if (!bUseSoftJointLimitPenalty)
+			{
+				return DY * DY + 10.f * DZ * DZ + Penalty + Reg;
+			}
+
+			// Natural posture objective: accepts up to ~1.5-2.0 cm lateral offset to keep head roll & clavicles off hard stops,
+			// while enforcing <= 1.5 cm vertical alignment via a steep wall above 1.15 cm.
+			const float LatTerm = 0.25f * DY * DY + 1.0f * CharAnim_SoftBandSq(DY, -1.5f, 1.5f);
+			const float VertTerm = 2.0f * DZ * DZ + 80.0f * CharAnim_SoftBandSq(DZ, -1.15f, 1.15f);
+			const float LimitPenalty =
+				0.12f * CharAnim_SoftBandSq(V[6], 0.f, 14.f)       // HeadRoll comfort <= 14 deg (hard 25)
+				+ 0.10f * CharAnim_SoftBandSq(V[7], 0.f, 12.f)     // ClavicleLYaw comfort <= 12 deg (hard 22)
+				+ 0.04f * CharAnim_SoftBandSq(V[2], -14.f, 14.f)   // ClavicleRYaw comfort [-14..+14] (hard +-20)
+				+ 0.04f * CharAnim_SoftBandSq(V[1], -4.f, 7.f)     // ChestRoll comfort [-4..+7] (hard -6..+12)
+				+ 0.03f * CharAnim_SoftBandSq(V[3], 0.f, 7.f)      // ClavicleRPitch comfort [0..7] (hard 10)
+				+ 0.03f * CharAnim_SoftBandSq(V[4], -7.f, 5.f)     // ClavicleRRoll comfort [-7..+5] (hard -10..+8)
+				+ 0.02f * CharAnim_SoftBandSq(V[5], -14.f, 8.f);   // NeckPitch comfort [-14..+8] (hard -20..+12)
+			return LatTerm + VertTerm + LimitPenalty + Penalty + Reg;
 		};
 
 		// Deterministic multi-start diagonal-Newton coordinate descent (5 seeds x 14 iterations, global best).
@@ -330,7 +365,7 @@ namespace
 
 	struct FCharAnimAimLutKey
 	{
-		static constexpr int32 NumWords = 35;
+		static constexpr int32 NumWords = 37;
 		int32 Words[NumWords] = {};
 
 		static FCharAnimAimLutKey Build(
@@ -342,7 +377,9 @@ namespace
 			const FTransform& StaticForegripLocal,
 			const FVector& SightLocal,
 			const FTransform& WeaponRLocalToHandR,
-			const FTransform& PalmLLocalToHandL)
+			const FTransform& PalmLLocalToHandL,
+			float MaxForegripSlideRearCm,
+			bool bUseSoftJointLimitPenalty)
 		{
 			FCharAnimAimLutKey Key;
 			int32 Idx = 0;
@@ -381,6 +418,8 @@ namespace
 			PushQuat(WeaponRLocalToHandR.GetRotation());
 			PushVec(PalmLLocalToHandL.GetLocation());
 			PushQuat(PalmLLocalToHandL.GetRotation());
+			PushInt(static_cast<double>(MaxForegripSlideRearCm), 1000.0);
+			Key.Words[Idx++] = bUseSoftJointLimitPenalty ? 1 : 0;
 			check(Idx == NumWords);
 			return Key;
 		}
@@ -422,6 +461,8 @@ namespace
 			const FVector& SightLocal,
 			const FTransform& WeaponRLocalToHandR,
 			const FTransform& PalmLLocalToHandL,
+			float MaxForegripSlideRearCm,
+			bool bUseSoftJointLimitPenalty,
 			int32* OutEvalCount)
 		{
 			const FCharAnimAimLutKey Key = FCharAnimAimLutKey::Build(
@@ -433,7 +474,9 @@ namespace
 				StaticForegripLocal,
 				SightLocal,
 				WeaponRLocalToHandR,
-				PalmLLocalToHandL);
+				PalmLLocalToHandL,
+				MaxForegripSlideRearCm,
+				bUseSoftJointLimitPenalty);
 
 			TSharedPtr<const FCharAnimAimPitchLut, ESPMode::ThreadSafe> Table;
 			{
@@ -459,6 +502,8 @@ namespace
 					SightLocal,
 					WeaponRLocalToHandR,
 					PalmLLocalToHandL,
+					MaxForegripSlideRearCm,
+					bUseSoftJointLimitPenalty,
 					OutEvalCount);
 				for (int32 SampleIdx = 0; SampleIdx < FCharAnimAimPitchLut::NumSamples; ++SampleIdx)
 				{
@@ -624,6 +669,19 @@ namespace OutpostCharacterAnimRules
 		return FTransform(FQuat::Identity, FVector(16.5f, 0.0f, -10.5f), FVector::OneVector);
 	}
 
+	float GetDefaultMaxForegripSlideRearCm(const FString& WeaponId, float PumpTravelCm)
+	{
+		if (PumpTravelCm > KINDA_SMALL_NUMBER
+			|| WeaponId.Contains(TEXT("schrotflinte"))
+			|| WeaponId.Contains(TEXT("schleuse"))
+			|| WeaponId.Contains(TEXT("shotgun")))
+		{
+			// 3D-Leitung measurement on c436700: shotgun left hand may slide at most 6 cm rearward to clear magazine during pump.
+			return ShotgunMaxAimForegripSlideRearCm;
+		}
+		return MaxAimForegripSlideRearCm;
+	}
+
 	FVector GetWeaponMuzzleLocal(bool bSidearm)
 	{
 		// Verbatim from Rifle.json / Pistol.json muzzle_cm
@@ -677,6 +735,7 @@ namespace OutpostCharacterAnimRules
 		{
 			Out.PumpTravelCm = M.PumpTravelCm;
 		}
+		Out.MaxForegripSlideRearCm = GetDefaultMaxForegripSlideRearCm(Def.Id, Out.PumpTravelCm);
 		if (M.StockPosCm.Num() >= 3 || M.StockRotXyzw.Num() >= 4)
 		{
 			Out.bHasStock = true;
@@ -789,6 +848,12 @@ namespace OutpostCharacterAnimRules
 		if (Root->TryGetNumberField(TEXT("pump_travel_cm"), PumpTravel) && PumpTravel > 0.0)
 		{
 			OutParams.PumpTravelCm = static_cast<float>(PumpTravel);
+		}
+		OutParams.MaxForegripSlideRearCm = GetDefaultMaxForegripSlideRearCm(ItemId, OutParams.PumpTravelCm);
+		double MaxSlideOverride = 0.0;
+		if (Root->TryGetNumberField(TEXT("max_foregrip_slide_rear_cm"), MaxSlideOverride) && MaxSlideOverride >= 0.0)
+		{
+			OutParams.MaxForegripSlideRearCm = FMath::Clamp(static_cast<float>(MaxSlideOverride), 0.f, MaxAimForegripSlideRearCm);
 		}
 
 		const TSharedPtr<FJsonObject>* SocketsObj = nullptr;
@@ -1427,6 +1492,7 @@ namespace OutpostCharacterAnimRules
 
 			if (bWeaponHasStock)
 			{
+				const float WeaponMaxSlideRearCm = FMath::Clamp(Snap.WeaponPose.MaxForegripSlideRearCm, 0.f, MaxAimForegripSlideRearCm);
 				FCharAnimLongGunAimSolution AimSol;
 				if (AimSmooth > KINDA_SMALL_NUMBER)
 				{
@@ -1445,6 +1511,8 @@ namespace OutpostCharacterAnimRules
 							SightOnWeapon,
 							WeaponRLocalToHandR,
 							PalmLLocalToHandL,
+							WeaponMaxSlideRearCm,
+							Snap.bUseSoftJointLimitPenalty,
 							&EvalCount);
 					}
 					else
@@ -1460,11 +1528,13 @@ namespace OutpostCharacterAnimRules
 							SightOnWeapon,
 							WeaponRLocalToHandR,
 							PalmLLocalToHandL,
+							WeaponMaxSlideRearCm,
+							Snap.bUseSoftJointLimitPenalty,
 							&EvalCount);
 					}
 					Out.AimSolverEvalCount = EvalCount;
 				}
-				const float ActiveSlideX = FMath::Lerp(0.f, FMath::Clamp(AimSol.ForegripSlideXCm, -MaxAimForegripSlideRearCm, 0.f), AimSmooth);
+				const float ActiveSlideX = FMath::Lerp(0.f, FMath::Clamp(AimSol.ForegripSlideXCm, -WeaponMaxSlideRearCm, 0.f), AimSmooth);
 				Out.ActiveForegripSlideXCm = ActiveSlideX;
 				if (!FMath::IsNearlyZero(ActiveSlideX, 1e-4f))
 				{

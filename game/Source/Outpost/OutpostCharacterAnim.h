@@ -145,6 +145,8 @@ struct FOutpostWeaponPoseParams
 	FTransform ForegripLocal = FTransform::Identity;
 	FName ForegripBone = FName(TEXT("root"));
 	float PumpTravelCm = 0.f;
+	/** Maximum rearward left-hand shift along weapon -X during aiming (10 cm Rifle/Patience, 6 cm Shotgun to clear magazine while pumping). */
+	float MaxForegripSlideRearCm = 10.0f;
 	/** True for long guns that shoulder a stock against Shoulder_R; false for sidearms (Pistol). */
 	bool bHasStock = true;
 	FTransform StockLocal = FTransform::Identity;
@@ -195,6 +197,8 @@ struct FOutpostCharacterAnimSnapshot
 	float TriggerFingerBlend01 = -1.f;
 	/** Per-character anatomical reference points (default: A01 Mittel 190 cm). */
 	FOutpostCharacterBodyMetrics BodyMetrics;
+	/** When true (default), applies a soft barrier near joint stops (HeadRoll / ClavicleL) trading up to ~2 cm lateral error for natural posture. */
+	bool bUseSoftJointLimitPenalty = true;
 	bool bReloading = false;
 	float ReloadProgress01 = 0.f;
 	float ReloadInsertAt = 0.55f;
@@ -341,6 +345,7 @@ namespace OutpostCharacterAnimRules
 	inline constexpr float AimEyeToleranceCm = 1.5f;
 	inline constexpr float AimEyeSurfaceLateralToleranceCm = 4.0f;
 	inline constexpr float MaxAimForegripSlideRearCm = 10.0f;
+	inline constexpr float ShotgunMaxAimForegripSlideRearCm = 6.0f;
 
 	/** Asset content paths imported from origin/jam/modelle@f38c051 via import_manifest.json. */
 	inline const TCHAR* SpareMeshPath = TEXT("/Game/Characters/Spare/SK_Spare.SK_Spare");
@@ -362,6 +367,7 @@ namespace OutpostCharacterAnimRules
 	FTransform GetWeaponForegripLocal(bool bSidearm);
 	FTransform GetWeaponStockLocal(bool bSidearm);
 	FVector GetWeaponSightLocal(const FString& WeaponId, bool bSidearm);
+	float GetDefaultMaxForegripSlideRearCm(const FString& WeaponId, float PumpTravelCm);
 	FOutpostTriggerFingerPoseConfig GetDefaultTriggerFingerConfig(bool bSidearm);
 	FTransform GetWeaponMagTargetLocal(bool bSidearm);
 	FVector GetWeaponMuzzleLocal(bool bSidearm);
