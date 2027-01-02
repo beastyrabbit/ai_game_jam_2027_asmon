@@ -731,6 +731,13 @@ void AOutpostGameMode::InitializeStandalonePlayerLoadoutIfReady(APlayerControlle
 	{
 		return;
 	}
+	if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(this))
+	{
+		if (!Save->HasLoadedAnyProfile())
+		{
+			Save->SetActiveProfile(EOutpostProfileMode::Offline);
+		}
+	}
 	if (UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this))
 	{
 		QuestSys->RegisterOrRestorePlayer(TEXT("local"));

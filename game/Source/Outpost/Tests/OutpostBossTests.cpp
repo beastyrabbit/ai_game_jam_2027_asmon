@@ -2101,4 +2101,102 @@ bool FOutpostBossAmmoCratesTest::RunTest(const FString& Parameters)
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostBossNoDuplicateDuringCeilingFallTest,
+	"Outpost.Boss.NoDuplicateDuringCeilingFallAndVictoryLock",
+	EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostBossNoDuplicateDuringCeilingFallTest::RunTest(const FString&)
+{
+	FBossTestWorld Harness;
+	if (!TestTrue(TEXT("Brood fall encounter respawn test world created"), Harness.Create()))
+	{
+		return false;
+	}
+
+	UOutpostQuestSubsystem* QSys = UOutpostQuestSubsystem::Find(Harness.World);
+	FActorSpawnParameters PParams;
+	PParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Player = Harness.World->SpawnActor<AOutpostCharacter>(
+		FVector(-2200.f, 1800.f, -2520.f), FRotator::ZeroRotator, PParams);
+	if (!TestNotNull(TEXT("QSys"), QSys) || !TestNotNull(TEXT("Player"), Player))
+	{
+		return false;
+	}
+	QSys->SetAutoSaveEnabled(false);
+
+	const FString PKey = UOutpostQuestSubsystem::ResolvePlayerKeyForCharacter(Player);
+	TestTrue(TEXT("Jump to h8_down_into_nest"), QSys->JumpToQuest(FName(TEXT("h8_down_into_nest")), PKey, false));
+	TestTrue(TEXT("Complete h8_enter_nest"), QSys->CompleteCurrentObjectiveForPlayer(PKey));
+	TestTrue(TEXT("Complete h8_reach_cave (spawns BroodMother)"), QSys->CompleteCurrentObjectiveForPlayer(PKey));
+	QSys->Tick(0.1f);
+
+	auto CountBroodMothers = [&]() -> int32
+	{
+		int32 Count = 0;
+		for (TActorIterator<AOutpostEnemy> It(Harness.World); It; ++It)
+		{
+			if (!It->IsActorBeingDestroyed() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodMother")))
+			{
+				Count++;
+			}
+		}
+		return Count;
+	};
+
+	AOutpostEnemy* Brood = nullptr;
+	for (TActorIterator<AOutpostEnemy> It(Harness.World); It; ++It)
+	{
+		if (!It->IsStateDead() && It->GetQuestEnemyTag() == FName(TEXT("Enemy.Boss.BroodMother")))
+		{
+			Brood = *It;
+			break;
+		}
+	}
+	UOutpostBossComponent* Boss = Brood ? Brood->GetBossComponent() : nullptr;
+	if (!TestNotNull(TEXT("Initial BroodMother spawned"), Brood) || !TestNotNull(TEXT("Boss component present"), Boss))
+	{
+		return false;
+	}
+	TestEqual(TEXT("Exactly 1 BroodMother exists before fall"), CountBroodMothers(), 1);
+
+	// Deal lethal damage and step past 0.400 s release (0.50 s) into the victory-locked fall window (0.400..1.933 s).
+	Boss->ServerTickBoss(0.05f);
+	Brood->RecordDamageContributor(Player);
+	Brood->ApplyHit(OutpostBossRules::BroodAbdomenPart, Brood->GetMaxHealth() * 2.f, FVector::ForwardVector, 0.f, Player);
+	for (int32 s = 0; s < 10; ++s)
+	{
+		Boss->StepCeilingFallForTest(0.05f);
+	}
+	TestTrue(TEXT("BroodMother is victory-locked mid-fall"), Boss->IsCeilingFallVictoryLocked());
+	TestFalse(TEXT("BroodMother reports !IsAlive() during victory-locked fall"), Brood->IsAlive());
+	TestFalse(TEXT("BroodMother is not yet IsStateDead() before 1.933 s impact"), Brood->IsStateDead());
+
+	// Tick encounter respawns repeatedly (Tick clamps Dt to 0.25 s; 10x 0.25 s = 2.5 s > 2x 1.0 s cadence)
+	// while living player is in the cave: MUST NOT spawn a 2nd BroodMother!
+	for (int32 t = 0; t < 10; ++t)
+	{
+		QSys->Tick(0.25f);
+	}
+	TestEqual(TEXT("No duplicate BroodMother spawned during 0.400..1.933 s fall window"), CountBroodMothers(), 1);
+
+	// Victory lock MUST still prevent ResetBossEncountersOnWipe from destroying her if the player dies mid-fall!
+	Player->TakeDamage(9999.f, FDamageEvent(), nullptr, nullptr);
+	TestFalse(TEXT("Player downed mid-fall"), Player->IsAlive());
+	QSys->Tick(0.1f);
+	TestFalse(TEXT("Victory lock preserves falling BroodMother on mid-fall player death"), Brood->IsActorBeingDestroyed());
+	TestEqual(TEXT("Still exactly 1 BroodMother after mid-fall player death"), CountBroodMothers(), 1);
+
+	// Stepping via IsStateDead() completes the fall cleanly past 1.933 s impact and completes H8.
+	for (int32 FallStep = 0; FallStep < 60 && !Brood->IsStateDead() && Brood->StepFallingBossIfNeeded(0.05f); ++FallStep)
+	{
+	}
+	QSys->Tick(0.1f);
+	TestTrue(TEXT("BroodMother reached IsStateDead() on impact"), Brood->IsStateDead());
+	TestTrue(TEXT("H8 completed on floor impact"), QSys->IsQuestCompletedForPlayer(PKey, FName(TEXT("h8_down_into_nest"))));
+	TestEqual(TEXT("Still only 1 BroodMother after completion"), CountBroodMothers(), 1);
+
+	return !HasAnyErrors();
+}
+
 #endif

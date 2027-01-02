@@ -936,4 +936,201 @@ bool FOutpostWeaponRealWorldTicksFullMagAndReloadViaInputTest::RunTest(const FSt
 	return !HasAnyErrors();
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(
+	FOutpostWeaponSwapCreditResetAndBufferedOrderTest,
+	"Outpost.Weapons.SwapCreditResetNoLostOrDoubleShots",
+	EAutomationTestFlags_ApplicationContextMask | EAutomationTestFlags::ProductFilter)
+
+bool FOutpostWeaponSwapCreditResetAndBufferedOrderTest::RunTest(const FString&)
+{
+	FOutpostWeaponFile WeaponFile;
+	FOutpostEnemyFile EnemyFile;
+	if (!TestTrue(TEXT("weapons.json and enemies.json load"), LoadWeaponAndEnemyFiles(WeaponFile, EnemyFile)))
+	{
+		return false;
+	}
+	const FOutpostWeaponDef* Rifle = FindWeaponById(WeaponFile, TEXT("assault_rifle"));
+	const FOutpostWeaponDef* Pistol = FindWeaponById(WeaponFile, TEXT("service_pistol"));
+	const FOutpostWeaponDef* Patience = FindWeaponById(WeaponFile, TEXT("patience"));
+	if (!TestNotNull(TEXT("assault_rifle exists"), Rifle)
+		|| !TestNotNull(TEXT("service_pistol exists"), Pistol)
+		|| !TestNotNull(TEXT("patience exists"), Patience))
+	{
+		return false;
+	}
+
+	// 1. Exact math example 1 (Pistol 200 ms -> Rifle 100 ms):
+	//    Pistol shot at t=10.000, swap at t=10.000, honest Rifle shot at t=10.120 (+120 ms).
+	//    Old bug: 50 ms + 120 ms = 170 ms credit < 200 ms old pistol interval -> honest shot dropped!
+	{
+		double Credit = 0.0, CreditTime = 0.0, LastShot = -100.0, LastInterval = 0.0;
+		int32 Burst = 0;
+		bool bInit = false;
+		bool bAfterSwap = false;
+
+		TestTrue(TEXT("Pistol initial shot at 10.000 accepted"),
+			AOutpostCharacter::ConsumeServerShotCredit(*Pistol, 10.000, Credit, CreditTime, LastShot, Burst, LastInterval, bInit, &bAfterSwap));
+		TestTrue(TEXT("Pistol set LastInterval == 0.200 s"), FMath::IsNearlyEqual(LastInterval, 0.200, 1e-4));
+
+		// Real weapon swap Pistol -> Rifle
+		bAfterSwap = true;
+		TestTrue(TEXT("Honest Rifle shot 120 ms after Pistol->Rifle swap accepted (never dropped at 170ms < 200ms)"),
+			AOutpostCharacter::ConsumeServerShotCredit(*Rifle, 10.120, Credit, CreditTime, LastShot, Burst, LastInterval, bInit, &bAfterSwap));
+		TestFalse(TEXT("Swap credit reset flag consumed by first valid shot"), bAfterSwap);
+		TestTrue(TEXT("LastInterval switched to Rifle 0.100 s"), FMath::IsNearlyEqual(LastInterval, 0.100, 1e-4));
+		TestTrue(TEXT("CreditTime reset to 10.120"), FMath::IsNearlyEqual(CreditTime, 10.120, 1e-4));
+		TestFalse(TEXT("Second Rifle shot in same tick (10.120) rejected"),
+			AOutpostCharacter::ConsumeServerShotCredit(*Rifle, 10.120, Credit, CreditTime, LastShot, Burst, LastInterval, bInit, &bAfterSwap));
+		TestTrue(TEXT("Honest second Rifle shot at 10.220 (+100 ms) accepted"),
+			AOutpostCharacter::ConsumeServerShotCredit(*Rifle, 10.220, Credit, CreditTime, LastShot, Burst, LastInterval, bInit, &bAfterSwap));
+	}
+
+	// 2. Exact math example 2 (Rifle 100 ms -> Pistol 200 ms):
+	//    Rifle shot at t=10.000 (45 ms slack), swap at t=10.140, Pistol shots at t=10.260 (+260 ms after Rifle).
+	//    Old bug: 45 ms + 260 ms = 305 ms credit; 1st shot paid old 100 ms -> 205 ms left -> 2nd Pistol shot accepted in SAME tick!
+	{
+		double Credit = 0.0, CreditTime = 0.0, LastShot = -100.0, LastInterval = 0.0;
+		int32 Burst = 0;
+		bool bInit = false;
+		bool bAfterSwap = false;
+
+		TestTrue(TEXT("Rifle initial shot at 10.000 accepted"),
+			AOutpostCharacter::ConsumeServerShotCredit(*Rifle, 10.000, Credit, CreditTime, LastShot, Burst, LastInterval, bInit, &bAfterSwap));
+		TestTrue(TEXT("Rifle set LastInterval == 0.100 s"), FMath::IsNearlyEqual(LastInterval, 0.100, 1e-4));
+
+		// Real weapon swap Rifle -> Pistol at 10.140, first Pistol shot at 10.260
+		bAfterSwap = true;
+		TestTrue(TEXT("First valid Pistol shot at 10.260 after Rifle->Pistol swap accepted"),
+			AOutpostCharacter::ConsumeServerShotCredit(*Pistol, 10.260, Credit, CreditTime, LastShot, Burst, LastInterval, bInit, &bAfterSwap));
+		TestFalse(TEXT("Swap credit reset flag consumed"), bAfterSwap);
+		TestTrue(TEXT("LastInterval switched to Pistol 0.200 s"), FMath::IsNearlyEqual(LastInterval, 0.200, 1e-4));
+		TestTrue(TEXT("Credit capped to Pistol slack <= 0.050 s (not 205 ms)"), Credit <= 0.0501);
+		TestFalse(TEXT("Second Pistol shot in SAME tick (10.260) strictly rejected (no double shot)"),
+			AOutpostCharacter::ConsumeServerShotCredit(*Pistol, 10.260, Credit, CreditTime, LastShot, Burst, LastInterval, bInit, &bAfterSwap));
+		TestFalse(TEXT("Pistol shot at old Rifle cadence (+100 ms = 10.360) rejected"),
+			AOutpostCharacter::ConsumeServerShotCredit(*Pistol, 10.360, Credit, CreditTime, LastShot, Burst, LastInterval, bInit, &bAfterSwap));
+		TestTrue(TEXT("Honest second Pistol shot at +200 ms (10.460) accepted"),
+			AOutpostCharacter::ConsumeServerShotCredit(*Pistol, 10.460, Credit, CreditTime, LastShot, Burst, LastInterval, bInit, &bAfterSwap));
+	}
+
+	// 3. Swapping to Patience enforces Patience's spin-up interval on the first shot.
+	{
+		double Credit = 0.0, CreditTime = 0.0, LastShot = -100.0, LastInterval = 0.0;
+		int32 Burst = 0;
+		bool bInit = false;
+		bool bAfterSwap = false;
+
+		TestTrue(TEXT("Pistol shot before Patience swap accepted"),
+			AOutpostCharacter::ConsumeServerShotCredit(*Pistol, 10.000, Credit, CreditTime, LastShot, Burst, LastInterval, bInit, &bAfterSwap));
+		bAfterSwap = true;
+		TestTrue(TEXT("First Patience shot after swap accepted"),
+			AOutpostCharacter::ConsumeServerShotCredit(*Patience, 10.120, Credit, CreditTime, LastShot, Burst, LastInterval, bInit, &bAfterSwap));
+		TestTrue(TEXT("Patience spin-up interval applied after swap"),
+			LastInterval > static_cast<double>(Patience->ShotInterval()) * 1.4);
+		TestFalse(TEXT("Second Patience shot in same tick rejected"),
+			AOutpostCharacter::ConsumeServerShotCredit(*Patience, 10.120, Credit, CreditTime, LastShot, Burst, LastInterval, bInit, &bAfterSwap));
+	}
+
+	// 4. Real AOutpostCharacter world test: both swap directions, fake same-slot swap rejection, and buffered shot ordering.
+	FTestConsoleVariable RoomCVar(TEXT("outpost.Room"));
+	RoomCVar.Set(TEXT("range"));
+	FTestConsoleVariable EnemiesCVar(TEXT("outpost.Enemies"));
+	EnemiesCVar.Set(TEXT("-1"));
+
+	FTestWorldWrapper WorldWrapper;
+	if (!TestTrue(TEXT("Create Game world for weapon swap server credit test"), WorldWrapper.CreateTestWorld(EWorldType::Game)))
+	{
+		WorldWrapper.ForwardErrorMessages(this);
+		return false;
+	}
+	WorldWrapper.BeginPlayInTestWorld();
+	UWorld* World = WorldWrapper.GetTestWorld();
+
+	FActorSpawnParameters Params;
+	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AOutpostCharacter* Char = World->SpawnActor<AOutpostCharacter>(AOutpostCharacter::StaticClass(), FVector(0.f, 0.f, 150.f), FRotator::ZeroRotator, Params);
+	if (!TestNotNull(TEXT("Spawned AOutpostCharacter"), Char))
+	{
+		WorldWrapper.DestroyTestWorld(true);
+		return false;
+	}
+	const FVector AimEnd = Char->GetActorLocation() + FVector(1500.f, 0.f, 40.f);
+
+	// 4a. Pistol -> Rifle after exact 120 ms swap cooldown: honest Rifle shot MUST succeed (never lost).
+	Char->ServerSelectWeaponForTest(1, 2);
+	WorldWrapper.TickTestWorld(0.13f);
+	const int32 PistolMag0 = Char->GetMagazine();
+	Char->ServerShootForTest(1, AimEnd, 2);
+	TestEqual(TEXT("World: Pistol shot accepted"), Char->GetMagazine(), PistolMag0 - 1);
+
+	Char->ServerSelectWeaponForTest(0, 3);
+	const int32 RifleMag0 = Char->GetMagazine();
+	WorldWrapper.TickTestWorld(0.12f);
+	Char->ServerShootForTest(0, AimEnd, 3);
+	TestEqual(TEXT("World: Honest Rifle shot 120 ms after Pistol->Rifle swap accepted"), Char->GetMagazine(), RifleMag0 - 1);
+	Char->ServerShootForTest(0, AimEnd, 3);
+	TestEqual(TEXT("World: Second Rifle shot in same tick rejected"), Char->GetMagazine(), RifleMag0 - 1);
+
+	// 4b. Rifle -> Pistol (140 ms delay before swap + 120 ms cooldown = 260 ms): strictly 1 Pistol shot in same tick!
+	WorldWrapper.TickTestWorld(0.14f);
+	Char->ServerSelectWeaponForTest(1, 4);
+	const int32 PistolMag1 = Char->GetMagazine();
+	WorldWrapper.TickTestWorld(0.12f);
+	Char->ServerShootForTest(1, AimEnd, 4);
+	Char->ServerShootForTest(1, AimEnd, 4);
+	TestEqual(TEXT("World: Rifle->Pistol accepts strictly ONE shot in same tick (no double shot)"), Char->GetMagazine(), PistolMag1 - 1);
+
+	// 4c. Fake same-slot ServerSelectWeapon(1, 5) while already on slot 1 MUST NOT reset credit or swap sequence!
+	const uint16 SeqBeforeFake = Char->GetServerWeaponSwapSeqForTest();
+	Char->ServerSelectWeaponForTest(1, 5);
+	TestEqual(TEXT("World: Same-slot fake swap ignored"), Char->GetServerWeaponSwapSeqForTest(), SeqBeforeFake);
+	Char->ServerShootForTest(1, AimEnd, SeqBeforeFake);
+	TestEqual(TEXT("World: Fake same-slot swap grants zero extra shots"), Char->GetMagazine(), PistolMag1 - 1);
+
+	// 4d. Buffered shot ordering: early shot during cooldown flushes FIRST when due, overlapping second shot rejected,
+	//     while a genuinely spaced follow-up shot executes SECOND in order (including when RPC arrives before Actor::Tick!).
+	WorldWrapper.TickTestWorld(0.30f);
+	Char->ServerSelectWeaponForTest(0, 6);
+	const int32 RifleMag1 = Char->GetMagazine();
+	WorldWrapper.TickTestWorld(0.08f);
+	Char->ServerShootForTest(0, AimEnd, 6); // Buffered (80 ms < 120 ms)
+	TestTrue(TEXT("World: Early Rifle shot buffered during 120 ms swap cooldown"), Char->HasPendingSwapShotForTest());
+
+	// Simulate RPC arriving right after ReadyTime (+130 ms) BEFORE Actor::Tick runs FlushPendingSwapShot():
+	Char->SetActorTickEnabled(false);
+	WorldWrapper.TickTestWorld(0.05f);
+	TestTrue(TEXT("World: Buffered Shot #1 still pending before pre-Tick RPC"), Char->HasPendingSwapShotForTest());
+	Char->ServerShootForTest(0, AimEnd, 6); // Must flush Shot #1 FIRST and reject overlapping Shot #2!
+	Char->SetActorTickEnabled(true);
+	TestFalse(TEXT("World: Pre-Tick RPC flushed due buffered Shot #1"), Char->HasPendingSwapShotForTest());
+	TestEqual(TEXT("World: Strictly 1 round fired (Shot #1 flushed, overlapping Shot #2 rejected)"), Char->GetMagazine(), RifleMag1 - 1);
+
+	// Honest spaced Shot #2 after +100 ms executes cleanly:
+	WorldWrapper.TickTestWorld(0.10f);
+	Char->ServerShootForTest(0, AimEnd, 6);
+	TestEqual(TEXT("World: Honest spaced Shot #2 accepted in order after +100 ms"), Char->GetMagazine(), RifleMag1 - 2);
+
+	// Second buffered-order check: early Shot #1 buffered (+80 ms), then server hitches to +220 ms (100 ms past ReadyTime)
+	// before Actor::Tick runs and honest Shot #2 arrives -> Shot #1 flushes FIRST, Shot #2 executes SECOND, Shot #3 rejected!
+	WorldWrapper.TickTestWorld(0.30f);
+	Char->ServerSelectWeaponForTest(1, 7);
+	WorldWrapper.TickTestWorld(0.13f);
+	Char->ServerSelectWeaponForTest(0, 8);
+	const int32 RifleMag2 = Char->GetMagazine();
+	WorldWrapper.TickTestWorld(0.08f);
+	Char->ServerShootForTest(0, AimEnd, 8); // Buffered Shot #1
+	TestTrue(TEXT("World: Second test buffered Shot #1"), Char->HasPendingSwapShotForTest());
+	Char->SetActorTickEnabled(false);
+	WorldWrapper.TickTestWorld(0.14f); // Now at +220 ms (+100 ms past ReadyTime)
+	Char->ServerShootForTest(0, AimEnd, 8); // Flushes Shot #1 (at ReadyTime) then accepts honest Shot #2 (at +220 ms)
+	Char->ServerShootForTest(0, AimEnd, 8); // Third shot in same tick MUST be rejected
+	Char->SetActorTickEnabled(true);
+	TestFalse(TEXT("World: Buffered Shot #1 flushed during hitch RPC"), Char->HasPendingSwapShotForTest());
+	TestEqual(TEXT("World: Exactly 2 shots fired in order (Shot #1 + spaced Shot #2, Shot #3 rejected)"), Char->GetMagazine(), RifleMag2 - 2);
+
+	WorldWrapper.DestroyTestWorld(true);
+	WorldWrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
 #endif

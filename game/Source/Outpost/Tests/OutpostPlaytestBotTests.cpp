@@ -293,6 +293,7 @@ bool FOutpostPlaytestBotHeadlessWorldTest::RunTest(const FString&)
 	if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(World))
 	{
 		Save->SetStorageDirectoryOverrideForTests(TempDir / TEXT("Save"));
+		Save->SetActiveProfile(EOutpostProfileMode::Offline);
 		Save->DeleteProfile(EOutpostProfileMode::Offline);
 	}
 
@@ -370,6 +371,7 @@ bool FOutpostPlaytestBotMidRunReloadTest::RunTest(const FString&)
 	if (UOutpostSaveSubsystem* Save = UOutpostSaveSubsystem::Find(World))
 	{
 		Save->SetStorageDirectoryOverrideForTests(TempDir / TEXT("Save"));
+		Save->SetActiveProfile(EOutpostProfileMode::Offline);
 		Save->DeleteProfile(EOutpostProfileMode::Offline);
 	}
 

@@ -4387,6 +4387,14 @@ void AOutpostScene::ApplySwitchState(FName SwitchName, bool bVisible)
 
 void AOutpostScene::ResetAllSwitchesToInitial()
 {
+	// Auftrag F2 A.4: stop and rewind all moving switch effects (e.g. streaks) BEFORE restoring initial visibility/transforms.
+	TArray<FName> MovingSwitchKeys;
+	MovingSwitchStates.GetKeys(MovingSwitchKeys);
+	for (FName Key : MovingSwitchKeys)
+	{
+		ResetMovingSwitchEffect(Key, false);
+	}
+
 	SwitchVisibilityState.Reset();
 	AppliedCoreEvents.Reset();
 	TimedTrackStates.Reset();

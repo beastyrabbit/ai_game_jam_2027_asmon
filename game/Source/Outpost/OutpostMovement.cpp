@@ -1,5 +1,6 @@
 #include "OutpostMovement.h"
 
+#include "CollisionShape.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
