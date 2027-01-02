@@ -12547,8 +12547,14 @@ void UOutpostQuestSubsystem::TickShootingRanges(float DeltaSeconds)
 				continue;
 			}
 		}
+		const int32 PrevWholeSecond = FMath::CeilToInt(FMath::Max(0.f, Range->RemainingSeconds));
 		Range->RemainingSeconds -= DeltaSeconds;
-		bStateDirty = true;
+		const int32 NewWholeSecond = FMath::CeilToInt(FMath::Max(0.f, Range->RemainingSeconds));
+		// Stand8 P5c: Replicate shooting range timer only on whole-second changes (plus start/hit/cancel/complete).
+		if (NewWholeSecond != PrevWholeSecond)
+		{
+			bStateDirty = true;
+		}
 		if (Range->RemainingSeconds <= 0.f)
 		{
 			const bool bBeat = Range->TargetsHit >= Range->ScoreToBeat;
