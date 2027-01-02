@@ -2028,9 +2028,10 @@ bool FOutpostQuestCoopIdentityWaveAndPersonalDialogTest::RunTest(const FString& 
 
 	// 3. Finding 9: Personal quest dialog lines replicate to owning player via PlayerSummaries and NEVER leak to other players.
 	QuestSys->ResetAllProgress();
-	DialogSys->ResetDialogState();
 	QuestSys->RegisterOrRestorePlayer(TEXT("DialogOwner"), 0);
 	QuestSys->RegisterOrRestorePlayer(TEXT("DialogBystander"), 0);
+	// Clear auto-started h1_impact intro dialog (H1-01) so this test isolates personal quest line H1-05.
+	DialogSys->ResetDialogState();
 	DialogSys->TriggerDialogForPlayer(TEXT("DialogOwner"), TEXT("Dialog.H1.Rack"));
 	QuestSys->Tick(0.05f);
 
