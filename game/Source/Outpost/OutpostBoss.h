@@ -268,6 +268,10 @@ struct FOutpostBossState
 	UPROPERTY() bool bEncounterEngaged = false;
 	/** True while Brood Mother's throat core weakspot is open & dipped down (ScreamWindup, exhaust window or part break). */
 	UPROPERTY() bool bThroatWindowOpen = false;
+	/** Finding 1 (28441c8): true once Brood Mother releases from the ceiling (0.400 s) so wipe resets never abort her fall. */
+	UPROPERTY() bool bVictoryLocked = false;
+	/** Finding 2 (28441c8): shared server clock timestamp when CeilingFall began so clients advance Drop clip & pose cleanly. */
+	UPROPERTY() double CeilingDropStartServerTime = -1.0;
 	UPROPERTY() EOutpostBroodPose BroodPose = EOutpostBroodPose::Hanging;
 	UPROPERTY() FName ActiveClipId = NAME_None;
 	UPROPERTY() uint8 ClipRevision = 0;
@@ -1515,6 +1519,8 @@ struct FOutpostBroodReleaseNetState
 	UPROPERTY() bool bReleased = false;
 	/** True on post-victory reload or late-join so clients apply the final broken state immediately without animation. */
 	UPROPERTY() bool bInstantEndState = false;
+	/** Finding 2 (28441c8): shared server clock timestamp when live release began (>= 0 takes precedence over instant end state while falling). */
+	UPROPERTY() double ReleaseStartServerTime = -1.0;
 	UPROPERTY() uint16 Revision = 0;
 };
 
@@ -1557,11 +1563,12 @@ public:
 	bool SyncFromQuestProgressOnServer(const FString& PlayerKey = FString());
 
 	/** Test/Late-join helper: simulates a newly connected client receiving the replicated server snapshot for the first time. */
-	void ApplyReplicatedStateForLateJoiner(const FOutpostBroodReleaseNetState& ServerSnapshot);
+	void ApplyReplicatedStateForLateJoiner(const FOutpostBroodReleaseNetState& ServerSnapshot, double SimulatedServerNow = -1.0);
 
 	bool IsReleased() const { return ReleaseState.bReleased; }
 	bool WasLastApplyInstant() const { return bLastApplyWasInstant; }
 	bool IsBreakAnimationPlaying() const { return bBreakAnimActive; }
+	float GetBreakAnimElapsed() const { return BreakAnimElapsed; }
 	int32 GetServerTriggerCount() const { return ServerTriggerCount; }
 	const FOutpostBroodReleaseNetState& GetReleaseState() const { return ReleaseState; }
 	const TArray<TObjectPtr<UStaticMeshComponent>>& GetRingPieceMeshes() const { return RingPieces; }
@@ -1571,7 +1578,7 @@ private:
 	void OnRep_ReleaseState();
 
 	void EnsureRingPiecesBuilt();
-	void ApplyStateLocally(bool bEffectiveInstant);
+	void ApplyStateLocally(bool bEffectiveInstant, float InitialElapsedSeconds = 0.f);
 
 	UPROPERTY(ReplicatedUsing = OnRep_ReleaseState)
 	FOutpostBroodReleaseNetState ReleaseState;
@@ -1598,10 +1605,20 @@ DECLARE_MULTICAST_DELEGATE_FourParams(
 	const FString& /*CrateId*/,
 	int32 /*RefilledSlots*/);
 
+/** Finding 3 (28441c8): replicated per-player ammo crate cooldown timestamp (shared server clock) so clients know their own cooldown & ready color. */
+USTRUCT()
+struct FOutpostAmmoCrateCooldownEntry
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString PlayerKey;
+	UPROPERTY() double ReadyServerTime = 0.0;
+};
+
 /**
  * Replicated usable ammo supply crate placed in Porter's hall and Brood Mother's cave:
  * - Server-authoritative per-player refill of carried weapon reserves (main + sidearm with finite reserve).
- * - Independent per-player cooldown; immediately ready again on ResetBossEncounter().
+ * - Independent per-player cooldown replicated to clients; stripe color automatically returns ready when cooldown expires or on ResetBossEncounter().
  * - Reachable directly from each arena entrance without running through the boss.
  */
 UCLASS(NotBlueprintable)
@@ -1625,6 +1642,10 @@ public:
 
 	float GetRemainingCooldownSeconds(const AOutpostCharacter* Player, double NowOverride = -1.0) const;
 	bool IsReadyForPlayer(const AOutpostCharacter* Player, double NowOverride = -1.0) const;
+	/** Refreshes the crate's local ready color for LocalPlayer (or first local pawn when null). */
+	void SyncLocalReadyVisual(const AOutpostCharacter* LocalPlayerOverride = nullptr, double NowOverride = -1.0);
+	bool IsRenderedReady() const { return bLastRenderedReady; }
+	const TArray<FOutpostAmmoCrateCooldownEntry>& GetReplicatedCooldowns() const { return ReplicatedCooldowns; }
 	const FString& GetCrateId() const { return CrateId; }
 	float GetUseRadiusCm() const { return UseRadiusCm; }
 	float GetCooldownSeconds() const { return CooldownSeconds; }
@@ -1635,6 +1656,9 @@ public:
 private:
 	UFUNCTION()
 	void OnRep_ResetRevision();
+
+	UFUNCTION()
+	void OnRep_Cooldowns();
 
 	static FString ResolvePlayerCooldownKey(const AOutpostCharacter* Player);
 	void BuildCrateVisuals();
@@ -1661,7 +1685,10 @@ private:
 	UPROPERTY(ReplicatedUsing = OnRep_ResetRevision)
 	uint16 ResetRevision = 0;
 
-	TMap<FString, double> PlayerCooldownUntil;
+	UPROPERTY(ReplicatedUsing = OnRep_Cooldowns)
+	TArray<FOutpostAmmoCrateCooldownEntry> ReplicatedCooldowns;
+
+	bool bLastRenderedReady = true;
 	int32 ServerUseCount = 0;
 };
 
@@ -1691,6 +1718,8 @@ public:
 	bool IsEncounterEngaged() const { return BossState.bEncounterEngaged; }
 	bool IsThroatWindowOpen() const { return BossState.bThroatWindowOpen || BossState.Action == EOutpostBossAction::ScreamWindup; }
 	bool IsFallingToDeath() const { return BossState.Action == EOutpostBossAction::CeilingFall; }
+	/** Finding 1 (28441c8): true once Brood Mother has released at 0.400 s and the fall is locked to finish victory. */
+	bool IsCeilingFallVictoryLocked() const { return BossState.Action == EOutpostBossAction::CeilingFall && BossState.bVictoryLocked; }
 	/** True while Brood Mother is hanging from cave ceiling roots or executing her drop trajectory (must never be pulled to floor). */
 	bool IsBroodHangingOrDropping() const
 	{
@@ -1704,7 +1733,9 @@ public:
 	EOutpostBroodPose GetBroodPose() const { return BossState.BroodPose; }
 	FName GetActiveClipId() const { return BossState.ActiveClipId; }
 	uint8 GetClipRevision() const { return BossState.ClipRevision; }
-	float GetCeilingDropElapsed() const { return CeilingDropElapsed; }
+	/** Finding 2 (28441c8): computes elapsed fall time from replicated server start timestamp on both server and clients. */
+	float GetCeilingDropElapsed(double ServerNowOverride = -1.0) const;
+	double GetCeilingDropStartServerTime() const { return BossState.CeilingDropStartServerTime; }
 	const FOutpostBossState& GetBossState() const { return BossState; }
 	const FOutpostBossDef* GetBossDef() const;
 	uint8 GetPillarDamageStage(int32 PillarIndex) const { return BossState.GetPillarDamageStage(PillarIndex); }

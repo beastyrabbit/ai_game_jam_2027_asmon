@@ -1,3 +1,115 @@
+# Eierhaufen `BroodEgg02` (`d30d56a`), Varianten `Elder` / `Caustic` (`661f8eb`) & Baukorrekturen (`cc7e512`)
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*`, `OutpostCharacter.*` und `OutpostScene.*` blieben hier unberührt.
+
+- **Baukorrekturen sofort gepusht (`cc7e512`):**
+  - `OutpostBossTests.cpp`: `#include "GameFramework/CharacterMovementComponent.h"` ergänzt, `QSys->JumpToQuest(FName(TEXT("h8_down_into_nest")), PKey, false)` statt privatem `StartQuestForPlayer`, `OutpostBossRules::BroodAbdomenPart` statt `BroodEggAbdomenPart`.
+  - `enemies.json`: Alle 11 Clip-Felder `animIdle..animBlink` für `spitter` und `spitter_caustic` auf `/Game/Enemies/Spitter/Animations/AS_Spitter02_*` korrigiert.
+- **Eierhaufen `BroodEgg02` (`d30d56a`, `OutpostData.h`, `OutpostEnemyAnim.h`, `OutpostEnemy.*`, `OutpostBoss.cpp`, `enemies.json`):**
+  - **Vier server-autoritative Zustände (`EOutpostEggState` in `FOutpostEnemyState`, repliziert inkl. `EggHatchServerTime` und `EggTerminalServerTime` auf gemeinsamer Serveruhr):**
+    - `Whole`: statisches Netz `/Game/Enemies/BroodEgg/SM_BroodEgg_Whole` (Skalierung `1,5`, `124,5 cm` Höhe; Platzhalter-Rückfall, solange `.uasset` fehlt).
+    - `Pulsing`: im Gefahrenfenster (`2,4 s`) vor dem Schlüpfen spielt `OutpostEnemyAnimRules::EvaluateEggPulse` die **25 Keyframes (`24 Bilder = 0,8 s @ 30 Hz`)** aus `BroodEgg02.json` ab (`scaleXY 1,0..1,021`, `scaleZ 1,0..1,082`, `M_Brood_Germ` `Emission 1,6..7,0`) und **beschleunigt kurz vor dem Schlüpfen bis `1,85x`**, damit man die Gefahr deutlich erkennt.
+    - `Open`: beim Schlüpfen wechselt der Server auf `SM_BroodEgg_Open` statt sofort zu löschen; der geschlüpfte Brutling startet im `Hatch`-Clip (90 cm Abstand), die offenen Schalen haben **keine Kollision** (`NoCollision` auf allen Komponenten) und blenden über `3,2 s` (`1,7 s` stehen + `1,5 s` weiches Ausblenden) aus, bevor der Server aufräumt.
+    - `Broken`: wird das Ei vorher zerstört, wechselt es auf `SM_BroodEgg_Broken` (**keine Kollision**, **kein Brutling**, gleiches Ausblenden).
+  - **Schwachstelle:** `EggWeakspotZone` an `(0, 0, 73)` cm, Radius `13 cm` vor Faktor `1,5` (`109,5 cm` über Boden, Radius `19,5 cm`), als `HeadPart`-Schwachstelle in `FindPart` / `ValidateReportedHitZone` verdrahtet und **skaliert mit jedem Puls mit**.
+  - **Spätbeitritt & Boss-Neustart:** Späte Clients sehen über `EggState` + `EggHatchServerTime` / `EggTerminalServerTime` exakt denselben Zustand/Puls/Ausblendgrad; `ResetBossEncounter()` räumt aktive Eier (`Whole`/`Pulsing`) sowie sämtliche `Open`/`Broken`-Reste und Brutlinge sofort weg.
+- **Varianten aus `661f8eb` (rein über Daten in `enemies.json`, `ApplyVisualMorphVariant` leitet Zusatzparameter auf alle Materialslots weiter):**
+  - `runner_old`: Formziel `Elder = 1,0` (alle anderen per `ClearMorphTargets()` auf `0`), Größe `1,45`, `dye = [0,49, 0,288, 0,77]` auf `Carapace/Ivory/Lining`, `Emission = 2,3`, `Scar`, `Growth`, `Resin` exakt aus `Runner02.json`.
+  - `spitter_caustic`: Formziel `Caustic = 1,0` (alle anderen auf `0`), Größe `1,2`, `dye = [0,23, 0,61, 0,72]` auf `Carapace/Ivory/Lining`, `Emission = 2,64`, `Scar`, `Growth`, `Resin` exakt aus `Spitter02.json`.
+- **Tests (`OutpostEnemyModelTests.cpp`):** `Outpost.Model.FallbackWhenAssetsMissing` (prüft `Elder 1,45` und `Caustic 1,2` mit allen Materialwerten) und neu `Outpost.Model.BroodEggStatesPulseWeakspotLateJoinAndReset` (25 Puls-Frames, Beschleunigung vor dem Schlüpfen, Schwachstelle `(0,0,73)` r=13 × 1,5 inkl. Puls-Skalierung, `Whole -> Pulsing -> Open` + `Hatchling` in `Hatch`, `Broken` ohne Brutling, `NoCollision` + Ausblenden, Spätbeitritt, Boss-Neustart).
+
+---
+
+# Gegenprüfung `28441c8` — 3 Funde behoben (Sturz-Abbruch, Client-Sturz, Munitionskisten)
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben unberührt; `OutpostScene.cpp` wurde ausschließlich für Fund 2 in einem eigenen kleinen Commit (`aca746e`) geändert.
+
+1. **Abbruch während des Sturzes (`OutpostBoss.h/.cpp`, `OutpostEnemy.h/.cpp`, `OutpostEnemyAnim.cpp`):**
+   - Ab dem Loslassen bei `0,400 s` setzt der Server `BossState.bVictoryLocked = true`; `AOutpostEnemy::IsAlive()` liefert danach `false` (`IsStateDead()` bleibt bis zum Aufprall bei `1,933 s` `false`), sodass die Wipe-Prüfung in `OutpostQuest.cpp` die fallende Brutmutter bei einem Spielertod nach `0,400 s` nie mehr entfernt. `ServerTickBoss()` führt den Sturz immer bis zum Aufprall (`CompleteDeferredBossDeath()`) zu Ende.
+   - `CleanupSpawnedAdds()` bricht vor dem Zerstören alle laufenden Angriffe der Helfer ab, sodass nach Beginn des Sturzes niemand mehr durch Boss oder Helfer stirbt.
+   - Sicherheitsnetz in `UOutpostBossComponent::EndPlay`: Wird die Brutmutter trotz allem vor dem Aufprall (`!bCeilingImpactDispatched`) entfernt, ruft `EndPlay` zuerst `AOutpostBroodReleaseState::ResetReleaseOnServer()` auf, damit der Ring nie ohne Questabschluss unten liegt.
+2. **Sturz auf Clients & gemeinsamer Server-Startzeitpunkt (`aca746e` in `OutpostScene.cpp`, `OutpostBoss.h/.cpp`, `OutpostEnemyAnim.cpp`):**
+   - `FOutpostBossState::CeilingDropStartServerTime` und `FOutpostBroodReleaseNetState::ReleaseStartServerTime` übertragen den exakten Startzeitpunkt auf der gemeinsamen Serveruhr (`AGameStateBase::GetServerWorldTimeSeconds()`).
+   - `GetCeilingDropElapsed()` rechnet auf Clients direkt `ServerNow - CeilingDropStartServerTime`, sodass sowohl `AS_Mater_Drop` (`OutpostEnemyAnim.cpp`) als auch die Weltbewegung (`UpdateBossVisuals`) auf Clients flüssig laufen statt bei 0 zu stehen.
+   - Sowohl in `AOutpostScene::TriggerTimedTrackEvent` (`aca746e`) als auch in `AOutpostBroodReleaseState::OnRep_ReleaseState` hat ein gültiger Startzeitpunkt (`>= 0`, `Elapsed < Duration`) stets Vorrang vor der sofortigen Endstellung (`bImmediate` / `bInstantEndState`).
+3. **Munitionskisten (`AOutpostBossAmmoCrate` in `OutpostBoss.h/.cpp`):**
+   - Sperrzeiten je Spieler werden über `ReplicatedCooldowns` (`TArray<FOutpostAmmoCrateCooldownEntry>`) mit der gemeinsamen Serveruhr repliziert, sodass auch Clients ihre eigene Sperrzeit kennen.
+   - `SyncLocalReadyVisual()` läuft periodisch in `Tick` (0,2 s) sowie in `OnRep_Cooldowns` / `OnRep_ResetRevision`: Der Streifen dunkelt nur für den gesperrten Spieler ab (andere Spieler sehen weiter bereit) und springt nach Ablauf der Sperrzeit automatisch wieder auf bereit zurück.
+- **Tests (`OutpostBossTests.cpp`):** `Outpost.Boss.BroodReleaseEventResetReloadAndLateJoin` (Spielertod nach `0,400 s` bricht Sturz nicht ab, erzwungenes `Destroy()` vor Aufprall ruft `ResetReleaseOnServer()`, Client-Elapsed aus `CeilingDropStartServerTime`, Mid-Fall-Client vs. Post-Victory-Late-Join) und `Outpost.Boss.AmmoCratesRefillPerPlayerCooldownResetAndEntranceReach` (replizierte Sperrzeiten, getrennte Client-Anzeige je Spieler und automatische Rückkehr auf bereit nach Abklingzeit).
+
+---
+
+# Brutling `SK_Hatchling02` (`origin/jam/gegner-3d` `47492c7`, `Enemy.Boss.BroodHatchling`)
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben unberührt.
+
+- **Modell, Größe `0,39` & geteiltes Läufer-Skelett (`enemies.json`, `OutpostBoss.cpp`):**
+  - Neuer Eintrag `brood_hatchling` in `enemies.json`, von `UOutpostBossComponent::TickBroodEggs` beim Schlüpfen aus Eiern mit Tag `Enemy.Boss.BroodHatchling` (90 cm vom Eizentrum, harte Obergrenze <= 8 aktive Brutlinge) genutzt; Rückfall auf `runner`, falls der Eintrag fehlt.
+  - `/Game/Enemies/Hatchling/SK_Hatchling02.SK_Hatchling02` (2 LODs: `4.370 / 1.348`, `lod1DistanceCm: 2500`, Materialslots `M_Brood_Milk` + `M_Husk_Resin` bleiben unangetastet) mit Rückfall auf `SK_Beetle_Runner` + `M_Beetle` bis zum Import.
+  - **Größe, Kollision & Schrittlänge auf `0,39` (~`107 × 102 × 49 cm`):** `scale: 0.39`, `meshScale: 0.39`, `meshOffsetZ: -23.4` (`-60 × 0,39`), Bewegungskapsel `18,72 cm` Radius × `23,4 cm` Halbhöhe, alle 11 Knochen-Trefferzonen skalieren sauber mit `RealMesh`. Schrittgeschwindigkeiten auf `0,39` angepasst (`Walk = 41,73`, `Run = 191,88`, `Charge = 255,84 cm/s`; bei `616 cm/s` zieht `ComputeLocomotionBlend` automatisch auf `3,21x` ohne Gleiten).
+- **Schlüpf-Animation `Hatch` (32 Bilder = `1,067 s`, verwundbar, greift nicht an — `OutpostEnemy.*`, `OutpostEnemyAnim.*`):**
+  - Teilt alle **13 `AS_Runner02_*`-Clips** plus **`Hatch`** (`/Game/Enemies/Hatchling/Animations/AS_Hatchling02_Hatch.AS_Hatchling02_Hatch`, 32 Bilder @ 30 Hz = `1,067 s`, nicht-schleifend, nahtloser Übergang auf `Idle` < 0,1 mm ohne Blend-Sprung).
+  - Replicated Flag `FOutpostEnemyState::bHatching`: `Activate()` setzt `bHatching = true`, `bInvulnerable = false` und `HatchEndServerTime = Now + 1,067 s`. Während `Hatch` steht der Brutling in `Think()` still, belegt keinen Angreiferplatz und greift nicht an — ist aber **ab dem ersten Frame voll verwundbar** und kann beim Schlüpfen erschossen werden (`ApplyHit` beendet `bHatching` und löst sofort `Death` aus).
+- **Test (`OutpostEnemyModelTests.cpp`):** `Outpost.Model.BroodHatchlingScaleHatchAndVulnerability` prüft `0,39`-Skalierung & Kollisionskapsel (`18,72 × 23,4 cm`), 14 Clips (13 Läufer + `Hatch` 32 Bilder), Schritt-Tempo (`3,21x` bei `616 cm/s`), keinen Angriff/Angreiferplatz während `Hatch`, volle Verwundbarkeit und Tod mitten im Schlüpfen sowie sauberes Ende nach `1,067 s`.
+
+---
+
+# Spucker 02 (`origin/jam/gegner-3d` `d4373b6`), 8 Bruchstücke beim Tod & datengetriebene Varianten
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben unberührt.
+
+- **Spucker 02 (`SK_Spitter02`, `d4373b6`, `enemies.json`, `OutpostEnemy.*`):**
+  - `spitter` und `spitter_caustic` auf `/Game/Enemies/Spitter/SK_Spitter02.SK_Spitter02` mit automatischem Rückfall auf `SK_Beetle_Spitter` + `M_Beetle` + `AS_Beetle_Spitter_*` umgestellt (kein Rückfall auf Klötze bis zum Import).
+  - **51 Knochen, 11 Clips (`AS_Spitter02_*`), 4 LOD-Stufen (25 / 40 / 80 m):** `Walk = 116 cm/s`, `Run = 531 cm/s`, `Spit` (45 Bilder, Schuss exakt bei **Bild 26 = `0,867 s`**), `Blink` und `Snap` additiv.
+  - **Exakte Mündung & Schwachstelle:** `lip_cm_rest: [114,91, 0,0, 131,54]` an `head` (Mündungsspritzer & Knackton über `PlaySpitterMuzzleEffects()` exakt bei Bild 26; `CachedMuzzleBoneLocalOffset` transformiert den Ruhepunkt exakt in den Knochenraum von `head`), `weak_spot_cm_rest: [76,68, 0,0, 71,28]` an `organ` (`Part 9`, ebenfalls exakt in den Knochenraum transformiert und mitgeführt). Bisherige Angriffszeiten im Spiel (`spitter_acid_lob`) unverändert beibehalten.
+- **Je 8 Bruchstücke beim Tod für Läufer (`SM_Runner02_*`) und Spucker (`SM_Spitter02_*`) — nur Client, mit Obergrenze & Ausblenden (`OutpostEnemyAnim.*`, `OutpostEnemy.*`, `enemies.json`):**
+  - Alle 8 abbrechbaren Teile (`vane_l/r`, `front/mid/rear_leg_l/r`) tragen primär `/Game/Enemies/Runner/Parts/SM_Runner02_*` bzw. `/Game/Enemies/Spitter/Parts/SM_Spitter02_*` sowie `fallbackDetachedMeshPath` auf `SM_Beetle_Runner_*` / `SM_Beetle_Spitter_*`.
+  - Beim Tod sprengt `BurstAllRemainingDebrisOnDeath()` auf dem Client (`GetNetMode() != NM_DedicatedServer`) alle noch nicht abgebrochenen Teile (bis 8, bei `ReducedEffects` bis 3) als nicht-replizierte `AOutpostDetachedPartActor` (`bReplicates = false`) ab und blendet deren Knochen am Skelett aus. Bei Wiederbelebung durch den Hirten oder Wiederverwendung kommen alle Knochen und Trefferzonen vollständig zurück.
+  - **Obergrenze & Ausblenden:** Globale FIFO-Obergrenze über `AOutpostDetachedPartActor::SpawnCappedDebris` (Standard **48**, bei `ReducedEffects` **16**, per CVar `outpost.MaxDetachedDebris` einstellbar; älteste Stücke werden sauber zuerst entfernt). Jedes Stück bleibt `4,5 s` voll sichtbar, schaltet dann Physik & Kollision ab, blendet über `1,5 s` glatt auf `0` aus (`ComputeDebrisFadeScaleFactor`) und zerstört sich bei `6,0 s`. Bruchstücke erben Größe (`visualScale`) sowie Farbe/Materialparameter (`dyeColor`, `scalarParams`, `vectorParams`) der sterbenden Variante (Kalk/Schilf/Feuerstein, Alter Läufer, Ätzspucker).
+- **Vorbereitung für reine Daten-Varianten (Brutling, Eierhaufen, Alter Läufer, Ätzspucker — null C++ nötig):**
+  - `FOutpostEnemyMorphVariantDef` in `OutpostData.h` unterstützt ab sofort beliebige zusätzliche Morph Targets (`extraMorphs`), `visualScale`, `dyeColor` sowie beliebige Material-Parameter (`scalarParams` und `vectorParams`) direkt aus `enemies.json`.
+  - `runner_old` (`OldRunner`) und `spitter_caustic` (`CausticSpitter`) tragen bereits fertige Varianten-Einträge in `enemies.json`; sobald 3D-Gegner die Morph-Namen, Größen und Materialwerte für **Alter Läufer**, **Ätzspucker**, **Brutling** und **Eierhaufen** liefert, genügt ein reiner JSON-Eintrag ohne eine einzige Zeile C++.
+- **Tests (`OutpostEnemyModelTests.cpp`):**
+  - `Outpost.Model.FallbackWhenAssetsMissing`: prüft `SK_Spitter02` (11 Clips, Bild 26, `Walk 116 / Run 531`, Mündung `[114,91, 0, 131,54]`, Schwachstelle `[76,68, 0, 71,28]`, 8 `SM_Spitter02_*` + Rückfall), 8 `SM_Runner02_*` + Rückfall sowie die datengetriebenen Varianteneinträge auf `runner_old` und `spitter_caustic`.
+  - `Outpost.Model.ClientDebrisCapAndFadeOut` (neu): prüft die Ausblendkurve (`4,5..6,0 s`), Client-only (`!GetIsReplicated()`), harte FIFO-Obergrenze (`<= Cap`, ältestes Stück verdrängt), Abschalten von Kollision beim Ausblenden und Selbstzerstörung nach `6,0 s`.
+
+---
+
+# Basis `origin/jam/spiel` (`28441c8`) & Läufer `SK_Runner02` mit 3 Formzielen (`origin/jam/gegner-3d` `98ad0af`)
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben unberührt.
+
+- **Basis übernommen:** `origin/jam/spiel` (`28441c8`, fünfter gemeinsamer Stand) konfliktfrei in `jam/gegner` zusammengeführt. Dabei wurden die Asset-Pfade in `enemies.json` direkt an `game/tools/import_manifest.json` angeglichen (`porter`: `/Game/Enemies/Porter/SK_Porter_02`, `broodmother`: `/Game/Enemies/Broodmother/SK_Mater_LOD0` mit Rückfall auf `SK_Mater`, `shepherd`: `/Game/Enemies/Shepherd/SK_Shepherd02`).
+- **Läufer `SK_Runner02` in drei gemischten Arten (`98ad0af`, `OutpostData.h`, `OutpostEnemy.*`, `OutpostEnemyAnim.*`, `enemies.json`):**
+  - Gleiche 51 Knochen, gleiche 13 Bewegungen (`AS_Runner02_*`), gleiche Grundmaße; `fallbackSkeletalMeshPath` hält `/Game/Enemies/Beetle/Runner/SK_Beetle_Runner` + `M_Beetle` + `AS_Beetle_Runner_*` aktiv, bis Bau `SK_Runner02` in `import_manifest.json` ergänzt (kein Rückfall auf Klötze).
+  - **Drei Varianten in einem Netz (`FOutpostEnemyMorphVariantDef`):**
+    - **Kalk (`Chalk`, Index 0):** kein Morph, visuelle Größe `1,00`, linearer RGB-Multiplikator `1 / 1 / 1`.
+    - **Schilf (`Reed`, Index 1):** Morph Target `Reed = 1,0`, visuelle Größe `0,93`, linearer RGB-Multiplikator `0,49 / 0,79 / 0,63`.
+    - **Feuerstein (`Flint`, Index 2):** Morph Target `Flint = 1,0`, visuelle Größe `1,07`, linearer RGB-Multiplikator `0,68 / 0,78 / 1,36`.
+  - **Gemischt & auf allen Clients gleich:** Der Server vergibt bei `Activate` über `OutpostEnemyAnimRules::SelectMixedVariantIndex` reihum gemischt `0/1/2` und repliziert `FOutpostEnemyState::VisualVariantIndex` an alle Clients (inkl. Spätbeitritt). `ApplyVisualMorphVariant()` setzt `ClearMorphTargets()` + `SetMorphTarget(...)` und färbt `M_Husk_Carapace`, `M_Husk_Ivory` und `M_Husk_Lining` per `UMaterialInstanceDynamic` (`Dye` / `Tint`).
+  - **Identische Trefferzonen & Kampfwerte für alle drei Arten:** Leben, Tempo, Schaden, Bewegungskapsel und `PartHealth` bleiben unverändert; die an `RealMesh` gebundenen `BoneHitZones` werden mit `1 / VariantScale` gegenskaliert, sodass alle drei Arten identische Trefferzonen-Größen in Weltkoordinaten behalten.
+  - **4 LOD-Stufen:** `lod1DistanceCm: 2500` (25 m), `lod2DistanceCm: 4000` (40 m), `lod3DistanceCm: 8000` (80 m).
+- **Tests:** `Outpost.Model.FallbackWhenAssetsMissing` in `OutpostEnemyModelTests.cpp` prüft alle 3 Varianten (`Chalk 1,0`, `Reed 0,93`, `Flint 1,07`), gemischte Vergabe über 3 Läufer, identische Kampfwerte/Kapseln/Trefferzonen-Größen sowie LOD1/2/3 (25 / 40 / 80 m) und die abgeglichenen `import_manifest.json`-Pfade.
+
+---
+
+# Schütze `SK_Shooter02` & Hirte `SK_Shepherd02` (`origin/jam/gegner-3d` `c361d768`) + Porter `SK_Porter_02` (`f67c998`)
+
+**Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` blieben unberührt.
+
+- **The Porter `SK_Porter_02` (`268f884`, `porter02-full` `f67c998`):** Alle 13 `AS_Porter_02_*`-Clips (`namedClips` mit exakten Bildzahlen & Tempi `68,57 / 314,62 / 420,0 cm/s`) und `weak_spot_cm_rest: [-219, 0, 168]` in `enemies.json` vervollständigt; `ChargeRun`-Skalierung bei `1480 cm/s` (`3,52x`) getestet.
+- **Schütze `SK_Shooter02` (`c361d768`, gemeinsames 41-Knochen-Skelett mit dem Hirten):**
+  - `enemies.json` (`shooter.model`): `/Game/Enemies/Shooter/SK_Shooter02.SK_Shooter02` (`meshScale: 1.1`, `meshOffsetZ: -66.0`, `materialPath: ""` für `M_Fen_*`), alle **10 Clips** (`Idle`, `Walk`, `Run`, `Cover`, `Attack`, `Hit`, `Death`, `Aim` 32 Bilder = `1,067 s`, `Shot` 12 Bilder = `0,400 s`, `Reload` 54 Bilder = `1,800 s`), **10 Knochen-Trefferzonen** (identische 41 Knochen wie Hirte, ohne `capsule`) und 2-Bein-Fuß-IK (`thigh/shin/foot_l/r`).
+  - **Sichtbares Zielen -> Schuss (Bild 32) -> 1,8 s Nachladen:** `shooter_rifle_shot` in `attacks.json` warnt `1,07 s` (Bild 32 @ 30 FPS); `UOutpostEnemyAnimInstance::TriggerShooterShotSequence` verkettet `Aim` (32 Bilder, Schütze hebt Gewehr mit hellem Trichter sichtbar an die Schulter) -> `Shot` (12 Bilder) -> `Reload` (`1,8 s`). `TriggerDataAttack` hält `NextAttack` mindestens über `Warning + 0,4 + 1,8 s`, damit der Schütze nie vor Ende des Nachladens erneut schießt. In Deckung repliziert `State.bInCover` die `AS_Shooter02_Cover`-Schleife.
+  - **Schussknall & Rauch an `gear` / Mündung `(164,3 / −24 / 96)` cm:** `ComputeMuzzleWorldLocation()` wertet `gear` + `[95,3, -72,0, 26,0]` (bzw. `muzzleLocalPos` im Ersatz) aus; `PlayShooterMuzzleEffects()` löst exakt bei Bild 32 (`1,067 s`) Schussknall (`rifle`), Mündungsblitz und Rauchwolke an der Mündung aus.
+  - **Lauftempo:** `Walk = 45,38 cm/s`, `Run = 110,0 cm/s` (`× 1,1`); bei `440 cm/s` zieht `ComputeLocomotionBlend` automatisch auf `4,0x` mit.
+- **Hirte `SK_Shepherd02` auf `c361d768` gehoben + gemeinsame Fernstufe ab 40 m:**
+  - `capsule_light` aus `Shepherd02.json` exakt übernommen: Knochen `capsule`, Offset `[-17, -5, -6]`, Farbe sRGB `(255, 153, 49)`, **`375 lm`** (`ELightUnits::Lumens`), `115 cm` Radius, `4 cm` Quellradius, `bUseInverseSquaredFalloff = true`, schaltet bei Kapselbruch sofort ab.
+  - **Fernstufe (LOD2) ab 40 m:** `lod1DistanceCm: 1200.0` (12 m), `lod2DistanceCm: 4000.0` (40 m) auf `shepherd` und `shooter`; `UpdateDistanceBasedSkeletalLod` schaltet auf dem Client ab 40 m per `SetForcedLOD` sauber auf die ruhigere Fernstufe `LOD2`.
+- **Tests:** `Outpost.Model.FallbackWhenAssetsMissing` prüft Porter 02 (13 Clips, `3,52x`), Shepherd 02 `c361d768` (`375 lm`, `115 cm`, `4 cm`, LOD2 ab 40 m), Shooter 02 `c361d768` (10 Clips, `Aim 32 / Shot 12 / Reload 1,8 s`, Mündung `[164,3, -24, 96]`, `4,0x` bei `440 cm/s`, LOD2 ab 40 m, Platzhalter-Rückfall) sowie den A2-Schutz an `brood_egg`.
+
+---
+
 # Hirte `SK_Shepherd02` (`origin/jam/gegner-3d` `beb2aa1`)
 
 **Status:** **Geschrieben, nicht kompiliert** (kein Bau-PC in diesem Thread; Bau und Test laufen über den Thread „Bau und Test“). `OutpostQuest.*` und `OutpostCharacter.*` unberührt.

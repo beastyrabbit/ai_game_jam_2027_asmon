@@ -163,6 +163,8 @@ struct FOutpostEnemyBoneHitZoneDef
 	UPROPERTY() bool Breakable = false;
 	UPROPERTY() float PartHealth = 0.f;
 	UPROPERTY() FString DetachedMeshPath;
+	/** Optional fallback detached mesh (e.g. SM_Beetle_Runner_* while SM_Runner02_* is pending import). */
+	UPROPERTY() FString FallbackDetachedMeshPath;
 	UPROPERTY() bool SlowsOnBreak = false;
 };
 
@@ -200,6 +202,69 @@ struct FOutpostEnemyNamedClipDef
 	float GetCueSeconds() const { return CueFrame >= 0 && Fps > 0.f ? static_cast<float>(CueFrame) / Fps : -1.f; }
 };
 
+/** Data-only material scalar parameter override for a model variant (e.g. Roughness, EmissiveScale). */
+USTRUCT()
+struct FOutpostMaterialScalarParam
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Name;
+	UPROPERTY() float Value = 0.f;
+};
+
+/** Data-only material vector/color parameter override for a model variant. */
+USTRUCT()
+struct FOutpostMaterialVectorParam
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Name;
+	UPROPERTY() TArray<float> Value;
+};
+
+/** Data-only morph target name + weight pair so variants can combine multiple morph targets purely from JSON. */
+USTRUCT()
+struct FOutpostMorphWeightDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString Name;
+	UPROPERTY() float Weight = 1.f;
+};
+
+/** Single pulse keyframe from BroodEgg02.json (30 Hz, 24 frames = 0.8 s): XY scale, Z scale and Germ emission. */
+USTRUCT()
+struct FOutpostEggPulseKeyDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY() int32 Frame = 0;
+	UPROPERTY() float ScaleXY = 1.f;
+	UPROPERTY() float ScaleZ = 1.f;
+	UPROPERTY() float Emission = 1.6f;
+};
+
+/** Visual morph-target, scale and material-parameter variant inside a shared skeletal mesh (e.g. Runner02 Chalk/Reed/Flint, OldRunner, CausticSpitter, Hatchling). */
+USTRUCT()
+struct FOutpostEnemyMorphVariantDef
+{
+	GENERATED_BODY()
+
+	UPROPERTY() FString VariantId;
+	UPROPERTY() FString MorphTargetName;
+	UPROPERTY() float MorphWeight = 1.f;
+	/** Additional morph targets to activate together with MorphTargetName (purely data-driven). */
+	UPROPERTY() TArray<FOutpostMorphWeightDef> ExtraMorphs;
+	/** Visual mesh scale multiplier ONLY; collision capsule, bone hit zones and combat stats stay identical across variants. */
+	UPROPERTY() float VisualScale = 1.f;
+	/** Linear RGB multiplier applied to DyeMaterialSlots (e.g. Carapace, Ivory, Lining). */
+	UPROPERTY() TArray<float> DyeColor;
+	/** Optional arbitrary material scalar overrides applied on DyeMaterialSlots (zero C++ needed for new variants). */
+	UPROPERTY() TArray<FOutpostMaterialScalarParam> ScalarParams;
+	/** Optional arbitrary material vector overrides applied on DyeMaterialSlots (zero C++ needed for new variants). */
+	UPROPERTY() TArray<FOutpostMaterialVectorParam> VectorParams;
+};
+
 /** Data-driven real skeletal model, animations, bone hit zones and Foot IK config (falls back to placeholders if absent). */
 USTRUCT()
 struct FOutpostEnemyModelDef
@@ -207,7 +272,10 @@ struct FOutpostEnemyModelDef
 	GENERATED_BODY()
 
 	UPROPERTY() FString SkeletalMeshPath;
+	/** Optional fallback skeletal mesh (e.g. SK_Beetle_Runner while SK_Runner02 is pending import, or SK_Mater vs SK_Mater_LOD0). */
+	UPROPERTY() FString FallbackSkeletalMeshPath;
 	UPROPERTY() FString MaterialPath;
+	UPROPERTY() FString FallbackMaterialPath;
 	/** When true, RealMesh stays at Identity relative to the Actor so authored world matrices (Mater.json) apply strictly ONCE. */
 	UPROPERTY() bool UseWorldMatrixPlacement = false;
 	UPROPERTY() float MeshScale = 1.f;
@@ -247,8 +315,37 @@ struct FOutpostEnemyModelDef
 	UPROPERTY() FString CapsuleLightBone;
 	UPROPERTY() TArray<float> CapsuleLightOffset;
 	UPROPERTY() TArray<float> CapsuleLightColor;
-	UPROPERTY() float CapsuleLightIntensity = 1800.f;
-	UPROPERTY() float CapsuleLightRadiusCm = 280.f;
+	UPROPERTY() float CapsuleLightIntensity = 375.f;
+	UPROPERTY() float CapsuleLightRadiusCm = 115.f;
+	UPROPERTY() float CapsuleLightSourceRadiusCm = 4.f;
+	UPROPERTY() bool CapsuleLightInverseSquared = true;
+	/** Optional distance-driven skeletal LOD switches in cm (e.g. Shepherd02/Shooter02: 12/40 m; Runner02: 25/40/80 m). */
+	UPROPERTY() float Lod1DistanceCm = 0.f;
+	UPROPERTY() float Lod2DistanceCm = 0.f;
+	UPROPERTY() float Lod3DistanceCm = 0.f;
+	/** Optional linear-RGB dye material parameter & slot names for morph variants (Runner02: "Dye" on M_Husk_Carapace/Ivory/Lining). */
+	UPROPERTY() FString DyeParameterName = TEXT("Dye");
+	UPROPERTY() TArray<FString> DyeMaterialSlots;
+	UPROPERTY() TArray<FOutpostEnemyMorphVariantDef> MorphVariants;
+	/** Optional firearm muzzle & single-shot sequence metadata (Shooter02.json: gear bone, muzzle [164.3, -24, 96], shot frame 32, reload 1.8 s). */
+	UPROPERTY() FString MuzzleBone;
+	UPROPERTY() TArray<float> MuzzleBoneOffset;
+	UPROPERTY() TArray<float> MuzzleLocalPos;
+	UPROPERTY() int32 ShotFrame = 0;
+	UPROPERTY() float ReloadSeconds = 0.f;
+	/** Optional static egg-cluster state meshes, weakspot & pulse curve (BroodEgg02.json: Whole/Open/Broken, weak (0,0,73) r=13 before 1.5x). */
+	UPROPERTY() FString EggMeshWholePath;
+	UPROPERTY() FString EggMeshOpenPath;
+	UPROPERTY() FString EggMeshBrokenPath;
+	UPROPERTY() TArray<float> EggWeakspotLocalPos;
+	UPROPERTY() float EggWeakspotRadiusCm = 0.f;
+	UPROPERTY() float EggPulseFps = 30.f;
+	UPROPERTY() float EggPulseWindowSeconds = 2.4f;
+	UPROPERTY() float EggRemainsLifetimeSeconds = 3.2f;
+	UPROPERTY() float EggRemainsFadeSeconds = 1.5f;
+	UPROPERTY() FString EggGermMaterialSlot = TEXT("M_Brood_Germ");
+	UPROPERTY() FString EggEmissionParamName = TEXT("Emission");
+	UPROPERTY() TArray<FOutpostEggPulseKeyDef> EggPulseKeys;
 	/** C11: Expected number of authored bone hit zones for this model (0 when placeholder-only). */
 	UPROPERTY() int32 ExpectedPartCount = 0;
 	UPROPERTY() TArray<FOutpostEnemyNamedClipDef> NamedClips;
@@ -266,6 +363,15 @@ struct FOutpostEnemyModelDef
 		{
 			return Entry.ClipId.Equals(Wanted, ESearchCase::IgnoreCase);
 		});
+	}
+
+	const FOutpostEnemyMorphVariantDef* FindMorphVariant(uint8 Index) const
+	{
+		if (MorphVariants.IsEmpty())
+		{
+			return nullptr;
+		}
+		return &MorphVariants[static_cast<int32>(Index) % MorphVariants.Num()];
 	}
 };
 

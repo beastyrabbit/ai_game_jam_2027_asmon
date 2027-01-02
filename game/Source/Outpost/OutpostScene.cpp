@@ -4317,12 +4317,16 @@ void AOutpostScene::ApplySwitchState(FName SwitchName, bool bVisible)
 		// Format: TimedEventStart:<EventName>:<StartServerTimeMs>
 		const FString Rest = SwStr.RightChop(16);
 		FString EvPart, MsPart;
-		if (Rest.Split(TEXT(":"), &EvPart, &MsPart, ESearchCase::CaseSensitive, ESearchDir::FromEnd) && !EvPart.IsEmpty())
+		if (Rest.Split(TEXT(":"), &EvPart, &MsPart, ESearchCase::CaseSensitive, ESearchDir::FromEnd)
+			&& !EvPart.IsEmpty() && !MsPart.IsEmpty() && MsPart.IsNumeric())
 		{
 			const int64 StartMs = FCString::Atoi64(*MsPart);
-			const double StartSec = static_cast<double>(StartMs) * 0.001;
-			TriggerTimedTrackEvent(FName(*EvPart), false, StartSec);
-			return;
+			if (StartMs >= 0)
+			{
+				const double StartSec = static_cast<double>(StartMs) * 0.001;
+				TriggerTimedTrackEvent(FName(*EvPart), false, StartSec);
+				return;
+			}
 		}
 	}
 	else if (bVisible && SwStr.StartsWith(TEXT("TimedEventReset:")))
@@ -4585,20 +4589,37 @@ bool AOutpostScene::TriggerTimedTrackEvent(FName EventName, bool bImmediate, dou
 	FTimedTrackRuntimeState& Runtime = TimedTrackStates.FindOrAdd(EventName);
 	AppliedCoreEvents.Add(EventName);
 
+	const double ServerNow = GetSharedServerTimeSeconds();
+	// Finding 2 (28441c8): a valid replicated start timestamp ALWAYS takes precedence over instant end state
+	// so clients synced mid-fall compute elapsed time from the shared server clock instead of snapping to the end.
+	if (OverrideStartServerTime >= 0.0)
+	{
+		Runtime.StartServerTime = OverrideStartServerTime;
+		const float Elapsed = FMath::Max(0.f, static_cast<float>(ServerNow - Runtime.StartServerTime));
+		Runtime.bPlaying = (Elapsed < Def->DurationSec);
+		ApplyTimedTrackEventAtElapsed(EventName, Elapsed);
+		return true;
+	}
+
 	if (bImmediate)
 	{
+		if (Runtime.StartServerTime >= 0.0)
+		{
+			const float ExistingElapsed = FMath::Max(0.f, static_cast<float>(ServerNow - Runtime.StartServerTime));
+			if (ExistingElapsed < Def->DurationSec)
+			{
+				Runtime.bPlaying = true;
+				ApplyTimedTrackEventAtElapsed(EventName, ExistingElapsed);
+				return true;
+			}
+		}
 		Runtime.bPlaying = false;
 		Runtime.StartServerTime = -1.0;
 		ApplyTimedTrackEventAtElapsed(EventName, Def->DurationSec);
 		return true;
 	}
 
-	const double ServerNow = GetSharedServerTimeSeconds();
-	if (OverrideStartServerTime >= 0.0)
-	{
-		Runtime.StartServerTime = OverrideStartServerTime;
-	}
-	else if (!Runtime.bPlaying || Runtime.StartServerTime < 0.0)
+	if (!Runtime.bPlaying || Runtime.StartServerTime < 0.0)
 	{
 		Runtime.StartServerTime = ServerNow;
 		// Authority replicates exact server start timestamp so late joiners mid-fall compute the exact same elapsed time.
