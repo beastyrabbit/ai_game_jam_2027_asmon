@@ -197,3 +197,18 @@ Für die zweite Nahprobe haben OpenAI Codex (gpt-6.3-astra), Python, NumPy und B
 ### Tender Ovid · statischer Test für Unreal
 
 OpenAI Codex (gpt-6.3-astra), Python, NumPy und Blender 5.2.1 / Cycles für die Reduktion der Standprobe aus `72dcd7f`, die Texturaufteilung, Übertragung von Material, Hand und Stichen, Rückimport, Werkstattvergleich und Größenrechnung. FFmpeg und cwebp für die Vergleichsstreifen. Erneut verwendet wurden das oben genannte CC0-Leder und die eigene Werkstatt mit Studio Small 09 als Umgebungslicht. Der Lichteinfall ist in den Vorschaubildern sichtbar. Keine weiteren fremden Assets oder Bildanfragen.
+
+### Tender Ovid · lokale Körper- und Griffprobe
+
+[Human Base Meshes 1.4.1](https://www.blender.org/download/demo-files/#assets), Blender Studio und Community, [Originalarchiv](https://download.blender.org/demo/asset-bundles/human-base-meshes/human-base-meshes-bundle-v1.4.1.zip). Die Sammlung „Body Male - Realistic“ von Dan Ulrich dient als Grundlage für Körper, Kopf, Augen und Hände. Das separate Handmodell von Dan Ulrich wurde zum Vergleich untersucht. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), am 2. Januar 2027 im README der Datei und in den Metadaten der jeweiligen Modelle geprüft. Der separate Lizenztext zum Rain Rig betrifft ein anderes Modell. Das Rain Rig wird nicht verwendet.
+
+OpenAI Codex (gpt-6.3-astra), Websuche, Blender 5.2.1 / Cycles, Python und NumPy für Quellenprüfung, Körperanpassung, Skelett, Fingerbewegung, Griff, Ketten, Gürtelausrüstung, Gewebe, die vorausberechnete Bewegung des linken Ärmels und Kontaktprüfungen. FFmpeg, cwebp und img2webp für die Ansichten und Clips. Wiederverwendet werden der eigene Gewandschnitt aus der lokalen Stoffprobe, das Kännchen sowie das oben ausgewiesene CC0-Leder und Studiolicht von Poly Haven. Keine neue Bildanfrage.
+
+### Tender Ovid · Porträt und Last
+
+OpenAI Codex (gpt-6.3-astra), Websuche und Ardia für Recherche und Sichtung von Anleitungen und Bildbeispielen. Blender 5.2.1 / Cycles, Python und NumPy für die Weiterarbeit an der eigenen Körper- und Griffprobe mit derselben CC0-Grundfigur, Licht und Leder. FFmpeg und cwebp für Film und verlustfreie Bilder. Keine generierten Referenzbilder.
+
+Für die lokale Materialprobe am 2. Januar 2027 geprüft und bezogen, jeweils [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/):
+
+- [Human Skin.jpg](https://commons.wikimedia.org/wiki/File:Human_Skin.jpg), Bot1036, Hautfoto als Quelle für feines Relief. Kein 3D-Scan.
+- [Rough Linen](https://polyhaven.com/a/rough_linen) und [Quatrefoil Jacquard Fabric](https://polyhaven.com/a/quatrefoil_jacquard_fabric), colormass und Rico Cilliers, [Assetlizenz von Poly Haven](https://polyhaven.com/license). Oberflächen für das Gewebe. Die anderen gesichteten Fotos und Spielbilder dienen nur dem Vergleich.
