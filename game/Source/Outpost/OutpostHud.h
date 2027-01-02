@@ -548,6 +548,25 @@ namespace OutpostHudLayout
 		const FOutpostReplicatedQuestSummary* OptionalSummary,
 		bool bGerman,
 		FString& OutActionLabel);
+
+	enum class EInteractPromptKind : uint8
+	{
+		None = 0,
+		LadderLetGo,
+		LadderMount,
+		QuestAction,
+		SupplyCrate,
+	};
+
+	/**
+	 * Resolves HUD interact-prompt priority strictly matching UOutpostQuestControllerComponent::RequestInteract
+	 * (OutpostQuestController.cpp:94-100): climbing / mountable ladder ALWAYS takes priority over quest/crate on E.
+	 */
+	EInteractPromptKind ResolveInteractPromptKind(
+		bool bIsClimbing,
+		bool bCanMountNearbyLadder,
+		bool bHasQuestPrompt,
+		bool bHasSupplyCratePrompt);
 }
 
 /**
