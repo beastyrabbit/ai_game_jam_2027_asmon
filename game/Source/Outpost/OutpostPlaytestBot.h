@@ -2,8 +2,10 @@
 
 #include "CoreMinimal.h"
 #include "Engine/World.h"
+#include "HAL/CriticalSection.h"
 #include "InputCoreTypes.h"
 #include "Math/RandomStream.h"
+#include "Misc/OutputDevice.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "OutpostPlaytestBot.generated.h"
 
@@ -27,6 +29,8 @@ enum class EOutpostPlaytestVariant : uint8
 	PoorPlayer = 1,
 	MidRunSaveReload = 2,
 	Coop75ms = 3,
+	/** Full H1-H9 campaign audit: 45% hit rate, 1 death & 1 reload per quest, 1 intentional loss against each boss. */
+	FullCampaignAudit = 4,
 };
 
 /** Tunable human-like playtest bot configuration (all randomness derived from Seed). */
@@ -36,13 +40,13 @@ struct FOutpostPlaytestBotConfig
 	int32 Seed = 20270101;
 	int32 PlayerSlotIndex = 0;
 
-	// Human capability parameters (configurable via CLI / CVar / console command)
+	// Human capability parameters (configurable via CLI / CVar / console command; default 45% hit rate)
 	float MoveSpeedScale = 0.92f;
 	float SprintDistanceThresholdCm = 1150.f;
 	float TurnSpeedDegPerSec = 135.f;
-	float TargetHitRate = 0.48f;
-	float AimJitterDegrees = 2.6f;
-	float MissOffsetDegrees = 6.5f;
+	float TargetHitRate = 0.45f;
+	float AimJitterDegrees = 2.8f;
+	float MissOffsetDegrees = 6.8f;
 	float FireConeDegrees = 8.5f;
 	float ReactionDelaySeconds = 0.24f;
 	float DodgeChance = 0.72f;
@@ -57,6 +61,10 @@ struct FOutpostPlaytestBotConfig
 	// Variant & run control parameters
 	bool bSaveAndReloadMidRun = false;
 	int32 ReloadAfterCompletedObjectives = 8;
+	/** Full-campaign audit switches (enabled automatically by FullCampaignAudit / 'volltest' / 'audit'). */
+	bool bTestDeathPerQuest = false;
+	bool bTestReloadPerQuest = false;
+	bool bTestLoseEachBoss = false;
 	int32 SimulatedPingMs = 0;
 	int32 SimulatedPingVarianceMs = 0;
 	int32 CoopPartyId = 0;
@@ -83,11 +91,68 @@ struct FOutpostBotObjectiveRecord
 	double StartSeconds = 0.0;
 	double EndSeconds = 0.0;
 	double DurationSeconds = 0.0;
+	double NetDurationSeconds = 0.0;
 	bool bCompleted = false;
 	int32 DeathsDuring = 0;
 	int32 ShotsFiredDuring = 0;
 	int32 ReloadsDuring = 0;
 	int32 StuckCountDuring = 0;
+};
+
+struct FOutpostBotQuestRecord
+{
+	FName QuestId = NAME_None;
+	FString TitleEn;
+	double StartSeconds = 0.0;
+	double EndSeconds = 0.0;
+	double GrossDurationSeconds = 0.0;
+	double NetDurationSeconds = 0.0;
+	bool bCompleted = false;
+	int32 DeathsDuring = 0;
+	int32 ReloadsDuring = 0;
+	bool bIntentionalDeathTested = false;
+	bool bReloadTested = false;
+};
+
+struct FOutpostBotBossFightRecord
+{
+	FString BossId; // "porter" or "broodmother"
+	FString DisplayName;
+	FName QuestId = NAME_None;
+	FName ObjectiveId = NAME_None;
+	double TargetMinSeconds = 120.0; // 120s Porter, 180s Brood Mother
+	double WinningAttemptSeconds = 0.0;
+	double TotalFightSeconds = 0.0;
+	int32 Attempts = 0;
+	int32 Losses = 0;
+	bool bIntentionalLossTested = false;
+	bool bCompleted = false;
+	bool bMeetsDurationGoal = false;
+	int32 EndMagazine = 0;
+	int32 EndReserve = 0;
+};
+
+struct FOutpostBotCombatAmmoRecord
+{
+	double TimeSeconds = 0.0;
+	FName QuestId = NAME_None;
+	FName ObjectiveId = NAME_None;
+	FString ContextLabel;
+	int32 ActiveWeaponIndex = 0;
+	FString ActiveWeaponId;
+	int32 Magazine = 0;
+	int32 Reserve = 0;
+	int32 ShotsFiredInFight = 0;
+	int32 ReloadsInFight = 0;
+};
+
+struct FOutpostBotLogEntry
+{
+	double FirstTimeSeconds = 0.0;
+	FString Verbosity; // "Error" or "Warning"
+	FString Category;
+	FString Message;
+	int32 Count = 1;
 };
 
 struct FOutpostBotDeathRecord
@@ -97,6 +162,7 @@ struct FOutpostBotDeathRecord
 	FName QuestId = NAME_None;
 	FName ObjectiveId = NAME_None;
 	FString Cause;
+	bool bIntentionalTestDeath = false;
 };
 
 struct FOutpostBotStuckRecord
@@ -153,20 +219,33 @@ struct FOutpostPlaytestBotReport
 	FString Verdict; // "durchgespielt", "hängt bei <Quest>/<Obj>", or "abgebrochen (...)"
 	bool bCompletedCampaign = false;
 	bool bMeetsJam15MinRule = false;
+	bool bMeetsPorter2MinGoal = false;
+	bool bMeetsBroodMother3MinGoal = false;
 	FName StuckQuestId = NAME_None;
 	FName StuckObjectiveId = NAME_None;
 	FString AbortReason;
+	FString StuckScreenshotPath;
 	FString StartedAtUtc;
 	FString FinishedAtUtc;
 	double TotalPlaytimeSeconds = 0.0;
+	double BotPauseOverheadSeconds = 0.0;
+	double NetPlaytimeSeconds = 0.0;
 	int32 CompletedQuests = 0;
 	int32 TotalQuests = 0;
 	FOutpostBotAmmoStats Ammo;
+	TArray<FOutpostBotQuestRecord> Quests;
 	TArray<FOutpostBotObjectiveRecord> Objectives;
+	TArray<FOutpostBotBossFightRecord> BossFights;
+	TArray<FOutpostBotCombatAmmoRecord> CombatEndAmmo;
 	TArray<FOutpostBotDeathRecord> Deaths;
 	TArray<FOutpostBotStuckRecord> StuckSpots;
 	TArray<FOutpostBotReloadRecord> Reloads;
+	TArray<FOutpostBotLogEntry> LogErrorsAndWarnings;
+	int32 TotalLogErrors = 0;
+	int32 TotalLogWarnings = 0;
 
+	/** Evaluates Jam 15-min rule (net playtime >= 900s + campaign completed) and both boss duration goals (Porter >= 120s, Brood Mother >= 180s). */
+	void EvaluateGoals();
 	FString ToJsonString() const;
 	FString ToMarkdownString() const;
 	bool WriteToFiles(const FString& PrimaryOutputPath, FString* OutJsonPath = nullptr, FString* OutMarkdownPath = nullptr) const;
@@ -216,6 +295,7 @@ class FOutpostPlaytestBot
 {
 public:
 	FOutpostPlaytestBot();
+	~FOutpostPlaytestBot();
 
 	void StartRun(const FOutpostPlaytestBotConfig& InConfig, UWorld* InitialWorld);
 	void StopRun(UWorld* World, const FString& Reason = TEXT("manuell gestoppt"));
@@ -224,6 +304,7 @@ public:
 	void HandleWorldInitialized(UWorld* NewWorld);
 
 	bool IsRunning() const { return bRunning; }
+	bool NeedsTick() const { return bRunning || bPendingQuitAfterScreenshot; }
 	bool IsFinished() const { return bFinished; }
 	const FOutpostPlaytestBotConfig& GetConfig() const { return Config; }
 	const FOutpostPlaytestBotReport& GetReport() const { return Report; }
@@ -254,8 +335,23 @@ private:
 	bool QueryActiveQuestSummary(UWorld* World, const FString& PlayerKey, FOutpostReplicatedQuestSummary& OutSummary) const;
 
 	void UpdateTelemetry(UWorld* World, AOutpostCharacter* Char, const FOutpostReplicatedQuestSummary& Summary, float DeltaSeconds);
-	void TrackObjectiveTransitions(UWorld* World, const FOutpostReplicatedQuestSummary& Summary);
-	void CloseCurrentObjectiveRecord(bool bCompleted);
+	void TrackObjectiveTransitions(UWorld* World, AOutpostCharacter* Char, const FOutpostReplicatedQuestSummary& Summary);
+	void CloseCurrentObjectiveRecord(AOutpostCharacter* Char, bool bCompleted);
+	void CloseCurrentQuestRecord(bool bCompleted);
+	void RecordCombatEndAmmo(AOutpostCharacter* Char, FName QuestId, FName ObjectiveId, const FString& ContextLabel);
+	void UpdateBossFightTracking(UWorld* World, AOutpostCharacter* Char, const FOutpostReplicatedQuestSummary& Summary, float DeltaSeconds);
+	bool HandleSafeConversation(UWorld* World, APlayerController* PC, const FString& PlayerKey, float DeltaSeconds);
+	bool HandleLadderNavigation(
+		UWorld* World,
+		AOutpostCharacter* Char,
+		UOutpostInputRouter* Router,
+		const FVector& ObjectiveGoal,
+		FVector& OutMoveGoal,
+		bool& bOutClimbingControlHandled,
+		FString& OutDiagHint);
+	void StartLogCapture();
+	void StopLogCapture();
+	void FlushCapturedLogsIntoReport();
 	FString DiagnoseDeathCause(UWorld* World, const AOutpostCharacter* Char) const;
 	void UpdateStuckTracking(
 		UWorld* World,
@@ -330,16 +426,56 @@ private:
 
 	// Run timers
 	double RunElapsedSeconds = 0.0;
+	double BotPauseOverheadSeconds = 0.0;
 	double LastObjectiveProgressSeconds = 0.0;
 	float ClosingDialogWaitSeconds = 0.f;
 	float WorldReadyWaitSeconds = 0.f;
+	bool bPendingQuitAfterScreenshot = false;
+	float PendingQuitDelaySeconds = 0.f;
 
-	// Objective tracking
+	// Objective & quest tracking
 	FName ActiveQuestId = NAME_None;
 	FName ActiveObjectiveId = NAME_None;
 	int32 LastObservedProgressCurrent = -1;
 	int32 LastObservedCompletedQuests = -1;
 	int32 CurrentObjectiveRecordIndex = INDEX_NONE;
+	int32 CurrentQuestRecordIndex = INDEX_NONE;
+	int32 FightStartShotsFired = 0;
+	int32 FightStartReloads = 0;
+	bool bWasInActiveCombat = false;
+
+	// Full-campaign audit state (1 death & 1 reload per quest, 1 intentional loss per boss)
+	TSet<FName> QuestsWithDeathTested;
+	TSet<FName> QuestsWithReloadTested;
+	TSet<FString> BossesWithLossTested;
+	bool bIntentionalDeathInProgress = false;
+	bool bRespawningFromIntentionalDeath = false;
+	float IntentionalDeathTimer = 0.f;
+	FString ActiveBossFightId;
+	double ActiveBossAttemptSeconds = 0.0;
+	bool bActiveBossEngagedThisAttempt = false;
+	float ConversationChoiceThinkTimer = 0.f;
+	float LadderMountCooldown = 0.f;
+
+	/** Thread-safe FOutputDevice capturing all Warnings and Errors emitted during a playtest run. */
+	class FLogCaptureDevice : public FOutputDevice
+	{
+	public:
+		explicit FLogCaptureDevice(const double* InElapsedSecondsPtr) : ElapsedSecondsPtr(InElapsedSecondsPtr) {}
+		virtual void Serialize(const TCHAR* V, ELogVerbosity::Type Verbosity, const FName& Category) override;
+		void CopyAndClear(TArray<FOutpostBotLogEntry>& OutEntries, int32& OutErrors, int32& OutWarnings);
+		void Reset();
+
+	private:
+		FCriticalSection Mutex;
+		const double* ElapsedSecondsPtr = nullptr;
+		TArray<FOutpostBotLogEntry> Entries;
+		TMap<FString, int32> KeyToIndex;
+		int32 ErrorCount = 0;
+		int32 WarningCount = 0;
+	};
+	TUniquePtr<FLogCaptureDevice> LogCapture;
+	bool bLogCaptureRegistered = false;
 
 	// Telemetry edge detection
 	bool bWasAliveLastTick = true;

@@ -69,6 +69,8 @@ struct FOutpostQuestEffectDef
 	EOutpostEffectType Type = EOutpostEffectType::TriggerDialog;
 	FString Target;
 	bool bBoolValue = true;
+	/** Optional K1 flag for core_world_event: false = transient backdrop (e.g. overflight), never persisted or replayed on load. */
+	bool bPersist = true;
 	bool bRadioOverride = false;
 	bool bAutoEquip = false;
 	FString SightDefId;
@@ -172,6 +174,8 @@ struct FOutpostQuestObjectiveDef
 	TArray<FOutpostHealthTriggerDef> HealthTriggers;
 	TArray<FOutpostQuestEffectDef> OnStart;
 	TArray<FOutpostQuestEffectDef> OnComplete;
+	/** Optional data-driven K1 core events to reset when this boss encounter restarts/wipes (e.g. egg_group_0..3). */
+	TArray<FName> ResetCoreEventsOnWipe;
 };
 
 struct FOutpostQuestGroupDef
@@ -663,6 +667,7 @@ DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostQuestbookChanged, const FString& /
 DECLARE_MULTICAST_DELEGATE(FOnOutpostQuestStateChanged);
 /** Fired for every data-driven K1 core world event (bInstant=true on load or late-join restore, false on live trigger). */
 DECLARE_MULTICAST_DELEGATE_TwoParams(FOnOutpostCoreWorldEvent, FName /*EventName*/, bool /*bInstant*/);
+/** Fired when a previously active K1 core world event is reverted/reset (e.g. h8_brood_release, egg_group_0..3 on Brood Mother restart). */
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostCoreWorldEventReset, FName /*EventName*/);
 /** Fired whenever the I6c ending horizon beacons change (after H9-11, before H9-12). */
 DECLARE_MULTICAST_DELEGATE_OneParam(FOnOutpostEndingHorizonChanged, const FOutpostEndingHorizonState& /*HorizonState*/);
@@ -691,6 +696,9 @@ public:
 	void SetDialogState(const FOutpostReplicatedDialogState& InDialogState);
 	void SetPlayerSummaries(const TArray<FOutpostReplicatedQuestSummary>& InSummaries);
 	void SetAppliedCoreEvents(const TArray<FName>& InEvents, bool bInstantReplay = false);
+	/** Replicates a one-shot, non-persistent K1 backdrop event (e.g. overflight) to currently connected clients without saving it. */
+	UFUNCTION(NetMulticast, Unreliable)
+	void MulticastTransientCoreWorldEvent(FName EventName);
 
 	const FGameplayTagContainer& GetWorldTags() const { return WorldTags; }
 	const FOutpostReplicatedWaveState& GetWaveState() const { return WaveState; }
@@ -718,7 +726,10 @@ public:
 	 */
 	FOnOutpostCoreWorldEvent& OnCoreWorldEvent() { return CoreWorldEventDelegate; }
 
-	/** Fires when a previously applied core world event is reverted (e.g. h8_brood_release on boss wipe reset). */
+	/**
+	 * Fires on server & clients whenever a previously active K1 core world event is reverted/reset
+	 * (e.g. h8_brood_release and egg_group_0..3 when the Brood Mother encounter restarts so shells hide and egg clusters return).
+	 */
 	FOnOutpostCoreWorldEventReset& OnCoreWorldEventReset() { return CoreWorldEventResetDelegate; }
 
 	/** Fires when the 3 I6c ending horizon beacons light up (h9_forbearance, h9_deep_kindness, h9_safe_arrival). */
@@ -887,8 +898,10 @@ public:
 	// --- Auftrag K1: Generic core world events & data-driven supply crates (zero hardcoded event names) ---
 	/** Fires any named core.json event on the server, replicates it to all clients & late joiners, and persists it. Never blocks quests. */
 	bool TriggerCoreWorldEvent(FName EventName, bool bInstant = false);
-	/** Reverts a previously triggered core world event (e.g. h8_brood_release on boss wipe reset) across quest state and OutpostScene. */
+	/** Reverts a previously triggered persistent K1 event (e.g. h8_brood_release, egg_group_0..3 on boss restart) across quest state and OutpostScene. */
 	bool ResetCoreWorldEvent(FName EventName);
+	/** Fires a transient, repeatable K1 backdrop event (e.g. overflight) live without saving it or replaying it to late joiners/reloads. */
+	bool TriggerTransientCoreWorldEvent(FName EventName);
 	bool HasCoreWorldEvent(FName EventName) const;
 	void GetAppliedCoreWorldEvents(TArray<FName>& OutEvents) const { OutEvents = AppliedCoreWorldEvents; }
 	FOnOutpostCoreWorldEvent& OnCoreWorldEvent() { return CoreWorldEventDelegate; }
@@ -1026,6 +1039,9 @@ private:
 		FOutpostReplicatedDialogState ActiveDialog;
 		float PlaytimeSeconds = 0.f;
 		float PendingEndingElapsedSeconds = 0.f;
+		FName PendingEndingLastActiveLineId = NAME_None;
+		FName PendingEndingLastFinishedLineId = NAME_None;
+		bool bPendingEndingRecoveryAttempted = false;
 		bool bCampaignEnded = false;
 		bool bEndingSeen = false;
 		bool bPendingEnding = false;
@@ -1104,6 +1120,7 @@ private:
 	void HandlePlayerDialogLineFinished(const FString& PlayerKey, FName LineId, bool bWasSkipped);
 	void HandleBeforeSave(UOutpostSaveSubsystem* SaveSubsystem);
 	void ActivateEndingForPlayer(FPlayerProgress& Progress, FName EndingId, const FString& TitleEn, const FString& TitleDe);
+	FString FindClosingDialogTriggerForPlayer(const FPlayerProgress& Progress) const;
 	void SyncCharacterQuestBuffs();
 	FName CanonicalizeEntryId(FName RawEntryId) const;
 
@@ -1140,6 +1157,7 @@ private:
 
 	void BuildOutpostQuestProgressSave(const FPlayerProgress& Progress, FOutpostQuestProgressSave& OutSave) const;
 	void ReapplyWorldStateForProgress(const FPlayerProgress& Progress, const TArray<FName>& SavedFlags, uint8 SavedCourtyardState);
+	void RestoreActiveCheckpointsForProgress(const FPlayerProgress& Progress);
 	bool ShouldAutoPersistForPlayer(const FString& PlayerKey) const;
 	FName DetectZoneUnderCharacter(const AOutpostCharacter* Character) const;
 

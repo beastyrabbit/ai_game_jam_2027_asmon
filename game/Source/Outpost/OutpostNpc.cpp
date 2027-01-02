@@ -1901,6 +1901,9 @@ void UOutpostNpcSubsystem::ClearAllNpcs()
 	SquadDelayTimers.Reset();
 	PendingReplacements.Reset();
 	ResetArchivedMetrics();
+	bA2WeldingStarted = false;
+	A2WeldingRemainingSeconds = 12.f;
+	OverflightCooldownSeconds = 150.f;
 	bHasSyncedOnce = false;
 }
 
@@ -2398,7 +2401,7 @@ void UOutpostNpcSubsystem::Tick(float DeltaTime)
 	}
 
 	const EOutpostCourtyardState CurrentCourtyard = AOutpostScene::GetCourtyardState(GetWorld());
-	const UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this);
+	UOutpostQuestSubsystem* QuestSys = UOutpostQuestSubsystem::Find(this);
 	const bool bWaveActive = QuestSys && QuestSys->GetWaveState().bActive;
 	if (!bHasSyncedOnce || CurrentCourtyard != LastSyncedCourtyard || bWaveActive != bLastWaveActive)
 	{
@@ -2457,6 +2460,74 @@ void UOutpostNpcSubsystem::Tick(float DeltaTime)
 	}
 
 	TickAmbientDialog(Dt, *Data, PlayerLocations);
+	TickLivingWorldCoreEvents(Dt, CurrentCourtyard, bWaveActive, PlayerLocations, QuestSys);
+}
+
+void UOutpostNpcSubsystem::TickLivingWorldCoreEvents(
+	float DeltaSeconds,
+	EOutpostCourtyardState CurrentCourtyard,
+	bool bWaveActive,
+	const TArray<FVector>& PlayerLocations,
+	UOutpostQuestSubsystem* QuestSys)
+{
+	if (!QuestSys || CurrentCourtyard == EOutpostCourtyardState::Ruine)
+	{
+		return;
+	}
+
+	// 1. Work scene A2 (lebendige-welt.md): starts once a player comes near the east-wall welding spot after H2 (Vorposten+),
+	//    finishes even if the player walks away, and fires persistent K1 event 'a2_welded' (hide a2_gear, show a2_plate).
+	static const FName A2WeldedEvent(TEXT("a2_welded"));
+	if (!QuestSys->HasCoreWorldEvent(A2WeldedEvent))
+	{
+		if (!bA2WeldingStarted && !bWaveActive)
+		{
+			const FVector WeldSpot(6227.f, -4482.f, 0.f);
+			constexpr float TriggerRadiusSq = 3500.f * 3500.f;
+			for (const FVector& PLoc : PlayerLocations)
+			{
+				if (FVector::DistSquared2D(PLoc, WeldSpot) <= TriggerRadiusSq && PLoc.Z > -150.f)
+				{
+					bA2WeldingStarted = true;
+					A2WeldingRemainingSeconds = 12.f;
+					break;
+				}
+			}
+		}
+		if (bA2WeldingStarted)
+		{
+			A2WeldingRemainingSeconds -= DeltaSeconds;
+			if (A2WeldingRemainingSeconds <= 0.f)
+			{
+				QuestSys->TriggerCoreWorldEvent(A2WeldedEvent, false);
+				bA2WeldingStarted = false;
+			}
+		}
+	}
+
+	// 2. Sky backdrop 'overflight' (kern-einbau.md / lebendige-welt.md): repeatable 2-second streaks, NEVER persisted.
+	//    Only runs outdoors (Z > -150 cm) and never during the Great Wave.
+	if (!bWaveActive && !PlayerLocations.IsEmpty())
+	{
+		bool bAnyPlayerOutdoors = false;
+		for (const FVector& PLoc : PlayerLocations)
+		{
+			if (PLoc.Z > -150.f)
+			{
+				bAnyPlayerOutdoors = true;
+				break;
+			}
+		}
+		if (bAnyPlayerOutdoors)
+		{
+			OverflightCooldownSeconds -= DeltaSeconds;
+			if (OverflightCooldownSeconds <= 0.f)
+			{
+				OverflightCooldownSeconds = 180.f;
+				QuestSys->TriggerTransientCoreWorldEvent(FName(TEXT("overflight")));
+			}
+		}
+	}
 }
 
 FOutpostNpcTimelapseReport UOutpostNpcSubsystem::RunTimelapseSimulation(float DurationSeconds, float StepSeconds, bool bInjectPatrolCombat)

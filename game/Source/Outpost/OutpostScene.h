@@ -705,6 +705,12 @@ public:
 	/** Locally applies visibility/collision for all scene parts tagged with SwitchName (called from GameState replication). */
 	void ApplySwitchState(FName SwitchName, bool bVisible);
 
+	/** Resets all scene switches, lights, core events, and timed-track states back to their initial load-time arrival state. */
+	void ResetAllSwitchesToInitial();
+
+	/** Returns true when SwitchName is currently locally overridden to visible in this scene. */
+	bool HasLocalSwitchOverride(FName SwitchName) const { return SwitchVisibilityState.Contains(SwitchName); }
+
 	/** K1: Applies a data-driven event from World/core.json locally (models + lights + articulation unlocks). Warns & returns false if unknown. */
 	bool ApplyCoreEvent(FName EventName, bool bImmediate = true);
 
@@ -853,6 +859,7 @@ private:
 		FName SwitchName = NAME_None;
 		bool bUseCollision = false;
 		bool bLogicalVisible = true;
+		bool bInitialLogicalVisible = true;
 		bool bIsDoorVisual = false;
 		int32 MinLOD = 0;
 		TArray<float> LodDistances;
@@ -931,6 +938,7 @@ private:
 		bool bIsCandle = false;
 		bool bIsWallSeam = false;
 		bool bLogicalVisible = true;
+		bool bInitialLogicalVisible = true;
 		float BaseIntensity = 0.f;
 		float BaseMaxDrawCm = 0.f;
 		float FlickerPhaseRad = 0.f;

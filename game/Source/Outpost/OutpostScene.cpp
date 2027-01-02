@@ -3591,6 +3591,7 @@ void AOutpostScene::BuildSectionFromFile(
 		SingleEntry.SwitchName = Inst.SwitchName;
 		SingleEntry.bUseCollision = bIsBlocking;
 		SingleEntry.bLogicalVisible = !(Inst.bHasHiddenField && Inst.bHidden);
+		SingleEntry.bInitialLogicalVisible = SingleEntry.bLogicalVisible;
 		SingleEntry.bIsDoorVisual = !DoorGateId.IsNone();
 		SingleEntry.MinLOD = Inst.MinLOD;
 		if (const TArray<float>* MeshLodDists = File.LodDistanceCm.Find(Inst.Mesh))
@@ -3745,6 +3746,7 @@ void AOutpostScene::SpawnSectionLights(
 		Entry.Zone = OwnerInst ? OwnerInst->Zone : NAME_None;
 		const bool bHiddenByDef = L.bHasHiddenField ? L.bHidden : (OwnerInst && OwnerInst->bHasHiddenField && OwnerInst->bHidden);
 		Entry.bLogicalVisible = !bHiddenByDef;
+		Entry.bInitialLogicalVisible = Entry.bLogicalVisible;
 		Entry.bIsCandle = L.Source.ToString().Equals(TEXT("Kerze"), ESearchCase::IgnoreCase);
 		Entry.bIsWallSeam = L.Source.ToString().Equals(TEXT("Wandfuge"), ESearchCase::IgnoreCase);
 		Entry.BaseMaxDrawCm = FMath::Max(0.f, L.MaxDrawCm);
@@ -4379,6 +4381,55 @@ void AOutpostScene::ApplySwitchState(FName SwitchName, bool bVisible)
 	}
 }
 
+void AOutpostScene::ResetAllSwitchesToInitial()
+{
+	SwitchVisibilityState.Reset();
+	AppliedCoreEvents.Reset();
+	TimedTrackStates.Reset();
+
+	const bool bDedicated = IsDedicatedServerMode();
+	const bool bShowReal = !bDedicated && bRealVisualsActive;
+	auto RestoreEntries = [&](TArray<FSingleComponentEntry>& Entries)
+	{
+		for (FSingleComponentEntry& Entry : Entries)
+		{
+			if (Entry.bIsDoorVisual)
+			{
+				continue;
+			}
+			Entry.bLogicalVisible = Entry.bInitialLogicalVisible;
+			if (Entry.Mesh)
+			{
+				const bool bActiveColl = Entry.bLogicalVisible && ShouldRealCollisionBeActive(Entry.Zone, Entry.bUseCollision);
+				Entry.Mesh->SetCollisionEnabled(bActiveColl ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+				Entry.Mesh->SetVisibility(bShowReal && Entry.bLogicalVisible);
+			}
+		}
+	};
+	RestoreEntries(BaseSingleEntries);
+	RestoreEntries(CourtyardSingleEntries);
+
+	auto RestoreLights = [&](TArray<FSceneLightEntry>& LightEntries)
+	{
+		for (FSceneLightEntry& Entry : LightEntries)
+		{
+			Entry.bLogicalVisible = Entry.bInitialLogicalVisible;
+		}
+	};
+	RestoreLights(BaseLightEntries);
+	RestoreLights(CourtyardLightEntries);
+
+	for (const TPair<FName, FOutpostTimedTrackEventDef>& Pair : CoreConfig.TimedTrackEvents)
+	{
+		ApplyTimedTrackEventAtElapsed(Pair.Key, -1.f);
+	}
+
+	ApplyCorePhaseForCourtyardState(ActiveCourtyardState);
+	UpdateSceneLightStates();
+	RefreshArticulationUnlocks();
+	SetCoreOscillationActive(false);
+}
+
 bool AOutpostScene::ApplyCoreEvent(FName EventName, bool bImmediate)
 {
 	if (EventName.IsNone())
@@ -4706,6 +4757,7 @@ void AOutpostScene::RegisterTimedTrackSetupForTests(
 			SE.Zone = TEXT("nest6_hoehle");
 			SE.bUseCollision = true;
 			SE.bLogicalVisible = true;
+			SE.bInitialLogicalVisible = true;
 			const int32 Idx = BaseSingleEntries.Add(SE);
 			CaveTimedTrackSingleEntryByFileIndex.Add(Pair.Key, Idx);
 		}
@@ -4718,6 +4770,7 @@ void AOutpostScene::RegisterTimedTrackSetupForTests(
 			LE.Light = Pair.Value;
 			LE.Zone = TEXT("nest6_hoehle");
 			LE.bLogicalVisible = true;
+			LE.bInitialLogicalVisible = true;
 			LE.BaseIntensity = Pair.Value->Intensity;
 			BaseLights.Add(Pair.Value);
 			const int32 Idx = BaseLightEntries.Add(LE);
@@ -4734,6 +4787,7 @@ void AOutpostScene::RegisterTimedTrackSetupForTests(
 			SE.SwitchName = SwPair.Key;
 			SE.bUseCollision = false;
 			SE.bLogicalVisible = false;
+			SE.bInitialLogicalVisible = false;
 			Comp->SetVisibility(false);
 			BaseSingleEntries.Add(SE);
 		}
@@ -5320,6 +5374,7 @@ void AOutpostScene::RegisterCoreSetupForTests(
 		SE.SwitchName = Inst.SwitchName;
 		SE.bUseCollision = Inst.bUseUCX;
 		SE.bLogicalVisible = !(Inst.bHasHiddenField && Inst.bHidden);
+		SE.bInitialLogicalVisible = SE.bLogicalVisible;
 		Comp->SetVisibility(SE.bLogicalVisible);
 		Comp->SetCollisionEnabled((SE.bLogicalVisible && SE.bUseCollision) ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 		BaseSingleEntries.Add(SE);

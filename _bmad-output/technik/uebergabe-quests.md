@@ -1,8 +1,44 @@
 # Übergabe Auftrag Q1: Quest- und Dialogsystem
 
 **Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).  
-**Branch:** `jam/quests` (enthält den 4. gemeinsamen Stand `origin/jam/spiel` bis Commit `a736475` inkl. Gegner Auftrag 4, Menüs I5/I6, `OutpostBoss`, `OutpostRescue`, `OutpostAudio` T1, `OutpostInputRouter`, `OutpostLadder`, `OutpostLift`, `OutpostSave`, `OutpostSession`, `OutpostInventory`).  
+**Branch:** `jam/quests` (enthält den 5. gemeinsamen Stand `origin/jam/spiel` bis Commit `28441c8`).  
 **Hinweis zu `t3_thread_send`:** Die Umgebung von Main war von hier aus nicht verlinkt, daher liegt der vollständige Bericht zusätzlich hier.
+
+## 20. Merge 5. gemeinsamer Stand (`28441c8`) & Ausbau Spiel-Bot (`OutpostPlaytestBot.*`)
+
+**Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).  
+**Basis-Merge:** `e74e775` (`origin/jam/spiel` `28441c8` sauber zusammengeführt; die drei kleinen K1-Konflikte in `OutpostBoss.cpp`, `OutpostQuest.h`, `OutpostQuest.cpp` unter Erhalt beider Seiten aufgelöst).
+
+### Ergänzungen am Spiel-Bot (`OutpostPlaytestBot.h/.cpp`, Commit `653edb0`)
+1. **Volltest-Variante (`volltest` / `audit` -> `FullCampaignAudit`) & 45-%-Vorgabe:**
+   - Standard-Treffsicherheit für `normal` und `volltest` auf ehrliche **45 %** (`0.45f`, einstellbar über `-BotHitRate`, `outpost.Bot.HitRate` oder Konsole) gesetzt.
+   - `volltest` (sowie Einzelschalter `-BotDeathPerQuest`, `-BotReloadPerQuest`, `-BotLoseEachBoss`) prüft H1 bis H9 allein ohne Questbefehle mit je einem kontrollierten Tod und einem Speichern/Neuladen pro Quest sowie einer kontrollierten Niederlage gegen The Porter und gegen Die Brutmutter.
+   - **Gespräche & Leiter wie ein Spieler:** `HandleSafeConversation` hört in `I6a`-Gesprächen mit Auto zu und wählt bei `H2-14` eine stille Geste über `RequestSelectDialogChoice`; `HandleLadderNavigation` klettert am Uhrturm per echtem `Use` (`E`) und Vorwärts-Eingabe über `UOutpostInputRouter`.
+2. **Vollständiger Bericht (JSON + Markdown):**
+   - Zeit je **Quest** und je **Ziel**, **Gesamtzeit ohne Bot-Pausen** (`netPlaytimeSeconds` = Brutto minus Lade-/Weltwarte- und Test-Tod-Pausen), Dauer beider **Bosskämpfe** (Sieglauf ohne Test-Niederlage), **Munition am Ende jedes Kampfes**, **Tode** mit Ort/Ursache, **Hänger (> 20 s)** mit Koordinaten/Ziel, sowie alle **Protokoll-Fehler und -Warnungen** per thread-sicherem `FOutputDevice` (`GLog->AddOutputDevice`).
+   - Klare, ungeschönte Zielbewertung direkt im Kopf: **Jam-Regel (>= 15:00 netto mit Anfang & Ende)**, **The Porter (>= 2:00)**, **Die Brutmutter (>= 3:00)** und gemessene Trefferquote vs. 45-%-Vorgabe.
+3. **Abbruch & Bild bei Hänger:** Bricht nach `AbortOnStuckSeconds` (Standard 90 s) bzw. `MaxRunDurationSeconds` ab, schreibt den Bericht, fordert bei aktivem Renderer ein Bild via `FScreenshotRequest::RequestScreenshot(..., true, false)` an und wartet 0,6 s vor `RequestExit(false)`, damit das `.png` vollständig auf Platte landet.
+4. **Anleitung & Tests:** Kurzanleitung für Bau & Test in `_bmad-output/technik/spiel-bot.md`; neuer Regressionstest `Outpost.PlaytestBot.FullCampaignAuditGoalsLogsAndConversation` in `game/Source/Outpost/Tests/OutpostPlaytestBotTests.cpp`.
+
+## 19. K1-Nachtrag (`origin/jam/welt` `24bbfc8`: `a2_welded`, `egg_group_0..3`, `overflight`)
+
+**Status:** Geschrieben, nicht kompiliert (kein Zugriff auf den Bau-PC).  
+**Story-Zuordnung (geprüft gegen `lebendige-welt.md`, `raeume.md`, `welt.md`, `kern-einbau.md`):**
+- **`a2_welded` (gespeichert & repliziert):**
+  - *Story-Ort (`lebendige-welt.md`):* Arbeitsszene **A2** („Zwei Soldaten schweißen eine Panzerplatte an die Mauer“, startet ab Hofzustand `Vorposten` nach Öffnung der letzten Tür in H2, sobald ein Spieler in die Nähe `[6227, -4482, 0]` kommt; läuft auch beim Weggehen in 12 s fertig und bleibt dauerhaft).
+  - *Umsetzung:* `UOutpostNpcSubsystem::TickLivingWorldCoreEvents` startet A2 im `Vorposten`/`Fertig` bei Annäherung (< 35 m) und feuert nach 12 s `TriggerCoreWorldEvent("a2_welded", false)` (gespeichert in `AppliedCoreWorldEvents` + Spielstand + repliziert). Absicherung auf `h8_down_into_nest.onComplete` in `quests.json` (idempotent), damit die Platte im fertigen Outpost (H9) auch dann hängt, wenn ein Spieler in H2b nicht am Schweißplatz vorbeikam.
+- **`egg_group_0` bis `egg_group_3` (gespeichert, bei Boss-Neustart zurückgesetzt):**
+  - *Story- & Modell-Ort (`raeume.md`, `bosses.json`, `kern-einbau.md`):* Die vier Eierhaufen am Rand der Brutmutter-Höhle (`SpotIndex` `0..3`).
+  - *Umsetzung:* `OutpostBoss.cpp` (`TickBroodEggs`) feuert bei Zerstörung eines Geleges durch den Spieler `TriggerCoreWorldEvent("egg_group_<0..3>", false)` (Gelege + Kollision weg, Schalen da). Bei Neustart der Brutmutter (`UOutpostBossComponent::ResetBossEncounter()` und datengetrieben über `resetCoreEventsOnWipe` in `quests.json` bei `ResetBossEncountersOnWipe()`) werden alle vier über `UOutpostQuestSubsystem::ResetCoreWorldEvent(...)` zurückgesetzt.
+- **`overflight` (flüchtig, wiederholbar, NICHT gespeichert):**
+  - *Story- & Modell-Ort (`lebendige-welt.md`, `welt.md`, `kern-einbau.md`):* Zwei Lichtspuren am Himmel in Zone `ferne` (2 s, 220 m/s), sichtbar vom Uhrturm und Dach, nur Kulisse.
+  - *Umsetzung:* Neues optionales JSON-Feld `"persist": false` auf `core_world_event` + `UOutpostQuestSubsystem::TriggerTransientCoreWorldEvent(FName)` (über `AOutpostQuestState::MulticastTransientCoreWorldEvent`, landet **nie** in `AppliedCoreWorldEvents` oder im Spielstand und wird beim Laden/Spätbeitritt nicht wiederholt). Ausgelöst bei `h2b_clock_spring.onComplete` (Blick vom Uhrturm nach dem Einsetzen der Feder), am Dach-Annäherungspunkt in `h9_report_foreman` (`h9_prox_roof_overflight`) sowie wiederholbar alle 180 s als ruhige Himmels-Kulisse im Freien (`OutpostNpcSubsystem`, nicht während der Großen Welle und nicht im Nest).
+- **Fehlertoleranz:** Fehlt eines der Ereignisse im Import (`core.json`) oder ist kein Listener gebunden, loggen `TriggerCoreWorldEvent` / `TriggerTransientCoreWorldEvent` / `ResetCoreWorldEvent` ohne Fehler und blockieren niemals eine Quest.
+
+### Schnittstellen-Ergänzung für `AOutpostScene` (Bau & Test)
+- **Reset-Hook (`egg_group_0..3`):** `AOutpostQuestState::OnCoreWorldEventReset()` (`FOnOutpostCoreWorldEventReset(FName EventName)`) feuert auf Server **und** Clients synchron, sobald ein zuvor aktives K1-Event per `ResetCoreWorldEvent` entfernt wurde. `AOutpostScene` kann darauf die zugehörigen Schalen (`shell_0..3`) wieder ausblenden und das Gelege samt Kollision (`SM_Brut_Eigruppe`) wieder einblenden.
+- **Flüchtige Kulissen-Events (`overflight`):** Laufen über das bestehende `AOutpostQuestState::OnCoreWorldEvent()` (`bInstant = false`) via `MulticastTransientCoreWorldEvent`, ohne in `AppliedCoreEvents` zu stehen — `AOutpostScene` startet die 2-s-Fahrt der `streaks` und setzt sie danach für Wiederholungen zurück.
+- **Regressionstest:** `Outpost.Quest.K1PropsA2WeldedEggsAndOverflight` in `game/Source/Outpost/Tests/OutpostQuestTests.cpp`.
 
 ## 18. Gegenprüfung 4. gemeinsamer Stand (`a736475`) — alle 10 Funde behoben
 
