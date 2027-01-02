@@ -351,6 +351,7 @@ void UOutpostMovement::OnMovementModeChanged(EMovementMode PreviousMovementMode,
 	{
 		ApplyLadderCollisionOverlap(false);
 		bWaitForNeutralClimbInput = false;
+		bJustEnteredLadder = false;
 		float CooldownSec = OutpostLadderRules::DefaultRemountCooldownSeconds;
 		if (CharacterOwner)
 		{
@@ -390,6 +391,7 @@ bool UOutpostMovement::EnterLadder(const FOutpostLadderDef& Def, EOutpostLadderE
 	// If mounting from the top walkway, treat forward input (W) as neutral until released so
 	// holding W on the mount frame (even before ClimbInput syncs) never immediately exits back out.
 	bWaitForNeutralClimbInput = (Side == EOutpostLadderEntrySide::Top);
+	bJustEnteredLadder = true;
 	if (AOutpostCharacter* OutpostChar = Cast<AOutpostCharacter>(CharacterOwner))
 	{
 		OutpostChar->SetReplicatedLadderCooldownSeconds(OutpostLadderRules::DefaultRemountCooldownSeconds);
@@ -700,6 +702,14 @@ void UOutpostMovement::PhysLadder(float DeltaTime, int32 Iterations)
 	const float HalfHeight = Capsule ? Capsule->GetScaledCapsuleHalfHeight() : 92.f;
 	const FVector CurrentLoc = UpdatedComponent->GetComponentLocation();
 	const float CurrentFeetZ = CurrentLoc.Z - HalfHeight;
+
+	if (bJustEnteredLadder)
+	{
+		bJustEnteredLadder = false;
+		Velocity = FVector::ZeroVector;
+		Acceleration = FVector::ZeroVector;
+		return;
+	}
 
 	float EffectiveClimbInput = ClimbInput;
 	if (bWaitForNeutralClimbInput)
