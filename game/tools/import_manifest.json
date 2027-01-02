@@ -48,10 +48,10 @@
 		},
 		{
 			"id": "world_assets",
-			"label": "Echte Welt + Gelaende + Kernteile (24bbfc8: 17 Kits inkl. altar, outlook, passage, ringfall, props, service, horizon/sun & terrain)",
+			"label": "Echte Welt + Gelaende + Kernteile (20acda0: 17 Kits inkl. Truck mit getrennten Raedern, props, ringfall, service, horizon/sun & terrain)",
 			"type": "world_bundle",
 			"sourceBranch": "origin/jam/welt",
-			"sourceCommit": "24bbfc8",
+			"sourceCommit": "20acda0",
 			"sourceDir": "art-source/export/world",
 			"metadataDir": "_bmad-output/welt-modelle",
 			"kits": [
@@ -446,6 +446,111 @@
 				{ "file": "SK_WB_Weapon_LOD0.fbx", "lodFiles": ["SK_WB_Weapon_LOD1.fbx", "SK_WB_Weapon_LOD2.fbx"] }
 			],
 			"staticFarMesh": "SM_WB_Sky.fbx",
+			"textures": [],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
+		},
+		{
+			"id": "runner_02",
+			"label": "Laeufer 02 in 3 Arten Chalk/Reed/Flint (98ad0af: SK_Runner02 + 3 LODs + 13 Takes in AS_Runner02.fbx + 51 Knochen + 10 husk02-Karten)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/gegner-3d",
+			"sourceCommit": "98ad0af",
+			"sourceDir": "art-source/export/enemies/Runner02",
+			"metadataJson": "art-source/export/enemies/Runner02/Runner02.json",
+			"destContentPath": "/Game/Enemies/Runner02",
+			"skeletalMesh": "SK_Runner02.fbx",
+			"lodFiles": [
+				"SK_Runner02_LOD1.fbx",
+				"SK_Runner02_LOD2.fbx",
+				"SK_Runner02_LOD3.fbx"
+			],
+			"animBundleFile": "AS_Runner02.fbx",
+			"animPrefix": "AS_Runner02_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"textures": [
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Carapace.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Facet.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Frond.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Ivory.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Joint.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Lichen.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Lining.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Marrow.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Resin.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" },
+				{ "sourceFile": "art-source/export/enemies/husk02/T_Husk_Tendon.png", "destContentPath": "/Game/Enemies/Runner02/Shared", "role": "mask_linear" }
+			],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
+		},
+		{
+			"id": "drone_sextant",
+			"label": "Drohne Sextant (13e6de5: SK_SX_Frame als fuehrendes Skelett + 3 Folgeteile je 3 LODs + 5 Clips + SM_SX_Sky)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/drohnen",
+			"sourceCommit": "13e6de5",
+			"sourceDir": "art-source/export/drones/Sextant",
+			"metadataJson": "art-source/export/drones/Sextant/Sextant.json",
+			"destContentPath": "/Game/Drones/Sextant",
+			"moduleDestContentPath": "/Game/Drones/Sextant/Parts",
+			"skeletalMesh": "SK_SX_Frame_LOD0.fbx",
+			"skeletalLodPart": "Frame",
+			"lodFiles": [
+				"SK_SX_Frame_LOD1.fbx",
+				"SK_SX_Frame_LOD2.fbx"
+			],
+			"animPrefix": "AS_SX_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"moduleMeshes": [
+				{ "file": "SK_SX_Face_LOD0.fbx", "lodFiles": ["SK_SX_Face_LOD1.fbx", "SK_SX_Face_LOD2.fbx"] },
+				{ "file": "SK_SX_Antenna_LOD0.fbx", "lodFiles": ["SK_SX_Antenna_LOD1.fbx", "SK_SX_Antenna_LOD2.fbx"] },
+				{ "file": "SK_SX_Drive_LOD0.fbx", "lodFiles": ["SK_SX_Drive_LOD1.fbx", "SK_SX_Drive_LOD2.fbx"] }
+			],
+			"staticFarMesh": "SM_SX_Sky.fbx",
+			"textures": [],
+			"importOptions": {
+				"uniformScale": 1.0,
+				"importMeshLods": true,
+				"autoGenerateCollision": false,
+				"vertexColorImport": "replace"
+			}
+		},
+		{
+			"id": "drone_skim",
+			"label": "Drohne Skim (13e6de5: SK_SKM_Frame als fuehrendes Skelett + 4 Folgeteile je 3 LODs + 5 Clips + SM_SKM_Sky)",
+			"type": "skeletal_character",
+			"sourceBranch": "origin/jam/drohnen",
+			"sourceCommit": "13e6de5",
+			"sourceDir": "art-source/export/drones/Skim",
+			"metadataJson": "art-source/export/drones/Skim/Skim.json",
+			"destContentPath": "/Game/Drones/Skim",
+			"moduleDestContentPath": "/Game/Drones/Skim/Parts",
+			"skeletalMesh": "SK_SKM_Frame_LOD0.fbx",
+			"skeletalLodPart": "Frame",
+			"lodFiles": [
+				"SK_SKM_Frame_LOD1.fbx",
+				"SK_SKM_Frame_LOD2.fbx"
+			],
+			"animPrefix": "AS_SKM_",
+			"expectedRootBone": "root",
+			"expectedAnimFps": 30,
+			"moduleMeshes": [
+				{ "file": "SK_SKM_Face_LOD0.fbx", "lodFiles": ["SK_SKM_Face_LOD1.fbx", "SK_SKM_Face_LOD2.fbx"] },
+				{ "file": "SK_SKM_Antenna_LOD0.fbx", "lodFiles": ["SK_SKM_Antenna_LOD1.fbx", "SK_SKM_Antenna_LOD2.fbx"] },
+				{ "file": "SK_SKM_Wing_LOD0.fbx", "lodFiles": ["SK_SKM_Wing_LOD1.fbx", "SK_SKM_Wing_LOD2.fbx"] },
+				{ "file": "SK_SKM_Drive_LOD0.fbx", "lodFiles": ["SK_SKM_Drive_LOD1.fbx", "SK_SKM_Drive_LOD2.fbx"] }
+			],
+			"staticFarMesh": "SM_SKM_Sky.fbx",
 			"textures": [],
 			"importOptions": {
 				"uniformScale": 1.0,
