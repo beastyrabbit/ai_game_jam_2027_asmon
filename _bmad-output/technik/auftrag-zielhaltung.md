@@ -39,3 +39,13 @@ Nur `OutpostCharacterAnim.*` und `Tests/OutpostCharacterAnimTests.cpp`. Branch `
 - Zuletzt Bilder aus dem gebauten Spiel von vorn, von der Seite und schräg hinten.
 
 `Shoulder_R` kommt erst nach dieser Prüfung in die Exportdaten.
+
+## Zweite Runde, nach der Lieferung db652b6
+
+Gemessen mit A01 Mittel, stehend, Blick geradeaus: Im bisherigen Spiel lag das Auge beim Sturmgewehr 5,0 cm seitlich und 18,0 cm in der Höhe daneben, der Schaft 34,5 cm vom Schulterpunkt entfernt. Jetzt stimmt die Höhe auf 0,4 cm und der Schaft liegt genau am Punkt. Seitlich sind es dafür 16,5 cm, bei der Schrotflinte 17,8, bei Patience 19,6. Die Pistole stimmt genau.
+
+**Ursache: `Shoulder_R` sitzt an der falschen Stelle.** Mit 26 cm neben der Körpermitte liegt der Punkt außen auf der Schulterplatte. Ein Gewehr gehört in die Schultertasche zwischen Brust und Schulter. Mit einem Punkt weiter innen bei (6 / 10 / 164) cm erreicht dieselbe Rechnung 1,2 cm seitlich und 0,1 cm in der Höhe. [Main]
+
+- **3D-Leitung und Sturmgewehr:** Neuen Anlagepunkt auf der echten Fläche von A01 suchen, zwischen Brustplatte und Schulter, an echten Fotos vom Anschlag mit Schutzweste geprüft. Er muss auf einer Fläche liegen, auf der die Schaftkappe satt aufsitzt. Passt die Form der Brustplatte dort nicht, einen Vorschlag für die neue Fassung von Spare 01 machen, nicht das alte Modell ändern. Danach die Werte für alle Körpergrößen neu.
+- **Code:** Die Suche läuft heute für jede zielende Figur in jedem Bild, mit 14 Durchgängen über acht Werte. Das Ergebnis hängt nur von Waffe, Körpermaßen und Höhenwinkel ab. Deshalb einmal je Waffe und Körper eine Tabelle über den Höhenwinkel berechnen und im Spiel nur noch dazwischen mitteln. Die Bewegung des Vorderschafts bleibt außerhalb der Tabelle.
+- Abnahme bleibt: höchstens 1,5 cm seitlich und in der Höhe, für alle drei Langwaffen.
