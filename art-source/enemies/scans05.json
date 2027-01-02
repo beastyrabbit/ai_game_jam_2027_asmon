@@ -1,0 +1,46 @@
+{
+  "license": "CC0-1.0",
+  "files": {
+    "rock_07.gltf": {
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/rock_07/rock_07_1k.gltf",
+      "sha256": "efcc2dcaa133ff8ad5c865dc2135772e8f5dbc83fa38db2ee2cf25382436b6e6"
+    },
+    "rock_07.bin": {
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_07/rock_07.bin",
+      "sha256": "e4a532a6d6cf4a08c288f501b790f32cba0528136a29959ce774c3cd39369e7e"
+    },
+    "lambis_shell.gltf": {
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/lambis_shell/lambis_shell_1k.gltf",
+      "sha256": "3fbfbe990b12f33af079671bc9ea9b1dd46b50f823692b72aa0d89fe850328e3"
+    },
+    "lambis_shell.bin": {
+      "source": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/lambis_shell/lambis_shell.bin",
+      "sha256": "3129e3a175dbeba8375b21b8f5dec3b559a173f116dc4c402d79afd8751df7aa"
+    },
+    "rock_boulder_cracked.png": {
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/rock_boulder_cracked/rock_boulder_cracked_disp_2k.png",
+      "sha256": "57d1a87355a85a5171e5e9d2f14013c03ee89878863b70bd8b380fad1c1fca2d"
+    },
+    "bark_platanus.png": {
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/bark_platanus/bark_platanus_disp_2k.png",
+      "sha256": "43b6c7fba900d96df0c9a35e04927604c3afe879ad4af03cabb5026d002d5660"
+    },
+    "mud_cracked_dry_03.png": {
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/mud_cracked_dry_03/mud_cracked_dry_03_disp_2k.png",
+      "sha256": "da28c56e6236e9d8d22dd555257b65ba2f394bc4cce5dec5e29069e939b6b122"
+    },
+    "coral_ground_02.png": {
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/coral_ground_02/coral_ground_02_disp_2k.png",
+      "sha256": "497bcce6fb1a9989de0f8116e7c214d5268622235b8d11098d9b74cfa90ba393"
+    },
+    "brown_leather.png": {
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/brown_leather/brown_leather_disp_2k.png",
+      "sha256": "7b359e04854fe3b4cd84680affbdcfbea69c291b66b6f0b91a4d23edd364586b"
+    },
+    "Leather037.jpg": {
+      "source": "https://ambientcg.com/get?file=Leather037_1K-JPG.zip",
+      "sha256": "80d4f8493847fdcb356f8180bcc0458b1edd648d726037b09cd8b5bd0d35b056",
+      "archive_member": "Leather037_1K-JPG_Displacement.jpg"
+    }
+  }
+}

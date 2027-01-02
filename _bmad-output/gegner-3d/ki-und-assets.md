@@ -53,3 +53,24 @@ OpenAI Codex (GPT-6.3 Astra) hat das eigene Muster a200ae39 für den Unreal-Test
 OpenAI Codex mit GPT-6.3 Astra für Bildvergleich, Entwurf, Python, Blender, Materialberechnung, Tests und Dokumentation. T3-Browser mit Google Bilder für die visuelle Recherche zu „Helldivers 2 Terminid Charger 3D armor close up“, „helldivers 2 terminids warrior brood commander character art ArtStation“ und „Helldivers 2 charger close up in game screenshot armor head“. Angesehen wurden [Brood Commander](https://helldivers.fandom.com/wiki/Brood_Commander) und [Charger Behemoth im Spiel](https://www.reddit.com/r/Helldivers/comments/1df6xv4/a_close_up_of_the_charger_behemoth_its_literally/). Nur Beobachtungen zu Licht und Form in Worten. Keine fremden Bilder gespeichert oder übernommen. Grundlage sind die eigenen Läufer 02 und 03 mitsamt Skelett, Bewegungen, Werkzeugen und der bisherigen Prüfbeleuchtung.
 
 Die eigene Vergleichsansicht in T3 verwendet HTML, CSS und JavaScript mit den gerenderten Bildern aus Blender. Für die Prüfung kamen außerdem NumPy, OpenCV, Embree, Pillow, Ruff, Git LFS und Gitleaks zum Einsatz.
+
+## Läufer 05 · Augenplatte und Schläfe
+
+OpenAI Codex (GPT-6.3 Astra) in T3 Code hat die Naturfotos betrachtet, die Reliefquellen ausgewählt, die Formen und Materialien entwickelt, die Prüfbilder verglichen und die Ergebnisse dokumentiert. Memex für Recherche und Ergebnisablage. Verwendet wurden Python mit Requests, Beautiful Soup, Pillow, NumPy und OpenCV, Blender 5.3.1 mit Cycles und dem oben genannten CC0-Waldlicht, DejaVu Sans für die Beschriftung sowie Ruff, Git LFS und Gitleaks. Eigene Ausgangsmodelle und Hilfsprogramme der Fassungen 03 und 04. Keine neue KI-Bilderzeugung.
+
+**Nur zur Anschauung** dienten Naturfotos auf folgenden Seiten mit Bildern von Wikimedia Commons. Es wurden keine dieser Aufnahmen gespeichert, hochgeladen, als Textur verarbeitet oder ins Projekt übernommen.
+
+- [Pfeilschwanzkrebse](https://en.wikipedia.org/wiki/Horseshoe_crab) und [Atlantischer Pfeilschwanzkrebs](https://en.wikipedia.org/wiki/Atlantic_horseshoe_crab)
+- [Kokosnusskrabbe](https://en.wikipedia.org/wiki/Coconut_crab)
+- [Seepocken](https://en.wikipedia.org/wiki/Barnacle) und [Chelonibia testudinaria](https://en.wikipedia.org/wiki/Chelonibia_testudinaria)
+- [Schildkrötenpanzer](https://en.wikipedia.org/wiki/Turtle_shell) und [Galápagos-Riesenschildkröte](https://en.wikipedia.org/wiki/Gal%C3%A1pagos_tortoise)
+- [Austern](https://en.wikipedia.org/wiki/Oyster) und [Pazifische Auster](https://en.wikipedia.org/wiki/Pacific_oyster)
+- [Panzernashorn](https://en.wikipedia.org/wiki/Indian_rhinoceros) und [Breitmaulnashorn](https://en.wikipedia.org/wiki/White_rhinoceros)
+
+**Für das Relief** wurden mit Freigabe von Main die folgenden Fremddaten bearbeitet. Die [Dateiliste](../../art-source/enemies/scans05.json) enthält die genauen Quellen und SHA-256-Prüfsummen. Die Originaldateien bleiben lokal. Alle aufgeführten Reliefdaten stehen unter [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+- [Poly Haven](https://polyhaven.com/license) · [Lambis Shell](https://polyhaven.com/a/lambis_shell) und [Rock 07](https://polyhaven.com/a/rock_07). Aus Teilflächen der Dreiecksnetze wurden Höhenprofile errechnet. Schale einer Meeresschnecke als Ersatz für die Auster. Kein fertiges Fremdmodell im Tier.
+- [Poly Haven](https://polyhaven.com/license) · Höhenkarten von [Coral Ground 02](https://polyhaven.com/a/coral_ground_02) für porösen Korallenkalk und Feinkorn, [Rock Boulder Cracked](https://polyhaven.com/a/rock_boulder_cracked) für Brüche, [Mud Cracked Dry 03](https://polyhaven.com/a/mud_cracked_dry_03) für kleine Risse, [Bark Platanus](https://polyhaven.com/a/bark_platanus) für feine Abweichungen im Schichtverlauf und [Brown Leather](https://polyhaven.com/a/brown_leather) für Hautfalten. Keine Holzfarbe oder Holzmaserung übernommen.
+- [ambientCG](https://docs.ambientcg.com/license/) · [Leather037](https://ambientcg.com/a/Leather037), PBRMultiAngle, Höhenkarte für die kleineren Hautfelder und Poren.
+
+Für Auster, Knochen und Horn fand ich in diesen beiden Katalogen keine passenden Reliefdaten. Die Pigmente sind eigene Mischungen. Die Quellenangaben beschreiben die verwendeten Daten, eine bestimmte Aufnahmetechnik ist nicht für jede Quelle belegt.
