@@ -79,6 +79,11 @@ namespace
 		-1,
 		TEXT("Override simulated network lag in ms for playtest bot; < 0 uses variant preset"));
 
+	static TAutoConsoleVariable<int32> CVarBotSideQuests(
+		TEXT("outpost.Bot.SideQuests"),
+		-1,
+		TEXT("Optional side-quest pass after main quests (-1 = config default off, 0 = off, 1 = on)"));
+
 	FString FormatDurationMMSS(double Seconds)
 	{
 		const int32 TotalSec = FMath::Max(0, FMath::RoundToInt(Seconds));
@@ -97,6 +102,8 @@ namespace
 		case EOutpostObjectiveType::CollectAndInstall: return TEXT("collect_and_install");
 		case EOutpostObjectiveType::SurviveTime: return TEXT("survive_time");
 		case EOutpostObjectiveType::TalkTo: return TEXT("talk_to");
+		case EOutpostObjectiveType::BranchChoice: return TEXT("branch_choice");
+		case EOutpostObjectiveType::ShootingRange: return TEXT("shooting_range");
 		default: return TEXT("unknown");
 		}
 	}
@@ -131,6 +138,10 @@ namespace
 		if (CVarBotLagMs.GetValueOnGameThread() >= 0)
 		{
 			Config.SimulatedPingMs = CVarBotLagMs.GetValueOnGameThread();
+		}
+		if (CVarBotSideQuests.GetValueOnGameThread() >= 0)
+		{
+			Config.bIncludeSideQuests = (CVarBotSideQuests.GetValueOnGameThread() != 0);
 		}
 	}
 
@@ -445,6 +456,10 @@ bool FOutpostPlaytestBotConfig::ParseFromCommandLine(const TCHAR* CmdLine, FOutp
 	{
 		OutConfig.bTestLoseEachBoss = true;
 	}
+	if (FParse::Param(CmdLine, TEXT("BotSideQuests")) || FParse::Param(CmdLine, TEXT("BotIncludeSideQuests")))
+	{
+		OutConfig.bIncludeSideQuests = true;
+	}
 
 	return true;
 }
@@ -455,7 +470,8 @@ bool FOutpostPlaytestBotConfig::ParseFromCommandLine(const TCHAR* CmdLine, FOutp
 
 void FOutpostPlaytestBotReport::EvaluateGoals()
 {
-	NetPlaytimeSeconds = FMath::Max(0.0, TotalPlaytimeSeconds - BotPauseOverheadSeconds);
+	// Keep main-quest net playtime strictly comparable even when optional side quests are enabled!
+	NetPlaytimeSeconds = FMath::Max(0.0, TotalPlaytimeSeconds - BotPauseOverheadSeconds - SideQuestPlaytimeSeconds);
 	// Honest Jam evaluation: requires BOTH full H1-H9 completion AND >= 15:00 net playtime without bot pauses!
 	bMeetsJam15MinRule = bCompletedCampaign && (NetPlaytimeSeconds >= 900.0);
 
@@ -493,9 +509,11 @@ FString FOutpostPlaytestBotReport::ToJsonString() const
 	Root->SetNumberField(TEXT("totalPlaytimeSeconds"), FMath::RoundToDouble(TotalPlaytimeSeconds * 100.0) / 100.0);
 	Root->SetStringField(TEXT("totalPlaytimeFormatted"), FormatDurationMMSS(TotalPlaytimeSeconds));
 	Root->SetNumberField(TEXT("botPauseOverheadSeconds"), FMath::RoundToDouble(BotPauseOverheadSeconds * 100.0) / 100.0);
+	Root->SetNumberField(TEXT("sideQuestPlaytimeSeconds"), FMath::RoundToDouble(SideQuestPlaytimeSeconds * 100.0) / 100.0);
 	Root->SetNumberField(TEXT("netPlaytimeSeconds"), FMath::RoundToDouble(NetPlaytimeSeconds * 100.0) / 100.0);
 	Root->SetStringField(TEXT("netPlaytimeFormatted"), FormatDurationMMSS(NetPlaytimeSeconds));
 	Root->SetNumberField(TEXT("completedQuests"), CompletedQuests);
+	Root->SetNumberField(TEXT("completedSideQuests"), CompletedSideQuests);
 	Root->SetNumberField(TEXT("totalQuests"), TotalQuests);
 	Root->SetNumberField(TEXT("totalLogErrors"), TotalLogErrors);
 	Root->SetNumberField(TEXT("totalLogWarnings"), TotalLogWarnings);
@@ -529,6 +547,7 @@ FString FOutpostPlaytestBotReport::ToJsonString() const
 	CfgObj->SetBoolField(TEXT("testDeathPerQuest"), Config.bTestDeathPerQuest);
 	CfgObj->SetBoolField(TEXT("testReloadPerQuest"), Config.bTestReloadPerQuest);
 	CfgObj->SetBoolField(TEXT("testLoseEachBoss"), Config.bTestLoseEachBoss);
+	CfgObj->SetBoolField(TEXT("includeSideQuests"), Config.bIncludeSideQuests);
 	Root->SetObjectField(TEXT("config"), CfgObj);
 
 	// Ammo & combat block
@@ -711,12 +730,14 @@ FString FOutpostPlaytestBotReport::ToMarkdownString() const
 	FString Md;
 	Md += TEXT("# Spiel-Bot-Bericht (Auftrag Q2)\n\n");
 	Md += FString::Printf(TEXT("- **Ergebnis:** `%s`\n"), *Verdict);
-	Md += FString::Printf(TEXT("- **Gesamtzeit (ohne Bot-Pausen):** %.1f s (%s) | Brutto: %.1f s (%s) | Bot-Pausen/Laden: %.1f s\n"),
+	Md += FString::Printf(TEXT("- **Gesamtzeit (ohne Bot-Pausen):** %.1f s (%s) | Brutto: %.1f s (%s) | Bot-Pausen/Laden: %.1f s | Nebenquests: %.1f s (%d erledigt)\n"),
 		EffectiveNetSec,
 		*FormatDurationMMSS(EffectiveNetSec),
 		TotalPlaytimeSeconds,
 		*FormatDurationMMSS(TotalPlaytimeSeconds),
-		BotPauseOverheadSeconds);
+		BotPauseOverheadSeconds,
+		SideQuestPlaytimeSeconds,
+		CompletedSideQuests);
 	Md += FString::Printf(TEXT("- **Jam-15-Minuten-Regel (>= 15:00 mit Anfang & Ende):** **%s**\n"),
 		bMeetsJam15MinRule ? TEXT("erfüllt (>= 15:00)") : TEXT("nicht erreicht (unter 15:00 oder nicht durchgespielt)"));
 	Md += FString::Printf(TEXT("- **Boss-Ziele:** The Porter (>= 2:00): **%s** | Die Brutmutter (>= 3:00): **%s**\n"),
@@ -1278,6 +1299,7 @@ void FOutpostPlaytestBot::StartRun(const FOutpostPlaytestBotConfig& InConfig, UW
 	QuestsWithDeathTested.Reset();
 	QuestsWithReloadTested.Reset();
 	BossesWithLossTested.Reset();
+	CompletedSideQuestsInRun.Reset();
 	bIntentionalDeathInProgress = false;
 	bRespawningFromIntentionalDeath = false;
 	IntentionalDeathTimer = 0.f;
@@ -2308,9 +2330,16 @@ AOutpostEnemy* FOutpostPlaytestBot::SelectCombatTarget(
 		{
 			continue;
 		}
+		const bool bIsRangeTarget = Enemy->IsRangeTarget();
+		const bool bIsShootingRangeObj = ObjDef && ObjDef->Type == EOutpostObjectiveType::ShootingRange;
+		if (bIsRangeTarget && !bIsShootingRangeObj)
+		{
+			continue;
+		}
 		const float DistSq = FVector::DistSquared(PlayerLoc, Enemy->GetActorLocation());
-		const bool bMatchesTag = !WantedTag.IsNone() && Enemy->GetQuestEnemyTag() == WantedTag;
-		const bool bImmediateThreat = DistSq <= FMath::Square(1200.f);
+		const bool bMatchesTag = (!WantedTag.IsNone() && Enemy->GetQuestEnemyTag() == WantedTag)
+			|| (bIsRangeTarget && bIsShootingRangeObj);
+		const bool bImmediateThreat = !bIsRangeTarget && DistSq <= FMath::Square(1200.f);
 		const bool bIsDefeatObj = ObjDef && ObjDef->Type == EOutpostObjectiveType::DefeatEnemies;
 
 		if (!bImmediateThreat && !bMatchesTag && !bWaveActive && !bIsDefeatObj)
@@ -3023,6 +3052,17 @@ void FOutpostPlaytestBot::Tick(UWorld* World, float DeltaSeconds)
 	UpdateBossFightTracking(World, Char, Summary, ClampedDt);
 
 	// Track honest net duration on active quest & objective (excluding bot pauses / forced test deaths & reloads)
+	bool bActiveQuestIsSide = false;
+	if (!Summary.PrimaryQuestId.IsNone())
+	{
+		if (const UOutpostQuestData* QData = UOutpostQuestData::Find(World))
+		{
+			if (const FOutpostQuestDef* QDef = QData->FindQuest(Summary.PrimaryQuestId))
+			{
+				bActiveQuestIsSide = !QDef->Category.IsEmpty() && !QDef->Category.Equals(TEXT("main"), ESearchCase::IgnoreCase);
+			}
+		}
+	}
 	const bool bIsBotOverheadTick = bIntentionalDeathInProgress || bRespawningFromIntentionalDeath;
 	if (bIsBotOverheadTick)
 	{
@@ -3030,6 +3070,10 @@ void FOutpostPlaytestBot::Tick(UWorld* World, float DeltaSeconds)
 	}
 	else
 	{
+		if (bActiveQuestIsSide)
+		{
+			Report.SideQuestPlaytimeSeconds += ClampedDt;
+		}
 		if (Report.Quests.IsValidIndex(CurrentQuestRecordIndex))
 		{
 			Report.Quests[CurrentQuestRecordIndex].NetDurationSeconds += ClampedDt;
@@ -3041,10 +3085,56 @@ void FOutpostPlaytestBot::Tick(UWorld* World, float DeltaSeconds)
 	}
 
 	// 1. Victory check: campaign ended cleanly (including H9 closing dialog finished)!
+	// When optional bIncludeSideQuests is ON, play each available side quest once afterwards while keeping
+	// main-quest timing (NetPlaytimeSeconds) strictly separated from SideQuestPlaytimeSeconds.
 	if (Summary.bCampaignEnded)
 	{
-		FinishRun(World, true, TEXT("durchgespielt"), FString());
-		return;
+		bool bStartedOrRunningSideQuest = false;
+		if (Config.bIncludeSideQuests && World->GetNetMode() != NM_Client)
+		{
+			if (UOutpostQuestSubsystem* QS = UOutpostQuestSubsystem::Find(World))
+			{
+				if (const UOutpostQuestData* QData = UOutpostQuestData::Find(World))
+				{
+					// Record any newly finished side quests first.
+					for (const FOutpostQuestDef& QDef : QData->Quests())
+					{
+						if (!QDef.Category.IsEmpty() && !QDef.Category.Equals(TEXT("main"), ESearchCase::IgnoreCase)
+							&& QS->IsQuestCompletedForPlayer(PlayerKey, QDef.Id))
+						{
+							CompletedSideQuestsInRun.Add(QDef.Id);
+						}
+					}
+					Report.CompletedSideQuests = CompletedSideQuestsInRun.Num();
+
+					if (!Summary.PrimaryQuestId.IsNone() && bActiveQuestIsSide)
+					{
+						bStartedOrRunningSideQuest = true;
+					}
+					else
+					{
+						TArray<FName> AvailSide;
+						QS->GetAvailableSideQuestIdsForPlayer(PlayerKey, AvailSide);
+						for (FName SideId : AvailSide)
+						{
+							if (!CompletedSideQuestsInRun.Contains(SideId))
+							{
+								if (QS->AcceptSideQuestForPlayer(PlayerKey, SideId, false))
+								{
+									bStartedOrRunningSideQuest = true;
+									break;
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+		if (!bStartedOrRunningSideQuest)
+		{
+			FinishRun(World, true, TEXT("durchgespielt"), FString());
+			return;
+		}
 	}
 
 	// 2. Downed (I6b rescue drone): request the drone, engage autopilot and administer serum once in range
@@ -3272,10 +3362,26 @@ void FOutpostPlaytestBot::Tick(UWorld* World, float DeltaSeconds)
 		}
 		else if (ObjDef->Type == EOutpostObjectiveType::Interact
 			|| ObjDef->Type == EOutpostObjectiveType::TalkTo
-			|| ObjDef->Type == EOutpostObjectiveType::CollectAndInstall)
+			|| ObjDef->Type == EOutpostObjectiveType::CollectAndInstall
+			|| ObjDef->Type == EOutpostObjectiveType::BranchChoice
+			|| ObjDef->Type == EOutpostObjectiveType::ShootingRange)
 		{
+			bool bNeedsInteractPress = true;
+			if (ObjDef->Type == EOutpostObjectiveType::BranchChoice && !ObjDef->Branches.IsEmpty())
+			{
+				bNeedsInteractPress = ObjDef->Branches[0].Kind.Equals(TEXT("interact"), ESearchCase::IgnoreCase);
+			}
+			else if (ObjDef->Type == EOutpostObjectiveType::ShootingRange)
+			{
+				if (const UOutpostQuestSubsystem* QS = UOutpostQuestSubsystem::Find(World); QS && QS->IsShootingRangeActiveForPlayer(PlayerKey))
+				{
+					bNeedsInteractPress = false;
+					bHoldPosition = true;
+					DiagHint = TEXT("schiessstand_aktiv");
+				}
+			}
 			InteractCooldownSeconds = FMath::Max(0.f, InteractCooldownSeconds - ClampedDt);
-			if (DistToObj <= InteractRadius && (!CombatTarget || FVector::Dist(Char->GetActorLocation(), CombatTarget->GetActorLocation()) > 480.f))
+			if (bNeedsInteractPress && DistToObj <= InteractRadius && (!CombatTarget || FVector::Dist(Char->GetActorLocation(), CombatTarget->GetActorLocation()) > 480.f))
 			{
 				bHoldPosition = true;
 				if (InteractCooldownSeconds <= 0.f)

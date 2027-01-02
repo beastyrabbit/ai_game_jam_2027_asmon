@@ -2598,6 +2598,7 @@ bool UOutpostQuestSubsystem::ImportPlayerQuestSave(const FOutpostPlayerQuestSave
 	}
 
 	EnsureQuestStateActor();
+	CancelShootingRangeForPlayer(InSave.PlayerKey, true);
 
 	FPlayerProgress& Progress = PlayersByKey.FindOrAdd(InSave.PlayerKey);
 	Progress = FPlayerProgress();
@@ -3483,6 +3484,7 @@ bool UOutpostQuestSubsystem::LoadPlayerProgressFromSaveSubsystem(const FString& 
 	}
 
 	EnsureQuestStateActor();
+	CancelShootingRangeForPlayer(PlayerKey, true);
 
 	FPlayerProgress& Progress = PlayersByKey.FindOrAdd(PlayerKey);
 	const int32 PreservedParty = Progress.PartyId;
@@ -9113,7 +9115,8 @@ bool UOutpostQuestSubsystem::IsSideQuestContextSuppressedForPlayer(const FString
 			}
 			if (const UOutpostBossComponent* BossComp = BossEnemy->GetBossComponent(); BossComp && BossComp->IsActiveBoss())
 			{
-				if (BossComp->IsPointInsideBossArena(Loc))
+				if (const FOutpostBossDef* BossDef = BossComp->GetBossDef();
+					BossDef && UOutpostBossComponent::IsPointInsideBossArena(*BossDef, Loc))
 				{
 					return true;
 				}
