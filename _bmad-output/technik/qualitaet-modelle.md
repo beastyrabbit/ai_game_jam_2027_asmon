@@ -28,6 +28,8 @@ Gemessen am 2. Januar in den Exporten:
 
 - Bilder in realistischem Licht mit HDRI, nicht vor flachem Grau: ganz, aus 2 m, aus 50 cm, dazu ein Graubild ohne Material und eines mit Gitternetz.
 - Ehrlich gegen heutige Spiele vergleichen, nicht gegen unsere letzte Fassung. Sieht etwas nach Plastik, Ton, Holz oder Spielzeug aus, ist es nicht fertig.
+- Jeder Export wird zurückgelesen: keine flachen Dreiecke, keine stark verzogenen UVs, kein Materialplatz ohne Karten. Bei Ovid 1db6479 waren es 728 flache Dreiecke in der Nahstufe.
+- Zu jedem Modell gehört eine JSON mit der Zuordnung je Materialplatz: Karten für Farbe, Normalen, Abschattung, Rauheit, Metall und Dicke, Farbraum, Normalenrichtung und Werte für Stoff, Haut oder Metall. Danach legt Bau und Test die Materialien in Unreal an. Keine Bildpfade im FBX.
 - **Erst ein Musterstück fertig machen und dem User zeigen. Keine Serie vor seinem Ja.**
 
 ## Musterstücke
